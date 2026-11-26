@@ -62,6 +62,21 @@ const SAME_INTENT = [
     ['Tổ tiên của tôi là ai', 'list_ancestors', (r) => r.entities.source === 'current_member'],
     ['Tôi thuộc đời thứ mấy', 'find_generation', (r) => r.entities.source === 'current_member'],
     ['Trần Văn Khôi thuộc đời thứ mấy', 'find_generation', (r) => r.entities.targetName.includes('Trần Văn Khôi')],
+    ['Đinh Văn Phúc là con ruột hay con nuôi', 'child_status', (r) => r.entities.targetName.includes('Đinh Văn Phúc')],
+    ['dinh van phuc co phai con nuoi khong', 'child_status'],
+    ['Con nuôi của Đinh Văn Bình là ai', 'list_children', (r) => r.entities.childFilter === 'adopted'],
+    ['Con thứ hai của Đinh Văn Bình là ai', 'list_children', (r) => r.entities.order === 2],
+    ['Con út của Đinh Văn Bình la ai', 'list_children', (r) => r.entities.order === 'last' && r.entities.targetName.includes('Đinh Văn Bình')],
+    ['Đinh Văn Bình có mấy con trai', 'list_children', (r) => r.entities.count && r.entities.childFilter === 'son'],
+    ['Ai là con của Đinh Văn Bình', 'list_children', (r) => r.entities.targetName.includes('Đinh Văn Bình')],
+    ['Đinh Văn Bình có mấy vợ', 'find_spouse', (r) => r.entities.count && r.entities.spouseType === 'wife'],
+    ['Đinh Thị Mai lấy ai', 'find_spouse'],
+    ['Vợ lẽ của Đinh Văn Bình là ai', 'find_spouse', (r) => r.entities.rank === 'secondary'],
+    ['Vợ cả của Đinh Văn Bình là ai', 'find_spouse', (r) => r.entities.rank === 'first'],
+    ['Chồng của cô Út la ai', 'find_spouse', (r) => r.entities.spouseType === 'husband' && r.entities.targetName.includes('cô Út')],
+    ['Ai là cha mẹ của Đinh Văn Bình', 'find_parents', (r) => r.entities.parentType === 'both'],
+    ['Mẹ của Đinh Văn Bình là ai', 'find_parents', (r) => r.entities.parentType === 'mother'],
+    ['ai la bo cua dinh van binh', 'find_parents', (r) => r.entities.parentType === 'father'],
 ];
 
 test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {
@@ -85,6 +100,15 @@ test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bậ
     // "chị" không phải "chi" (chi họ).
     assert.equal(parseLegacy('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
     assert.notEqual(parseAccent('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
+    // "bà" không phải "ba" (cha); "còn" không phải "con".
+    assert.equal(parseLegacy('Ai là bà của Đinh Văn Bình').intent, 'find_parents');
+    assert.notEqual(parseAccent('Ai là bà của Đinh Văn Bình').intent, 'find_parents');
+    assert.equal(parseLegacy('Đinh Văn Bình có còn sống không').intent, 'list_children');
+    assert.notEqual(parseAccent('Đinh Văn Bình có còn sống không').intent, 'list_children');
+    // "bà già" (mẹ) không phải cha.
+    assert.equal(parseAccent('Bà già của Đinh Văn Bình là ai').entities.parentType, 'mother');
+    // Câu không dấu "ba cua X la ai" (cha hay bà) để parser quan hệ hỏi lại, không đoán.
+    assert.notEqual(parseAccent('ba cua dinh van binh la ai').intent, 'find_parents');
 });
 
 test('L8: sai thanh vẫn hiểu khi gọi thẳng parser (không qua normalizeTyping)', () => {

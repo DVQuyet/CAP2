@@ -152,6 +152,11 @@ const rows = [
     [INTENTS, 'tran van khoi thuoc doi thu may', /Trần Văn Khôi thuộc đời thứ 4/, 'không dấu'],
     [INTENTS, 'Những người cùng đời vói tôi', /Trần Thị Quý, Trần Văn Khôi/, 'sai thanh'],
     [INTENTS, 'Đời nào đông người nhất?', /Đời thứ 3 đông nhất/],
+    [INTENTS, 'Trần Văn Hùng có mấy người con?', /có 2 con: Trần Văn Minh, Trần Thị Quý/],
+    [INTENTS, 'Trần Văn Khôi có phải con nuôi không?', /con ruột của Trần Văn Nam/],
+    [INTENTS, 'Trần Văn Hùng cưới ai?', /vợ của Trần Văn Hùng là: Phạm Thị Hòa/],
+    [INTENTS, 'Vợ của Trần Văn Hùng la ai?', /Phạm Thị Hòa/, 'thiếu dấu một chữ'],
+    [INTENTS, 'Me tôi là ai?', /mẹ của bạn là: Phạm Thị Hòa/, 'thiếu dấu một chữ'],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],
