@@ -1010,7 +1010,7 @@ const saveTreeLayout = async (req, res) => {
         if (!permission.ok) {
             return res.status(permission.status).json({ success: false, message: permission.message });
         }
-        const clanId = await resolveManagedClanId(req, req.body || {});
+        const clanId = permission.scope === 'limited' ? permission.clanId : await resolveManagedClanId(req, req.body || {});
         const lineRoutes = req.body?.line_routes ?? req.body?.lineRoutes;
         const cardSizes = req.body?.card_sizes ?? req.body?.cardSizes;
         const treeStyle = req.body?.tree_style ?? req.body?.treeStyle;
@@ -1144,7 +1144,7 @@ const saveTreeLayoutBatch = async (req, res) => {
             return res.status(permission.status).json({ success: false, message: permission.message });
         }
 
-        const clanId = await resolveManagedClanId(req, body);
+        const clanId = permission.scope === 'limited' ? permission.clanId : await resolveManagedClanId(req, body);
         if (!clanId) {
             return res.status(400).json({ success: false, message: 'Khong xac dinh duoc dong ho de luu bo cuc.' });
         }

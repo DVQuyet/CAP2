@@ -259,7 +259,7 @@ async function assertTreeMutationPermission(req, { action, affectedPersonIds = [
     "delete_person",
     "link_relations",
     "create_family",
-    "add_family_child",
+    "add_family_child", "update_family", // khóa giới hạn không đổi cha/mẹ/con của gia đình
   ]);
 
   const rawKey = readTreeEditKeyFromRequest(req);
