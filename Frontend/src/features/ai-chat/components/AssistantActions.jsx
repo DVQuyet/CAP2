@@ -26,7 +26,7 @@ export function AssistantAction({ action }) {
 
   return (
     <div className="ai-message-action">
-      <button type="button" onClick={run} disabled={state !== "idle"}>
+      <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={run} disabled={state !== "idle"} aria-busy={state === "saving"}>
         <span className="material-symbols-outlined" aria-hidden="true">{state === "done" ? "event_available" : "calendar_add_on"}</span>
         {state === "done" ? t("aiChat.calendarDone") : state === "saving" ? t("aiChat.calendarSaving") : action.label || t("aiChat.calendarAdd")}
       </button>
@@ -70,12 +70,12 @@ export function EventChangeCard({ confirm, cancel }) {
         <small role="status" className="ai-event-confirm-note">{doneText}</small>
       ) : (
         <div className="ai-event-confirm-buttons">
-          <button type="button" onClick={run} disabled={state === "saving"}>
+          <button type="button" className={`ui-btn ui-btn--sm ${isDelete ? "ui-btn--danger" : "ui-btn--primary"}`} onClick={run} disabled={state === "saving"} aria-busy={state === "saving"}>
             <span className="material-symbols-outlined" aria-hidden="true">{isDelete ? "delete" : "check"}</span>
             {state === "saving" ? t("aiChat.eventWorking") : isDelete ? t("aiChat.eventConfirmDelete") : t("aiChat.eventConfirm")}
           </button>
           {cancel ? (
-            <button type="button" className="is-secondary" onClick={() => setState("cancelled")} disabled={state === "saving"}>
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setState("cancelled")} disabled={state === "saving"}>
               {t("aiChat.eventCancel")}
             </button>
           ) : null}

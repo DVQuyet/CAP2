@@ -1,113 +1,109 @@
-/* ---------- Relationship card + path ---------- */
+/* Chat AI – phần trả lời: thẻ quan hệ kiểu trang sổ, đường quan hệ, chip hỏi lại, chip gợi ý, nút lịch (K6). */
+
+/* ---------- Thẻ quan hệ: nhãn nhỏ, tên quan hệ serif, gạch vàng mảnh ---------- */
 .ai-relationship-card {
   margin-top: 10px;
-  border: 1px solid var(--ai-chip-border);
-  background: #f4fcfd;
-  border-radius: var(--radius-lg);
-  padding: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--ui-radius);
+  background: var(--ui-paper);
 }
 
-.ai-relationship-summary {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+.ai-relationship-head {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-gold);
 }
 
-.ai-relationship-summary .material-symbols-outlined {
-  color: var(--ai-accent);
+.ai-relationship-eyebrow {
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.ai-relationship-summary strong,
-.ai-relationship-summary small {
-  display: block;
+.ai-relationship-title {
+  color: var(--ui-accent);
+  font-family: var(--ui-font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.ai-relationship-summary small {
-  color: var(--ai-muted);
+.ai-relationship-sub {
+  color: var(--ui-ink-muted);
   font-size: var(--fs-xs-plus);
   line-height: 1.4;
 }
 
-.ai-relationship-summary + .ai-path-visualizer {
-  margin-top: 8px;
+.ai-relationship-head + .ai-path-visualizer {
+  margin-top: 10px;
 }
 
+/* Đường quan hệ: danh sách có thứ tự, tên người chữ serif. */
 .ai-path-visualizer {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 2px;
   align-items: center;
+  gap: 6px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .ai-path-node {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 28px;
   max-width: 100%;
+  min-height: 28px;
 }
 
 .ai-path-name {
-  background: var(--ai-surface);
-  border: 1px solid var(--ai-chip-border);
-  color: var(--ai-chip-ink);
-  border-radius: var(--radius-sm);
   padding: 3px 9px;
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-white);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-display);
   font-size: var(--fs-sm-minus);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-.ai-path-arrow {
-  font-size: 18px;
-  color: var(--ai-muted);
+.ai-path-node.is-end .ai-path-name {
+  border-color: var(--ui-gold-soft);
+  font-weight: 700;
 }
 
-/* ---------- Candidates ---------- */
-.ai-candidate-list {
+.ai-path-arrow {
+  color: var(--ui-gold);
+  font-size: 16px;
+}
+
+/* ---------- Chip hỏi lại (trùng tên, từ mơ hồ) ---------- */
+.ai-clarify {
   display: grid;
   gap: 6px;
   margin-top: 10px;
 }
 
-.ai-candidate-list button {
-  border: 1px solid #b6c4cc;
-  background: var(--ai-canvas);
-  color: var(--ai-ink);
-  border-radius: var(--radius-md);
-  min-height: 44px;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+.ai-clarify .ui-chip__label {
+  font-family: var(--ui-font-display);
 }
 
-.ai-candidate-list button:hover:not(:disabled) {
-  border-color: var(--ai-focus);
-  background: var(--ai-chip-bg);
-}
-
-.ai-candidate-list small {
-  flex: none;
-  color: var(--ai-muted);
-}
-
-/* ---------- Suggestion chips (cuộn ngang, không xuống nhiều hàng) ---------- */
+/* ---------- Chip gợi ý: một hàng, cuộn ngang ---------- */
 .ai-suggestion-chips {
   flex: none;
   display: flex;
   flex-wrap: nowrap;
   gap: 8px;
+  padding: 8px 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 8px 12px;
-  border-top: 1px solid var(--ai-border);
+  border-top: 1px solid var(--ai-line);
   background: var(--ai-surface);
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
@@ -117,94 +113,33 @@
 .ai-suggestion-chip {
   flex: none;
   white-space: nowrap;
-  min-height: 40px;
-  border: 1px solid var(--ai-chip-border);
-  background: var(--ai-chip-bg);
-  color: var(--ai-chip-ink);
-  border-radius: var(--radius-pill);
-  padding: 0 14px;
-  font-size: var(--fs-sm-plus);
-  cursor: pointer;
-  transition: background 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
-.ai-suggestion-chip-icon {
-  flex: none;
-  color: var(--ai-accent);
-}
-
-.ai-suggestion-chip-hint {
-  font-size: 0.72rem;
-  color: var(--ai-muted);
-  background: var(--ai-surface);
-  border-radius: var(--radius-pill);
-  padding: 1px 7px;
-}
-
-.ai-suggestion-chip:hover:not(:disabled) {
-  background: #cffafe;
-}
-
-.ai-suggestion-chip:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* ---------- Nút hành động trợ lý đề xuất (vd. "Thêm vào lịch") ---------- */
+/* ---------- Nút hành động trợ lý đề xuất (Thêm vào lịch, xác nhận sửa/xóa lịch) ---------- */
 .ai-message-action {
   display: grid;
+  justify-items: start;
   gap: 4px;
   margin-top: 10px;
 }
 
-.ai-message-action button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
+.ai-message-action .ui-btn {
   max-width: 100%;
-  min-height: 40px;
-  padding: 7px 16px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-rust);
-  color: var(--color-white);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ai-message-action button:disabled {
-  background: #2f6b47;
-  cursor: default;
+  white-space: normal;
+  text-align: left;
 }
 
 .ai-message-action small {
-  color: var(--ai-danger);
+  color: var(--ui-danger);
 }
 
-/* Thẻ xác nhận sửa/xóa lịch: nút Xác nhận + Hủy cạnh nhau */
 .ai-event-confirm-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.ai-message-action button.is-secondary {
-  background: transparent;
-  color: var(--color-rust);
-  border: 1px solid var(--color-rust);
-}
-
-.ai-message-action button.is-secondary:disabled,
-.ai-event-confirm-buttons button:disabled {
-  opacity: 0.6;
-}
-
 .ai-message-action .ai-event-confirm-note {
   color: inherit;
   font-weight: 600;
 }
-

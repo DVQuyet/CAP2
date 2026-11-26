@@ -40,7 +40,7 @@ export default function VoiceInputButton({ disabled, onTranscript }) {
   return (
     <button
       type="button"
-      className={`ai-icon-btn ${listening ? "active" : ""}`}
+      className="ui-btn ui-btn--ghost ui-btn--icon ai-voice-btn"
       onClick={toggleListening}
       disabled={disabled}
       title={t("aiChat.voiceInput")}

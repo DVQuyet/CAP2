@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import FamilyPathVisualizer from "./FamilyPathVisualizer";
 
+// Thẻ trả lời quan hệ kiểu trang sổ: nhãn nhỏ, tên quan hệ chữ serif, gạch vàng mảnh, rồi đường quan hệ.
 export default function RelationshipCard({ message }) {
   const { t } = useTranslation();
   const metadata = message?.metadata || message || {};
@@ -11,17 +12,15 @@ export default function RelationshipCard({ message }) {
   if (!label && !metadata.pathVisualizer) return null;
 
   return (
-    <div className="ai-relationship-card">
+    <section className="ai-relationship-card" aria-label={t("aiChat.relationEyebrow")}>
       {label ? (
-        <div className="ai-relationship-summary">
-          <span className="material-symbols-outlined" aria-hidden="true">family_restroom</span>
-          <div>
-            <strong>{label}</strong>
-            {source && target ? <small>{t("aiChat.relationOf", { target, source })}</small> : null}
-          </div>
-        </div>
+        <header className="ai-relationship-head">
+          <span className="ai-relationship-eyebrow">{t("aiChat.relationEyebrow")}</span>
+          <strong className="ai-relationship-title">{label}</strong>
+          {source && target ? <small className="ai-relationship-sub">{t("aiChat.relationOf", { target, source })}</small> : null}
+        </header>
       ) : null}
       <FamilyPathVisualizer pathVisualizer={metadata.pathVisualizer} />
-    </div>
+    </section>
   );
 }

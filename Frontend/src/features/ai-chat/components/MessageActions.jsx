@@ -2,13 +2,33 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sendChatbotFeedback } from "../../../api/chatbotService";
 import { getFeedbackMessageId, getInitialFeedbackRating, getMessagePathIds, getMessagePersonIds, nextFeedbackState } from "../utils/feedbackState";
+import { getMessageText } from "../model/chatMessage.js";
+import useCopyText from "../hooks/useCopyText";
 
-// Hàng nút dưới bong bóng trợ lý: 👍/👎 (kèm ô góp ý khi 👎) và "Xem trên cây".
+const GHOST = "ui-btn ui-btn--ghost ui-btn--sm";
+
+// Nút "Sao chép" câu trả lời; báo "Đã chép" 2 giây, lỗi thì nhắc chép tay.
+function CopyButton({ text }) {
+  const { t } = useTranslation();
+  const { status, copy } = useCopyText();
+  return (
+    <>
+      <button type="button" className={GHOST} title={t("aiChat.copyTitle")} onClick={() => copy(text)}>
+        <span className="material-symbols-outlined" aria-hidden="true">{status === "copied" ? "check" : "content_copy"}</span>
+        <span aria-live="polite">{status === "copied" ? t("aiChat.copied") : t("aiChat.copy")}</span>
+      </button>
+      {status === "failed" ? <small className="ai-feedback-note is-error" role="alert">{t("aiChat.copyFailed")}</small> : null}
+    </>
+  );
+}
+
+// Hàng nút dưới bong bóng trợ lý: 👍/👎 (kèm ô góp ý khi 👎), "Xem trên cây" và "Sao chép".
 export default function MessageActions({ message, onViewOnTree }) {
   const { t } = useTranslation();
   const feedbackId = getFeedbackMessageId(message);
   const personIds = getMessagePersonIds(message);
   const pathIds = getMessagePathIds(message);
+  const copyText = message.retryText ? "" : getMessageText(message);
   const [rating, setRating] = useState(() => getInitialFeedbackRating(message));
   const [error, setError] = useState("");
   const [askComment, setAskComment] = useState(false);
@@ -16,7 +36,7 @@ export default function MessageActions({ message, onViewOnTree }) {
   const [thanks, setThanks] = useState(false);
   const [sending, setSending] = useState(false);
 
-  if (!feedbackId && !personIds.length) return null;
+  if (!feedbackId && !personIds.length && !copyText) return null;
 
   const submit = async (nextRating, text) => {
     const previous = rating;
@@ -53,35 +73,24 @@ export default function MessageActions({ message, onViewOnTree }) {
   return (
     <>
       <div className="ai-msg-actions">
-        {feedbackId ? (
-          <>
-            <button type="button" aria-pressed={rating === 1} aria-label={t("aiChat.feedbackHelpful")} title={t("aiChat.feedbackHelpful")} onClick={() => handleRate(1)} disabled={sending}>
-              <span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>
-            </button>
-            <button type="button" aria-pressed={rating === -1} aria-label={t("aiChat.feedbackNotHelpful")} title={t("aiChat.feedbackNotHelpful")} onClick={() => handleRate(-1)} disabled={sending}>
-              <span className="material-symbols-outlined" aria-hidden="true">thumb_down</span>
-            </button>
-          </>
-        ) : null}
         {personIds.length ? (
-          <button type="button" title={pathIds.length ? t("aiChat.viewPathOnTreeTitle") : t("aiChat.viewOnTreeTitle")} onClick={() => onViewOnTree?.(personIds, pathIds)}>
+          <button type="button" className={GHOST} title={pathIds.length ? t("aiChat.viewPathOnTreeTitle") : t("aiChat.viewOnTreeTitle")} onClick={() => onViewOnTree?.(personIds, pathIds)}>
             <span className="material-symbols-outlined" aria-hidden="true">account_tree</span>
             {pathIds.length ? t("aiChat.viewPathOnTree") : t("aiChat.viewOnTree")}
           </button>
         ) : null}
+        {copyText ? <CopyButton text={copyText} /> : null}
+        {feedbackId ? [1, -1].map((value) => (
+          <button key={value} type="button" className={`${GHOST} ui-btn--icon`} aria-pressed={rating === value} aria-label={t(value === 1 ? "aiChat.feedbackHelpful" : "aiChat.feedbackNotHelpful")} title={t(value === 1 ? "aiChat.feedbackHelpful" : "aiChat.feedbackNotHelpful")} onClick={() => handleRate(value)} disabled={sending}>
+            <span className="material-symbols-outlined" aria-hidden="true">{value === 1 ? "thumb_up" : "thumb_down"}</span>
+          </button>
+        )) : null}
       </div>
       {askComment ? (
         <form className="ai-feedback-comment" onSubmit={sendComment}>
-          <input
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            placeholder={t("aiChat.feedbackCommentPlaceholder")}
-            aria-label={t("aiChat.feedbackCommentLabel")}
-            maxLength={500}
-            autoComplete="off"
-          />
-          <button type="submit" disabled={!comment.trim()}>{t("aiChat.feedbackSend")}</button>
-          <button type="button" onClick={() => setAskComment(false)}>{t("aiChat.feedbackSkip")}</button>
+          <input className="ui-input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder={t("aiChat.feedbackCommentPlaceholder")} aria-label={t("aiChat.feedbackCommentLabel")} maxLength={500} autoComplete="off" />
+          <button type="submit" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={!comment.trim()}>{t("aiChat.feedbackSend")}</button>
+          <button type="button" className={GHOST} onClick={() => setAskComment(false)}>{t("aiChat.feedbackSkip")}</button>
         </form>
       ) : null}
       {thanks ? <small className="ai-feedback-note" role="status">{t("aiChat.feedbackThanks")}</small> : null}

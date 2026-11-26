@@ -1,0 +1,6 @@
+/* Chat AI (K6): nạp bộ điều khiển ui-* rồi ba phần kiểu của chat.
+ * Phần khung nạp sau cùng vì media query của nó ghi đè hai phần kia. */
+@import "../../../styles/ui/index.css";
+@import "./AIChatMessages.css";
+@import "./AIChatAnswer.css";
+@import "./AIChatShell.css";

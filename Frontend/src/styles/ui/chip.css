@@ -1,0 +1,80 @@
+/* Chip dùng chung: gợi ý câu hỏi, lựa chọn khi được hỏi lại, bộ lọc.
+ *   <button className="ui-chip"><span className="ui-chip__label">…</span><span className="ui-chip__hint">…</span></button>
+ *   ui-chip--block: chiếm cả dòng, chữ dài được xuống dòng (danh sách lựa chọn). */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ui-hit);
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--radius-pill);
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: var(--fs-sm-plus);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ui-motion), border-color var(--ui-motion), transform var(--ui-motion),
+    box-shadow var(--ui-motion);
+}
+
+.ui-chip:hover:not(:disabled) {
+  border-color: var(--ui-gold);
+  background: var(--color-cream-1);
+}
+
+.ui-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ui-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-ring);
+}
+
+.ui-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ui-chip[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+}
+
+.ui-chip__icon {
+  flex: none;
+  color: var(--ui-accent);
+  font-size: 18px;
+}
+
+.ui-chip__label {
+  min-width: 0;
+}
+
+.ui-chip__hint {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-gold-light) 35%, transparent);
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-chip--block {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  border-radius: var(--ui-radius);
+}
+
+.ui-chip--block .ui-chip__label {
+  overflow-wrap: anywhere;
+}

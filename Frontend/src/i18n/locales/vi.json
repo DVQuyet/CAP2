@@ -3030,7 +3030,13 @@
     "welcomeBody": "Hỏi tôi về quan hệ họ hàng và sự kiện trong gia phả của bạn.",
     "example1": "Ông nội tôi là ai?",
     "example2": "Tôi có bao nhiêu anh chị em?",
-    "example3": "Sắp tới có sự kiện gia đình nào?"
+    "example3": "Sắp tới có sự kiện gia đình nào?",
+    "copy": "Sao chép",
+    "copyTitle": "Sao chép câu trả lời này",
+    "copied": "Đã chép",
+    "copyFailed": "Không sao chép được, hãy bôi đen để chép tay.",
+    "relationEyebrow": "Quan hệ",
+    "clarifyLabel": "Chọn đúng người bạn muốn hỏi"
   },
   "voice": {
     "title": "Điều khiển giọng nói",
