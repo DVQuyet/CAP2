@@ -1,6 +1,7 @@
 // Soạn bản nháp tiểu sử / lời tưởng niệm: gọi LLM, kiểm tra không bịa (answerGroundingService), lỗi thì dùng bản mẫu tất định.
 // Không bao giờ ghi vào bảng people: người dùng đọc, sửa rồi tự bấm Lưu (member vẫn đi qua kiểm duyệt pending_bio).
 const db = require('../../config/db');
+const { can } = require('../../config/permissions');
 const { callGroq } = require('../chatbot/groqClient');
 const { checkGrounding } = require('../chatbot/answerGroundingService');
 const { assertCanManagePersonId } = require('../manager/managerClan.service');
@@ -67,8 +68,7 @@ async function assertCanDraftBiography(req, personId) {
         if (gate.status === 403) return { ok: false, status: 404, message: 'Không tìm thấy người trong gia phả.' };
         return gate;
     }
-    const roleId = Number(req.user?.role_id);
-    if (roleId === 1 || roleId === 2) return { ok: true, person: gate.person };
+    if (can(req.user, 'tree.editAll')) return { ok: true, person: gate.person };
 
     const [rows] = await db.query('SELECT person_id FROM accounts WHERE id = ? LIMIT 1', [req.user.id]);
     const ownPersonId = Number(rows[0]?.person_id);
