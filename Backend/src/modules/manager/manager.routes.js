@@ -8,6 +8,7 @@
         checkRole
     } = require('../../middleware/authMiddleware');
     const schemas = require('../../shared/validation/schemas');
+    const treeChains = require('../genealogy/treeRouteChains');
 
     // Chỉ Admin (1) và Manager (2) mới được truy cập manager dashboard
     router.get('/stats', verifyToken, checkRole(['admin', 'manager']), managerController.getStats);
@@ -64,12 +65,12 @@
     router.delete('/tasks/:id', verifyToken, checkRole(['admin', 'manager']), managerController.deleteAssignedTask);
     router.patch('/tasks/:id/complete', verifyToken, checkRole(['admin', 'manager']), schemas.taskIdParam, managerController.completeTask);
     // 2. Quản lý Gia phả (Lineage)
-    router.get('/clans/:clanId/family-tree', verifyToken, checkRole(['admin', 'manager']), managerController.getFamilyTree);
-    router.patch('/clans/:clanId/family-tree/layout', verifyToken, checkRole(['admin', 'manager']), managerController.saveTreeLayout);
+    router.get('/clans/:clanId/family-tree', treeChains.getFamilyTree);
+    router.patch('/clans/:clanId/family-tree/layout', treeChains.saveClanTreeLayout);
     router.post('/tree/layout/batch', verifyToken, checkRole(['admin', 'manager', 'member']), managerController.saveTreeLayoutBatch);
-    router.post('/people', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.createPerson, managerController.createPerson);
-    router.post('/people/create', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.createPerson, managerController.createPerson);
-    router.patch('/people/link', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.linkRelations, managerController.linkRelations);
+    router.post('/people', treeChains.createPerson);
+    router.post('/people/create', treeChains.createPerson);
+    router.patch('/people/link', treeChains.linkRelations);
     router.post('/people/link/preview', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.linkRelations, managerController.previewRelations);
     // Kiểm tra toàn cây, sửa đời hàng loạt, chính sách gia phả, lịch sử xác nhận, tra xưng hô.
     router.get('/tree/audit', verifyToken, checkRole(['admin', 'manager']), managerController.auditFamilyTree);
@@ -83,14 +84,13 @@
     router.put('/tree/genealogy-policy', verifyToken, checkRole(['admin', 'manager']), managerController.updateGenealogyPolicy);
     router.get('/tree/relation-overrides', verifyToken, checkRole(['admin', 'manager']), managerController.listRelationOverrides);
     router.get('/tree/kinship', verifyToken, checkRole(['admin', 'manager']), managerController.describeKinshipBetween);
-    router.patch('/people/layout', verifyToken, checkRole(['admin', 'manager', 'member']), managerController.saveTreeLayout);
-    router.patch('/people/:id/position', verifyToken, checkRole(['admin', 'manager', 'member']), managerController.updatePersonPosition);
-    router.patch('/people/:id', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.updatePerson, managerController.updateTreePerson);
-    router.post('/families', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.createFamily, managerController.createFamily);
+    router.patch('/people/layout', treeChains.saveTreeLayout);
+    router.patch('/people/:id/position', treeChains.updatePersonPosition);
+    router.patch('/people/:id', treeChains.updatePerson);
+    router.post('/families', treeChains.createFamily);
     router.patch('/families/:familyId', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.updateFamily, managerController.updateFamily);
-    router.post('/families/:familyId/children', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.addFamilyChild, managerController.addFamilyChild);
-    router.delete('/people/:id', verifyToken, checkRole(['admin', 'manager', 'member']), managerController.deleteTreePerson);
-    
+    router.post('/families/:familyId/children', treeChains.addFamilyChild);
+    router.delete('/people/:id', treeChains.deletePerson);
     // --- 💰 QUẢN LÝ QUỸ DÒNG HỌ (CLAN FUND) 💰 ---
     const fundController = require('../fund/fund.controller');
     router.get('/fund/overview', verifyToken, checkRole(['admin', 'manager']), fundController.getFundOverview || ((req,res)=>res.json({success:true}))); // Placeholder for old overview if needed
