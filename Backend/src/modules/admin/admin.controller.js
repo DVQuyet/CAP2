@@ -8,7 +8,7 @@ const { deletePersonCompletely } = require("../../shared/utils/personDeletion");
 const memberController = require("../member/member.controller");
 const { ensureFreeSubscriptionForClan } = require("../billing/billing.service");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
-
+const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isRoleId } = require("../../config/permissions");
 
 
 const NO_TABLE_OR_COLUMN_ADMIN = new Set(['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR']);
@@ -1083,12 +1083,12 @@ exports.createAccount = async (req, res) => {
   try {
     const email = normalizeText(req.body.email).toLowerCase();
     const password = String(req.body.password || "");
-    const roleId = Number(req.body.role_id || 3);
+    const roleId = Number(req.body.role_id || ROLE_IDS[MEMBER]);
     const status = normalizeText(req.body.status) || "active";
 
     if (!email || !password) return res.status(400).json({ success: false, message: "Vui lòng nhập email và mật khẩu" });
     if (rejectWeakPassword(res, password, { email })) return;
-    if (![2, 3].includes(roleId)) return res.status(400).json({ success: false, message: "Chỉ được tạo Manager hoặc Member" });
+    if (![ROLE_IDS[MANAGER], ROLE_IDS[MEMBER]].includes(roleId)) return res.status(400).json({ success: false, message: "Chỉ được tạo Manager hoặc Member" });
     if (!["pending", "active", "rejected"].includes(status)) return res.status(400).json({ success: false, message: "Trạng thái không hợp lệ" });
 
     await connection.beginTransaction();
@@ -1112,7 +1112,7 @@ exports.createAccount = async (req, res) => {
 
     // Manager phải được ghi cả vào bảng account_clans để màn hình Admin
     // đọc đúng dòng họ quản lý, kể cả khi sau này person_id/clan_id thay đổi.
-    if (Number(roleId) === 2 && clanId !== null) {
+    if (isRoleId(roleId, MANAGER) && clanId !== null) {
       await connection.query(
         `INSERT INTO account_clans (account_id, clan_id, person_id, status)
          VALUES (?, ?, ?, 'active')
@@ -1163,9 +1163,9 @@ exports.updateAccountAccess = async (req, res) => {
 
     if (body.role_id !== undefined) {
       if (targetId === selfId) throw Object.assign(new Error("Không thể đổi quyền của chính mình"), { status: 400 });
-      if (Number(acc.role_id) === 1) throw Object.assign(new Error("Không chỉnh quyền tài khoản Admin qua màn hình này"), { status: 400 });
+      if (isRoleId(acc.role_id, ADMIN)) throw Object.assign(new Error("Không chỉnh quyền tài khoản Admin qua màn hình này"), { status: 400 });
       const rid = Number(body.role_id);
-      if (![2, 3].includes(rid)) throw Object.assign(new Error("Chỉ gán vai trò Manager hoặc Member"), { status: 400 });
+      if (![ROLE_IDS[MANAGER], ROLE_IDS[MEMBER]].includes(rid)) throw Object.assign(new Error("Chỉ gán vai trò Manager hoặc Member"), { status: 400 });
       await connection.query("UPDATE accounts SET role_id = ? WHERE id = ?", [rid, targetId]);
       securityChanged = true;
     }
@@ -1191,14 +1191,14 @@ exports.updateAccountAccess = async (req, res) => {
     const finalPersonId = ensuredPersonId || freshAcc?.person_id || acc.person_id;
     if (Object.prototype.hasOwnProperty.call(body, "clan_id") || body.role_id !== undefined) {
       const clanId = body.clan_id === null || body.clan_id === "" || body.clan_id === undefined ? null : Number(body.clan_id);
-      if (finalRoleId === 2 && clanId !== null && Number.isFinite(clanId) && finalPersonId) {
+      if (isRoleId(finalRoleId, MANAGER) && clanId !== null && Number.isFinite(clanId) && finalPersonId) {
         await connection.query(
           `INSERT INTO account_clans (account_id, clan_id, person_id, status)
            VALUES (?, ?, ?, 'active')
            ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
           [targetId, clanId, finalPersonId]
         );
-      } else if (finalRoleId !== 2 || clanId === null) {
+      } else if (!isRoleId(finalRoleId, MANAGER) || clanId === null) {
         await connection.query("DELETE FROM account_clans WHERE account_id = ?", [targetId]);
       }
     }
@@ -1233,7 +1233,7 @@ exports.deleteAccount = async (req, res) => {
       await connection.rollback();
       return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
     }
-    if (Number(rows[0].role_id) === 1) {
+    if (isRoleId(rows[0].role_id, ADMIN)) {
       await connection.rollback();
       return res.status(400).json({ success: false, message: "Không xóa tài khoản Admin qua màn hình này" });
     }
