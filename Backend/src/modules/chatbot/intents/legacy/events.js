@@ -1,7 +1,7 @@
-// Parser ý định: ngày giỗ một người, sự kiện sắp tới, tra sự kiện, kỷ niệm. Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { splitKinshipTerms } = require('../kinshipTermService');
-const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('./shared');
+// Parser ý định: ngày giỗ một người, sự kiện sắp tới, tra sự kiện, kỷ niệm. Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { splitKinshipTerms } = require('../../kinshipTermService');
+const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('../shared');
 
 const ANNIVERSARY_TAIL = '(?:là\\s+|la\\s+|vào\\s+|vao\\s+|rơi vào\\s+|roi vao\\s+)?(?:ngày nào|ngay nao|khi nào|khi nao|bao giờ|bao gio|lúc nào|luc nao|hôm nào|hom nao|tháng nào|thang nao|ngày mấy|ngay may)';
 

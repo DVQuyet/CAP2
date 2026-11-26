@@ -1,7 +1,7 @@
 // Parser ý định: đếm con cháu, xếp hạng tuổi và đời, thống kê, cùng đời, tổ tiên, đời thứ mấy.
-// Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('./shared');
+// Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('../shared');
 
 const CLAN_SUBJECTS = new Set(['dong ho', 'ho', 'gia pha', 'ho toc', 'dong toc', 'ca ho', 'dong ho minh', 'ho minh', 'dong ho nay', 'ho nay', 'gia pha nay', 'dong ho toi', 'ho toi']);
 

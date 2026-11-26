@@ -1,8 +1,8 @@
 // Phân loại ý định câu hỏi bằng luật. Các parser nằm ở intents/; file này chỉ giữ thứ tự gọi.
 const { stripQuestionNoise } = require('./intents/shared');
-const { parseSelfIdentity, parseClanInfo, parseClanHistory, parseGeneralChat } = require('./intents/identity');
-const { parsePersonAnniversary, parseEventsUpcoming, parseEventLookup, parseMemoriesStories } = require('./intents/events');
-const { parseChildStatus, parseChildren, parseSpouse, parseParents } = require('./intents/family');
+const { parseSelfIdentity, parseClanInfo, parseClanHistory, parseGeneralChat } = require('./intents/legacy/identity');
+const { parsePersonAnniversary, parseEventsUpcoming, parseEventLookup, parseMemoriesStories } = require('./intents/legacy/events');
+const { parseChildStatus, parseChildren, parseSpouse, parseParents } = require('./intents/legacy/family');
 const {
     parseCompareRelationship,
     parseCallTermQuestion,
@@ -10,7 +10,7 @@ const {
     parseRelationshipToCurrentUser,
     parseKinshipLookup,
     parseNearestRelatives,
-} = require('./intents/kinship');
+} = require('./intents/legacy/kinship');
 const {
     parseDescendantCount,
     parseAgeRanking,
@@ -19,8 +19,8 @@ const {
     parseSameGeneration,
     parseAncestors,
     parseGeneration,
-} = require('./intents/stats');
-const { parsePersonExists, parsePersonInfo } = require('./intents/person');
+} = require('./intents/legacy/stats');
+const { parsePersonExists, parsePersonInfo } = require('./intents/legacy/person');
 
 function parse(message) {
     const normalizedMessage = stripQuestionNoise(message);

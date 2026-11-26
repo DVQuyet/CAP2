@@ -1,6 +1,6 @@
-// Parser ý định: con ruột/nuôi, con, vợ chồng, cha mẹ của một người. Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('./shared');
+// Parser ý định: con ruột/nuôi, con, vợ chồng, cha mẹ của một người. Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('../shared');
 
 // "Đinh Văn Phúc là con ruột hay con nuôi?", "X có phải con nuôi không?"
 function parseChildStatus(message) {

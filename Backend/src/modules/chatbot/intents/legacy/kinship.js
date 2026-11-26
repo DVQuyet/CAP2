@@ -1,8 +1,9 @@
 // Parser ý định: so hai người, cách gọi, quan hệ với người hỏi, tra theo xưng hô, người thân gần nhất.
-// Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');
-const { SELF_WORD_PATTERN, stripQuestionNoise, normalizeSynonyms, makeNameAlternatives } = require('./shared');
+// Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { splitKinshipTerms, normalizeAccented } = require('../../kinshipTermService');
+const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('../shared');
+const { normalizeSynonyms } = require('./normalize');
 
 function parseCompareRelationship(message) {
     const pairText = stripQuestionNoise(message);

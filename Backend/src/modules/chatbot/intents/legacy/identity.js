@@ -1,6 +1,7 @@
-// Parser ý định: người hỏi là ai, thông tin và lịch sử dòng họ, chào hỏi. Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { stripQuestionNoise, normalizeSynonyms } = require('./shared');
+// Parser ý định: người hỏi là ai, thông tin và lịch sử dòng họ, chào hỏi. Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { stripQuestionNoise } = require('../shared');
+const { normalizeSynonyms } = require('./normalize');
 
 function parseSelfIdentity(message) {
     const normalized = normalizeSynonyms(message);

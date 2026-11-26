@@ -1,12 +1,13 @@
-// Parser ý định: một người có trong gia phả không, thông tin một người. Chuyển nguyên văn từ intentParserService.js (bước L7).
-const { normalizeText } = require('../memberSearchService');
-const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');
-const { PERSON_FIELD_PATTERNS, PERSON_FIELD_WORDS, nameBeforeField } = require('./personFields');
-const { hasVietnameseMarks } = require('../text/vietnameseText');
-const lexicon = require('../text/lexicon');
+// Parser ý định: một người có trong gia phả không, thông tin một người. Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+const { normalizeText } = require('../../memberSearchService');
+const { splitKinshipTerms, normalizeAccented } = require('../../kinshipTermService');
+const { PERSON_FIELD_PATTERNS, PERSON_FIELD_WORDS, nameBeforeField } = require('../personFields');
+const { hasVietnameseMarks } = require('../../text/vietnameseText');
+const lexicon = require('../../text/lexicon');
 const {
-    SELF_WORD_PATTERN, TITLE_WORDS, NOT_A_NAME, stripQuestionNoise, makeNameAlternatives, cleanExtractedPersonName,
-} = require('./shared');
+    SELF_WORD_PATTERN, TITLE_WORDS, NOT_A_NAME, stripQuestionNoise, makeNameAlternatives,
+} = require('../shared');
+const { cleanExtractedPersonName } = require('./normalize');
 
 function parsePersonExists(message) {
     const normalized = normalizeText(stripQuestionNoise(message));
