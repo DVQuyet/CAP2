@@ -92,7 +92,7 @@ const invitationRoutes = require('./src/modules/invitations/invitation.routes');
 const meRoutes = require('./src/modules/me/me.routes');
 const { startCalendarReminderScheduler } = require('./src/modules/calendar/calendar.controller');
 
-const managerController = require('./src/modules/manager/manager.controller');
+const treeAliasRoutes = require('./src/modules/genealogy/tree.routes');
 
 const {
     MAX_IMAGE_SIZE_BYTES,
@@ -104,7 +104,7 @@ const {
     getUploadContext,
 } = require('./src/shared/utils/media');
 
-const { verifyToken, checkRole, getAccountAccess, isTokenRevoked } = require('./src/middleware/authMiddleware');
+const { verifyToken, getAccountAccess, isTokenRevoked } = require('./src/middleware/authMiddleware');
 const { uploadRateLimit } = require('./src/middleware/authRateLimit');
 
 // 4. Cấu hình upload media: ảnh/video bài đăng được lưu trực tiếp vào MySQL LONGBLOB
@@ -400,83 +400,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/payments', paymentRoutes);
 
-app.get(
-    '/api/clans/:clanId/family-tree',
-    verifyToken,
-    checkRole(['admin', 'manager']),
-    managerController.getFamilyTree
-);
-
-app.patch(
-    '/api/clans/:clanId/family-tree/layout',
-    verifyToken,
-    checkRole(['admin', 'manager']),
-    managerController.saveTreeLayout
-);
-
-app.post(
-    '/api/people',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.createPerson
-);
-
-app.patch(
-    '/api/people/layout',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.saveTreeLayout
-);
-
-app.post(
-    '/api/manager/tree/layout/batch',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.saveTreeLayoutBatch
-);
-
-app.patch(
-    '/api/people/link',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.linkRelations
-);
-
-app.patch(
-    '/api/people/:id/position',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.updatePersonPosition
-);
-
-app.patch(
-    '/api/people/:id',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.updateTreePerson
-);
-
-app.delete(
-    '/api/people/:id',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.deleteTreePerson
-);
-
-app.post(
-    '/api/families',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.createFamily
-);
-
-app.post(
-    '/api/families/:familyId/children',
-    verifyToken,
-    checkRole(['admin', 'manager', 'member']),
-    managerController.addFamilyChild
-);
-
+app.use('/api', treeAliasRoutes);
 app.use('/api/manager', managerRoutes);
 app.use('/api/member', memberRoutes);
 app.use('/api/admin/landing', siteContentAdminRoutes);
