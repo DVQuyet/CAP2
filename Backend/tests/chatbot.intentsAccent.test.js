@@ -77,6 +77,15 @@ const SAME_INTENT = [
     ['Ai là cha mẹ của Đinh Văn Bình', 'find_parents', (r) => r.entities.parentType === 'both'],
     ['Mẹ của Đinh Văn Bình là ai', 'find_parents', (r) => r.entities.parentType === 'mother'],
     ['ai la bo cua dinh van binh', 'find_parents', (r) => r.entities.parentType === 'father'],
+    ['Đinh Văn Bình với Đinh Văn Hùng là gì của nhau', 'compare_relationship', (r) => r.entities.personAName.includes('Đinh Văn Bình')],
+    ['Tôi và Đinh Văn Hùng có quan hệ gì', 'compare_relationship', (r) => r.entities.personASelf === true],
+    ['Quan hệ giữa Trần Văn A và Trần Văn B', 'compare_relationship', (r) => r.entities.personAName.includes('Trần Văn A')],
+    ['Tôi gọi Đinh Văn Hùng là gì', 'find_relationship', (r) => r.entities.targetName.includes('Đinh Văn Hùng')],
+    ['Chồng của em gái mẹ tôi gọi là gì', 'kinship_call_term', (r) => r.entities.term === 'dượng (chồng của dì)'],
+    ['vo cua anh trai toi goi la gi', 'kinship_call_term', (r) => r.entities.term === 'chị dâu'],
+    ['Đinh Văn Hùng là gì của tôi', 'find_relationship', (r) => r.entities.source === 'current_member'],
+    ['dinh van hung la gi cua toi', 'find_relationship'],
+    ['Ai quan hệ gần nhất với tôi', 'nearest_relatives'],
 ];
 
 test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {

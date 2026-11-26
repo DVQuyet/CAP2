@@ -16,7 +16,7 @@ const ACCENT_GROUPS = [
     require('./intents/identity'),
     require('./intents/events'),
     require('./intents/family'),
-    require('./intents/legacy/kinship'),
+    require('./intents/kinship'),
     require('./intents/stats'),
     require('./intents/legacy/person'),
 ];

@@ -157,6 +157,10 @@ const rows = [
     [INTENTS, 'Trần Văn Hùng cưới ai?', /vợ của Trần Văn Hùng là: Phạm Thị Hòa/],
     [INTENTS, 'Vợ của Trần Văn Hùng la ai?', /Phạm Thị Hòa/, 'thiếu dấu một chữ'],
     [INTENTS, 'Me tôi là ai?', /mẹ của bạn là: Phạm Thị Hòa/, 'thiếu dấu một chữ'],
+    [INTENTS, 'tran van khoi va tran thi quy co quan he gi', /Trần Thị Quý là chị họ của Trần Văn Khôi/, 'không dấu'],
+    [INTENTS, 'Trần Văn Nam la gì của tôi?', /Trần Văn Nam là chú của bạn/, 'thiếu dấu một chữ'],
+    [INTENTS, 'vo cua em trai bo toi goi la gi', /gọi là thím/, 'không dấu'],
+    [INTENTS, 'Người thân gần nhất của tôi là ai?', /cha: Trần Văn Hùng; mẹ: Phạm Thị Hòa/],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],
