@@ -2,6 +2,8 @@
 // Trước đây trigger MySQL tăng family_graph_versions mỗi khi sửa families/children; TiDB không có trigger nên số đó
 // đứng yên và trợ lý trả lời theo cây cũ tới hết TTL. Nay phiên bản là "dấu vân tay" tính từ chính dữ liệu cây:
 // mọi đường ghi (controller, lệnh trợ lý, nhập GEDCOM, SQL chạy tay) đều làm số đổi, không cần sửa từng chỗ ghi.
+// Bản mở rộng còn gồm clans.genealogy_policy (vùng miền xưng hô nằm trong đồ thị đệm); DB cũ thiếu cột thì dùng bản gốc.
+// person_aliases không cần: tìm tên đọc thẳng DB, không qua đồ thị đệm.
 // Vẫn cộng family_graph_versions để bumpGraphVersion() và trigger trên MySQL (nếu có) còn tác dụng.
 const db = require('../../config/db');
 
@@ -44,7 +46,8 @@ SELECT CRC32(CONCAT_WS(':',
   ${tableHash('f', pick('families'), 'FROM families f WHERE f.clan_id = ?')},
   ${tableHash('c', pick('children'), 'FROM children c JOIN families cf ON cf.id = c.family_id WHERE cf.clan_id = ?')},
   (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(am.id), 0)) FROM archived_members am WHERE am.clan_id = ?),
-  (SELECT COALESCE(MAX(v.graph_version), 1) FROM family_graph_versions v WHERE v.clan_id = ?)
+  (SELECT COALESCE(MAX(v.graph_version), 1) FROM family_graph_versions v WHERE v.clan_id = ?)${extended ? `,
+  (SELECT COALESCE(CRC32(CAST(cl.genealogy_policy AS CHAR)), 0) FROM clans cl WHERE cl.id = ?)` : ''}
 )) + 1 AS graph_version`;
 }
 
@@ -54,10 +57,9 @@ const FINGERPRINT_SQL_BASE = buildFingerprintSql({ extended: false });
 const now = () => Date.now();
 
 async function computeGraphVersion(clanId, query = db.query.bind(db)) {
-    const params = [clanId, clanId, clanId, clanId, clanId];
     for (const sql of [FINGERPRINT_SQL, FINGERPRINT_SQL_BASE]) {
         try {
-            const [rows] = await query(sql, params);
+            const [rows] = await query(sql, Array((sql.match(/\?/g) || []).length).fill(clanId));
             return Number(rows?.[0]?.graph_version || 1);
         } catch (error) {
             if (error.code === 'ER_BAD_FIELD_ERROR') continue; // DB cũ thiếu cột mở rộng: thử bộ cột gốc.

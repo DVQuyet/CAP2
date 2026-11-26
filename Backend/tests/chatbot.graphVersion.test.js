@@ -5,14 +5,16 @@ const db = require('../src/config/db');
 const graphVersion = require('../src/modules/chatbot/graphVersion');
 const engine = require('../src/modules/chatbot/relationshipEngine');
 
-test('computeGraphVersion trả số từ câu dấu vân tay, đủ 5 tham số clan', async () => {
+test('computeGraphVersion trả số từ câu dấu vân tay, đủ 6 tham số clan (gồm chính sách dòng họ)', async () => {
     let seen;
     const version = await graphVersion.computeGraphVersion(7, async (sql, params) => {
         seen = { sql, params };
         return [[{ graph_version: 12345 }]];
     });
     assert.strictEqual(version, 12345);
-    assert.deepStrictEqual(seen.params, [7, 7, 7, 7, 7]);
+    assert.deepStrictEqual(seen.params, [7, 7, 7, 7, 7, 7]);
+    assert.match(seen.sql, /cl\.genealogy_policy/);
+    assert.ok(!graphVersion.FINGERPRINT_SQL_BASE.includes('genealogy_policy'), 'bản gốc (DB cũ) không đọc genealogy_policy');
     assert.match(seen.sql, /FROM people p/);
     assert.match(seen.sql, /FROM families f/);
     assert.match(seen.sql, /FROM children c/);
