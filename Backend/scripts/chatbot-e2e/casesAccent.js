@@ -161,6 +161,12 @@ const rows = [
     [INTENTS, 'Trần Văn Nam la gì của tôi?', /Trần Văn Nam là chú của bạn/, 'thiếu dấu một chữ'],
     [INTENTS, 'vo cua em trai bo toi goi la gi', /gọi là thím/, 'không dấu'],
     [INTENTS, 'Người thân gần nhất của tôi là ai?', /cha: Trần Văn Hùng; mẹ: Phạm Thị Hòa/],
+    [INTENTS, 'Trần Văn Nam quê ở đâu?', /Quê quán của Trần Văn Nam: Đức Thọ/],
+    [INTENTS, 'Phạm Thị Hòa còn sống không?', /Phạm Thị Hòa còn sống/],
+    [INTENTS, 'Ông nội tôi sinh ngảy nào?', /Trần Văn Hưng sinh ngày 03\/03\/1930/, 'sai thanh'],
+    [INTENTS, 'Tìm Trần Văn Khôi', /Trần Văn Khôi có trong gia phả/],
+    // Bản cũ bỏ dấu tên nên "Hòa" thành "hoa" và trả Nguyễn Thị Hoa; chỉ đạt khi bật CHATBOT_ACCENT_FIRST.
+    [INTENTS, 'Trong gia phả có ai tên Hòa không?', /Phạm Thị Hòa có trong gia phả/, 'tên giữ dấu', /Nguyễn Thị Hoa/],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],

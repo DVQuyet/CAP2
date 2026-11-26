@@ -18,7 +18,7 @@ const ACCENT_GROUPS = [
     require('./intents/family'),
     require('./intents/kinship'),
     require('./intents/stats'),
-    require('./intents/legacy/person'),
+    require('./intents/person'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.

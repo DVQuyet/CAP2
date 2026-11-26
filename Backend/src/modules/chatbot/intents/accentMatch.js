@@ -88,8 +88,23 @@ function cutTail(text, tail) {
     return found ? toNFC(text).slice(0, found.start).trim() : text;
 }
 
+// Cắt bỏ phần đầu chuỗi khớp mẫu (mẫu bắt đầu bằng ^); không khớp thì giữ nguyên.
+function cutHead(text, head) {
+    const found = head.match(text);
+    return found ? toNFC(text).slice(found.end).trim() : text;
+}
+
+// Thay mọi chỗ khớp mẫu bằng một dấu cách.
+function removeAll(text, part) {
+    let result = toNFC(text);
+    for (let found = part.match(result); found && found.end > found.start; found = part.match(result)) {
+        result = `${result.slice(0, found.start)} ${result.slice(found.end)}`;
+    }
+    return result.replace(/\s+/g, ' ').trim();
+}
+
 // Chuỗi chỉ là từ tự xưng ("tôi", "mình", "tui", "tớ"; không dấu cũng nhận).
 const SELF_ONLY = words('^{self}$');
 const isSelf = (text) => SELF_ONLY.test(String(text || '').trim());
 
-module.exports = { words, cutTail, isSelf };
+module.exports = { words, cutTail, cutHead, removeAll, isSelf };

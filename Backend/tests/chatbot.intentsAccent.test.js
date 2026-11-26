@@ -86,6 +86,15 @@ const SAME_INTENT = [
     ['Đinh Văn Hùng là gì của tôi', 'find_relationship', (r) => r.entities.source === 'current_member'],
     ['dinh van hung la gi cua toi', 'find_relationship'],
     ['Ai quan hệ gần nhất với tôi', 'nearest_relatives'],
+    ['Trong gia phả có ai tên Lan không', 'person_exists', (r) => r.entities.rawName === 'lan'],
+    ['Tìm Đinh Văn Bình', 'person_exists', (r) => r.entities.targetName.includes('Đinh Văn Bình')],
+    ['tim dinh van binh', 'person_exists'],
+    ['Đinh Văn Hòa mất năm nào', 'person_info', (r) => r.subtype === 'death_info' && r.entities.includes('Đinh Văn Hòa')],
+    ['Trần Văn Nam sinh nam nào', 'person_info', (r) => r.subtype === 'birth_info' && r.entities.includes('Trần Văn Nam')],
+    ['Quê quán của Đinh Văn Lâm ở đâu', 'person_info', (r) => r.subtype === 'hometown_info' && r.entities.includes('Đinh Văn Lâm')],
+    ['Sđt cũa chu Nam', 'person_info', (r) => r.subtype === 'contact_info'],
+    ['Giới thiệu về Đinh Văn Bình', 'person_info', (r) => r.subtype === 'overview'],
+    ['Đinh Văn Bình là ai', 'person_info', (r) => r.subtype === 'overview'],
 ];
 
 test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {
@@ -118,6 +127,11 @@ test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bậ
     assert.equal(parseAccent('Bà già của Đinh Văn Bình là ai').entities.parentType, 'mother');
     // Câu không dấu "ba cua X la ai" (cha hay bà) để parser quan hệ hỏi lại, không đoán.
     assert.notEqual(parseAccent('ba cua dinh van binh la ai').intent, 'find_parents');
+    // Tên người giữ dấu: "Hòa" không bị đọc thành "hoa".
+    assert.equal(parseLegacy('Trong gia phả có ai tên Hòa không').entities.rawName, 'hoa');
+    assert.equal(parseAccent('Trong gia phả có ai tên Hòa không').entities.rawName, 'hòa');
+    // Đuôi hỏi gõ sai thanh / thiếu dấu không dính vào tên.
+    assert.deepEqual(parseAccent('Sđt cũa chu Nam').entities, ['chu Nam', 'Nam']);
 });
 
 test('L8: sai thanh vẫn hiểu khi gọi thẳng parser (không qua normalizeTyping)', () => {
