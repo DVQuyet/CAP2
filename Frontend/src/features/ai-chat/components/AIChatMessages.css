@@ -314,6 +314,13 @@
   margin-top: 4px;
 }
 
+/* Điện thoại hẹp: ẩn nhãn dài của nút "Xem trên cây", chỉ còn biểu tượng (có aria-label) để 👍/👎 không xuống dòng. */
+@media (max-width: 480px) {
+  .ai-msg-actions__label {
+    display: none;
+  }
+}
+
 .ai-retry-btn {
   margin-top: 8px;
 }

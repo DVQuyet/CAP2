@@ -1985,6 +1985,7 @@
         "managerNameRequired": "Vui lòng nhập ít nhất họ hoặc tên của Manager phụ trách.",
         "operationFailed": "Thao tác thất bại.",
         "deleteConfirm": "Xóa dòng họ \"{{name}}\"? Toàn bộ phả hệ, thành viên, bài viết, sự kiện và dữ liệu liên quan của dòng họ này sẽ bị xóa.",
+        "deleteTitle": "Xóa dòng họ",
         "deleteError": "Xóa dòng họ thất bại",
         "loading": "Đang tải danh sách dòng họ..."
       }

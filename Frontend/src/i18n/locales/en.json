@@ -1985,6 +1985,7 @@
         "managerNameRequired": "Please enter at least manager surname or first name.",
         "operationFailed": "Operation failed.",
         "deleteConfirm": "Delete clan \"{{name}}\"? All genealogy data, members, posts, events and related data will be deleted.",
+        "deleteTitle": "Delete clan",
         "deleteError": "Could not delete clan",
         "loading": "Loading clan list..."
       }

@@ -18,12 +18,13 @@ Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** 
 
 Còn mở:
 - K1–K3 chưa từng làm (không có biến ngữ nghĩa, `dev/ui-preview.html`). K6 tạo bộ CSS tối thiểu `Frontend/src/styles/ui/` (`ui-btn`, `ui-chip`, `ui-input`, `ui-skeleton`), mới chỉ chat nạp; khi làm K2 chuyển import vào `app/main.jsx`. **M**
-- Ở 390px nút 👍/👎 xuống dòng vì nhãn "Xem đường quan hệ trên cây" dài; cần nhãn ngắn cho điện thoại. **S**
+- ~~Ở 390px nút 👍/👎 xuống dòng~~: đã sửa 26/11, nhãn nút "Xem trên cây" ẩn dưới 480px (còn biểu tượng, có `aria-label`); chưa chụp lại ảnh 390x844.
 - Chưa có ảnh "trước" của chat cũ (README ở `docs/anh/k6-chat/` ghi cách chụp từ commit trước K6). **S**
 - L8 còn `parseKinshipLookup` (mẫu đuôi câu viết hai lần); `TITLE_WORDS`, `NOT_A_NAME`, `nameBeforeField` còn mẫu viết hai lần vì parser cũ dùng chung. Xóa `intents/legacy/` và công tắc cờ khi duyệt L14. **M**
 - **Chờ người dùng duyệt bật cờ mặc định (L14):** `node scripts/chatbot-parser-diff.js` cho 12/344 câu khác nhau; mọi khác biệt ở bộ có dấu là sai → đúng, một câu bộ chính chỉ đổi chữ ("cô ruột" thành "cô").
-- Tác vụ voice lưu `error.message` thô vào `voice_recording_recipients.error_message`; chưa kiểm endpoint nào trả trường này cho client. **S**
-- `updateFamilyAPI` ở `Frontend/src/api/managerService.js` không ai dùng. **S**
+- ~~Voice lưu `error.message` thô~~: đã kiểm 26/11, không endpoint nào trả `voice_recording_recipients.error_message` cho client (`vrr.*` chỉ dùng trong hàm xử lý đến hạn, trả số đếm); chỉ lưu nội bộ. Hai endpoint trả `error_message` là của bảng `recordings`, chưa kiểm nội dung ghi vào đó. **S**
+- ~~`updateFamilyAPI` không ai dùng~~: đã xóa 26/11 (và dòng trong `Frontend/README.md`).
+- Nút xóa dòng họ ở trang admin dùng đúng chuỗi `admin.genealogy.messages.deleteTitle` (sửa 26/11).
 
 ## Đợt 25/11/2026 – Sửa 8 điểm Astra ở S2–S3 (nhánh `s4-thu-trinh-duyet`)
 

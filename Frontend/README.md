@@ -428,7 +428,6 @@ Trong `src/api/managerService.js`:
 - `saveTreeLayoutBatchAPI(data)`: lưu node positions, line routes, card sizes theo batch.
 - `deletePersonAPI(personId)`: xóa person.
 - `createFamilyAPI(data)`: tạo family.
-- `updateFamilyAPI(familyId, data)`: sửa family.
 - `addFamilyChildAPI(familyId, data)`: thêm child vào family.
 - `getActiveTreeEditKeysAPI(clanId)`: lấy edit keys đang còn hạn.
 - `createTreeEditKeyAPI(memberAccountIds)`: cấp key sửa cây tạm cho member.

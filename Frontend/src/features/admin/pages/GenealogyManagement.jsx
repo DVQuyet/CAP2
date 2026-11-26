@@ -276,7 +276,7 @@ export default function GenealogyManagement() {
                                 <button type="button" title={t("admin.genealogy.modal.editTitle")} aria-label={t("admin.genealogy.modal.editTitle")} onClick={() => { setSelectedClanId(clan.id); openEditModal(clan); }}>
                                     <span className="material-symbols-outlined">edit</span>
                                 </button>
-                                <button type="button" className="danger" title={t("admin.genealogy.messages.deleteError")} aria-label={t("admin.genealogy.messages.deleteError")} onClick={() => handleDeleteClan(clan)}>
+                                <button type="button" className="danger" title={t("admin.genealogy.messages.deleteTitle")} aria-label={t("admin.genealogy.messages.deleteTitle")} onClick={() => handleDeleteClan(clan)}>
                                     <span className="material-symbols-outlined">delete</span>
                                 </button>
                             </div>

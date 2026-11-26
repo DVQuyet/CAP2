@@ -74,9 +74,9 @@ export default function MessageActions({ message, onViewOnTree }) {
     <>
       <div className="ai-msg-actions">
         {personIds.length ? (
-          <button type="button" className={GHOST} title={pathIds.length ? t("aiChat.viewPathOnTreeTitle") : t("aiChat.viewOnTreeTitle")} onClick={() => onViewOnTree?.(personIds, pathIds)}>
+          <button type="button" className={GHOST} title={pathIds.length ? t("aiChat.viewPathOnTreeTitle") : t("aiChat.viewOnTreeTitle")} aria-label={pathIds.length ? t("aiChat.viewPathOnTree") : t("aiChat.viewOnTree")} onClick={() => onViewOnTree?.(personIds, pathIds)}>
             <span className="material-symbols-outlined" aria-hidden="true">account_tree</span>
-            {pathIds.length ? t("aiChat.viewPathOnTree") : t("aiChat.viewOnTree")}
+            <span className="ai-msg-actions__label">{pathIds.length ? t("aiChat.viewPathOnTree") : t("aiChat.viewOnTree")}</span>
           </button>
         ) : null}
         {copyText ? <CopyButton text={copyText} /> : null}
