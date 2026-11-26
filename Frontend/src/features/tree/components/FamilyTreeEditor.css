@@ -980,8 +980,7 @@
     grid-column: 1 / -1;
 }
 
-.fte-searchPanel,
-.fte-viewMode {
+.fte-searchPanel {
     border: 1px solid rgba(203, 167, 86, 0.5);
     border-radius: var(--radius-lg);
     background: rgba(255, 250, 240, 0.92);
@@ -1001,8 +1000,7 @@
     flex-wrap: nowrap;
 }
 
-.fte-searchForm label,
-.fte-viewMode label {
+.fte-searchForm label {
     display: grid;
     gap: 4px;
     color: #6b3e0f;
@@ -1010,9 +1008,7 @@
     font-weight: 900;
 }
 
-.fte-searchForm input,
-.fte-viewMode select,
-.fte-rootPicker input {
+.fte-searchForm input {
     min-height: 42px;
     border: 1px solid var(--color-gold-light);
     border-radius: var(--radius-sm);
@@ -1071,92 +1067,6 @@
     margin-top: 2px;
     color: var(--color-gray-500);
     font-weight: 700;
-}
-
-.fte-viewMode {
-    display: flex;
-    align-items: end;
-    gap: 8px;
-    padding: 6px;
-    flex-wrap: wrap;
-}
-
-.fte-viewMode button.is-active {
-    background: var(--color-brick-1);
-    color: var(--color-white);
-    border-color: var(--color-brick-1);
-}
-
-.fte-viewModeRoot {
-    min-height: 42px;
-    display: inline-flex;
-    align-items: center;
-    color: #6b3e0f;
-    font-weight: 900;
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fte-rootPicker {
-    position: relative;
-    min-width: 230px;
-}
-
-.fte-rootPicker input {
-    width: 230px;
-}
-
-.fte-rootPickerResults {
-    position: absolute;
-    left: 0;
-    top: calc(100% + 10px);
-    z-index: var(--z-modal);
-    width: min(320px, calc(100vw - 36px));
-    max-height: 280px;
-    overflow-y: auto;
-    display: none;
-    gap: 4px;
-    padding: 6px;
-    border: 1px solid rgba(203, 167, 86, 0.65);
-    border-radius: var(--radius-md);
-    background: #fffdfa;
-    box-shadow: 0 18px 36px rgba(84, 43, 16, 0.18);
-}
-
-.fte-rootPicker:focus-within .fte-rootPickerResults {
-    display: grid;
-}
-
-.fte-rootPickerResults button {
-    min-height: 0;
-    width: 100%;
-    justify-content: start;
-    display: grid;
-    gap: 2px;
-    padding: 7px 9px;
-    text-align: left;
-    border-radius: var(--radius-sm);
-}
-
-.fte-rootPickerResults button.is-selected {
-    border-color: #2563eb;
-    background: #eff6ff;
-    color: #1d4ed8;
-}
-
-.fte-rootPickerResults strong,
-.fte-rootPickerResults small {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fte-rootPickerResults small {
-    color: var(--color-gray-500);
-    font-size: 0.72rem;
 }
 
 .fte-validationPanel {
@@ -2152,57 +2062,12 @@ body.fte-bodyFullscreen {
         font-size: var(--fs-base-plus);
     }
 
-    .fte-viewMode {
-        width: 100%;
-        min-width: 0;
-        display: grid;
-        grid-template-columns: 44px minmax(0, 1fr);
-        align-items: end;
-        gap: 6px;
-        padding: 8px;
-    }
-
-    .fte-viewMode > button {
-        width: 44px !important;
-        min-width: 44px;
-        padding: 0 !important;
-        overflow: hidden;
-        font-size: 0;
-    }
-
-    .fte-viewMode > button .material-symbols-outlined {
-        font-size: 22px;
-    }
-
-    .fte-rootPicker {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .fte-rootPicker input,
     .fte-searchForm input {
         width: 100%;
         min-width: 0;
         height: 40px;
         min-height: 40px;
         font-size: 16px;
-    }
-
-    .fte-viewModeRoot {
-        grid-column: 1 / -1;
-        width: 100%;
-        max-width: 100%;
-        min-height: 28px;
-        font-size: var(--fs-xs);
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .fte-rootPickerResults {
-        left: auto;
-        right: 0;
-        width: min(320px, calc(100vw - 34px));
-        max-height: 220px;
     }
 
     .fte-searchPanel {
@@ -2219,8 +2084,7 @@ body.fte-bodyFullscreen {
         gap: 6px;
     }
 
-    .fte-searchForm label,
-    .fte-viewMode label {
+    .fte-searchForm label {
         min-width: 0;
         font-size: var(--fs-2xs);
     }
@@ -2684,8 +2548,7 @@ body.fte-bodyFullscreen {
 
 /* Modern genealogy toolbar layout. Keep this block last for the redesigned toolbar. */
 
-.fte-searchPanel--toolbar,
-.fte-viewMode--rootOnly {
+.fte-searchPanel--toolbar {
     border: 0;
     background: transparent;
     padding: 0;
@@ -2698,8 +2561,7 @@ body.fte-bodyFullscreen {
     gap: 10px;
 }
 
-.fte-searchPanel--toolbar .fte-searchForm label,
-.fte-viewMode--rootOnly .fte-rootPicker label {
+.fte-searchPanel--toolbar .fte-searchForm label {
     min-width: 0;
     display: grid;
     gap: 6px;
@@ -2708,8 +2570,7 @@ body.fte-bodyFullscreen {
     font-weight: 900;
 }
 
-.fte-searchPanel--toolbar .fte-searchForm input,
-.fte-viewMode--rootOnly .fte-rootPicker input {
+.fte-searchPanel--toolbar .fte-searchForm input {
     width: 100%;
     min-height: 52px;
     border: 1px solid rgba(217, 181, 116, 0.95);
@@ -2725,8 +2586,7 @@ body.fte-bodyFullscreen {
     transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
-.fte-searchPanel--toolbar .fte-searchForm input:focus,
-.fte-viewMode--rootOnly .fte-rootPicker input:focus {
+.fte-searchPanel--toolbar .fte-searchForm input:focus {
     border-color: var(--toolbar-highlight);
     background: var(--color-white);
     box-shadow: 0 0 0 3px rgba(201, 120, 74, 0.14), 0 6px 16px rgba(45, 42, 38, 0.07);
@@ -2740,41 +2600,6 @@ body.fte-bodyFullscreen {
     border-color: var(--toolbar-highlight);
     background: var(--toolbar-highlight);
     color: var(--color-white);
-}
-
-.fte-viewMode--rootOnly {
-    display: block;
-}
-
-.fte-viewMode--rootOnly .fte-rootPicker {
-    min-width: 0;
-    width: 100%;
-}
-
-.fte-viewMode--rootOnly .fte-rootPicker label {
-    grid-template-columns: minmax(0, 1fr) 52px;
-    align-items: end;
-}
-
-.fte-viewMode--rootOnly .fte-rootPicker label > span {
-    grid-column: 1 / -1;
-}
-
-.fte-viewMode--rootOnly .fte-rootPicker label > button {
-    width: 52px;
-    height: 52px;
-    min-height: 52px;
-    padding: 0;
-    border: 1px solid rgba(217, 181, 116, 0.95);
-    border-radius: var(--radius-lg);
-    background: #fff5ef;
-    color: #9b1c10;
-    display: grid;
-    place-items: center;
-}
-
-.fte-viewMode--rootOnly .fte-viewModeRoot {
-    display: none;
 }
 
 /* Toolbar repair: override older desktop ordering and prevent right-side overflow. */

@@ -934,62 +934,7 @@
 }
 
 /* Chọn người làm gốc (trong menu máy tính và bảng điện thoại) */
-.fte2 .fte-viewMode {
-    display: grid;
-    gap: 10px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
 
-.fte2 .fte-viewMode > button,
-.fte2 .fte-rootPicker label > button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--t-border);
-    border-radius: var(--radius-md);
-    background: var(--t-surface);
-    color: var(--t-ink);
-    font-size: 0.88rem;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.fte2 .fte-viewMode > button.is-active,
-.fte2 .fte-rootPicker label > button.is-active {
-    border-color: var(--t-accent);
-    background: var(--t-accent-soft);
-    color: var(--t-accent);
-}
-
-.fte2 .fte-rootPicker {
-    display: grid;
-    gap: 8px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-
-.fte2 .fte-rootPicker label {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px 8px;
-    align-items: center;
-}
-
-.fte2 .fte-rootPicker label > span {
-    grid-column: 1 / -1;
-    color: var(--t-muted);
-    font-size: var(--fs-xs);
-    font-weight: 700;
-}
-
-.fte2 .fte-rootPicker input[type="search"],
 .fte2 .fte-searchPanel:not(.fte-searchPanel--compact) input[type="search"] {
     width: 100%;
     height: 40px;
@@ -1002,20 +947,6 @@
     box-shadow: none;
 }
 
-.fte2 .fte-rootPickerResults {
-    /* Chỉ hiện khi ô đang được gõ (rule gốc: :focus-within); nằm trong menu thay vì nổi. */
-    position: static;
-    gap: 2px;
-    max-height: 260px;
-    overflow: auto;
-    padding: 4px;
-    border: 1px solid var(--t-border);
-    border-radius: var(--radius-md);
-    background: var(--t-surface);
-    box-shadow: none;
-}
-
-.fte2 .fte-rootPickerResults button,
 .fte2 .fte-searchResults button {
     display: flex;
     align-items: baseline;
@@ -1031,22 +962,13 @@
     cursor: pointer;
 }
 
-.fte2 .fte-rootPickerResults button:hover,
-.fte2 .fte-searchResults button:hover,
-.fte2 .fte-rootPickerResults button.is-selected {
+.fte2 .fte-searchResults button:hover {
     background: var(--t-surface-2);
 }
 
-.fte2 .fte-rootPickerResults small,
 .fte2 .fte-searchResults small {
     color: var(--t-muted);
     font-size: var(--fs-xs);
-}
-
-.fte2 .fte-viewModeRoot {
-    color: var(--t-accent);
-    font-size: var(--fs-sm-minus);
-    font-weight: 700;
 }
 
 /* Cỡ chữ cố định cho nút thanh công cụ (không phụ thuộc rule cũ) */
@@ -1059,10 +981,6 @@
 .fte2 .fte2-themeChip {
     font-size: 0.74rem;
     white-space: nowrap;
-}
-
-.fte2 .fte-viewMode {
-    grid-template-columns: 1fr;
 }
 
 /* Ô tìm kiếm trong bảng trượt điện thoại */
@@ -1114,11 +1032,6 @@
 }
 
 /* Rule cũ trên điện thoại ép nút "Toàn bộ cây" thành ô 44px không chữ (dùng !important). */
-.fte2 .fte-viewMode > button {
-    width: 100% !important;
-    padding: 0 12px !important;
-    font-size: var(--fs-base-minus);
-}
 
 /* Thẻ tham chiếu: người được vẽ ở vị trí chính nơi khác; bấm để tới đó. */
 
@@ -1224,8 +1137,7 @@
     .fte2-zoom.is-compact button,
     .fte2-sheetHeader button,
     .fte2-segmented button,
-    .fte2 .fte-searchPanel--compact .fte-iconButton,
-    .fte2 .fte-rootPicker label > button {
+    .fte2 .fte-searchPanel--compact .fte-iconButton {
         min-width: 44px;
         min-height: 44px;
     }
