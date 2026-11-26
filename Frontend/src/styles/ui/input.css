@@ -7,7 +7,7 @@
   padding: 0 14px;
   border: 1px solid var(--ui-gold-soft);
   border-radius: var(--ui-radius);
-  background: var(--color-white);
+  background: var(--ui-paper-raised);
   color: var(--ui-ink);
   font-family: var(--ui-font);
   font-size: 16px;

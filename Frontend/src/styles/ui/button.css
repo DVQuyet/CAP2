@@ -6,7 +6,7 @@
 .ui-btn {
   --ui-btn-h: var(--ui-h-md);
   --ui-btn-bg: transparent;
-  --ui-btn-bg-hover: color-mix(in srgb, var(--color-gold-light) 22%, transparent);
+  --ui-btn-bg-hover: color-mix(in srgb, var(--ui-gold-soft) 22%, transparent);
   --ui-btn-ink: var(--ui-ink);
   --ui-btn-line: transparent;
 
@@ -91,7 +91,7 @@
 
 .ui-btn--secondary {
   --ui-btn-bg: var(--ui-paper);
-  --ui-btn-bg-hover: var(--color-cream-1);
+  --ui-btn-bg-hover: var(--ui-paper-hover);
   --ui-btn-line: var(--ui-gold-soft);
 }
 
@@ -109,7 +109,7 @@
 }
 
 .ui-btn--ghost[aria-pressed="true"] {
-  --ui-btn-bg: color-mix(in srgb, var(--color-gold-light) 30%, transparent);
+  --ui-btn-bg: color-mix(in srgb, var(--ui-gold-soft) 30%, transparent);
   --ui-btn-ink: var(--ui-accent);
 }
 
@@ -121,7 +121,7 @@
 
 .ui-btn--gold {
   --ui-btn-bg: var(--ui-gold);
-  --ui-btn-bg-hover: var(--color-gold-metal);
+  --ui-btn-bg-hover: var(--ui-gold-hover);
   --ui-btn-ink: var(--ui-ink);
 }
 

@@ -24,7 +24,7 @@
 
 .ui-chip:hover:not(:disabled) {
   border-color: var(--ui-gold);
-  background: var(--color-cream-1);
+  background: var(--ui-paper-hover);
 }
 
 .ui-chip:active:not(:disabled) {
@@ -61,7 +61,7 @@
   flex: none;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-gold-light) 35%, transparent);
+  background: color-mix(in srgb, var(--ui-gold-soft) 35%, transparent);
   color: var(--ui-ink-muted);
   font-size: var(--fs-2xs);
   font-weight: 600;
