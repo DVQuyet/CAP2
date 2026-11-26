@@ -7,7 +7,7 @@ const relationshipEngine = require('./relationshipEngine');
 const legacyParser = require('./relationshipQueryParser');
 const accentParser = require('./text/relationshipParser');
 
-const accentFirst = () => /^(1|true|on)$/i.test(String(process.env.CHATBOT_ACCENT_FIRST || ''));
+const { accentFirst } = require('./accentFirstFlag');
 const parser = () => (accentFirst() ? accentParser : legacyParser);
 
 const parseRelationshipExpression = (text) => parser().parseRelationshipExpression(text);
