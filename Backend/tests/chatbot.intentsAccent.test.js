@@ -1,0 +1,54 @@
+// Parser ý định đọc chữ có dấu (bước L8, cờ CHATBOT_ACCENT_FIRST bật): mỗi câu viết có dấu, sai thanh,
+// thiếu dấu vài chữ và không dấu phải ra cùng ý định; chữ khác dấu mang nghĩa khác thì không được nhận nhầm.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const intentParser = require('../src/modules/chatbot/intentParserService');
+
+function withFlag(flag, fn) {
+    const saved = process.env.CHATBOT_ACCENT_FIRST;
+    process.env.CHATBOT_ACCENT_FIRST = flag;
+    try {
+        return fn();
+    } finally {
+        if (saved === undefined) delete process.env.CHATBOT_ACCENT_FIRST;
+        else process.env.CHATBOT_ACCENT_FIRST = saved;
+    }
+}
+
+const parseAccent = (message) => withFlag('1', () => intentParser.parse(message));
+const parseLegacy = (message) => withFlag('', () => intentParser.parse(message));
+
+// [câu, ý định, kiểm tra thêm trên kết quả]
+const SAME_INTENT = [
+    ['Tôi là ai trong gia phả?', 'self_identity'],
+    ['tôi la ai', 'self_identity'],
+    ['toi la ai', 'self_identity'],
+    ['Cho tôi xem thông tin cua tôi', 'self_identity'],
+    ['Nhà thờ họ nằm ở đâu?', 'clan_info', (r) => r.entities.field === 'hall'],
+    ['nha thờ họ ở đâu', 'clan_info', (r) => r.entities.field === 'hall'],
+    ['Từ đường dòng họ ở chỗ nào', 'clan_info', (r) => r.entities.field === 'hall'],
+    ['truong họ là ai', 'clan_info', (r) => r.entities.field === 'head'],
+    ['Dòng họ có ai làm quan không', 'clan_info', (r) => r.entities.field === 'notable'],
+    ['Dâu trưởng của dòng họ là ai', 'clan_info', (r) => r.entities.field === 'eldest_daughter_in_law'],
+    ['Lịch sữ dòng họ thế nào', 'clan_history'],
+    ['nguon goc dong ho', 'clan_history'],
+    ['Xin chào', 'general_chat'],
+    ['Trợ lý có thể giúp được những gì', 'general_chat', (r) => r.entities.topic === 'capabilities'],
+    ['huong dan su dung', 'general_chat', (r) => r.entities.topic === 'capabilities'],
+];
+
+test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {
+    for (const [message, intent, check] of SAME_INTENT) {
+        const accent = parseAccent(message);
+        assert.equal(accent.intent, intent, message);
+        if (check) assert.ok(check(accent), `${message}: ${JSON.stringify(accent)}`);
+        assert.deepEqual(accent, parseLegacy(message), `${message}: bản mới khác bản cũ`);
+    }
+});
+
+test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bật cờ', () => {
+    // "thơ" (không thanh) khác "thờ": bản cũ bỏ dấu nên nhận là nhà thờ.
+    assert.equal(parseLegacy('Nhà thơ họ ở đâu').intent, 'clan_info');
+    assert.notEqual(parseAccent('Nhà thơ họ ở đâu').intent, 'clan_info');
+});

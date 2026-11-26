@@ -14,6 +14,7 @@ const PARTIAL = 'Thiếu dấu vài chữ';
 const PLAIN = 'Không dấu mơ hồ';
 const ACCESS = 'Quyền hạn';
 const CHAINS = 'Chuỗi quan hệ';
+const INTENTS = 'Ý định có dấu';
 const CONTACT = /0900000008|nam@example.test|Số 8 đường Mẫu/;
 
 const rows = [
@@ -134,6 +135,14 @@ const rows = [
     [CHAINS, 'ba cua tran van khoi la ai', /Bạn muốn hỏi[\s\S]*Trần Văn Nam[\s\S]*Nguyễn Thị Hoa/, 'không dấu: cha hay bà', /Theo dữ liệu gia phả hiện tại/],
     [CHAINS, 'co cua tran van khoi la ai', /Bạn muốn hỏi[\s\S]*Trần Văn Cả[\s\S]*Trần Thị Út/, 'không dấu: cố hay cô', /Theo dữ liệu gia phả hiện tại/],
     [CHAINS, 'con cua ba toi la ai', /Trần Văn Hùng[\s\S]*Nguyễn Thị Hoa[\s\S]*Vũ Thị Sáu/, 'không dấu: hỏi lại, không tự chọn cha', /con của Trần Văn Hùng gồm/],
+
+    // ---- Parser ý định đọc chữ có dấu (L8): câu có dấu, sai thanh, thiếu dấu vài chữ, không dấu cho cùng một ý định.
+    [INTENTS, 'Tôi la ai trong gia phả?', /Trần Văn Minh, đời thứ 4/, 'thiếu dấu một chữ'],
+    [INTENTS, 'nha thờ họ ở đâu', /chưa ghi địa chỉ nhà thờ/, 'thiếu dấu một chữ'],
+    [INTENTS, 'Trưởng họ là ai?', /chưa ghi nhận trưởng họ/],
+    [INTENTS, 'truong ho la ai', /chưa ghi nhận trưởng họ/, 'không dấu'],
+    [INTENTS, 'Lịch sữ dòng họ thế nào?', /chưa có thông tin lịch sử dòng họ/, 'sai thanh'],
+    [INTENTS, 'Trợ lý có thể giúp được những gì?', /Tôi có thể giúp bạn/],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],

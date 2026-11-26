@@ -13,7 +13,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/person'),
 ];
 const ACCENT_GROUPS = [
-    require('./intents/legacy/identity'),
+    require('./intents/identity'),
     require('./intents/legacy/events'),
     require('./intents/legacy/family'),
     require('./intents/legacy/kinship'),
