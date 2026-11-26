@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api/chatbotService";
 import ChatWindow from "./ChatWindow";
-import "./AIChat.css";
+// Thứ tự nạp giữ đúng thứ tự cũ của AIChat.css: phần khung (có media query ghi đè) nạp sau cùng.
+import "./AIChatMessages.css";
+import "./AIChatAnswer.css";
+import "./AIChatShell.css";
 
 const AIChatGateway = () => {
   const { t } = useTranslation();
