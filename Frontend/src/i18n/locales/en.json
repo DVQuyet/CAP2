@@ -3030,7 +3030,13 @@
     "welcomeBody": "Ask me about relatives and events in your family tree.",
     "example1": "Who is my paternal grandfather?",
     "example2": "How many siblings do I have?",
-    "example3": "What family events are coming up?"
+    "example3": "What family events are coming up?",
+    "copy": "Copy",
+    "copyTitle": "Copy this answer",
+    "copied": "Copied",
+    "copyFailed": "Could not copy, please select the text manually.",
+    "relationEyebrow": "Relationship",
+    "clarifyLabel": "Pick the person you mean"
   },
   "voice": {
     "title": "Voice Control",

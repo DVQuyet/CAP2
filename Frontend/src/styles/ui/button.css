@@ -1,0 +1,155 @@
+/* Nút dùng chung (K0): phẳng, bo 10px, ba cỡ, sáu trạng thái.
+ *   <button className="ui-btn ui-btn--primary">…</button>
+ *   Cỡ: mặc định md, thêm ui-btn--sm / ui-btn--lg. Chỉ có biểu tượng: thêm ui-btn--icon (vuông).
+ *   Biến thể: --primary, --secondary, --ghost, --danger, --gold.
+ *   Đang chạy: aria-busy="true" (giữ nguyên chiều rộng, hiện vòng quay). Bật/tắt: aria-pressed="true". */
+.ui-btn {
+  --ui-btn-h: var(--ui-h-md);
+  --ui-btn-bg: transparent;
+  --ui-btn-bg-hover: color-mix(in srgb, var(--color-gold-light) 22%, transparent);
+  --ui-btn-ink: var(--ui-ink);
+  --ui-btn-line: transparent;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: max(var(--ui-btn-h), var(--ui-hit));
+  padding: 0 14px;
+  border: 1px solid var(--ui-btn-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-btn-bg);
+  color: var(--ui-btn-ink);
+  font-family: var(--ui-font);
+  font-size: var(--fs-base-minus);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ui-motion), border-color var(--ui-motion), color var(--ui-motion),
+    transform var(--ui-motion), box-shadow var(--ui-motion);
+}
+
+.ui-btn .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ui-btn:hover:not(:disabled) {
+  background: var(--ui-btn-bg-hover);
+}
+
+.ui-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ui-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-ring);
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Cỡ */
+.ui-btn--sm {
+  --ui-btn-h: var(--ui-h-sm);
+  padding: 0 10px;
+  font-size: var(--fs-sm-minus);
+}
+
+.ui-btn--sm .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.ui-btn--lg {
+  --ui-btn-h: var(--ui-h-lg);
+  padding: 0 20px;
+  font-size: var(--fs-base);
+}
+
+.ui-btn--icon {
+  min-width: max(var(--ui-btn-h), var(--ui-hit));
+  padding: 0;
+}
+
+/* Biến thể */
+.ui-btn--primary {
+  --ui-btn-bg: var(--ui-accent);
+  --ui-btn-bg-hover: var(--ui-accent-hover);
+  --ui-btn-ink: var(--ui-accent-ink);
+  box-shadow: inset 0 -1px 0 var(--ui-gold);
+}
+
+.ui-btn--primary:active:not(:disabled) {
+  background: var(--ui-accent-press);
+}
+
+.ui-btn--secondary {
+  --ui-btn-bg: var(--ui-paper);
+  --ui-btn-bg-hover: var(--color-cream-1);
+  --ui-btn-line: var(--ui-gold-soft);
+}
+
+.ui-btn--secondary:hover:not(:disabled) {
+  border-color: var(--ui-gold);
+}
+
+.ui-btn--ghost {
+  --ui-btn-ink: var(--ui-ink-muted);
+  font-weight: 600;
+}
+
+.ui-btn--ghost:hover:not(:disabled) {
+  color: var(--ui-ink);
+}
+
+.ui-btn--ghost[aria-pressed="true"] {
+  --ui-btn-bg: color-mix(in srgb, var(--color-gold-light) 30%, transparent);
+  --ui-btn-ink: var(--ui-accent);
+}
+
+.ui-btn--danger {
+  --ui-btn-ink: var(--ui-danger);
+  --ui-btn-line: color-mix(in srgb, var(--ui-danger) 55%, transparent);
+  --ui-btn-bg-hover: color-mix(in srgb, var(--ui-danger) 8%, transparent);
+}
+
+.ui-btn--gold {
+  --ui-btn-bg: var(--ui-gold);
+  --ui-btn-bg-hover: var(--color-gold-metal);
+  --ui-btn-ink: var(--ui-ink);
+}
+
+/* Đang chạy: chữ trong suốt để giữ chiều rộng, vòng quay ở giữa. */
+.ui-btn[aria-busy="true"] {
+  color: transparent;
+  cursor: progress;
+}
+
+.ui-btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ui-btn-ink);
+  border-right-color: transparent;
+  border-radius: var(--radius-round);
+  animation: ui-btn-spin 0.7s linear infinite;
+}
+
+@keyframes ui-btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn[aria-busy="true"]::after {
+    animation-duration: 2s;
+  }
+}

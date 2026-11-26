@@ -38,7 +38,7 @@ export default function PersonContextSelector({ people = [], loading, error, onS
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("aiChat.selectorSearch")}
         aria-label={t("aiChat.selectorSearch")}
-        className="ai-context-search"
+        className="ui-input ai-context-search"
       />
       <div className="ai-context-list">
         {loading ? <div className="ai-context-muted">{t("aiChat.selectorLoading")}</div> : null}

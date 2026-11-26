@@ -1,0 +1,145 @@
+/* Chat AI – phần trả lời: thẻ quan hệ kiểu trang sổ, đường quan hệ, chip hỏi lại, chip gợi ý, nút lịch (K6). */
+
+/* ---------- Thẻ quan hệ: nhãn nhỏ, tên quan hệ serif, gạch vàng mảnh ---------- */
+.ai-relationship-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--ui-radius);
+  background: var(--ui-paper);
+}
+
+.ai-relationship-head {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-gold);
+}
+
+.ai-relationship-eyebrow {
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ai-relationship-title {
+  color: var(--ui-accent);
+  font-family: var(--ui-font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ai-relationship-sub {
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-xs-plus);
+  line-height: 1.4;
+}
+
+.ai-relationship-head + .ai-path-visualizer {
+  margin-top: 10px;
+}
+
+/* Đường quan hệ: danh sách có thứ tự, tên người chữ serif. */
+.ai-path-visualizer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-path-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 28px;
+}
+
+.ai-path-name {
+  padding: 3px 9px;
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-white);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-display);
+  font-size: var(--fs-sm-minus);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ai-path-node.is-end .ai-path-name {
+  border-color: var(--ui-gold-soft);
+  font-weight: 700;
+}
+
+.ai-path-arrow {
+  color: var(--ui-gold);
+  font-size: 16px;
+}
+
+/* ---------- Chip hỏi lại (trùng tên, từ mơ hồ) ---------- */
+.ai-clarify {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ai-clarify .ui-chip__label {
+  font-family: var(--ui-font-display);
+}
+
+/* ---------- Chip gợi ý: một hàng, cuộn ngang ---------- */
+.ai-suggestion-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-top: 1px solid var(--ai-line);
+  background: var(--ai-surface);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.ai-suggestion-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- Nút hành động trợ lý đề xuất (Thêm vào lịch, xác nhận sửa/xóa lịch) ---------- */
+.ai-message-action {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.ai-message-action .ui-btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.ai-message-action small {
+  color: var(--ui-danger);
+}
+
+.ai-event-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-message-action .ai-event-confirm-note {
+  color: inherit;
+  font-weight: 600;
+}

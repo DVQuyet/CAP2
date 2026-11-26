@@ -184,7 +184,7 @@ export default function ChatWindow({
 
   // Chọn một người khi trợ lý hỏi lại (trùng tên): gửi lựa chọn để trợ lý trả lời đúng câu hỏi ban đầu.
   const handleCandidatePick = (candidate) => {
-    const label = candidate.description || `${candidate.name}${candidate.generation ? t("aiChat.generationParen", { n: candidate.generation }) : ""}`;
+    const label = candidate.label || candidate.description || `${candidate.name}${candidate.generation ? t("aiChat.generationParen", { n: candidate.generation }) : ""}`;
     sendMessage(t("aiChat.pickLabel", { label }),{ clarificationChoice: candidate.id });
   };
 
@@ -224,10 +224,10 @@ export default function ChatWindow({
           <strong>{t("aiChat.title")}</strong>
           <small>{t("aiChat.subtitle")}</small>
         </div>
-        <button type="button" className="ai-icon-btn" onClick={() => { setClearError(""); setConfirmClear((value) => !value); }} aria-label={t("aiChat.clearHistory")} title={t("aiChat.clearHistory")} disabled={!messages.length} aria-expanded={confirmClear}>
+        <button type="button" className="ui-btn ui-btn--ghost ui-btn--icon" onClick={() => { setClearError(""); setConfirmClear((value) => !value); }} aria-label={t("aiChat.clearHistory")} title={t("aiChat.clearHistory")} disabled={!messages.length} aria-expanded={confirmClear}>
           <span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
         </button>
-        <button type="button" className="ai-icon-btn" onClick={onClose} aria-label={t("aiChat.close")} title={t("aiChat.close")}>
+        <button type="button" className="ui-btn ui-btn--ghost ui-btn--icon" onClick={onClose} aria-label={t("aiChat.close")} title={t("aiChat.close")}>
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
@@ -236,8 +236,8 @@ export default function ChatWindow({
         {confirmClear ? (
           <div className="ai-notice is-warning" role="alert">
             <span>{t("aiChat.clearHistoryConfirm")}</span>
-            <button type="button" className="ai-notice-btn" onClick={handleClearHistory} disabled={clearing}>{t("aiChat.clearHistoryYes")}</button>
-            <button type="button" className="ai-notice-btn" onClick={() => setConfirmClear(false)} disabled={clearing}>{t("aiChat.clearHistoryNo")}</button>
+            <button type="button" className="ui-btn ui-btn--danger ui-btn--sm" onClick={handleClearHistory} disabled={clearing} aria-busy={clearing}>{t("aiChat.clearHistoryYes")}</button>
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setConfirmClear(false)} disabled={clearing}>{t("aiChat.clearHistoryNo")}</button>
             {clearError ? <small className="ai-feedback-note is-error">{clearError}</small> : null}
           </div>
         ) : null}
@@ -267,9 +267,9 @@ export default function ChatWindow({
             <p>{t("aiChat.welcomeBody")}</p>
             <div className="ai-welcome-examples">
               {exampleQuestions.map((question) => (
-                <button key={question} type="button" onClick={() => sendMessage(question)}>
-                  <span className="material-symbols-outlined" aria-hidden="true">chat_bubble</span>
-                  <span>{question}</span>
+                <button key={question} type="button" className="ui-chip ui-chip--block" onClick={() => sendMessage(question)}>
+                  <span className="material-symbols-outlined ui-chip__icon" aria-hidden="true">chat_bubble</span>
+                  <span className="ui-chip__label">{question}</span>
                 </button>
               ))}
             </div>
@@ -313,7 +313,7 @@ export default function ChatWindow({
           enterKeyHint="send"
           disabled={!ready}
         />
-        <button type="submit" className="ai-send-btn" disabled={!input.trim() || !ready || loading} aria-label={t("aiChat.send")} title={t("aiChat.send")}>
+        <button type="submit" className="ui-btn ui-btn--primary ui-btn--icon ai-send-btn" disabled={!input.trim() || !ready || loading} aria-label={t("aiChat.send")} title={t("aiChat.send")}>
           <span className="material-symbols-outlined" aria-hidden="true">send</span>
         </button>
       </form>

@@ -1,0 +1,277 @@
+/* Chat AI – khung: nút mở, cửa sổ, đầu cửa sổ, ô nhập và các media query (K6, cổ điển pha hiện đại).
+ * Màu lấy từ tokens.css qua biến --ui-* (styles/ui/base.css); nút và chip dùng ui-btn / ui-chip, ở đây chỉ chỉnh vị trí.
+ * Nạp sau AIChatMessages.css và AIChatAnswer.css vì media query cuối file ghi đè cả hai. */
+.ai-chat-widget {
+  --ai-canvas: var(--color-parchment);
+  --ai-surface: var(--color-white);
+  --ai-line: var(--ui-line);
+
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 7000;
+  font-family: var(--ui-font);
+  color: var(--ui-ink);
+}
+
+.ai-chat-widget *,
+.ai-chat-widget *::before,
+.ai-chat-widget *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Nút mở: tròn nâu đỏ, viền vàng đồng ---------- */
+.ai-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--ui-gold);
+  border-radius: var(--radius-round);
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+  transition: transform var(--ui-motion), background-color var(--ui-motion);
+}
+
+.ai-chat-btn .material-symbols-outlined {
+  font-size: 28px;
+}
+
+.ai-chat-btn:hover {
+  background: var(--ui-accent-hover);
+  transform: translateY(-2px);
+}
+
+.ai-chat-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-ring), var(--shadow-pop);
+}
+
+/* ---------- Cửa sổ ---------- */
+.ai-chat-window {
+  position: absolute;
+  right: 0;
+  bottom: 72px;
+  width: min(420px, calc(100vw - 32px));
+  height: min(680px, calc(100vh - 112px));
+  min-height: min(460px, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--radius-xl);
+  background: var(--ai-canvas);
+  box-shadow: var(--shadow-modal);
+  animation: ai-chat-pop 0.18s ease-out;
+}
+
+@keyframes ai-chat-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Đầu cửa sổ: nền nâu đỏ, tên serif, hai vạch vàng mảnh ở đáy. */
+.ai-chat-header {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 10px 13px 14px;
+  background: linear-gradient(135deg, var(--color-maroon-deep), var(--ui-accent));
+  color: var(--ui-accent-ink);
+}
+
+.ai-chat-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-top: 1px solid var(--ui-gold);
+  border-bottom: 1px solid var(--ui-gold);
+  pointer-events: none;
+}
+
+.ai-chat-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-gold);
+  border-radius: var(--radius-round);
+  color: var(--color-gold-bright);
+}
+
+.ai-chat-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-chat-heading strong,
+.ai-chat-heading small {
+  display: block;
+}
+
+.ai-chat-heading strong {
+  font-family: var(--ui-font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ai-chat-heading small {
+  margin-top: 2px;
+  color: var(--ui-gold-soft);
+  font-size: var(--fs-xs-plus);
+  line-height: 1.3;
+}
+
+.ai-chat-header .ui-btn--ghost {
+  --ui-btn-ink: var(--ui-accent-ink);
+  --ui-btn-bg-hover: color-mix(in srgb, var(--color-cream-1) 16%, transparent);
+}
+
+.ai-chat-header .ui-btn--ghost:hover:not(:disabled) {
+  color: var(--ui-accent-ink);
+}
+
+/* ---------- Ô nhập ---------- */
+.ai-chat-input {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ai-line);
+  background: var(--ai-surface);
+}
+
+.ai-chat-input input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--ui-radius);
+  background: var(--ai-surface);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: 16px; /* >= 16px: iOS không tự phóng to khi focus */
+  transition: border-color var(--ui-motion), box-shadow var(--ui-motion);
+}
+
+.ai-chat-input input::placeholder {
+  color: var(--ui-ink-muted);
+  opacity: 0.85;
+}
+
+.ai-chat-input input:focus,
+.ai-chat-input input:focus-visible {
+  outline: none;
+  border-color: var(--ui-gold);
+  box-shadow: var(--ui-ring);
+}
+
+.ai-chat-input input:disabled {
+  background: var(--ui-paper-sunken);
+  cursor: default;
+}
+
+.ai-send-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------- Máy tính bảng / điện thoại lớn ---------- */
+@media (max-width: 640px) {
+  .ai-chat-widget {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .ai-chat-window {
+    position: fixed;
+    inset: auto 8px 76px 8px;
+    width: auto;
+    height: min(74dvh, 640px);
+    min-height: min(420px, calc(100dvh - 100px));
+  }
+}
+
+@media (max-width: 760px) {
+  body:has(.fte-mobileTreeBar) .ai-chat-widget {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.fte-mobileTreeBar) .ai-chat-window {
+    inset: auto 8px calc(164px + env(safe-area-inset-bottom)) 8px;
+    height: min(62dvh, 560px);
+    min-height: min(420px, calc(100dvh - 188px));
+  }
+}
+
+/* ---------- Điện thoại <= 480px: toàn màn hình ---------- */
+@media (max-width: 480px) {
+  .ai-chat-widget .ai-chat-window,
+  body:has(.fte-mobileTreeBar) .ai-chat-widget .ai-chat-window {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
+  /* Khi cửa sổ mở, nút đóng nằm trong header nên ẩn nút mở để không che ô nhập. */
+  .ai-chat-widget.is-open .ai-chat-btn {
+    display: none;
+  }
+
+  .ai-chat-header {
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+
+  .ai-chat-messages {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .ai-chat-input {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .ai-message-stack {
+    max-width: 94%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-chat-window {
+    animation: none;
+  }
+
+  .ai-chat-messages {
+    scroll-behavior: auto;
+  }
+
+  .ai-chat-btn {
+    transition: none;
+  }
+}

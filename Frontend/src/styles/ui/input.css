@@ -1,0 +1,37 @@
+/* Ô nhập dùng chung. Chữ 16px để iOS không tự phóng to khi focus.
+ *   <input className="ui-input" /> */
+.ui-input {
+  width: 100%;
+  min-width: 0;
+  min-height: max(var(--ui-h-md), var(--ui-hit));
+  padding: 0 14px;
+  border: 1px solid var(--ui-gold-soft);
+  border-radius: var(--ui-radius);
+  background: var(--color-white);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: 16px;
+  line-height: 1.4;
+  transition: border-color var(--ui-motion), box-shadow var(--ui-motion);
+}
+
+.ui-input::placeholder {
+  color: var(--ui-ink-muted);
+  opacity: 0.85;
+}
+
+.ui-input:hover:not(:disabled) {
+  border-color: var(--ui-gold);
+}
+
+.ui-input:focus,
+.ui-input:focus-visible {
+  outline: none;
+  border-color: var(--ui-gold);
+  box-shadow: var(--ui-ring);
+}
+
+.ui-input:disabled {
+  background: var(--ui-paper-sunken);
+  cursor: default;
+}

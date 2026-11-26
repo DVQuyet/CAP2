@@ -6,15 +6,15 @@ export default function FamilyPathVisualizer({ pathVisualizer }) {
   if (!crumbs.length) return null;
 
   return (
-    <div className="ai-path-visualizer" role="group" aria-label={t("aiChat.pathLabel")}>
+    <ol className="ai-path-visualizer" aria-label={t("aiChat.pathLabel")}>
       {crumbs.map((crumb, index) => (
-        <div key={`${crumb}-${index}`} className="ai-path-node">
+        <li key={`${crumb}-${index}`} className={`ai-path-node${index === 0 || index === crumbs.length - 1 ? " is-end" : ""}`}>
           <span className="ai-path-name">{crumb}</span>
           {index < crumbs.length - 1 ? (
             <span className="material-symbols-outlined ai-path-arrow" aria-hidden="true">arrow_forward</span>
           ) : null}
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
