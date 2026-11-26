@@ -35,7 +35,7 @@ tài khoản DB riêng cho `cap2_test`. Còn mở:
 
 - Chưa tạo tài khoản `<prefix>.cap2_test` trên cụm (người quản trị cụm chạy 2 câu SQL trong README), `.env.local` vẫn dùng tài khoản cũ. **S**
 - Dấu vân tay đồ thị không gồm `person_aliases` / chính sách hiển thị của dòng họ: sửa những thứ đó thì trợ lý vẫn chờ hết TTL (2–5 phút). **S**
-- `relationship_cache` chỉ được ghi, không ai đọc: bỏ bảng hoặc dùng lại. **S**
+- ~~`relationship_cache` chỉ được ghi, không ai đọc~~: đã bỏ phần ghi (`persistRelationshipCache` trong `relationshipEngine.js`) 26/11; đã có `pathCache` trong bộ nhớ. Bảng vẫn còn trong schema, bỏ bảng cần một file migration. **S**
 
 ## Đợt 25/11/2026 – S4: bộ thử trình duyệt (nhánh `s4-thu-trinh-duyet`)
 

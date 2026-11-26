@@ -552,7 +552,6 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
                 candidateCount: candidates.length,
             };
             setTimedCache(pathCache, cacheKey, { result: finalResult, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
-            await persistRelationshipCache(finalResult, graph).catch(() => {});
             return finalResult;
         }
 
@@ -569,7 +568,6 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
             candidateCount: candidates.length,
         };
         setTimedCache(pathCache, cacheKey, { result: finalResult, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
-        await persistRelationshipCache(finalResult, graph).catch(() => {});
         return finalResult;
     }
 
@@ -583,37 +581,6 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
     };
     setTimedCache(pathCache, cacheKey, { result, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
     return result;
-}
-
-async function persistRelationshipCache(result, graph) {
-    if (!result?.found || !(await tableExists('relationship_cache'))) return;
-    await db.query(
-        `
-        INSERT INTO relationship_cache
-          (clan_id, source_person_id, target_person_id, relationship_key, relationship_label,
-           relationship_path, path_depth, confidence, graph_version, expires_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 DAY))
-        ON DUPLICATE KEY UPDATE
-          relationship_key = VALUES(relationship_key),
-          relationship_label = VALUES(relationship_label),
-          relationship_path = VALUES(relationship_path),
-          path_depth = VALUES(path_depth),
-          confidence = VALUES(confidence),
-          expires_at = VALUES(expires_at),
-          updated_at = CURRENT_TIMESTAMP
-        `,
-        [
-            graph.clanId,
-            result.sourcePerson.id,
-            result.targetPerson.id,
-            result.relationshipKey,
-            result.relationshipLabel,
-            JSON.stringify(result.relationshipPath || []),
-            result.depth,
-            result.confidence,
-            graph.graphVersion || 1,
-        ]
-    );
 }
 
 async function findPeopleByKinship(sourcePersonId, kinshipTerm, options = {}) {
