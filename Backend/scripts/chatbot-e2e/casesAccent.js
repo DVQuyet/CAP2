@@ -143,6 +143,10 @@ const rows = [
     [INTENTS, 'truong ho la ai', /chưa ghi nhận trưởng họ/, 'không dấu'],
     [INTENTS, 'Lịch sữ dòng họ thế nào?', /chưa có thông tin lịch sử dòng họ/, 'sai thanh'],
     [INTENTS, 'Trợ lý có thể giúp được những gì?', /Tôi có thể giúp bạn/],
+    [INTENTS, 'Ngày giổ của ông nội tôi là ngày nào?', /Trần Văn Hưng là ngày 13\/4 âm lịch/, 'sai thanh'],
+    [INTENTS, 'ông nội tôi giỗ khi nào', /Trần Văn Hưng là ngày 13\/4 âm lịch/, 'nói đảo'],
+    [INTENTS, 'gio cu to la ngay nao', /Trần Văn Cả là ngày 12\/2 âm lịch/, 'không dấu'],
+    [INTENTS, 'Có kỉ niệm nào về dòng họ không?', /Tết đoàn viên|Trùng tu/, 'kỉ/kỷ'],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],

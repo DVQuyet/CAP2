@@ -36,6 +36,18 @@ const SAME_INTENT = [
     ['Xin chào', 'general_chat'],
     ['Trợ lý có thể giúp được những gì', 'general_chat', (r) => r.entities.topic === 'capabilities'],
     ['huong dan su dung', 'general_chat', (r) => r.entities.topic === 'capabilities'],
+    ['Giỗ ông nội tôi vào ngày nào?', 'person_anniversary', (r) => r.entities.kinshipTerm === 'ông nội'],
+    ['gio ong noi toi vao ngay nao', 'person_anniversary', (r) => r.entities.kinshipTerm === 'ông nội'],
+    ['Bác Bình giỗ ngày nào', 'person_anniversary', (r) => r.entities.targetName.includes('Bác Bình')],
+    ['Giỗ cụ tổ khi nào', 'person_anniversary', (r) => r.entities.source === 'clan'],
+    ['Giỗ tổ là ngày nào', 'person_anniversary', (r) => r.entities.preferEvent === 'giỗ tổ'],
+    ['Kỵ nhật của Trần Văn Cả năm nay là hôm nào', 'person_anniversary', (r) => r.entities.targetName.includes('Trần Văn Cả')],
+    ['Hôm nay có giỗ ai không', 'events_upcoming', (r) => r.entities.window === 'today' && r.entities.kind === 'death_anniversary'],
+    ['Tháng này có sinh nhật ai', 'events_upcoming', (r) => r.entities.window === 'month' && r.entities.kind === 'birthday'],
+    ['sap toi co su kien gi cua dong ho', 'events_upcoming'],
+    ['Họp họ năm nay tổ chức khi nào?', 'event_lookup', (r) => r.entities.keyword === 'Họp họ'],
+    ['Lễ mừng thọ ông Bình vào ngày nào', 'event_lookup', (r) => r.entities.keyword === 'Lễ mừng thọ ông Bình'],
+    ['Kể chuyện xưa của dòng họ', 'memories_stories'],
 ];
 
 test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {
@@ -51,4 +63,17 @@ test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bậ
     // "thơ" (không thanh) khác "thờ": bản cũ bỏ dấu nên nhận là nhà thờ.
     assert.equal(parseLegacy('Nhà thơ họ ở đâu').intent, 'clan_info');
     assert.notEqual(parseAccent('Nhà thơ họ ở đâu').intent, 'clan_info');
+    // "giờ" không phải "giỗ"; "lẻ" không phải "lễ".
+    assert.equal(parseLegacy('thêm lịch họp chi lúc 7 giờ tối').entities.kind, 'death_anniversary');
+    assert.notEqual(parseAccent('thêm lịch họp chi lúc 7 giờ tối').entities.kind, 'death_anniversary');
+    assert.equal(parseLegacy('Tuần sau có ngày lẻ nào').intent, 'events_upcoming');
+    assert.equal(parseAccent('Tuần sau có ngày lẻ nào').intent, 'unknown');
+});
+
+test('L8: sai thanh vẫn hiểu khi gọi thẳng parser (không qua normalizeTyping)', () => {
+    assert.equal(parseLegacy('Giổ ông nội ngày nào').intent, 'unknown');
+    const accent = parseAccent('Giổ ông nội ngày nào');
+    assert.equal(accent.intent, 'person_anniversary');
+    assert.equal(accent.entities.kinshipTerm, 'ông nội');
+    assert.equal(parseAccent('Ngày giổ của ông nội tôi là ngày nào').intent, 'person_anniversary');
 });
