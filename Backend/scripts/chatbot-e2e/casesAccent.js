@@ -147,6 +147,11 @@ const rows = [
     [INTENTS, 'ông nội tôi giỗ khi nào', /Trần Văn Hưng là ngày 13\/4 âm lịch/, 'nói đảo'],
     [INTENTS, 'gio cu to la ngay nao', /Trần Văn Cả là ngày 12\/2 âm lịch/, 'không dấu'],
     [INTENTS, 'Có kỉ niệm nào về dòng họ không?', /Tết đoàn viên|Trùng tu/, 'kỉ/kỷ'],
+    [INTENTS, 'Gia phả có bao nhiêu người còn sống?', /14 thành viên còn sống/],
+    [INTENTS, 'Ai lớn tuổi nhất trong dòng họ?', /Nguyễn Thị Hoa/],
+    [INTENTS, 'tran van khoi thuoc doi thu may', /Trần Văn Khôi thuộc đời thứ 4/, 'không dấu'],
+    [INTENTS, 'Những người cùng đời vói tôi', /Trần Thị Quý, Trần Văn Khôi/, 'sai thanh'],
+    [INTENTS, 'Đời nào đông người nhất?', /Đời thứ 3 đông nhất/],
 
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],

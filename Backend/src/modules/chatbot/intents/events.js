@@ -4,7 +4,7 @@
 const { splitKinshipTerms } = require('../kinshipTermService');
 const { toNFC } = require('../text/vietnameseText');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
-const { words } = require('./accentMatch');
+const { words, cutTail } = require('./accentMatch');
 
 const DEATH_DAY_WORDS = '(?:ngày giỗ|giỗ|kỵ nhật|kị nhật)';
 const TAIL = '(?:(?:là|vào|rơi vào) )?(?:ngày nào|khi nào|bao giờ|lúc nào|hôm nào|tháng nào|ngày mấy)';
@@ -17,12 +17,6 @@ const NOT_A_PERSON = words('^(?:sắp tới|tiếp theo|kế tiếp|gần nhất
 const FOUNDER = words('^(?:cụ tổ|ông tổ|thủy tổ|cụ thủy tổ|ông bà tổ)$');
 const CLAN_DAY = words('^(?:tổ|họ|dòng họ|tổ họ)$');
 const OF_SELF = words(' (?:của )?{self}$');
-
-// Cắt phần khớp ở cuối chuỗi (mẫu kết thúc bằng $); không khớp thì giữ nguyên.
-function cutTail(text, tail) {
-    const found = tail.match(text);
-    return found ? toNFC(text).slice(0, found.start).trim() : text;
-}
 
 // "Ngày giỗ của X là ngày nào?", "Giỗ cụ tổ là ngày nào?", "Giỗ ông nội tôi vào ngày nào?"
 function parsePersonAnniversary(message) {

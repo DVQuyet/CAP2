@@ -82,4 +82,14 @@ function words(source) {
     return { match, test: (text) => Boolean(match(text)) };
 }
 
-module.exports = { words };
+// Cắt bỏ từ chỗ mẫu khớp tới hết chuỗi (mẫu thường kết thúc bằng $); không khớp thì giữ nguyên.
+function cutTail(text, tail) {
+    const found = tail.match(text);
+    return found ? toNFC(text).slice(0, found.start).trim() : text;
+}
+
+// Chuỗi chỉ là từ tự xưng ("tôi", "mình", "tui", "tớ"; không dấu cũng nhận).
+const SELF_ONLY = words('^{self}$');
+const isSelf = (text) => SELF_ONLY.test(String(text || '').trim());
+
+module.exports = { words, cutTail, isSelf };

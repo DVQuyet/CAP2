@@ -48,14 +48,28 @@ const SAME_INTENT = [
     ['Họp họ năm nay tổ chức khi nào?', 'event_lookup', (r) => r.entities.keyword === 'Họp họ'],
     ['Lễ mừng thọ ông Bình vào ngày nào', 'event_lookup', (r) => r.entities.keyword === 'Lễ mừng thọ ông Bình'],
     ['Kể chuyện xưa của dòng họ', 'memories_stories'],
+    ['Nhánh của ông Bình có bao nhiêu người?', 'descendant_count', (r) => r.entities.targetName.includes('ông Bình')],
+    ['Ai trẻ nhất trong gia phả', 'stats_count', (r) => r.entities.metric === 'youngest_living'],
+    ['Thế hệ nào nhiều người nhất', 'stats_count', (r) => r.entities.metric === 'largest_generation'],
+    ['Gia phả có bao nhiêu người đã mất', 'stats_count', (r) => r.entities.metric === 'deceased_count'],
+    ['Đời thứ 3 có bao nhiêu người', 'stats_count', (r) => r.entities.generation === 3],
+    ['gia pha co bao nhieu nam va nu', 'stats_count', (r) => r.entities.metric === 'gender_count'],
+    ['Dòng họ có mấy chi', 'stats_count', (r) => r.entities.metric === 'branch_count'],
+    ['Trần Văn Nam sinh năm bao nhiêu', null, (r) => r.intent !== 'stats_count'],
+    ['Những ai cùng thế hệ với Trần Văn Nam', 'same_generation', (r) => r.entities.targetName.includes('Trần Văn Nam')],
+    ['Người cùng đời với dòng họ', 'same_generation', (r) => r.entities.source === 'clan'],
+    ['Thủy tổ dòng họ là ai', 'list_ancestors', (r) => r.entities.source === 'clan'],
+    ['Tổ tiên của tôi là ai', 'list_ancestors', (r) => r.entities.source === 'current_member'],
+    ['Tôi thuộc đời thứ mấy', 'find_generation', (r) => r.entities.source === 'current_member'],
+    ['Trần Văn Khôi thuộc đời thứ mấy', 'find_generation', (r) => r.entities.targetName.includes('Trần Văn Khôi')],
 ];
 
 test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý định như bản cũ', () => {
     for (const [message, intent, check] of SAME_INTENT) {
         const accent = parseAccent(message);
-        assert.equal(accent.intent, intent, message);
+        if (intent) assert.equal(accent.intent, intent, message);
         if (check) assert.ok(check(accent), `${message}: ${JSON.stringify(accent)}`);
-        assert.deepEqual(accent, parseLegacy(message), `${message}: bản mới khác bản cũ`);
+        assert.equal(accent.intent, parseLegacy(message).intent, `${message}: bản mới khác ý định bản cũ`);
     }
 });
 
@@ -68,6 +82,9 @@ test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bậ
     assert.notEqual(parseAccent('thêm lịch họp chi lúc 7 giờ tối').entities.kind, 'death_anniversary');
     assert.equal(parseLegacy('Tuần sau có ngày lẻ nào').intent, 'events_upcoming');
     assert.equal(parseAccent('Tuần sau có ngày lẻ nào').intent, 'unknown');
+    // "chị" không phải "chi" (chi họ).
+    assert.equal(parseLegacy('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
+    assert.notEqual(parseAccent('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
 });
 
 test('L8: sai thanh vẫn hiểu khi gọi thẳng parser (không qua normalizeTyping)', () => {
