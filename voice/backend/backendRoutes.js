@@ -810,7 +810,7 @@ router.get("/recordings/:id/audio", async (req, res) => {
 
 router.post("/recording-recipients/process-due", async (req, res) => {
   try {
-    if (!isAdmin(req) && req.user?.role_name !== "manager") {
+    if (!isAdmin(req)) { // xử lý lịch gửi của MỌI dòng họ nên chỉ admin; tác vụ nền tự chạy mỗi phút
       return res.status(403).json({ success: false, message: "Ban khong co quyen xu ly lich gui voice." });
     }
     const result = await processDueVoiceRecordingRecipients(req);
