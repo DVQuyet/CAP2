@@ -1,26 +1,67 @@
 // Phân loại ý định câu hỏi bằng luật. Các parser nằm ở intents/; file này chỉ giữ thứ tự gọi.
+// Cờ CHATBOT_ACCENT_FIRST bật: dùng parser đọc chữ có dấu ở intents/*.js (bước L8); tắt: bản cũ ở intents/legacy/.
+// Nhóm nào chưa chuyển thì bản mới chính là bản cũ.
+const { accentFirst } = require('./accentFirstFlag');
 const { stripQuestionNoise } = require('./intents/shared');
-const { parseSelfIdentity, parseClanInfo, parseClanHistory, parseGeneralChat } = require('./intents/legacy/identity');
-const { parsePersonAnniversary, parseEventsUpcoming, parseEventLookup, parseMemoriesStories } = require('./intents/legacy/events');
-const { parseChildStatus, parseChildren, parseSpouse, parseParents } = require('./intents/legacy/family');
-const {
-    parseCompareRelationship,
-    parseCallTermQuestion,
-    parseKinshipCallTerm,
-    parseRelationshipToCurrentUser,
-    parseKinshipLookup,
-    parseNearestRelatives,
-} = require('./intents/legacy/kinship');
-const {
-    parseDescendantCount,
-    parseAgeRanking,
-    parseGenerationRanking,
-    parseStatsCount,
-    parseSameGeneration,
-    parseAncestors,
-    parseGeneration,
-} = require('./intents/legacy/stats');
-const { parsePersonExists, parsePersonInfo } = require('./intents/legacy/person');
+
+const LEGACY_GROUPS = [
+    require('./intents/legacy/identity'),
+    require('./intents/legacy/events'),
+    require('./intents/legacy/family'),
+    require('./intents/legacy/kinship'),
+    require('./intents/legacy/stats'),
+    require('./intents/legacy/person'),
+];
+const ACCENT_GROUPS = [
+    require('./intents/legacy/identity'),
+    require('./intents/legacy/events'),
+    require('./intents/legacy/family'),
+    require('./intents/legacy/kinship'),
+    require('./intents/legacy/stats'),
+    require('./intents/legacy/person'),
+];
+
+// Thứ tự gọi; không đổi trong L8.
+const ORDER = [
+    'parseSelfIdentity',
+    'parseClanInfo',
+    'parsePersonAnniversary',
+    'parseChildStatus',
+    'parseClanHistory',
+    'parsePersonExists',
+    'parseCompareRelationship',
+    'parseCallTermQuestion',
+    'parseKinshipCallTerm',
+    'parseRelationshipToCurrentUser',
+    'parseChildren',
+    'parseSpouse',
+    'parseNearestRelatives',
+    'parseDescendantCount',
+    'parseParents',
+    'parseKinshipLookup',
+    'parseAgeRanking',
+    'parseGenerationRanking',
+    'parseStatsCount',
+    'parseEventsUpcoming',
+    'parseMemoriesStories',
+    'parseSameGeneration',
+    'parseAncestors',
+    'parsePersonInfo',
+    'parseEventLookup',
+    'parseGeneralChat',
+    'parseGeneration',
+];
+
+function inOrder(groups) {
+    const byName = Object.assign({}, ...groups);
+    return ORDER.map((name) => {
+        if (typeof byName[name] !== 'function') throw new Error(`intentParserService: thiếu parser ${name}`);
+        return byName[name];
+    });
+}
+
+const LEGACY_PARSERS = inOrder(LEGACY_GROUPS);
+const ACCENT_PARSERS = inOrder(ACCENT_GROUPS);
 
 function parse(message) {
     const normalizedMessage = stripQuestionNoise(message);
@@ -28,36 +69,7 @@ function parse(message) {
         return { intent: 'unknown', confidence: 0, entities: {} };
     }
 
-    const parsers = [
-        parseSelfIdentity,
-        parseClanInfo,
-        parsePersonAnniversary,
-        parseChildStatus,
-        parseClanHistory,
-        parsePersonExists,
-        parseCompareRelationship,
-        parseCallTermQuestion,
-        parseKinshipCallTerm,
-        parseRelationshipToCurrentUser,
-        parseChildren,
-        parseSpouse,
-        parseNearestRelatives,
-        parseDescendantCount,
-        parseParents,
-        parseKinshipLookup,
-        parseAgeRanking,
-        parseGenerationRanking,
-        parseStatsCount,
-        parseEventsUpcoming,
-        parseMemoriesStories,
-        parseSameGeneration,
-        parseAncestors,
-        parsePersonInfo,
-        parseEventLookup,
-        parseGeneralChat,
-        parseGeneration,
-    ];
-
+    const parsers = accentFirst() ? ACCENT_PARSERS : LEGACY_PARSERS;
     for (const parser of parsers) {
         const result = parser(normalizedMessage);
         if (result) return result;
