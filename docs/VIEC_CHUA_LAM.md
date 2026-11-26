@@ -6,6 +6,25 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 26/11/2026 – Q-3, Q-4, K6, L7–L8 (ba subagent song song, gộp vào main)
+
+Đã làm:
+- **Q-3:** route bí danh `/api/people`, `/api/families`… chuyển từ `server.js` sang `genealogy/tree.routes.js` (commit chỉ di chuyển), rồi dùng chung mảng middleware có schema với `/api/manager/...` (`genealogy/treeRouteChains.js`). Lỗ thật: bí danh trước đây không kiểm đầu vào. Frontend không gọi bí danh nào. Bỏ bản trùng `POST /api/manager/tree/layout/batch` trong `server.js` (539 → 463 dòng). Test `genealogy.treeAliasRoutes.test.js` (12).
+- **Q-4a:** khóa sửa giới hạn có hai lỗ, đã vá: `PATCH /families/:familyId` đổi được cha/mẹ/con sang người ngoài phạm vi (nay `update_family` bị cấm với khóa giới hạn); lưu bố cục (`people/layout`, `tree/layout/batch`) lấy `clan_id` client gửi nên ghi đè được bố cục dòng họ khác (nay dùng dòng họ của khóa). Test `genealogy.editKeyScope.test.js` (9; 4 đỏ trước khi vá).
+- **Q-4b:** `process-due` vốn đã chặn member; lỗ là manager một họ kích hoạt gửi ghi âm đến hạn của mọi họ. Nay chỉ admin. Test `voice.processDue.test.js`.
+- **K6:** chat AI kiểu cổ điển pha hiện đại: đầu đỏ son + vạch vàng, thẻ quan hệ như trang sổ gia phả, chip gợi ý/hỏi lại có gợi ý năm sinh · đời, nút "Sao chép", khung chờ dạng skeleton; bỏ 17 mã hex riêng của chat. `AIChat.css` tách ba file, `MessageBubble.jsx` tách ba thành phần (commit chỉ di chuyển). Ảnh 390x844 và 1280x800 ở `docs/anh/k6-chat/`; trang xem thử `Frontend/dev/chat-preview.html`, chụp lại bằng `Frontend/dev/chat-shots.sh`.
+- **L7–L8:** `intentParserService.js` 778 → 87 dòng; 27 parser tách vào `chatbot/intents/{identity,events,family,kinship,stats,person}.js`, bản cũ ở `intents/legacy/`. 26/27 parser đọc chữ có dấu khi bật `CHATBOT_ACCENT_FIRST` (`intents/accentMatch.js` bọc `text/pattern.js`, luật "câu trộn" ở L0); cờ đọc ở một chỗ `accentFirstFlag.js`. Hết nhầm "giờ"/"giỗ", "chị"/"chi", "còn"/"con", "Nhà thơ"/"nhà thờ"; tên giữ dấu ("ai tên Hòa" ra Phạm Thị Hòa, không ra Nguyễn Thị Hoa). Bộ có dấu thêm nhóm "Ý định có dấu" (29 câu). Test `chatbot.intentsAccent.test.js`, `chatbot.intentAccentMatch.test.js`.
+- **Số đo trên main sau khi gộp:** Backend 434/434; bộ chính 199/199, hội thoại 7/7; bộ có dấu 127/138 cờ tắt, 138/138 cờ bật; Frontend 169/169, lint 0 lỗi (112 cảnh báo như cũ), build qua.
+
+Còn mở:
+- K1–K3 chưa từng làm (không có biến ngữ nghĩa, `dev/ui-preview.html`). K6 tạo bộ CSS tối thiểu `Frontend/src/styles/ui/` (`ui-btn`, `ui-chip`, `ui-input`, `ui-skeleton`), mới chỉ chat nạp; khi làm K2 chuyển import vào `app/main.jsx`. **M**
+- Ở 390px nút 👍/👎 xuống dòng vì nhãn "Xem đường quan hệ trên cây" dài; cần nhãn ngắn cho điện thoại. **S**
+- Chưa có ảnh "trước" của chat cũ (README ở `docs/anh/k6-chat/` ghi cách chụp từ commit trước K6). **S**
+- L8 còn `parseKinshipLookup` (mẫu đuôi câu viết hai lần); `TITLE_WORDS`, `NOT_A_NAME`, `nameBeforeField` còn mẫu viết hai lần vì parser cũ dùng chung. Xóa `intents/legacy/` và công tắc cờ khi duyệt L14. **M**
+- **Chờ người dùng duyệt bật cờ mặc định (L14):** `node scripts/chatbot-parser-diff.js` cho 12/344 câu khác nhau; mọi khác biệt ở bộ có dấu là sai → đúng, một câu bộ chính chỉ đổi chữ ("cô ruột" thành "cô").
+- Tác vụ voice lưu `error.message` thô vào `voice_recording_recipients.error_message`; chưa kiểm endpoint nào trả trường này cho client. **S**
+- `updateFamilyAPI` ở `Frontend/src/api/managerService.js` không ai dùng. **S**
+
 ## Đợt 25/11/2026 – Sửa 8 điểm Astra ở S2–S3 (nhánh `s4-thu-trinh-duyet`)
 
 Đã làm: phiên bản đồ thị trợ lý tính từ dữ liệu cây (`chatbot/graphVersion.js`, TiDB không có trigger); migration

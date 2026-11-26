@@ -781,7 +781,7 @@ Hai luồng không đụng chung file, nên một người làm xen kẽ hoặc 
 | 18 | K1–K3: biến ngữ nghĩa, bộ điều khiển `ui-*`, trang xem thử | L1: tách bộ đo, thêm bộ câu có dấu, lấy số mốc | 1,5 tuần | Trang `dev/ui-preview.html`; bảng số mốc từng nhóm câu |
 | 19 | K4: đăng nhập, đăng ký, ba layout | L2–L5: `vietnameseText`, `lexicon`, `pattern`; `kinshipTermService` đọc lexicon | 2 tuần | Nút và ô nhập mới ở trang đầu; bảng từ mơ hồ tự sinh |
 | 20 | K5: cây (thanh công cụ, hộp thoại, bảng chi tiết người) | L6: parser quan hệ trên chữ có dấu, sau cờ | 1,5 tuần | "bà tôi" khác "ba tôi"; nhóm "cặp chỉ khác dấu" 100% |
-| 21 | K6: chat AI (thẻ trả lời, chip hỏi lại, ô nhập) | L7–L8: tách và chuyển 27 parser | 2,5 tuần | Không còn bỏ dấu trước khi nhận ý định |
+| 21 (K6 ✅, L7–L8 ✅ trừ `parseKinshipLookup`, 26/11) | K6: chat AI (thẻ trả lời, chip hỏi lại, ô nhập) | L7–L8: tách và chuyển 27 parser | 2,5 tuần | Không còn bỏ dấu trước khi nhận ý định |
 | 22 | K7: tương tác với thông tin (thẻ người, bảng, toast, khung chờ) | L9–L10: chấm điểm tên, hỏi lại có nhớ | 2 tuần | Hòa khác Hoa; hỏi lại bằng chip có dấu |
 | 23 | K8: màn hướng dẫn, trạng thái trống, a11y (giai đoạn 4 cũ) | L11–L13: lỗi gõ, phương ngữ, ngữ cảnh hội thoại | 2,5 tuần | Bộ đo tiếng Việt đạt ngưỡng ở bảng L0 |
 | 24 | K9: khóa lại bằng CI (cấm hex mới, cấm class nút mới), ESLint về 0 | L14–L15: dọn, bật cờ mặc định, CI theo nhóm; câu quan hệ còn thiếu | 1,5 tuần | CI đỏ khi nhóm có dấu tụt |
@@ -976,7 +976,7 @@ File: mới `text/relationshipParser.js`, `scripts/chatbot-parser-diff.js`; sử
 
 Xong khi: bật cờ thì nhóm "cặp chỉ khác dấu" và "dấu rời" đạt 100%, 199 câu cũ không giảm; danh sách khác biệt đã được xem từng dòng và ghi vào `VIEC_CHUA_LAM.md`.
 
-### L7–L8. Tách và chuyển 27 parser ý định (2–2,5 tuần)
+### L7–L8. Tách và chuyển 27 parser ý định (2–2,5 tuần) — ✅ 26/11, xem Đợt 26/11 ở `VIEC_CHUA_LAM.md`
 
 **L7 (1–2 ngày, chỉ di chuyển):** tách `intentParserService.js` thành `intents/` mà không đổi một ký tự logic; `intentParserService.js` còn hàm `parse()` và mảng thứ tự.
 
@@ -1398,8 +1398,8 @@ Soát bằng cách đọc mã Backend ở nhánh `dot-19-ve-cay-va-ai-co-dau`; c
 |---|---|---|---|
 | Q-1 (1 ngày) | Kiểm mục 3: viết test duyệt mọi payload trả về của `/ask` trên bộ đo và mọi chuỗi gửi cho LLM (dùng client giả), cấm xuất hiện SĐT, email, địa chỉ của dữ liệu mẫu. Nếu lộ: đồ thị chỉ nạp cột cần cho quan hệ; thông tin liên hệ đọc riêng khi người hỏi có quyền | `tests/chatbot.contactLeak.test.js`, `relationshipEngine.js` | Test chạy trong `npm test`; 0 lần lộ |
 | Q-2 (1–2 ngày) | Sửa mục 1: `currentMemberId` chỉ hợp lệ khi bằng `req.user.person_id` hoặc là "góc nhìn" chính tài khoản đó đã chọn và được lưu (`account_people`). Admin và manager cũng không được hỏi thay người khác (chốt 15/11). Sai thì dùng người của chính tài khoản | Hàm mới `resolveViewerPersonId` trong `chatbot/` dùng cho mọi endpoint; test mới | Member, manager hay admin gửi id người khác: câu trả lời vẫn tính theo chính mình; 199/199 và 109/109 giữ nguyên |
-| Q-3 (1 ngày) | Sửa mục 2: chuyển các route bí danh ra khỏi `server.js` thành một router dùng **cùng** mảng middleware với `/api/manager/...` (làm cùng E7.6); commit di chuyển riêng, commit thêm schema riêng | `server.js`, `modules/genealogy/tree.routes.js` | Gửi dữ liệu sai qua `/api/people` nhận 400 như `/api/manager/people` |
-| Q-4 (1 ngày) | Kiểm mục 4 và 5 bằng test; sửa nếu sai | `tests/genealogy.editKeyScope.test.js`, `backendRoutes.js` | Khóa giới hạn không nối được tới người ngoài phạm vi; `process-due` chỉ admin hoặc khóa bí mật gọi được |
+| Q-3 ✅ 26/11 | Sửa mục 2: chuyển các route bí danh ra khỏi `server.js` thành một router dùng **cùng** mảng middleware với `/api/manager/...` (làm cùng E7.6); commit di chuyển riêng, commit thêm schema riêng | `server.js`, `modules/genealogy/tree.routes.js` | Gửi dữ liệu sai qua `/api/people` nhận 400 như `/api/manager/people` |
+| Q-4 ✅ 26/11 (vá hai lỗ khóa sửa; process-due chỉ admin) | Kiểm mục 4 và 5 bằng test; sửa nếu sai | `tests/genealogy.editKeyScope.test.js`, `backendRoutes.js` | Khóa giới hạn không nối được tới người ngoài phạm vi; `process-due` chỉ admin hoặc khóa bí mật gọi được |
 | Q-5 (2 ngày) | Bảng quyền ở một chỗ: `config/permissions.js` liệt kê hành động → vai trò; hàm `can(user, action)`; thay dần các phép so `role_id`/`role_name` rải rác, mỗi module một commit | `src/config/permissions.js`, các controller | Không còn `role_id === <số>` ngoài `config/` |
 | Q-6 (2–3 ngày) | Bộ test ma trận quyền: với mỗi route ghi và mỗi route trả dữ liệu người, gọi bằng 4 loại người dùng (chưa đăng nhập, member họ A, manager họ A, manager họ B) trên DB giả; kỳ vọng lấy từ bảng quyền Q-5 | `tests/permissions.matrix.test.js` | Chạy trong CI; thêm route mà quên khai quyền thì test đỏ |
 | Q-7 (1 ngày) | Đưa 20 test cô lập dòng họ vào CI bằng MySQL trong container của GitHub Actions (miễn phí) | `ci.yml`, `tests-integration` | CI chạy `npm run test:integration` |
