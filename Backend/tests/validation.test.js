@@ -284,3 +284,11 @@ test('calendar schemas: sai kiểu/quá cỡ bị 400, payload của client hi�
     r = run(schemas.deleteCalendarEvent, { params: { id: '7' } });
     assert.strictEqual(r.nextCalled, true);
 });
+
+test('POST /me/context/person: id chữ hoặc số lẻ bị 400, id hợp lệ (số hoặc chuỗi số) đi qua', () => {
+    assert.strictEqual(run(schemas.setCurrentPerson, { body: { personId: 'abc' } }).res.statusCode, 400);
+    assert.strictEqual(run(schemas.setCurrentPerson, { body: { person_id: 1.5, clanId: 2 } }).res.statusCode, 400);
+    const ok = run(schemas.setCurrentPerson, { body: { personId: '21', clanId: 2 } });
+    assert.ok(ok.nextCalled);
+    assert.strictEqual(Number(ok.req.body.personId), 21);
+});

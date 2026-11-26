@@ -276,6 +276,15 @@ const updateMyProfile = validate({
         avatar_url: v.string({ max: 500000, label: 'ảnh đại diện' }), // có thể là data URL
     },
 });
+// Chọn "tôi là ai" cho trợ lý; client cũ gửi cả camelCase lẫn snake_case.
+const setCurrentPerson = validate({
+    body: {
+        personId: nullableId('ID người'),
+        person_id: nullableId('ID người'),
+        clanId: nullableId('ID dòng họ'),
+        clan_id: nullableId('ID dòng họ'),
+    },
+});
 
 // ---- AI soạn tiểu sử / lời tưởng niệm ----
 const biographyDraft = validate({
@@ -479,7 +488,7 @@ module.exports = {
     generatePostDraft, generateFundSummary, dismissDuplicate,
     createCalendarEvent, updateCalendarEvent, deleteCalendarEvent,
     assignTask, createEventTask, bulkAssignTasks, updateAssignedTask, taskIdParam, updateTaskStatus,
-    createFamilyMemory, updateFamilyMemory, updateMemberProfile, updateMyProfile,
+    createFamilyMemory, updateFamilyMemory, updateMemberProfile, updateMyProfile, setCurrentPerson,
     updateClanInfo, registerClan, registerClanWithManager,
     adminCreateAccount, adminCreateManager, adminDeleteAccount, archiveMember, restoreArchivedMember,
     register, login, forgotPassword, resetPassword, oauthExchange, biographyDraft,

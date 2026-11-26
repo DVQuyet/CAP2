@@ -30,6 +30,7 @@ router.post(
   "/context/person",
   verifyToken,
   checkRole(["admin", "manager", "member"]),
+  schemas.setCurrentPerson,
   meController.setCurrentPerson
 );
 
