@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const { isAdmin } = require('../../config/permissions');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const explanationService = require('./relationshipExplanationService');
@@ -180,9 +181,8 @@ function isSelfReferenceName(value) {
 }
 
 async function canAccessClan(req, clanId, currentMemberId) {
-    const roleName = req.user?.role_name || req.user?.role;
     const accountId = toPositiveId(req.user?.id || req.user?.account_id);
-    if (roleName === 'admin') return true;
+    if (isAdmin(req.user)) return true;
     if (!accountId) return false;
 
     const [rows] = await db.query(

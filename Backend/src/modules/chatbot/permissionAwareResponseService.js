@@ -1,5 +1,6 @@
+const { isAdmin } = require('../../config/permissions');
 function viewerIsAdmin(viewer = {}) {
-    return viewer.role === 'admin' || viewer.role_name === 'admin' || viewer.isAdmin === true;
+    return isAdmin(viewer) || viewer.isAdmin === true;
 }
 
 function sameClan(person, viewer) {
