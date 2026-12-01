@@ -1,0 +1,142 @@
+// Luồng hỏi lại quanh một lượt chat: dựng câu chờ trả lời từ kết quả của handler, hiểu câu trả lời ở lượt sau,
+// nhớ lựa chọn (cùng hội thoại: không hỏi lại cùng một từ; theo tài khoản: cách hiểu "chú năm" Nam/Bắc).
+const { buildClarification, chooseOption } = require('./clarificationService');
+const { normalizeAccented, sentenceMode, stripAll } = require('./text/vietnameseText');
+const {
+    savePendingClarification,
+    loadPendingClarification,
+    clearPendingClarification,
+    rememberClarificationChoice,
+    recallClarificationChoices,
+    getAccountPreference,
+    setAccountPreference,
+} = require('./conversationMemoryService');
+
+const KIN_ORDER_PREFERENCE = 'kin_order_interp';
+
+// Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
+function personOption(candidate, hint = null) {
+    const parts = [candidate.birthYear ? `sinh ${candidate.birthYear}` : null, candidate.generation ? `đời ${candidate.generation}` : null];
+    return {
+        id: candidate.id,
+        label: candidate.name,
+        hint: hint || parts.filter(Boolean).join(' · ') || null,
+        detail: candidate.description || null,
+    };
+}
+
+function optionsOf(pending) {
+    if (Array.isArray(pending?.options) && pending.options.length) return pending.options;
+    return (pending?.candidates || []).map((item) => personOption(item));
+}
+
+const subjectKey = (kind, subject) => (subject ? `${kind}:${normalizeAccented(subject)}` : null);
+const termsKey = (terms) => `ambiguous_term:${[...terms].map(normalizeAccented).sort().join('|')}`;
+
+// Câu chờ + phần `clarification` công khai cho body trả về.
+function buildPending({ kind, intent, subject, message, question, options, extra = {} }) {
+    return {
+        pending: { kind, intent, subject: subject || null, message, options, candidates: [], ...extra },
+        clarification: buildClarification({ kind, question, options }),
+    };
+}
+
+// Câu trả lời trả thẳng từ handler (không qua res): từ mơ hồ hoặc tên trùng -> câu chờ ở lượt này, hoặc null.
+function pendingFromPayload(payload, message) {
+    if (!payload?.needsClarification) return null;
+    if (payload.clarification?.kind === 'ambiguous_term' && Array.isArray(payload.clarification.options)) {
+        const options = payload.clarification.options.map((option, index) => ({
+            ...option,
+            message: payload.suggestions?.[index]?.text || null,
+            term: payload.clarificationTerms?.[index] || null,
+        }));
+        return { kind: 'ambiguous_term', intent: payload.intent, subject: null, message, options, termsKey: payload.clarificationTermsKey || null, candidates: [] };
+    }
+    if (payload.candidates?.length) {
+        const candidates = payload.candidates;
+        const options = candidates.map((item) => personOption(item));
+        return { kind: 'ambiguous_person', intent: payload.intent, subject: payload.subject || null, message, options, candidates };
+    }
+    return null;
+}
+
+async function persistPendingFromPayload(turn, payload, message) {
+    const pending = pendingFromPayload(payload, message);
+    if (!pending) return null;
+    turn.pending = pending;
+    delete payload.clarificationTerms;
+    delete payload.clarificationTermsKey;
+    if (!payload.clarification) {
+        payload.clarification = buildClarification({ kind: pending.kind, question: 'Bạn muốn hỏi người nào?', options: pending.options });
+    }
+    await savePendingClarification(turn, pending);
+    return pending;
+}
+
+// Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
+// Trả { pending, option, message } — option null nghĩa là người dùng không trả lời câu hỏi lại, xử lý như câu mới.
+async function resolvePendingClarification({ turn, message, choiceId, kinOrderContext }) {
+    const pending = await loadPendingClarification(turn);
+    if (!pending) return { pending: null, option: null, message };
+    const options = optionsOf(pending);
+    let option = null;
+    if (choiceId) option = options.find((item) => Number(item.id) === Number(choiceId)) || null;
+    else {
+        const picked = chooseOption(message, options);
+        if (picked.status === 'chosen') option = picked.option;
+    }
+    await clearPendingClarification(turn);
+    if (!option) return { pending, option: null, message };
+
+    if (pending.kind === 'ambiguous_term') {
+        if (pending.termsKey && option.term) rememberClarificationChoice(turn.memorySessionId, pending.termsKey, option.term);
+        return { pending, option, message: option.message || pending.message || message };
+    }
+    const asked = pending.message || message;
+    if (pending.kinOrder && kinOrderContext) {
+        // Chọn người đúng thứ bậc: hỏi lại câu gốc nhưng ghim đúng chú/bác/cô... đã chọn.
+        Object.assign(kinOrderContext, { order: pending.kinOrder, interp: 'both', pinnedId: Number(option.id) });
+        if (option.interps?.length === 1) await setAccountPreference(turn.accountId, KIN_ORDER_PREFERENCE, option.interps[0]);
+    } else {
+        turn.forced = { personId: Number(option.id), subject: pending.subject || null };
+        rememberClarificationChoice(turn.memorySessionId, subjectKey('ambiguous_person', pending.subject), { personId: Number(option.id), subject: pending.subject });
+    }
+    return { pending, option, message: asked };
+}
+
+// Tên đã chọn trước đó trong hội thoại mà câu mới nhắc lại: coi như đã chọn, không hỏi lại.
+function rememberedPersonFor(sessionId, message) {
+    const choices = recallClarificationChoices(sessionId);
+    const accented = normalizeAccented(message);
+    const plain = sentenceMode(message) === 'plain' ? stripAll(accented) : null;
+    for (const [key, choice] of Object.entries(choices)) {
+        if (!key.startsWith('ambiguous_person:') || !choice?.personId || !choice.subject) continue;
+        const subject = normalizeAccented(choice.subject);
+        if (accented.includes(subject) || (plain && plain.includes(stripAll(subject)))) return choice;
+    }
+    return null;
+}
+
+// Từ mơ hồ đã chọn trước đó trong hội thoại (term thô như 'bà cố'), hoặc null.
+function rememberedTerm(sessionId, terms) {
+    const term = recallClarificationChoices(sessionId)[termsKey(terms)];
+    return term && terms.includes(term) ? term : null;
+}
+
+// Cách hiểu "chú năm" đã lưu theo tài khoản: 'south' | 'north' | null.
+async function preferredKinOrderInterp(accountId) {
+    const value = await getAccountPreference(accountId, KIN_ORDER_PREFERENCE);
+    return value === 'south' || value === 'north' ? value : null;
+}
+
+module.exports = {
+    personOption,
+    buildPending,
+    pendingFromPayload,
+    persistPendingFromPayload,
+    resolvePendingClarification,
+    rememberedPersonFor,
+    rememberedTerm,
+    termsKey,
+    preferredKinOrderInterp,
+};

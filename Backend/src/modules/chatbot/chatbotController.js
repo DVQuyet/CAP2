@@ -26,7 +26,7 @@ const { createChatbotMetadataFilter, filterHistoryRows } = require('./chatbotHis
 const { saveFeedback, ensureChatbotHiddenSchema } = require('./chatbotFeedbackService');
 const { describePersonBrief, capitalizeFirst, formatDateVN, dateParts } = require('./chatbotFormat');
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
-const { findPronoun, rewritePronoun, rewriteEllipsis, selectCandidate, findFocusText } = require('./conversationFlowService');
+const { findPronoun, rewritePronoun, rewriteEllipsis, findFocusText } = require('./conversationFlowService');
 
 const normalizeName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
@@ -151,6 +151,8 @@ const {
 } = require('./conversationMemoryService');
 const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
+const { buildClarification } = require('./clarificationService');
+const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, termsKey } = require('./clarificationFlow');
 const { ambiguityResponse, askKinOrderClarification } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
@@ -812,7 +814,7 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
     };
 }
 
-async function handleFindByKinship({ clanId, currentMemberId, parsed }) {
+async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId = null }) {
     if (!currentMemberId) {
         return {
             success: true,
@@ -826,7 +828,9 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed }) {
     let term = entities.kinshipTerm;
     // Từ gõ không dấu có thể hiểu thành nhiều xưng hô ("ba co" = bà cố / bà cô). Tra dữ liệu cho từng cách hiểu:
     // chỉ một cách có người -> trả lời luôn; không cách nào có người -> báo chưa thấy; nhiều cách ra những người khác nhau -> hỏi lại.
-    if (Array.isArray(entities.ambiguousTerms) && entities.ambiguousTerms.length > 1) {
+    const rememberedTermChoice = Array.isArray(entities.ambiguousTerms) ? rememberedTerm(memorySessionId, entities.ambiguousTerms) : null;
+    if (rememberedTermChoice) term = rememberedTermChoice; // đã chọn trong hội thoại này: không hỏi lại
+    if (!rememberedTermChoice && Array.isArray(entities.ambiguousTerms) && entities.ambiguousTerms.length > 1) {
         const options = entities.ambiguousTerms;
         const lookups = [];
         for (const option of options) {
@@ -849,6 +853,13 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed }) {
                 confidence: 0.5,
                 needsClarification: true,
                 suggestions: withPeople.map((item) => ({ type: 'quick_question', text: `${capitalizeFirst(item.option)} của tôi là ai?` })),
+                clarification: buildClarification({
+                    kind: 'ambiguous_term',
+                    question: 'Bạn muốn hỏi xưng hô nào?',
+                    options: withPeople.map((item, index) => ({ id: index + 1, label: capitalizeFirst(labelOf(item.option)), hint: item.people.map((match) => match.name).join(', ') || null })),
+                }),
+                clarificationTerms: withPeople.map((item) => item.option),
+                clarificationTermsKey: termsKey(options),
             };
         }
     }
@@ -2023,24 +2034,17 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         res.locals.chatbotTurn = { memorySessionId, conversationId, clanId, accountId, currentMemberId, message, rawMessage, user: req.user, forced: null, pending: null };
         let memory = conversationMemory || await restoreMemoryFromHistory(conversationId, memorySessionId, { clanId, accountId, currentMemberId }).catch(() => null);
 
-        // Đang hỏi lại vì trùng tên: nhận lựa chọn (nút bấm hoặc "1", "người thứ hai", "sinh 1965").
-        const pending = memory?.pendingClarification || null;
-        const pickedId = pending
-            ? (toPositiveId(body.clarificationChoice || body.clarification_choice) || selectCandidate(message, pending.candidates))
-            : null;
-        const chosen = pickedId && pending.candidates.some((item) => Number(item.id) === Number(pickedId)) ? Number(pickedId) : null;
-        if (pending) memory = updateConversationMemory(memorySessionId, { pendingClarification: null });
-        if (chosen) {
-            message = pending.message || message;
-            const kinCtx = getKinOrderContext();
-            if (pending.kinOrder && kinCtx) {
-                // Chọn người đúng thứ bậc: hỏi lại câu gốc nhưng ghim đúng chú/bác/cô... đã chọn.
-                kinCtx.order = pending.kinOrder;
-                kinCtx.interp = 'both';
-                kinCtx.pinnedId = chosen;
-            } else {
-                res.locals.chatbotTurn.forced = { personId: chosen, subject: pending.subject || null };
-            }
+        // Đang hỏi lại (trùng tên, từ mơ hồ, thứ bậc Nam/Bắc): nhận lựa chọn (chip, "1", "người thứ hai", "sinh 1965", chữ có dấu).
+        const turn = res.locals.chatbotTurn;
+        const resolution = await resolvePendingClarification({
+            turn, message, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
+        });
+        if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
+        // Tên đã chọn ở lượt trước trong cùng hội thoại thì không hỏi lại.
+        const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
+        if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject };
+        if (resolution.option) {
+            message = resolution.message;
         } else if (memory) {
             // "Thế còn X?", "Còn con của ông ấy?" rồi "ông ấy/bà ấy" -> tên người vừa nhắc.
             const ellipsis = rewriteEllipsis(message, memory);
@@ -2119,15 +2123,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         // trả lời thẳng từ đồ thị gia phả, không cần gọi AI lập kế hoạch.
         const namedRelationshipPayload = await handleNamedRelationshipExpression({ clanId, message, forced: res.locals.chatbotTurn.forced });
         if (namedRelationshipPayload && res.locals.chatbotTurn.forced) res.locals.chatbotTurn.forced = null;
-        if (namedRelationshipPayload?.needsClarification && namedRelationshipPayload.candidates?.length) {
-            res.locals.chatbotTurn.pending = {
-                intent: namedRelationshipPayload.intent,
-                subject: namedRelationshipPayload.subject || null,
-                message,
-                candidates: namedRelationshipPayload.candidates,
-            };
-            updateConversationMemory(memorySessionId, { pendingClarification: res.locals.chatbotTurn.pending });
-        }
+        if (namedRelationshipPayload?.needsClarification) await persistPendingFromPayload(turn, namedRelationshipPayload, message);
         // Yêu cầu tạo sự kiện/lời nhắc ("nhắc tôi giỗ ông nội 15/3 âm lịch"): dựng bản nháp để người dùng bấm lưu.
         // Giỗ/sinh nhật của một người và sửa/xóa lịch cần tra gia phả nên đây là hàm async; có thể đã hỏi lại chọn người (res đã gửi).
         const eventDraftPayload = namedRelationshipPayload ? null
@@ -2186,7 +2182,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         } else if (parsed.intent === 'find_parents') {
             responsePayload = await handleFindParents({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'find_by_kinship') {
-            responsePayload = await handleFindByKinship({ clanId, currentMemberId, parsed });
+            responsePayload = await handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId });
         } else if (parsed.intent === 'find_generation') {
             responsePayload = await handleFindGeneration({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'same_generation') {
@@ -2258,6 +2254,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             };
         }
 
+        if (responsePayload?.clarification?.kind === 'ambiguous_term') await persistPendingFromPayload(turn, responsePayload, message);
         if (!responsePayload || res.headersSent) return;
         if (!responsePayload.planner) responsePayload.planner = planner;
         timings.totalMs = Date.now() - startedAt;

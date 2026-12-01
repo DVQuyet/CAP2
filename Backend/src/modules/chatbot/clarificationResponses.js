@@ -2,7 +2,8 @@
 // Chuyển nguyên từ chatbotController.js; storeTurnAnswer (lưu lịch sử) do controller truyền vào.
 const relationshipEngine = require('./relationshipEngine');
 const { buildClarificationResponse } = require('./clarificationService');
-const { updateConversationMemory } = require('./conversationMemoryService');
+const { savePendingClarification } = require('./conversationMemoryService');
+const { personOption, buildPending, preferredKinOrderInterp } = require('./clarificationFlow');
 const { withTreeFields } = require('./chatbotResponseMeta');
 const { describePersonBrief, birthYearOf } = require('./chatbotFormat');
 const { getKinOrderContext, filterByKinOrder, anchorsOfMatches } = require('./kinshipBirthOrder');
@@ -24,14 +25,14 @@ function createClarificationResponses({ storeTurnAnswer }) {
             clarification.answer = `Có ${described.length} người khớp với "${subject || 'người này'}": ${described.map((item, index) => `${index + 1}. ${item.description || item.name}`).join('; ')}. Bạn muốn hỏi người nào? (bấm chọn hoặc trả lời số thứ tự)`;
         }
         const turn = res?.locals?.chatbotTurn;
-        if (turn?.memorySessionId) {
-            turn.pending = {
-                intent,
-                subject,
-                message: turn.message,
-                candidates: described.map(({ id, name, generation, birthYear, description }) => ({ id, name, generation, birthYear, description })),
-            };
-            updateConversationMemory(turn.memorySessionId, { pendingClarification: turn.pending });
+        const slim = described.map(({ id, name, generation, birthYear, description }) => ({ id, name, generation, birthYear, description }));
+        const { pending, clarification: shared } = buildPending({
+            kind: 'ambiguous_person', intent, subject, message: turn?.message, question: 'Bạn muốn hỏi người nào?',
+            options: slim.map((item) => personOption(item)),
+        });
+        if (turn) {
+            turn.pending = { ...pending, candidates: slim };
+            await savePendingClarification(turn, turn.pending);
         }
         const body = {
             success: false,
@@ -45,6 +46,7 @@ function createClarificationResponses({ storeTurnAnswer }) {
                 confidence: Number(candidates.find((person) => Number(person.id) === Number(candidate.id))?.score || 0),
             })),
             pendingClarification: clarification.pendingClarification,
+            clarification: shared,
         };
         Object.assign(body, withTreeFields(body));
         body.messageId = await storeTurnAnswer(res, body);
@@ -57,6 +59,12 @@ function createClarificationResponses({ storeTurnAnswer }) {
         const ctx = getKinOrderContext();
         const order = ctx?.order;
         if (!order || order.kind !== 'num' || ctx.interp !== 'both' || ctx.pinnedId || !currentMemberId) return null;
+        // Người dùng đã chọn cách hiểu Nam/Bắc ở lần trước: dùng luôn, không hỏi lại (lưu theo tài khoản).
+        const preferred = await preferredKinOrderInterp(res?.locals?.chatbotTurn?.accountId);
+        if (preferred) {
+            ctx.interp = preferred;
+            return null;
+        }
         const graph = await relationshipEngine.loadClanGraph(clanId);
         const found = await relationshipEngine.findPeopleByKinshipTerm(currentMemberId, order.kin, { clanId, skipKinOrder: true });
         const pick = (interp) => anchorsOfMatches(graph, order.kin, filterByKinOrder(graph, order.kin, found, order, { interp }));
@@ -95,9 +103,19 @@ function createClarificationResponses({ storeTurnAnswer }) {
             birthYear: birthYearOf(item.person),
             description: item.description,
         }));
-        if (turn?.memorySessionId) {
-            turn.pending = { intent: 'kinship_birth_order', subject: wordLabel, message, kinOrder: order, candidates: pendingCandidates };
-            updateConversationMemory(turn.memorySessionId, { pendingClarification: turn.pending });
+        const southIdsNow = new Set(south.map((entry) => Number(entry.person.id)));
+        const northIdsNow = new Set(north.map((entry) => Number(entry.person.id)));
+        const options = described.map((item, index) => ({
+            ...personOption(pendingCandidates[index], `con thứ ${candidates[index].rank}/${candidates[index].size}`),
+            interps: [southIdsNow.has(Number(item.person.id)) ? 'south' : null, northIdsNow.has(Number(item.person.id)) ? 'north' : null].filter(Boolean),
+        }));
+        const { pending, clarification: shared } = buildPending({
+            kind: 'ambiguous_birth_order', intent: 'kinship_birth_order', subject: wordLabel, message,
+            question: 'Bạn muốn hỏi người nào?', options, extra: { kinOrder: order },
+        });
+        if (turn) {
+            turn.pending = { ...pending, candidates: pendingCandidates };
+            await savePendingClarification(turn, turn.pending);
         }
         const body = {
             success: false,
@@ -108,6 +126,7 @@ function createClarificationResponses({ storeTurnAnswer }) {
             reason: clarification.reason,
             candidates: pendingCandidates,
             pendingClarification: { ...clarification.pendingClarification, candidates: pendingCandidates },
+            clarification: shared,
         };
         Object.assign(body, withTreeFields(body));
         body.messageId = await storeTurnAnswer(res, body);

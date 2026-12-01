@@ -1,7 +1,15 @@
+const { defaultRepository } = require('./clarificationRepository');
+
 const MEMORY_TTL_MS = Number(process.env.CHATBOT_MEMORY_TTL_MS || 30 * 60 * 1000);
 const MAX_MEMORY_SESSIONS = Number(process.env.CHATBOT_MEMORY_MAX_SESSIONS || 1000);
 const MAX_RECENT_ENTITIES = Number(process.env.CHATBOT_MEMORY_MAX_RECENT_ENTITIES || 20);
 const memoryStore = new Map();
+let repository = defaultRepository;
+
+// Chỉ dùng cho test: thay repository bằng DB giả.
+function setClarificationRepository(next) {
+    repository = next || defaultRepository;
+}
 
 function normalizePart(value, fallback = 'anonymous') {
     const text = String(value || '').trim();
@@ -156,7 +164,68 @@ function clearUserConversationMemory(userId, clanId) {
     }
 }
 
+// ---- Câu hỏi lại đang chờ: lưu DB (sống qua khởi động lại), bộ nhớ tiến trình chỉ là dự phòng khi chưa có bảng ----
+// scope: { accountId, conversationId, memorySessionId }
+
+function canPersist(scope) {
+    return Number(scope?.accountId) > 0 && Number(scope?.conversationId) > 0;
+}
+
+async function savePendingClarification(scope, pending) {
+    if (scope?.memorySessionId) updateConversationMemory(scope.memorySessionId, { pendingClarification: pending });
+    if (canPersist(scope)) await repository.savePending({ accountId: scope.accountId, conversationId: scope.conversationId, payload: pending });
+}
+
+// Câu đang chờ của hội thoại, hoặc null. DB là nguồn đúng khi bảng có; chưa có bảng thì dùng bộ nhớ tiến trình.
+async function loadPendingClarification(scope) {
+    if (canPersist(scope)) {
+        const stored = await repository.loadPending({ accountId: scope.accountId, conversationId: scope.conversationId });
+        if (stored.available) return stored.payload || null;
+    }
+    return (scope?.memorySessionId && getConversationMemory(scope.memorySessionId)?.pendingClarification) || null;
+}
+
+async function clearPendingClarification(scope) {
+    if (scope?.memorySessionId && getConversationMemory(scope.memorySessionId)) {
+        updateConversationMemory(scope.memorySessionId, { pendingClarification: null });
+    }
+    if (canPersist(scope)) await repository.clearPending({ accountId: scope.accountId, conversationId: scope.conversationId });
+}
+
+// ---- Nhớ lựa chọn trong cùng hội thoại: không hỏi lại cùng một từ/tên ----
+
+function rememberClarificationChoice(sessionId, subjectKey, choice) {
+    if (!sessionId || !subjectKey) return;
+    const current = getConversationMemory(sessionId)?.conversationState?.choices || {};
+    updateConversationMemory(sessionId, { conversationState: { choices: { ...current, [subjectKey]: choice } } });
+}
+
+function recallClarificationChoices(sessionId) {
+    return getConversationMemory(sessionId)?.conversationState?.choices || {};
+}
+
+// ---- Lựa chọn lâu dài theo tài khoản (vd cách hiểu "chú năm" Nam/Bắc) ----
+
+async function getAccountPreference(accountId, key) {
+    if (!(Number(accountId) > 0)) return null;
+    const result = await repository.getPreference({ accountId, key });
+    return result.available ? result.value : null;
+}
+
+async function setAccountPreference(accountId, key, value) {
+    if (!(Number(accountId) > 0)) return false;
+    return Boolean((await repository.setPreference({ accountId, key, value })).available);
+}
+
 module.exports = {
+    setClarificationRepository,
+    savePendingClarification,
+    loadPendingClarification,
+    clearPendingClarification,
+    rememberClarificationChoice,
+    recallClarificationChoices,
+    getAccountPreference,
+    setAccountPreference,
     clearUserConversationMemory,
     buildConversationSessionId,
     getConversationMemory,
