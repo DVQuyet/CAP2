@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
-import { uploadImage } from "../../../api/memberService";
-import { deleteMemory, updateMemory } from "../../../api/memberService";
+import { uploadImage, deleteMemory, updateMemory } from "../../../api/memberService";
 import { mediaUrlFromId } from "../../../shared/utils/media";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { appendPage, nextCursorOf } from "../../../shared/utils/pagination";
@@ -12,6 +11,8 @@ import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
+import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
+import { canModifyMemory } from "../model/memoryPermissions.js";
 import "./TimeCapsulePage.css";
 
 // Số kỉ niệm mỗi lần tải; "Tải thêm" lấy trang cũ hơn.
@@ -93,8 +94,8 @@ function MemoryMedia({ memory, t, showCarouselControls = false, onPrevious, onNe
   );
 }
 
-function MemoryCard({ memory, isManagerView = false, t, showCarouselControls = false, onPrevious, onNext, onDelete, onEdit, currentUserId }) {
-  const canModify = onDelete && (isManagerView || Number(memory.author_account_id) === Number(currentUserId));
+function MemoryCard({ memory, isManagerView = false, t, showCarouselControls = false, onPrevious, onNext, onDelete, onEdit, contentActor }) {
+  const canModify = onDelete && canModifyMemory(contentActor, memory);
   return (
     <article className={`memory-card is-${memory.status || "approved"}`}>
       <div className="memory-card-head">
@@ -135,15 +136,12 @@ function MemoryCard({ memory, isManagerView = false, t, showCarouselControls = f
   );
 }
 
-export default function TimeCapsulePage({ role = "member" }) {
+export default function TimeCapsulePage() {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { requestClose, backdropProps } = useDismissable();
-  const isManager = role === "manager" || role === "admin";
-  // Lấy currentUserId từ localStorage để kiểm tra quyền sửa/xóa
-  const currentUserId = useMemo(() => {
-    try { return Number(JSON.parse(localStorage.getItem("user") || localStorage.getItem("auth_user") || "{}").id || 0); } catch { return 0; }
-  }, []);
+  const contentActor = useClanContentActor();
+  const isManager = [1, 2].includes(Number(contentActor?.roleId));
   const [memories, setMemories] = useState([]);
   const [nextBeforeId, setNextBeforeId] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -913,7 +911,7 @@ export default function TimeCapsulePage({ role = "member" }) {
               onNext={goToNextMemory}
               onDelete={handleDeleteMemory}
               onEdit={setEditingMemory}
-              currentUserId={currentUserId}
+              contentActor={contentActor}
               isManagerView={isManager}
             />
             <div className="memory-carousel-counter">
@@ -929,7 +927,7 @@ export default function TimeCapsulePage({ role = "member" }) {
                 t={t}
                 onDelete={handleDeleteMemory}
                 onEdit={setEditingMemory}
-                currentUserId={currentUserId}
+                contentActor={contentActor}
                 isManagerView={isManager}
               />
             ))}
