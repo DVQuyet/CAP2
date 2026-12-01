@@ -4,7 +4,7 @@
 // Nguyên tắc: thà bỏ sót một từ đệm còn hơn làm hỏng tên người ("Nguyễn Thị Tui", "Đinh Ko", "Trần Văn Với").
 
 const { orderFromWord } = require('./kinshipBirthOrder');
-const { repairAccents } = require('./text/repair');
+const { repairTypos } = require('./text/repair');
 
 const hasDiacritics = (value) => /[^\u0000-\u007f]/.test(String(value || ''));
 
@@ -192,7 +192,9 @@ function stripTrailingParticles(text) {
 
 function normalizeCore(message, info) {
     // Gộp dấu rời, đưa "hoà/thuỷ" về một kiểu, sửa chữ sai thanh hoặc sót dấu trong câu có dấu.
-    let text = repairAccents(String(message || '')).text.replace(/\s+/g, ' ').trim();
+    const repaired = repairTypos(message);
+    info.repairs = repaired.repairs;
+    let text = repaired.text.replace(/\s+/g, ' ').trim();
     if (!text) return text;
     const plain = !hasDiacritics(text);
     // Từ Nam Bộ phải xét trên câu gốc, trước khi "tía/má" bị đổi thành "bố/mẹ".
@@ -226,7 +228,9 @@ function normalizeCore(message, info) {
                 if (!['ông', 'ong', 'bà', 'ba', 'họ', 'ho'].includes(prev)) return matched;
             }
             const template = plain && unaccented ? unaccented : accented;
-            return template.replace(/\$(\d)/g, (_, index) => args[Number(index)] || '');
+            const replacement = template.replace(/\$(\d)/g, (_, index) => args[Number(index)] || '');
+            if (matched !== replacement) info.repairs.push({ from: matched, to: replacement });
+            return replacement;
         });
     }
 
@@ -245,7 +249,9 @@ function normalizeCore(message, info) {
         const isLower = matched === matched.toLowerCase();
         return isLower && rest.split(' ').length >= 3 && prev && !isCapitalised(prev) && !NAME_PARTICLES.has(prev.toLowerCase()) ? '' : matched;
     });
-    text = expandLoneK(text, plain);
+    const expanded = expandLoneK(text, plain);
+    if (expanded !== text) info.repairs.push({ from: 'k', to: plain ? 'khong' : 'không' });
+    text = expanded;
     text = stripTrailingParticles(text);
 
     return text.replace(/\s+/g, ' ').trim();
@@ -257,7 +263,8 @@ const normalizeTyping = (message) => normalizeCore(message, {});
 function normalizeTypingDetailed(message) {
     const info = {};
     const text = normalizeCore(message, info);
-    return { text, kinOrder: info.order || null };
+    const repairs = info.repairs;
+    return { text, kinOrder: info.order || null, meta: { repairs, confidence: 0.95 ** repairs.length } };
 }
 
 module.exports = { normalizeTyping, normalizeTypingDetailed };

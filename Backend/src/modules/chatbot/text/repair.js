@@ -1,1 +1,53 @@
-module.exports = require('./lexicon/repairAccents');
+const { toNFC, tokenize } = require('./vietnameseText');
+const lexicon = require('./lexicon');
+const { repairAccents } = require('./lexicon/repairAccents');
+const { INITIALS, FINALS } = require('./lexicon/typos');
+const { words, encoded, substitutions } = require('./lexicon/typoCandidates');
+
+const decodeKeyboard = word => [...(encoded.get(word) || [])];
+const repairInitial = word => substitutions(word, INITIALS, true);
+const repairFinal = word => substitutions(word, FINALS, false);
+
+function splitJoined(word) {
+    const matches = [];
+    for (let i = 1; i < word.length; i++) {
+        const left = word.slice(0, i), right = word.slice(i);
+        if (words.has(left) && words.has(right)) matches.push(left + ' ' + right);
+    }
+    return matches;
+}
+
+// Giới hạn vào vị trí từ hỏi/xưng hô, giữ nguyên chữ viết hoa và phần tìm theo tên.
+function eligible(tokens, i) {
+    const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1];
+    if (token.text !== token.lower || token.lower.length > 24) return false;
+    if (prev && (prev.capitalised || /^(?:văn|van|thị|thi|tên|tìm|tim)$/.test(prev.lower))) return false;
+    if (words.has(token.lower) || lexicon.isKeepWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return false;
+    return (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
+        || /^(?:ông|bà|họ|ngày|năm|mấy|bao|còn|có)$/.test(prev?.lower);
+}
+
+function repairTypos(value) {
+    const text = toNFC(value), tokens = tokenize(text), repairs = [];
+    let out = '', end = 0;
+    for (const [i, token] of tokens.entries()) {
+        const gap = text.slice(end, token.start);
+        if (/^\s{2,}$/u.test(gap) && i && words.has(tokens[i - 1].text) && words.has(token.text)) {
+            out += ' ';
+            repairs.push({ from: gap, to: ' ' });
+        } else out += gap;
+        let fixed = token.text;
+        if (eligible(tokens, i)) {
+            const word = token.lower;
+            const candidates = new Set([...decodeKeyboard(word), ...repairInitial(word), ...repairFinal(word), ...splitJoined(word)]);
+            if (candidates.size === 1) [fixed] = candidates;
+        }
+        if (fixed !== token.text) repairs.push({ from: token.text, to: fixed });
+        out += fixed;
+        end = token.end;
+    }
+    const accents = repairAccents(out + text.slice(end));
+    return { text: accents.text, repairs: repairs.concat(accents.repairs) };
+}
+
+module.exports = { repairAccents, repairTypos, decodeKeyboard, repairInitial, repairFinal, splitJoined };

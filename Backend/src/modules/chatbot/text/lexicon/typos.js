@@ -9,6 +9,7 @@ const ABBREVIATIONS = [
     [re(`${B}a\\s*\\/\\s*c\\s*\\/\\s*e${E}`), 'anh chị em', 'anh chi em'],
     [re(`${B}a\\s*\\/\\s*e${E}`), 'anh em', 'anh em'],
     [re(`${B}c\\s*\\/\\s*e${E}`), 'chị em', 'chi em'],
+    [re(`${B}dc${E}`), 'được', null, 'lower'],
     [re(`${B}bn${E}`), 'bao nhiêu', 'bao nhieu'],
     [re(`${B}ck${E}`), 'chồng', 'chong'],
     [re(`${B}vk${E}`), 'vợ', 'vo'],
@@ -50,4 +51,12 @@ const ABBREVIATIONS = [
     [re(`${B}ap\\s+(?:toi|tới)(?=\\s+(?:co|có|se|sẽ)${E})`), 'sắp tới', 'sap toi', 'lower'],
 ];
 
-module.exports = { ABBREVIATIONS };
+const INITIALS = [['l', 'n'], ['s', 'x'], ['ch', 'tr'], ['d', 'gi', 'r'], ['v', 'd']];
+const FINALS = [['n', 'ng'], ['c', 't']];
+const VOWELS = ['aáàảãạ', 'ăắằẳẵặ', 'âấầẩẫậ', 'eéèẻẽẹ', 'êếềểễệ', 'iíìỉĩị',
+    'oóòỏõọ', 'ôốồổỗộ', 'ơớờởỡợ', 'uúùủũụ', 'ưứừửữự', 'yýỳỷỹỵ'];
+const KEYBOARDS = [
+    { tones: 'sfrxj', shapes: { ă: 'aw', â: 'aa', ê: 'ee', ô: 'oo', ơ: 'ow', ư: 'uw', đ: 'dd' } },
+    { tones: '12345', shapes: { ă: 'a8', â: 'a6', ê: 'e6', ô: 'o6', ơ: 'o7', ư: 'u7', đ: 'd9' } },
+];
+module.exports = { ABBREVIATIONS, INITIALS, FINALS, VOWELS, KEYBOARDS };
