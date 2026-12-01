@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { nextRenderWindow, viewRectFromTransform, zoomLevelFor } from "../utils/tree-editor/treeViewport";
-
+import { MOBILE_TREE_NAME } from "../model/config.js";
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 // Mức zoom và vùng nhìn của cây mà không render lại cả trình sửa theo từng khung hình:
@@ -20,7 +20,7 @@ export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRe
     const scale = Math.max(scaleRef.current || 1, 0.12);
     // Khi thu nhỏ, phóng chữ trên thẻ để tên vẫn đọc được (thu phóng theo ngữ nghĩa).
     element.style.setProperty("--fte2-zoom-comp", clamp(farZoomTextTarget / scale, 1, 3).toFixed(3));
-    // Nghịch đảo mức zoom: đường nối giữ nguyên độ dày trên màn hình (styles/TreeLines.css).
+    element.style.setProperty("--tc-mobile-meta-display", scale * MOBILE_TREE_NAME.metaPx < MOBILE_TREE_NAME.minPx ? "none" : "block");
     element.style.setProperty("--fte-inv-scale", (1 / scale).toFixed(3));
   }, [canvasRef, farZoomTextTarget, scaleRef]);
 

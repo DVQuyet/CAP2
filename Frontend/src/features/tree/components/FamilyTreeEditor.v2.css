@@ -1,8 +1,4 @@
-/*
- * Giao diện mới của trình chỉnh sửa cây gia phả (thanh công cụ, vùng vẽ, thẻ, chủ đề màu).
- * Nạp sau FamilyTreeEditor.css; mọi rule đều bắt đầu bằng .fte2 để ghi đè giao diện cũ
- * mà không cần !important. Màu sắc lấy từ biến của chủ đề (data-tree-theme).
- */
+/* Chủ đề và bố cục trình sửa cây, nạp sau FamilyTreeEditor.css. */
 
 /* ===== Chủ đề màu ===== */
 .fte2 {
@@ -131,6 +127,9 @@
 .fte2 .fte-transformWrapper {
     width: 100%;
     height: 100%;
+}
+.fte2.is-mobile .fte-transformWrapper {
+    clip-path: inset(0 12px var(--fte-dock-clearance));
 }
 
 .fte2 .fte-canvas {
@@ -554,7 +553,6 @@
     accent-color: var(--t-accent);
 }
 
-/* ===== Cụm zoom nổi ===== */
 .fte2-zoom {
     position: absolute;
     right: 14px;
@@ -567,7 +565,6 @@
     padding: 4px;
     border: 1px solid var(--t-border);
     border-radius: var(--radius-xl);
-    /* Nền đặc, không backdrop-filter: làm mờ phần cây phía sau buộc vẽ lại mỗi khung hình khi kéo/zoom. */
     background: var(--t-surface);
     box-shadow: var(--t-shadow);
 }
@@ -610,19 +607,23 @@
 }
 
 .fte2-zoom.is-compact {
-    right: 12px;
+    right: 50%;
     bottom: 88px;
-    border-radius: var(--radius-pill);
-    padding: 4px;
+    transform: translateX(50%);
+    flex-direction: row;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    overflow-x: auto;
 }
+.fte2-zoom.is-compact .fte2-zoomDivider { display: none; }
 
 .fte2-zoom.is-compact button {
-    width: 40px;
-    height: 40px;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius-pill);
 }
 
-/* ===== Điện thoại: nút nổi kiểu Facebook ===== */
 .fte2-mSearchFab {
     position: absolute;
     top: 12px;
@@ -848,7 +849,6 @@
     }
 }
 
-/* Ẩn cụm zoom khi menu nút nổi đang mở để các nút không chồng lên nhau. */
 .fte2 .fte-workspace:has(.fte2-speedDial.is-open) .fte2-zoom {
     opacity: 0;
     pointer-events: none;
