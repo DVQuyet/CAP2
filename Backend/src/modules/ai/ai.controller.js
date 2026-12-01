@@ -1,8 +1,8 @@
 const db = require('../../config/db');
 const { buildBiographyFacts } = require('./biographyFacts');
 const { generateBiographyDraft, assertCanDraftBiography } = require('./biographyService');
-const groqClient = require('../chatbot/groqClient');
-const { callGroq } = groqClient;
+const llm = require('../../platform/ai');
+const { callGroq } = llm;
 const postDraft = require('./postDraft.service');
 const fundSummary = require('./fundSummary.service');
 const fundController = require('../fund/fund.controller');
@@ -432,7 +432,7 @@ exports.generatePostDraftAI = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Vui lòng nhập ý tưởng hoặc chọn một sự kiện' });
         }
 
-        if (!groqClient.isGroqConfigured()) {
+        if (!llm.isGroqConfigured()) {
             return res.status(503).json({
                 success: false,
                 code: 'AI_UNAVAILABLE',
@@ -451,7 +451,7 @@ exports.generatePostDraftAI = async (req, res) => {
         }
 
         const userPrompt = postDraft.buildUserPrompt(eventFacts, options);
-        const raw = await groqClient.callGroq(postDraft.buildSystemPrompt(options), userPrompt, 900);
+        const raw = await llm.callGroq(postDraft.buildSystemPrompt(options), userPrompt, 900);
         const draft = postDraft.parseDraft(raw);
         if (!draft) {
             return res.status(503).json({
@@ -487,7 +487,7 @@ exports.generateFundSummaryAI = async (req, res) => {
         const range = fundSummary.resolveRange(body);
         if (range.error) return res.status(400).json({ success: false, message: range.error });
 
-        if (!groqClient.isGroqConfigured()) {
+        if (!llm.isGroqConfigured()) {
             return res.status(503).json({
                 success: false,
                 code: 'AI_UNAVAILABLE',
@@ -508,7 +508,7 @@ exports.generateFundSummaryAI = async (req, res) => {
         }
 
         const factsText = fundSummary.buildFactsText(numbers);
-        const raw = await groqClient.callGroq(fundSummary.buildSystemPrompt(), `SỐ LIỆU QUỸ:
+        const raw = await llm.callGroq(fundSummary.buildSystemPrompt(), `SỐ LIỆU QUỸ:
 ${factsText}`, 600);
         const summary = fundSummary.parseSummary(raw);
         if (!summary) {
