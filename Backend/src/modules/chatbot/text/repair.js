@@ -1,7 +1,7 @@
 const { toNFC, tokenize } = require('./vietnameseText');
 const lexicon = require('./lexicon');
 const { repairAccents } = require('./lexicon/repairAccents');
-const { INITIALS, FINALS } = require('./lexicon/typos');
+const { ABBREVIATIONS, INITIALS, FINALS } = require('./lexicon/typos');
 const { words, encoded, substitutions } = require('./lexicon/typoCandidates');
 
 const decodeKeyboard = word => [...(encoded.get(word) || [])];
@@ -24,6 +24,7 @@ function eligible(tokens, i) {
     if (prev && (prev.capitalised || /^(?:văn|van|thị|thi|tên|tìm|tim)$/.test(prev.lower))) return false;
     if (words.has(token.lower) || lexicon.isKeepWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return false;
     if (!token.hasMark && !encoded.has(token.lower) && lexicon.knownWithSamePlain(token.lower).length) return false;
+    if (prev?.lower === 'người' && next?.lower === 'sống') return true;
     return (encoded.has(prev?.lower) && encoded.has(token.lower)) || (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
         || /^(?:ông|bà|họ|ngày|năm|mấy|bao|còn|có)$/.test(prev?.lower);
 }
@@ -51,4 +52,18 @@ function repairTypos(value) {
     return { text: accents.text, repairs: repairs.concat(accents.repairs) };
 }
 
-module.exports = { repairAccents, repairTypos, decodeKeyboard, repairInitial, repairFinal, splitJoined };
+function repairAbbreviations(text, plain, repairs, allow) {
+    for (const [pattern, accented, unaccented, guard] of ABBREVIATIONS) {
+        text = text.replace(pattern, (...args) => {
+            const [matched] = args;
+            if (!allow(guard, args, plain)) return matched;
+            const template = plain && unaccented ? unaccented : accented;
+            const replacement = template.replace(/\$(\d)/g, (_, index) => args[Number(index)] || '');
+            if (matched !== replacement) repairs.push({ from: matched, to: replacement });
+            return replacement;
+        });
+    }
+    return text;
+}
+
+module.exports = { repairAbbreviations, repairAccents, repairTypos, decodeKeyboard, repairInitial, repairFinal, splitJoined };

@@ -177,6 +177,6 @@ const rows = [
     [ACCESS, 'Chú tôi là ai?', /Trần Văn Nam/, '', CONTACT],
 ];
 
-module.exports = rows.map(([group, question, expected, note, forbidden], index) => (
+module.exports = rows.concat(require('./casesTypos')).map(([group, question, expected, note, forbidden], index) => (
     [group, question, expected, note, forbidden, 'accent', `accent-${index}`]
 ));
