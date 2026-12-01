@@ -7,6 +7,7 @@ const { getRoleName } = require("../../config/roles");
 const { sendMail, isSmtpConfigured } = require("../../shared/utils/email");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { getManagerClanId, assertClanExists } = require("../manager/managerClan.service");
+const { MEMBER, isManager, isRoleId } = require('../../config/permissions');
 const {
   createRawInviteToken,
   ensureInvitationSchema,
@@ -84,7 +85,7 @@ function normalizeInviteGeneration(value) {
 }
 
 async function resolveInviteClanId(req, requestedClanId) {
-  if (Number(req.user?.role_id) === 2) {
+  if (isManager(req.user)) {
     return getManagerClanId(req.user.id || req.user.account_id);
   }
 
@@ -133,7 +134,7 @@ exports.createInvitation = async (req, res) => {
     if (generation === undefined) {
       return res.status(400).json({ success: false, message: "Doi gia pha khong hop le." });
     }
-    if (Number(req.user?.role_id) === 2 && roleId !== 3) {
+    if (isManager(req.user) && !isRoleId(roleId, MEMBER)) {
       return res.status(403).json({ success: false, message: "Manager chi duoc moi thanh vien." });
     }
 
@@ -211,7 +212,7 @@ exports.listInvitations = async (req, res) => {
     let where = "1 = 1";
     const params = [];
 
-    if (Number(req.user?.role_id) === 2) {
+    if (isManager(req.user)) {
       const clanId = await getManagerClanId(req.user.id || req.user.account_id);
       if (!clanId) return res.json({ success: true, invitations: [] });
       where += " AND i.clan_id = ?";
