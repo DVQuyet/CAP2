@@ -508,3 +508,8 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - Lựa chọn nhớ "trong cùng hội thoại" (không hỏi lại tên/từ đã chọn) còn nằm trong RAM; khởi động lại thì hỏi lại một lần. Cách hiểu Nam/Bắc lưu theo tài khoản nên sống qua khởi động lại.
 - Trả lời không dấu mà khớp nhiều lựa chọn như nhau (vd "hoa" với Hòa và Hóa) hiện được xử lý như câu mới; chưa hỏi lại "ý bạn là người nào" thu hẹp.
 - Frontend không đổi: `getClarificationOptions` đã đọc `clarification.options`; chưa chạy lint/test/build Frontend ở nhánh này.
+
+## Q-8 – hai mục mức thấp chưa làm (Frontend, chỉ ghi nhận)
+
+- Q8-2: nút sửa/xóa bài viết và kỷ niệm. Khu `/user` ép chế độ member nên manager/admin thiếu nút quản lý kỷ niệm của người khác; feed bài viết dựa vào role_id lưu trong trình duyệt (dự phòng 0 có thể làm hiện nút). Backend vẫn kiểm quyền và chủ sở hữu theo tài khoản thật (403 khi thiếu). Hướng sửa: dùng điều kiện sửa/xóa do API trả hoặc tính từ quyền hiệu lực, mặc định ẩn.
+- Q8-3: nút thêm quan hệ trên thẻ người theo `canEdit` của từng nút nên có thể hiện với khóa sửa cây giới hạn; backend từ chối thao tác. Hướng sửa: dùng điều kiện quyền sửa quan hệ riêng cho nút này.
