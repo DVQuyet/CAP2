@@ -1,5 +1,6 @@
 const { invalidateAccountCache } = require('../../middleware/authMiddleware');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { isManager } = require('../../config/permissions');
 const {
     db,
     ensureCanAddAccount,
@@ -64,7 +65,7 @@ const getPendingUsers = async(req, res) => {
 
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -123,7 +124,7 @@ const approveUser = async(req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -215,7 +216,7 @@ const rejectUser = async(req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -279,7 +280,7 @@ const getPendingPosts = async(req, res) => {
         `;
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -323,7 +324,7 @@ const approvePost = async(req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -403,7 +404,7 @@ const rejectPost = async(req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -465,7 +466,7 @@ const getPendingProfileUpdates = async (req, res) => {
         `;
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -509,7 +510,7 @@ const approveProfileUpdate = async (req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -600,7 +601,7 @@ const rejectProfileUpdate = async (req, res) => {
             });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
 
             if (managerClanId == null) {
@@ -663,7 +664,7 @@ const getPendingMemories = async (req, res) => {
     try {
         await ensureFamilyMemoriesSchemaForManager();
         let clanId = null;
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             clanId = await getManagerClanId(req.user.id);
             if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
         } else {
@@ -701,7 +702,7 @@ const approveMemory = async (req, res) => {
 
         const values = [memoryId];
         let where = 'id = ?';
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
             where += ' AND clan_id = ?';
@@ -778,7 +779,7 @@ const rejectMemory = async (req, res) => {
 
         const values = [memoryId];
         let where = 'id = ?';
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
             where += ' AND clan_id = ?';

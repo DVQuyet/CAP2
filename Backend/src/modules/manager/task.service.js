@@ -8,6 +8,7 @@ const {
 } = require('./common.service');
 const { getManagerClanId } = require('./managerClan.service');
 const { ensureManagerEventScheduleColumns } = require('./event.service');
+const { isManager } = require('../../config/permissions');
 
 let hasEnsuredTaskTables = false;
 
@@ -162,7 +163,7 @@ const emitNotificationToAccount = async(req, receiverAccountId, payload) => {
 const resolveTaskClanAndEvent = async(req, memberRows = []) => {
     let managerClanId = null;
 
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
         managerClanId = await getManagerClanId(req.user.id);
 
         if (managerClanId == null) {
