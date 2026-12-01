@@ -205,7 +205,7 @@ function normalizeCore(message, info) {
             const matched = args[0];
             const offset = args[args.length - 2];
             const whole = args[args.length - 1];
-            if (guard === 'lower' || guard === 'kin') {
+            if (!guard || guard === 'lower' || guard === 'kin') {
                 // Tên riêng viết hoa (Tui, Ko) hoặc đi sau tên viết hoa/họ lót (Đinh Ko, văn út) thì giữ nguyên.
                 const prev = lastToken(whole, offset);
                 const sentenceStart = !prev;
@@ -252,7 +252,9 @@ function normalizeCore(message, info) {
     const expanded = expandLoneK(text, plain);
     if (expanded !== text) info.repairs.push({ from: 'k', to: plain ? 'khong' : 'không' });
     text = expanded;
-    text = stripTrailingParticles(text);
+    const trimmed = stripTrailingParticles(text);
+    if (trimmed !== text && /\sz[?.!]*$/u.test(text)) info.repairs.push({ from: 'z', to: '' });
+    text = trimmed;
 
     return text.replace(/\s+/g, ' ').trim();
 }

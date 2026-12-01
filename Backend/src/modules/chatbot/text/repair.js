@@ -23,7 +23,8 @@ function eligible(tokens, i) {
     if (token.text !== token.lower || token.lower.length > 24) return false;
     if (prev && (prev.capitalised || /^(?:văn|van|thị|thi|tên|tìm|tim)$/.test(prev.lower))) return false;
     if (words.has(token.lower) || lexicon.isKeepWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return false;
-    return (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
+    if (!token.hasMark && !encoded.has(token.lower) && lexicon.knownWithSamePlain(token.lower).length) return false;
+    return (encoded.has(prev?.lower) && encoded.has(token.lower)) || (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
         || /^(?:ông|bà|họ|ngày|năm|mấy|bao|còn|có)$/.test(prev?.lower);
 }
 
