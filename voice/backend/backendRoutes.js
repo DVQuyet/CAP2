@@ -7,6 +7,7 @@ const db = require("../../Backend/src/config/db");
 const { verifyToken, checkRole, authenticateMediaToken } = require("../../Backend/src/middleware/authMiddleware");
 const { uploadRateLimit } = require("../../Backend/src/middleware/authRateLimit");
 const { ensureNotificationSchema } = require("../../Backend/src/shared/utils/notifications");
+const { isAdmin: isAdminRole, isManager: isManagerRole } = require('../../Backend/src/config/permissions');
 
 const backendRequire = createRequire(path.resolve(__dirname, "..", "..", "Backend", "package.json"));
 const express = backendRequire("express");
@@ -178,7 +179,7 @@ const parseScheduledAt = (value) => {
   };
 };
 
-const isAdmin = (req) => Number(req.user?.role_id) === 1 || req.user?.role_name === "admin";
+const isAdmin = (req) => isAdminRole(req.user);
 
 const getAuthorizedClanIds = async (accountId) => {
   const [rows] = await db.query(
@@ -434,10 +435,10 @@ const getAccountContext = async (accountId) => {
 
 const canReadRecording = async (req, recording) => {
   if (!recording) return false;
-  if (Number(req.user?.role_id) === 1 || req.user?.role_name === "admin") return true;
+  if (isAdminRole(req.user)) return true;
   if (Number(recording.account_id) === Number(req.user?.id)) return true;
 
-  if (req.user?.role_name === "manager" && recording.clan_id) {
+  if (isManagerRole(req.user) && recording.clan_id) {
     const ctx = await getAccountContext(req.user.id);
     return Number(ctx?.clan_id) === Number(recording.clan_id);
   }
@@ -532,8 +533,8 @@ router.get("/recordings", async (req, res) => {
 
     const limit = Math.min(parsePositiveInt(req.query.limit) || 20, 100);
     const ctx = await getAccountContext(req.user.id);
-    const isAdmin = Number(req.user?.role_id) === 1 || req.user?.role_name === "admin";
-    const isManager = req.user?.role_name === "manager";
+    const isAdmin = isAdminRole(req.user);
+    const isManager = isManagerRole(req.user);
 
     let sql = `
       SELECT id, account_id, person_id, clan_id, original_filename, mime_type,
