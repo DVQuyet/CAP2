@@ -8,6 +8,7 @@ import { installSessionGuard } from "../services/sessionGuard";
 import { API_BASE_URL } from "../services/api";
 import { ensureMediaToken, needsMediaToken } from "../services/mediaToken";
 import ConfirmProvider from "../shared/components/ConfirmProvider";
+import ToastProvider from "../shared/components/ui/ToastProvider";
 import "./App.css";
 
 // Đếm request tới backend một lần cho cả app (banner "máy chủ đang khởi động").
@@ -28,9 +29,11 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      <ConfirmProvider>
-        {mediaReady ? <AppRoutes /> : null}
-      </ConfirmProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          {mediaReady ? <AppRoutes /> : null}
+        </ConfirmProvider>
+      </ToastProvider>
       <ColdStartBanner />
     </LanguageProvider>
   );

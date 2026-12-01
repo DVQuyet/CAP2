@@ -1,0 +1,97 @@
+/* Toast: vùng cố định góc dưới. Điện thoại: lề --space-4, tính vùng an toàn, nằm trên thanh dưới của máy. */
+.ui-toast-region {
+  position: fixed;
+  right: var(--space-4);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  left: var(--space-4);
+  z-index: var(--z-toast);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: end;
+  pointer-events: none;
+}
+
+.ui-toast-list {
+  display: grid;
+  gap: var(--space-2);
+  width: min(420px, 100%);
+}
+
+.ui-toast-list:empty {
+  display: none;
+}
+
+.ui-toast {
+  --ui-toast-bg: var(--info-bg);
+  --ui-toast-line: var(--info-border);
+  --ui-toast-ink: var(--info-text);
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ui-h-md);
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--ui-toast-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-toast-bg);
+  box-shadow: var(--shadow-soft);
+  color: var(--ui-toast-ink);
+  font-family: var(--ui-font);
+  pointer-events: auto;
+  animation: ui-toast-in var(--ui-motion);
+}
+
+.ui-toast--success {
+  --ui-toast-bg: var(--success-bg);
+  --ui-toast-line: var(--success-border);
+  --ui-toast-ink: var(--success-text);
+}
+
+.ui-toast--warning {
+  --ui-toast-bg: var(--warning-bg);
+  --ui-toast-line: var(--warning-border);
+  --ui-toast-ink: var(--warning-text);
+}
+
+.ui-toast--error {
+  --ui-toast-bg: var(--danger-bg);
+  --ui-toast-line: var(--danger-border);
+  --ui-toast-ink: var(--danger-text);
+}
+
+.ui-toast__icon {
+  flex: none;
+  font-size: 22px;
+}
+
+.ui-toast__message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-base-minus);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ui-toast .ui-btn {
+  --ui-btn-ink: var(--ui-toast-ink);
+  flex: none;
+}
+
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast {
+    animation: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .ui-toast-region {
+    left: auto;
+  }
+}
