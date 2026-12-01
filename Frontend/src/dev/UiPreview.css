@@ -1,0 +1,150 @@
+/* Kiểu riêng của trang xem thử ui-* (chỉ dev). Màu lấy từ lớp biến ngữ nghĩa. */
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.pv-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) 96px;
+}
+
+.pv-h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.pv-h2 {
+  margin: 0 0 var(--space-3);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--gold);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.pv-note,
+.pv-p {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.pv-block {
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.pv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.pv-row--center {
+  align-items: flex-end;
+}
+
+.pv-row--tooltip {
+  padding: 48px 0 48px 24px;
+}
+
+.pv-cell {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.pv-label {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.pv-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.pv-stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pv-gap {
+  height: var(--space-3);
+}
+
+.pv-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-card {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* Trạng thái ép (chỉ để chụp ảnh): lặp lại rê / nhấn / focus bằng đúng biến của ui-*. */
+.pv-hover.ui-btn {
+  background: var(--ui-btn-bg-hover);
+}
+
+.pv-hover.ui-btn--ghost {
+  color: var(--ui-ink);
+}
+
+.pv-press.ui-btn {
+  background: var(--ui-btn-bg-hover);
+  transform: translateY(1px);
+}
+
+.pv-hover.ui-chip {
+  border-color: var(--ui-gold);
+  background: var(--ui-paper-raised);
+}
+
+.pv-hover.ui-chip[aria-pressed="true"] {
+  border-color: var(--ui-accent-hover);
+  background: var(--ui-accent-hover);
+}
+
+.pv-press.ui-chip {
+  border-color: var(--ui-gold);
+  background: var(--ui-paper-raised);
+  transform: translateY(1px);
+}
+
+.pv-hover.ui-input {
+  border-color: var(--ui-gold);
+}
+
+.pv-focus.ui-btn,
+.pv-focus.ui-chip,
+.pv-focus.ui-input {
+  box-shadow: var(--ui-ring);
+}
+
+.pv-focus.ui-btn--primary {
+  box-shadow: inset 0 -1px 0 var(--ui-gold), var(--ui-ring);
+}
+
+.pv-focus.ui-input {
+  border-color: var(--ui-gold);
+}
+
+@media (max-width: 480px) {
+  .pv-block {
+    padding: var(--space-3);
+  }
+}
