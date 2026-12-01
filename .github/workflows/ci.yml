@@ -22,6 +22,8 @@ jobs:
           cache-dependency-path: Backend/package-lock.json
       - run: npm ci
       - run: npm test
+      # E6: file mới tối đa 400 dòng; file cũ trong scripts/file-size-allowlist.json chỉ được giảm.
+      - run: node scripts/check-file-size.js
       # Trợ lý AI: chấm câu trả lời trên dòng họ mẫu (DB giả, không gọi Groq). Nâng --min sau mỗi đợt sửa.
       - run: node scripts/chatbot-e2e-check.js --min 199 --min-conversation 7
       # Tiếng Việt có dấu: cặp chỉ khác dấu, tên trùng khi bỏ dấu, dấu rời, sai thanh, sót dấu, không dấu mơ hồ, quyền hạn.
@@ -53,6 +55,8 @@ jobs:
           cache-dependency-path: Frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      # K9: số mã hex ngoài tokens.css và số class *btn*/*modal* theo file chỉ được giảm (dev/css-budget.json).
+      - run: npm run check:css
       - run: npm test
       - run: npm run build
 
@@ -106,3 +110,41 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 7
+
+  # Q-7: 20 test cô lập dòng họ (tests-integration) trên MySQL trong container của Actions, không đụng DB thật.
+  # Test tự tạo dữ liệu tạm ITEST_/itest_ nên chỉ cần schema + seed từ npm run migrate.
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root
+          MYSQL_DATABASE: cap2_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: Backend
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: ci_root
+      DB_NAME: cap2_ci
+      DB_SSL: 'false'
+      JWT_SECRET: ci-integration-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      - run: npm ci
+      - name: Dựng schema (database/schema + migrations + ensure)
+        run: npm run migrate
+      - run: npm run test:integration
