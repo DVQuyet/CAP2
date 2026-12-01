@@ -4,23 +4,24 @@ Bộ ảnh dùng 14 người giả lập trong `Frontend/dev/tree-preview.html`.
 
 ## Cây mở ở 390 px
 
-- Trước khi sửa, mức zoom tối thiểu 30% làm cây ngang vượt vùng vẽ 57 px bên trái và 59 px bên phải. CSS cho phép tên tối đa hai dòng, làm 10 tên trong mẫu bị ngắt dòng.
-- Sau khi sửa, cơ chế vừa khít chọn khoảng 20,6% cho cây ngang và 22,3% cho cây dọc. Vùng vẽ rộng 358 px, các thẻ cách mép trái 17 px và mép phải 15 px. Mở mọi nhánh với `?expand=1` cũng cho đủ hai mép thẻ.
-- Tên Chi tiết hiện một dòng. Khi thu xa, dấu ba chấm nằm đầu dòng để giữ phần tên gọi ở cuối. Tooltip và nội dung cho trình đọc màn hình giữ họ tên đầy đủ. Với cây quá rộng ở mức 12%, khung mở căn vào thẻ gốc để người xem có điểm bắt đầu.
-- Chạy lại `node tests/fixtures/treeSceneUpdate.js` vì đổi phép biến đổi của khung nhìn ban đầu. Bảy mẫu giữ nguyên tất cả mã băm tọa độ và đường nối. Tệp ảnh chuẩn được giữ nguyên, vì lần chạy chỉ sắp lại trường và bỏ các trường đếm trước đây.
+- Bản ảnh đầu ép toàn cây ngang vào vùng vẽ 358 px ở 20,6%. Tên bị cắt giữa từ và tiêu đề dòng họ khuất ở mép trái.
+- Khung mở ưu tiên chữ 11 px. Sàn thu phóng tính từ cỡ chữ đã chọn và hệ số bù chữ tối đa. Nếu cả cây vẫn vừa, khung mở bao toàn cây. Với cây rộng hơn, khung mở căn vào người xem hoặc thẻ đời trên cùng, còn nút “Vừa khít” vẫn đưa về toàn cây.
+- Mẫu Chi tiết mở ở 46,2%. Cặp thẻ “Đức” và “Thu” cách hai mép vùng vẽ 69,1 px và 67,1 px. Tên gọi hiện nguyên từ ở cỡ 11 px. Tooltip và trình đọc màn hình giữ họ tên đầy đủ.
+- Tiêu đề “HỌ NGUYỄN” nằm dưới thanh tìm kiếm, cố định trong khung điện thoại khi kéo cây. Vị trí kéo tay của tiêu đề trên máy tính vẫn dùng thiết lập đã lưu.
+- Chạy lại `node tests/fixtures/treeSceneUpdate.js` vì thay đổi khung nhìn ban đầu. Bảy mẫu giữ nguyên mã băm tọa độ thẻ và đường nối. Giữ tệp chuẩn cũ vì script chỉ sắp lại trường và bỏ các trường đếm trước đây.
 
 ## Đối chiếu ảnh
 
 | Bộ trước | Cặp cùng tên và kích thước | Tỷ lệ điểm ảnh khác |
 | --- | ---: | ---: |
 | [A1 sau](../cay-A1/sau) | 15/15 | 3,846%–13,606% |
-| [A3](../cay-A3/mau) | 15/15 | 3,904%–8,488% |
+| [A3](../cay-A3/mau) | 15/15 | 3,963%–9,180% |
 
-Cả hai lượt so vượt ngưỡng 1% của script. Hai bộ cũ ở 390 px là ảnh cắt từ cửa sổ rộng hơn. Bộ 01/12 đặt đúng vùng nhìn 390×844 trước khi tải trang. Đối chiếu được thực hiện trong Chrome headless. [Hai ảnh menu 390×844](../menu/0112) lấy từ trang xem thử layout.
+Cả hai lượt so vượt ngưỡng 1%. Hai bộ cũ ở 390 px là ảnh cắt từ cửa sổ rộng hơn. Bộ 01/12 đặt đúng vùng nhìn 390×844 trước khi tải trang. Lượt sửa ưu tiên đọc tên thay sáu ảnh 390 px. Chụp lại chín ảnh máy tính để đối chiếu. Bảy ảnh trùng với ít nhất một lượt chụp trước. Hai ảnh Chi tiết còn lại dịch dọc 24 px, vùng thẻ và đường nối khác 0,000% sau khi căn lại. Các file ảnh máy tính được giữ nguyên. [Hai ảnh menu 390×844](../menu/0112) lấy từ trang xem thử layout.
 
 ## Đo hiệu năng
 
-`tree-perf.mjs` chạy với cây 500 và 2.000 người trên Chrome headless, ở 1280×800. Các lần đo cho cùng số thẻ và phần tử trong canvas. Số thời gian là kết quả của một lượt trước và một lượt sau cho mỗi cỡ.
+`tree-perf.mjs` chạy với cây 500 và 2.000 người trên Chrome headless, ở 1280×800, trong đợt sửa đầu. Các lần đo cho cùng số thẻ và phần tử trong canvas. Số thời gian là kết quả của một lượt trước và một lượt sau cho mỗi cỡ.
 
 | Số người | Thẻ / phần tử canvas trước → sau | p95 khung kéo thẻ (ms) | p95 khung kéo nền (ms) |
 | --- | --- | --- | --- |
