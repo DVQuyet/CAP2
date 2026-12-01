@@ -12,8 +12,9 @@ Không dùng dịch vụ trả phí.
   Service không đụng req/res. core/ là hàm thuần.
 - Frontend: features/<tên>/{pages,components,hooks,model,api.js}.
   Feature không import từ feature khác.
-- Một máy chủ, một tiến trình, một DB. Cache, realtime, lưu file, Groq sẽ chỉ gọi qua src/platform/*
-  (thư mục này chưa có; tạo ở bước E7.4 của kế hoạch, từ đó mã mới phải đi qua nó).
+- Một máy chủ, một tiến trình, một DB. Cache và Groq đi qua Backend/src/platform/* (cache.js: vùng + giới hạn + TTL;
+  ai.js: điểm gọi Groq duy nhất). Mã mới không khai báo `new Map()` cache cấp module và không require groqClient trực tiếp.
+  Realtime và lưu file chưa có platform/*; làm ở các bước sau của kế hoạch (E7.6).
 - Không thêm Redis, hàng đợi, dịch vụ lưu trữ hay thành phần hạ tầng mới.
 
 ## Tiếng Việt trong chatbot
