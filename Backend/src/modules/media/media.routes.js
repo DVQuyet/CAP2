@@ -5,6 +5,7 @@ const { getJwtSecret } = require('../../config/jwt');
 const { buildContentDisposition } = require('../../shared/utils/contentDisposition');
 const { getAccountAccess, isTokenRevoked } = require('../../middleware/authMiddleware');
 const { ensureMediaAccessKeyColumn, isValidMediaAccessKey } = require('../../shared/utils/media');
+const { ADMIN, isRoleId } = require('../../config/permissions');
 const router = express.Router();
 
 // Token từ header Authorization (JWT đăng nhập) hoặc từ query ?token= (chỉ nhận token scope 'media', xem verify bên dưới).
@@ -32,7 +33,7 @@ async function canViewerAccessMedia(req, file) {
   if (!Number.isFinite(accountId) || accountId <= 0) return false;
   const access = await getAccountAccess(accountId);
   if (!access || access.disabled || isTokenRevoked(access, decoded)) return false;
-  if (access.roleId === 1) return true;
+  if (isRoleId(access.roleId, ADMIN)) return true;
   if (Number(file.owner_account_id) === accountId) return true;
   if (file.clan_id == null) return true;
 

@@ -3,6 +3,7 @@ const { createNotification } = require('../../shared/utils/notifications');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
 const { applyYearlyRecurrence } = require('./calendarRecurrence');
+const { can, isAdmin } = require('../../config/permissions');
 
 let schemaReady = false;
 let schedulerStarted = false;
@@ -473,9 +474,7 @@ const getUserContext = async (accountId) => {
 
 const resolveClanId = async (req) => {
   const context = await getUserContext(req.user.id);
-  const role = String(req.user.role_name || '').toLowerCase();
-
-  if (role === 'admin') {
+  if (isAdmin(req.user)) {
     const requested = Number(req.query?.clan_id || req.body?.clan_id);
     if (Number.isFinite(requested) && requested > 0) return requested;
     if (context?.clan_id) return context.clan_id;
@@ -505,7 +504,7 @@ const resolveClanId = async (req) => {
   return null;
 };
 
-const isManagerOrAdmin = (req) => ['admin', 'manager'].includes(String(req.user?.role_name || '').toLowerCase());
+const isManagerOrAdmin = (req) => can(req.user, 'clan.manage');
 
 const canManageCalendarEvent = (req, row) => {
   if (!row || !req?.user?.id) return false;
