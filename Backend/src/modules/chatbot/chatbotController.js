@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const { createCache } = require('../../platform/cache');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const explanationService = require('./relationshipExplanationService');
@@ -244,8 +245,7 @@ async function storeChatbotMessage(payload, user) {
     return result?.insertId || null;
 }
 
-const tableColumnsCache = new Map();
-
+const tableColumnsCache = createCache('chatbot.tableColumns', { max: 200 });
 async function getTableColumns(tableName) {
     if (tableColumnsCache.has(tableName)) return tableColumnsCache.get(tableName);
     const [rows] = await db.query(
