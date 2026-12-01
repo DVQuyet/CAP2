@@ -4,6 +4,7 @@ const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
 const { applyYearlyRecurrence } = require('./calendarRecurrence');
 const { can, isAdmin } = require('../../config/permissions');
+const { getManagerClanId } = require('../manager/managerClan.service');
 
 let schemaReady = false;
 let schedulerStarted = false;
@@ -812,23 +813,20 @@ const notifyEventRecipients = async (eventRow) => {
   return { notificationCount, emailSent, emailSkipped, emailFailed };
 };
 
-const processDueReminders = async () => {
+// clanId = null: quét toàn hệ thống (scheduler, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
+const processDueReminders = async (clanId = null) => {
   await ensureCalendarSchema();
-
   const [events] = await db.query(
-    `
-    SELECT *
-    FROM calendar_events
+    `SELECT * FROM calendar_events
     WHERE reminder_sent_at IS NULL
       AND DATE_SUB(event_date, INTERVAL reminder_days DAY) <= CURDATE()
-      AND event_date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+      AND event_date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)${clanId == null ? '' : ' AND clan_id = ?'}
     ORDER BY event_date ASC, id ASC
-    LIMIT 50
-    `
+    LIMIT 50`,
+    clanId == null ? [] : [clanId]
   );
 
   const summary = [];
-
   for (const event of events) {
     // Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler
     // thì chỉ một instance gửi nhắc cho mỗi sự kiện, tránh email/thông báo trùng.
@@ -1089,7 +1087,10 @@ exports.deleteEvent = async (req, res) => {
 
 exports.runDueReminders = async (req, res) => {
   try {
-    const summary = await processDueReminders();
+    // Manager chỉ xử lý dòng họ của mình; chỉ admin mới chạy toàn hệ thống.
+    const clanId = isAdmin(req.user) ? null : await getManagerClanId(req.user.id);
+    if (!isAdmin(req.user) && clanId == null) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager.' });
+    const summary = await processDueReminders(clanId);
     return res.json({ success: true, processed: summary.length, summary, smtp_configured: isSmtpConfigured() });
   } catch (error) {
     console.error('calendar runDueReminders error:', error);
@@ -1100,7 +1101,6 @@ exports.runDueReminders = async (req, res) => {
 exports.startCalendarReminderScheduler = (app) => {
   if (schedulerStarted) return;
   schedulerStarted = true;
-
   const run = async () => {
     try {
       await processDueReminders();

@@ -58,7 +58,7 @@ Prefix: `/api/calendar`
 | DELETE | `/api/calendar/events/:id` | admin, manager, member | Xóa sự kiện lịch |
 
 Sự kiện lịch có thêm `person_id` (gắn với người trên cây, có thể null) và `repeat_yearly` (boolean, lặp hằng năm: giỗ, sinh nhật). Cần migrate cột `calendar_events.person_id`, `calendar_events.repeat_yearly`.
-| POST | `/api/calendar/reminders/run` | admin, manager | Chạy xử lý reminder đến hạn |
+| POST | `/api/calendar/reminders/run` | admin, manager | Chạy xử lý reminder đến hạn (manager: chỉ dòng họ của mình; admin: toàn hệ thống) |
 
 ## Billing
 
