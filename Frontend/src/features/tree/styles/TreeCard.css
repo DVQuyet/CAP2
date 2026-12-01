@@ -157,7 +157,9 @@
 .fte-shell.is-mobile :is(.fte-personCard, .fte-coupleCard):not(.is-overview) {
     --tc-name-display: block;
     --tc-name-space: nowrap;
-    --tc-name-overflow: ellipsis;
+    --tc-call-name-display: inline;
+    --tc-full-name-position: absolute;
+    --tc-full-name-clip: inset(50%);
 }
 
 .fte-cardName {
@@ -170,10 +172,15 @@
     overflow-wrap: anywhere;
     display: var(--tc-name-display, -webkit-box);
     white-space: var(--tc-name-space, normal);
-    text-overflow: var(--tc-name-overflow, clip);
-    direction: var(--tc-name-direction, inherit);
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+}
+.fte-cardName > span:first-child {
+    position: var(--tc-full-name-position, static);
+    clip-path: var(--tc-full-name-clip, none);
+}
+.fte-cardCallName {
+    display: var(--tc-call-name-display, none);
 }
 
 .fte-cardMeta {
@@ -191,7 +198,6 @@
     font-weight: var(--tc-meta-weight);
 }
 
-/* Chế độ tổng quan: chỉ có tên, canh giữa. */
 .is-overview .fte2-cardText {
     text-align: center;
 }
@@ -343,8 +349,7 @@
     border-color: var(--tc-state-error);
 }
 
-.fte-personCard.is-onPath,
-.fte-coupleHalf.is-onPath {
+:is(.fte-personCard, .fte-coupleHalf).is-onPath {
     outline: 3px solid var(--tc-state-path);
     outline-offset: 3px;
 }
@@ -358,8 +363,7 @@
     opacity: 1;
 }
 
-.fte-personCard.is-dragging,
-.fte-coupleCard.is-dragging {
+:is(.fte-personCard, .fte-coupleCard).is-dragging {
     z-index: 4;
     will-change: transform;
     cursor: grabbing;
@@ -377,11 +381,7 @@
 }
 
 /* ===== Thu nhỏ xa: chỉ còn tên, chữ được bù theo mức zoom ===== */
-.fte-canvas.is-zoomFar .fte2-avatar,
-.fte-canvas.is-zoomFar .fte-cardMeta,
-.fte-canvas.is-zoomFar .fte2-coupleKnot,
-.fte-canvas.is-zoomFar .fte-coupleStatus,
-.fte-canvas.is-zoomFar .fte-cornerBadge {
+.fte-canvas.is-zoomFar :is(.fte2-avatar, .fte-cardMeta, .fte2-coupleKnot, .fte-coupleStatus, .fte-cornerBadge) {
     display: none;
 }
 
@@ -394,7 +394,7 @@
     line-height: 1.15;
 }
 
-/* Khi thu xa, ưu tiên giữ tên gọi ở cuối họ tên người Việt. */
-.fte-shell.is-mobile .is-zoomFar :is(.fte-personCard, .fte-coupleCard):not(.is-overview) {
-    --tc-name-direction: rtl;
+.fte-shell.fte2.is-mobile .fte-cardName {
+    font-size: max(var(--tc-name-size), min(calc(var(--fte-card-name-size, 17px) * var(--tc-mobile-name-boost)),
+        calc(var(--tc-mobile-name-min) * var(--fte-inv-scale, 1))));
 }

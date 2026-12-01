@@ -23,7 +23,7 @@ import { useTreeRealtime } from "../hooks/useTreeRealtime";
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds, getHiddenDescendantIds } from "../utils/treeFilter";
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
 import { validateTreeData } from "../utils/treeValidation";
-import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
+import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH, MOBILE_TREE_NAME } from "../model/config.js";
 import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
 import { asArray, extractCreatedPersonId, fullName, normalizePerson, readCurrentAccount, snap, snapLine, clamp, toInt } from "../utils/tree-editor/treePersonUtils";
 import { clearCardSizes, clearLineRoutes, getCardSize, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
@@ -34,6 +34,7 @@ import { buildCollapseStorageKey, resolveSelfPersonId } from "../utils/tree-edit
 import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
 import { computePathHighlight, normalizePathIds } from "../utils/treePathHighlight";
 import GenealogyAuditDialog from "./FamilyTreeEditorParts/GenealogyAuditDialog";
+import TreeCanvasTitle from "./FamilyTreeEditorParts/TreeCanvasTitle.jsx";
 import { blankCreateForm, buildCreateRelationFields, buildLinkPayload, defaultRelationOptions, findParentFamilyForChild, findSpouse, findSpouseFamily, getChildOrderMapForFamily, getChildrenForFamily, relationCandidates, relationLinkedIds } from "../utils/tree-editor/treeRelations";
 import { downloadBlob, exportFileName, exportPreparedTree, prepareTreeExportPayload } from "../utils/tree-editor/treeExport";
 import TreeExportDialog from "./FamilyTreeEditorParts/TreeExportDialog";
@@ -811,13 +812,14 @@ const coupleActionPerson = useMemo(
     [allowedNodeSet, canEditAll, canEditLimited],
   );
   const treeSearch = useTreeSearch(people);
+  const accountPersonId = resolveSelfPersonId(currentAccount, people);
   const collapseStorageKey = buildCollapseStorageKey(currentAccount?.account_id ?? currentAccount?.accountId ?? currentAccount?.id, clan?.id);
   const treeViewMode = useTreeViewMode({
     people,
     families: canonicalTree.families,
     childRows: canonicalTree.childRows,
     storageKey: collapseStorageKey,
-    selfPersonId: resolveSelfPersonId(currentAccount, people),
+    selfPersonId: accountPersonId,
   });
   const treeRealtime = useTreeRealtime({
     clanId: clan?.id,
@@ -2638,7 +2640,7 @@ const submitCreateDialog = async () => {
     fitToPersonIdsRef.current = fitToPersonIds;
   }, [fitToPersonIds]);
 
-  const fitTreeToScreen = useCallback((duration = 320) => {
+  const fitTreeToScreen = useCallback((duration = 320, initial = false) => {
     const api = transformApiRef.current;
     const viewport = viewportRef.current;
     if (!api?.setTransform || !viewport || !displayNodes.length) return false;
@@ -2648,10 +2650,12 @@ const submitCreateDialog = async () => {
     const { x, y, scale } = fitTreeViewport(displayNodes, rect, {
       mobile: isTreeMobile,
       laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
+      fontSize: initial ? treeStyle.fontSize : undefined,
+      focusNode: initial ? displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
     });
     api.setTransform(x, y, scale, motionMs(duration));
     return scale;
-  }, [displayNodes, generationLanes.length, isTreeMobile]);
+  }, [accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile, treeStyle.fontSize, treeViewMode.rootPersonId]);
 
   useEffect(() => {
     document.body.classList.toggle("fte-bodyFullscreen", treeFullscreen);
@@ -2678,7 +2682,7 @@ const submitCreateDialog = async () => {
 
     let verifyTimer = 0;
     const timer = window.setTimeout(() => {
-      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360);
+      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360, isTreeMobile);
       if (!targetScale) return;
       lastAutoFitKeyRef.current = autoFitSignature;
       if (isTreeMobile) return;
@@ -2838,8 +2842,22 @@ const submitCreateDialog = async () => {
   };
   const treeStyleControls = <TreeStyleControls treeStyle={treeStyle} onChange={updateTreeStyle} />;
 
+  const canvasTitle = (
+    <TreeCanvasTitle
+      text={defaultTreeTitleText}
+      label={{ ...treeTitleLabel, inputColor: treeTitleLabel.color, color: treeTitleLabel.color === DEFAULT_TREE_TITLE_LABEL.color ? undefined : treeTitleLabel.color }}
+      mobile={isTreeMobile}
+      editable={canEditAll}
+      dragging={draggingTitleLabel}
+      dragHandlers={isTreeMobile ? undefined : { onPointerDown: beginTreeTitleDrag, onPointerMove: moveTreeTitleDrag, onPointerUp: endTreeTitleDrag, onPointerCancel: endTreeTitleDrag }}
+      onUpdate={updateTreeTitleLabel}
+      onResize={resizeTreeTitleLabel}
+      onReset={resetTreeTitleLabel}
+    />
+  );
   const treeEditorShell = (
-    <section className={`fte-shell fte2 ${treeFullscreen ? "is-fullscreen" : ""} ${isTreeMobile ? "is-mobile" : ""}`} data-tree-theme={treeStyle.theme}>
+    <section className={`fte-shell fte2 ${treeFullscreen ? "is-fullscreen" : ""} ${isTreeMobile ? "is-mobile" : ""}`} data-tree-theme={treeStyle.theme}
+      style={isTreeMobile ? { "--tc-mobile-name-min": MOBILE_TREE_NAME.minPx + "px", "--tc-mobile-name-boost": MOBILE_TREE_NAME.maxBoost } : undefined}>
       <TransformWrapper
         initialScale={isTreeMobile ? 0.68 : 0.85}
         minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18}
@@ -2930,6 +2948,7 @@ const submitCreateDialog = async () => {
 
             <div className="fte-workspace">
               <div className="fte-viewport" ref={viewportRef} style={treeStyle.backgroundColor ? { "--fte-tree-bg": treeStyle.backgroundColor } : undefined}>
+                {isTreeMobile && !loading && canvasTitle}
                 {loading ? (
                   <div className="fte-loading">{t("tree.messages.loading")}</div>
                 ) : (
@@ -2952,46 +2971,7 @@ const submitCreateDialog = async () => {
                           }}
                         />
                       ) : null}
-                      <div
-                        className={`fte-canvasTitle ${canEditAll ? "is-editable" : ""} ${draggingTitleLabel ? "is-dragging" : ""}`}
-                        style={{
-                          left: treeTitleLabel.x,
-                          top: treeTitleLabel.y,
-                          // Màu mặc định thì để theo chủ đề; chỉ áp màu riêng khi người dùng đã chọn.
-                          color: treeTitleLabel.color === DEFAULT_TREE_TITLE_LABEL.color ? undefined : treeTitleLabel.color,
-                          "--tree-title-size": `${treeTitleLabel.fontSize}px`,
-                        }}
-                        title={canEditAll ? t("tree.titleTools.dragHint") : undefined}
-                        onPointerDown={beginTreeTitleDrag}
-                        onPointerMove={moveTreeTitleDrag}
-                        onPointerUp={endTreeTitleDrag}
-                        onPointerCancel={endTreeTitleDrag}
-                      >
-                        <span>{t("tree.title")}</span>
-                        <strong>{defaultTreeTitleText}</strong>
-                        {canEditAll ? (
-                          <div className="fte-canvasTitleTools" onPointerDown={(event) => event.stopPropagation()}>
-                            <label className="fte-canvasTitleColor" title={t("tree.titleTools.color")}>
-                              <span className="material-symbols-outlined">palette</span>
-                              <input
-                                type="color"
-                                value={treeTitleLabel.color}
-                                onChange={(event) => updateTreeTitleLabel({ color: event.target.value })}
-                                aria-label={t("tree.titleTools.colorAria")}
-                              />
-                            </label>
-                            <button type="button" onClick={() => resizeTreeTitleLabel(-4)} title={t("tree.titleTools.smaller")} aria-label={t("tree.titleTools.smaller")}>
-                              <span className="material-symbols-outlined">text_decrease</span>
-                            </button>
-                            <button type="button" onClick={() => resizeTreeTitleLabel(4)} title={t("tree.titleTools.larger")} aria-label={t("tree.titleTools.larger")}>
-                              <span className="material-symbols-outlined">text_increase</span>
-                            </button>
-                            <button type="button" onClick={resetTreeTitleLabel} title={t("tree.titleTools.reset")} aria-label={t("tree.titleTools.reset")}>
-                              <span className="material-symbols-outlined">restart_alt</span>
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
+                      {!isTreeMobile && canvasTitle}
                       {generationLanes.map((lane) => (
                         <div
                           key={`lane-${lane.generation}`}

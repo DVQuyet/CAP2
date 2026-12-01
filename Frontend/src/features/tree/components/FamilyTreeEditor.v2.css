@@ -906,7 +906,7 @@
 }
 
 /* Tiêu đề cây theo chủ đề màu */
-.fte2 .fte-canvas .fte-canvasTitle {
+.fte2 :is(.fte-canvas, .fte-viewport) .fte-canvasTitle {
     padding: 6px 10px;
     border-radius: var(--radius-lg);
     background: transparent;
@@ -915,12 +915,12 @@
     font-family: var(--t-font-title);
 }
 
-.fte2 .fte-canvas .fte-canvasTitle > span {
+.fte2 :is(.fte-canvas, .fte-viewport) .fte-canvasTitle > span {
     color: var(--t-muted);
     letter-spacing: 0.12em;
 }
 
-.fte2 .fte-canvas .fte-canvasTitle > strong {
+.fte2 :is(.fte-canvas, .fte-viewport) .fte-canvasTitle > strong {
     color: inherit;
 }
 

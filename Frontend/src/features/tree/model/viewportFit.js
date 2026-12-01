@@ -1,8 +1,10 @@
-import { centerX, clamp, toInt } from "./geometry.js";
+import { MOBILE_TREE_NAME } from "./config.js";
+import { centerX, centerY, clamp, toInt } from "./geometry.js";
+import { findTopCard } from "./viewportFocus.js";
 
 export const MOBILE_MIN_ZOOM = 0.12;
 
-export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter = 0 }) {
+export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter = 0, fontSize, focusNode }) {
   const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (const node of nodes) {
     const x = toInt(node.x);
@@ -18,28 +20,26 @@ export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter =
   const treeHeight = Math.max(1, bounds.bottom - bounds.top);
   const treeCenterX = bounds.left + treeWidth / 2;
   const verticalPadding = mobile ? 42 : 92;
-  const topPadding = verticalPadding + (mobile ? 48 : 0);
+  const readable = mobile && fontSize > 0;
+  const topPadding = readable ? MOBILE_TREE_NAME.titleClearance : verticalPadding;
   const horizontalPadding = mobile ? 16 : verticalPadding;
   const usableWidth = Math.max(1, width - horizontalPadding * 2);
-  const usableHeight = Math.max(1, height - verticalPadding * 2);
+  const usableHeight = Math.max(1, height - verticalPadding - topPadding);
+  const centerScreenY = topPadding + usableHeight / 2;
   const widthScale = usableWidth / treeWidth;
   const fitScale = Math.min(widthScale, usableHeight / treeHeight);
 
-  // Cây quá rộng ở mức zoom tối thiểu: cho thấy thẻ trên cùng gần tâm cây nhất.
-  if (mobile && widthScale < MOBILE_MIN_ZOOM) {
-    let root;
-    for (const node of nodes) {
-      if (toInt(node.y) !== bounds.top) continue;
-      if (!root || Math.abs(centerX(node) - treeCenterX) < Math.abs(centerX(root) - treeCenterX)) root = node;
-    }
-    const scale = clamp(usableWidth / root.width, MOBILE_MIN_ZOOM, 0.3);
-    return { x: width / 2 - centerX(root) * scale, y: topPadding - bounds.top * scale, scale };
+  const floor = readable ? MOBILE_TREE_NAME.minPx / (fontSize * MOBILE_TREE_NAME.maxBoost) : MOBILE_MIN_ZOOM;
+  if (mobile && (readable ? fitScale : widthScale) < floor) {
+    const anchor = focusNode || findTopCard(nodes, bounds.top, treeCenterX, readable);
+    const scale = clamp(Math.min(usableWidth / anchor.width, usableHeight / anchor.height), MOBILE_MIN_ZOOM, readable ? floor : 0.3);
+    return { x: width / 2 - centerX(anchor) * scale, y: readable ? centerScreenY - centerY(anchor) * scale : 90 - bounds.top * scale, scale };
   }
 
   const scale = clamp(fitScale, mobile ? MOBILE_MIN_ZOOM : 0.2, 1);
   const x = width / 2 - treeCenterX * scale;
   const y = treeHeight * scale > usableHeight
-    ? topPadding - bounds.top * scale
-    : height / 2 - (bounds.top + treeHeight / 2) * scale;
+    ? verticalPadding + (mobile ? 48 : 0) - bounds.top * scale
+    : centerScreenY - (bounds.top + treeHeight / 2) * scale;
   return { x, y, scale };
 }
