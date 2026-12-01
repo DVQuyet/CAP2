@@ -9,6 +9,10 @@
   background: var(--overlay);
 }
 
+.ui-modal-overlay--top {
+  z-index: var(--z-toast);
+}
+
 .ui-modal {
   display: flex;
   flex-direction: column;

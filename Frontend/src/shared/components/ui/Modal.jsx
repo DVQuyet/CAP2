@@ -10,7 +10,7 @@ import { cx, isTopOfStack, popStack, pushStack } from "./uiUtils";
 let stack = [];
 
 function ModalBody({
-  title, description, children, footer, size, role, dirty, onClose, backdrop, showClose, busy, initialFocusRef, closeLabel, className,
+  title, description, children, footer, size, role, dirty, onClose, backdrop, showClose, busy, initialFocusRef, closeLabel, className, top,
 }) {
   const { t } = useTranslation();
   const id = `ui-modal-${useId().replace(/:/g, "")}`;
@@ -46,7 +46,7 @@ function ModalBody({
 
   const overlayProps = backdrop ? backdropProps(onClose, dirty) : {};
   return createPortal(
-    <div className="ui-modal-overlay" data-modal-overlay role="presentation" {...overlayProps}>
+    <div className={cx("ui-modal-overlay", top && "ui-modal-overlay--top")} data-modal-overlay role="presentation" {...overlayProps}>
       <div
         ref={dialogRef}
         className={cx("ui-modal", `ui-modal--${size}`, className)}
@@ -73,10 +73,11 @@ function ModalBody({
 
 // Hộp thoại dùng chung. Đóng (nút X, Esc, bấm nền) đi qua useDismissable: `dirty` (bool hoặc hàm) thì hỏi bỏ thay đổi trước.
 // Cần nằm trong <ConfirmProvider>. role="alertdialog" cho hộp xác nhận. size: sm | md | lg. footer: hàng nút (Button).
+// top: nổi trên các modal khác (hộp xác nhận mở từ trong modal).
 // initialFocusRef: nút/ô nhận focus đầu tiên (xác nhận phá hủy nên trỏ vào nút Hủy).
 export default function Modal({
   open, onClose, title, description, children, footer, size = "md", role = "dialog", dirty = false,
-  dismissOnBackdrop = true, showClose = true, busy = false, initialFocusRef, closeLabel, className,
+  dismissOnBackdrop = true, showClose = true, busy = false, initialFocusRef, closeLabel, className, top = false,
 }) {
   if (!open) return null;
   return (
@@ -94,6 +95,7 @@ export default function Modal({
       initialFocusRef={initialFocusRef}
       closeLabel={closeLabel}
       className={className}
+      top={top}
     >
       {children}
     </ModalBody>
