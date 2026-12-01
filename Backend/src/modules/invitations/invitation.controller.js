@@ -9,10 +9,8 @@ const { ensureProfileCompletedColumn } = require("../../shared/utils/profileComp
 const { getManagerClanId, assertClanExists } = require("../manager/managerClan.service");
 const { MEMBER, isManager, isRoleId } = require('../../config/permissions');
 const {
-  createRawInviteToken,
-  ensureInvitationSchema,
-  hashInviteToken,
-  isValidEmail,
+  createRawInviteToken, ensureInvitationSchema,
+  hashInviteToken, isValidEmail,
   markExpiredInvitations,
   normalizeEmail,
   roleToId,

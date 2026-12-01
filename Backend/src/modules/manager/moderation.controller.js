@@ -6,9 +6,7 @@ const {
     ensureCanAddAccount,
     parseOptionalPositiveInt,
 } = require('./common.service');
-const {
-    getManagerClanId,
-} = require('./managerClan.service');
+const { getManagerClanId } = require('./managerClan.service');
 const {
     ensureFamilyMemoriesSchemaForManager,
     mapManagerMemoryRow,

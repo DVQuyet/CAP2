@@ -1,10 +1,6 @@
 const crypto = require('crypto');
 const db = require('../../config/db');
-const {
-  ensurePaymentPurchaseColumns,
-  normalizePurchaseQuantity,
-  buildPurchaseSummary,
-} = require('../billing/billing.service');
+const { ensurePaymentPurchaseColumns, normalizePurchaseQuantity, buildPurchaseSummary } = require('../billing/billing.service');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { isAdmin, isManager } = require('../../config/permissions');
 const PAYMENT_PREFIX = 'DH';

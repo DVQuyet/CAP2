@@ -96,9 +96,7 @@ function assertItemRules(sectionKey, fields) {
 
 // ---- Bộ nhớ đệm ngắn cho GET công khai, xóa mỗi khi admin ghi ----
 const cache = createCache('siteContent.landing', { max: 10, ttlMs: CACHE_TTL_MS });
-function invalidateLandingCache() {
-    cache.clear();
-}
+const invalidateLandingCache = () => cache.clear();
 
 async function ensureLandingSchema() {
     await db.query(`

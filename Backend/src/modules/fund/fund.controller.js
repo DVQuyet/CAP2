@@ -57,9 +57,7 @@ const getUserClanId = async (accountId) => getManagerClanId(accountId);
 // Trả về { clanId } hoặc { status, message } khi không hợp lệ.
 const resolveReadableClanId = async (req) => {
     const requestedClanId = req.query.clan_id ? Number(req.query.clan_id) : null;
-    if (isAdmin(req.user) && requestedClanId) {
-        return { clanId: requestedClanId };
-    }
+    if (isAdmin(req.user) && requestedClanId) return { clanId: requestedClanId };
 
     const ownClanId = req.user ? await getUserClanId(req.user.id) : null;
     if (!ownClanId) return { status: 400, message: 'Clan ID is required' };

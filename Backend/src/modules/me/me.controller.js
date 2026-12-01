@@ -548,8 +548,7 @@ exports.setCurrentPerson = async (req, res) => {
 
     const clanId = toPositiveId(person.clan_id);
     // Chỉ chọn người trong dòng họ của chính tài khoản; clanId client gửi lên không được mở rộng phạm vi (trừ admin).
-    const isAdmin = isAdminRole(req.user);
-    const allowedClanId = isAdmin ? (requestedClanId || context.clanId) : context.clanId;
+    const allowedClanId = isAdminRole(req.user) ? (requestedClanId || context.clanId) : context.clanId;
     if (!clanId || !allowedClanId || Number(clanId) !== Number(allowedClanId)) {
       await connection.rollback();
       return res.status(403).json({ success: false, message: "Thành viên không thuộc dòng họ hiện tại." });

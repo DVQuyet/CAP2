@@ -113,7 +113,6 @@ const respondRelationError = (res, error) => {
     return res.status(relationHttpStatus(result)).json(relationPayload(result));
 };
 
-
 const createPerson = async (req, res) => {
     let connection;
 

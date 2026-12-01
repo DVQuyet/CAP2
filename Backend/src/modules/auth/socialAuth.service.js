@@ -6,11 +6,7 @@ const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
-const {
-  ensureInvitationSchema,
-  markExpiredInvitations,
-  normalizeEmail,
-} = require("../invitations/invitation.service");
+const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
 
 let ensuredSocialAuthSchema = false;
 

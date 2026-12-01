@@ -401,7 +401,6 @@ async function manualUpgradeClan(req, res) {
   }
 }
 
-
 function normalizePlanPayload(body = {}, { partial = false } = {}) {
   const rawCode = body.code ?? body.plan_code ?? body.planCode;
   const rawName = body.name;

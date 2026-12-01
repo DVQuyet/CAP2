@@ -3,9 +3,7 @@ const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
 const { MANAGER, MEMBER, can, isAdmin, isManager, isRoleId } = require('../../config/permissions');
-const {
-    ensureArchivedMembersTable,
-} = require('./archive.service');
+const { ensureArchivedMembersTable } = require('./archive.service');
 const {
     bcrypt,
     buildDisplayNameFromPartsMgr,

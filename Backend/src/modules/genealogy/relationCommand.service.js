@@ -426,8 +426,7 @@ class RelationDraft {
         const person = this.person(personId);
         const spouse = spouseId ? this.person(spouseId) : null;
         const gender = core.normalizeGender(person?.gender);
-        const spouseGender = core.normalizeGender(spouse?.gender);
-        if (gender === core.FEMALE || (!gender && spouseGender === core.MALE)) {
+        if (gender === core.FEMALE || (!gender && core.normalizeGender(spouse?.gender) === core.MALE)) {
             return { fatherId: spouse ? spouse.id : null, motherId: person.id };
         }
         return { fatherId: person.id, motherId: spouse ? spouse.id : null };
