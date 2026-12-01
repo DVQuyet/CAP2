@@ -3,6 +3,7 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
+const { isAdmin: isAdminRole } = require('../../config/permissions');
 
 function normalizeText(value) {
   return String(value ?? "").trim();
@@ -547,7 +548,7 @@ exports.setCurrentPerson = async (req, res) => {
 
     const clanId = toPositiveId(person.clan_id);
     // Chỉ chọn người trong dòng họ của chính tài khoản; clanId client gửi lên không được mở rộng phạm vi (trừ admin).
-    const isAdmin = Number(req.user?.role_id) === 1 || req.user?.role_name === 'admin';
+    const isAdmin = isAdminRole(req.user);
     const allowedClanId = isAdmin ? (requestedClanId || context.clanId) : context.clanId;
     if (!clanId || !allowedClanId || Number(clanId) !== Number(allowedClanId)) {
       await connection.rollback();
