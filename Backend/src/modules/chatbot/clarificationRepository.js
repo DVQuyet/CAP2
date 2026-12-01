@@ -8,8 +8,10 @@ function createClarificationRepository(getDb = () => require('../../config/db'))
         try {
             return { available: true, ...(await operation(getDb())) };
         } catch (error) {
-            if (error?.code && !['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return { available: false, failed: true };
-            return { available: false };
+            if (!error?.code) throw error;
+            if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return { available: false };
+            console.warn('[chatbot] Lỗi DB khi lưu hoặc đọc hỏi lại:', error.code);
+            return { available: false, failed: true };
         }
     }
 
