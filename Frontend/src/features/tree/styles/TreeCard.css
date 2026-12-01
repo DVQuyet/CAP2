@@ -36,8 +36,7 @@
 }
 
 /* ===== Khung thẻ ===== */
-.fte-personCard,
-.fte-coupleCard {
+:is(.fte-personCard, .fte-coupleCard) {
     /* Vị trí đặt bằng transform (hooks/useNodeDrag.js): di chuyển thẻ không gây tính lại layout. */
     position: absolute;
     left: 0;
@@ -57,14 +56,12 @@
     transition: box-shadow var(--tc-motion), border-color var(--tc-motion), opacity var(--tc-motion);
 }
 
-.fte-personCard[data-static="true"],
-.fte-coupleCard[data-static="true"] {
+:is(.fte-personCard, .fte-coupleCard)[data-static="true"] {
     cursor: pointer;
     touch-action: auto;
 }
 
-.fte-personCard,
-.fte-coupleHalf {
+:is(.fte-personCard, .fte-coupleHalf) {
     display: flex;
     align-items: center;
     gap: var(--tc-gap);
@@ -78,15 +75,13 @@
     transition: background-color var(--tc-motion);
 }
 
-.fte-personCard:hover,
-.fte-coupleCard:hover {
+:is(.fte-personCard, .fte-coupleCard):hover {
     border-color: color-mix(in srgb, var(--t-accent) 45%, var(--tc-border));
     box-shadow: var(--tc-shadow-raised);
 }
 
 /* Vạch màu bên trái: màu theo giới, đậm cho dòng chính, nhạt cho dâu rể. */
-.fte-personCard::before,
-.fte-coupleHalf::before {
+:is(.fte-personCard, .fte-coupleHalf)::before {
     content: "";
     position: absolute;
     left: 0;
@@ -98,24 +93,20 @@
     pointer-events: none;
 }
 
-.fte-personCard.is-male::before,
-.fte-coupleHalf.is-male::before {
+:is(.fte-personCard, .fte-coupleHalf).is-male::before {
     background: var(--tc-male);
 }
 
-.fte-personCard.is-female::before,
-.fte-coupleHalf.is-female::before {
+:is(.fte-personCard, .fte-coupleHalf).is-female::before {
     background: var(--tc-female);
 }
 
-.fte-personCard.is-inLaw::before,
-.fte-coupleHalf.is-inLaw::before {
+:is(.fte-personCard, .fte-coupleHalf).is-inLaw::before {
     opacity: var(--tc-inlaw-opacity);
 }
 
 /* Đã mất: nền nhạt hơn và ảnh xám, không dùng màu đỏ. */
-.fte-personCard.is-deceased,
-.fte-coupleHalf.is-deceased {
+:is(.fte-personCard, .fte-coupleHalf).is-deceased {
     background: var(--tc-surface-deceased);
 }
 
@@ -245,8 +236,7 @@
     border-radius: 0 0 0 var(--tc-inner-radius);
 }
 
-.fte-coupleHalf:hover,
-.fte-coupleHalf.is-selectedPerson {
+.fte-coupleHalf:is(:hover, .is-selectedPerson) {
     background: var(--t-accent-soft);
 }
 
@@ -322,8 +312,7 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc-state-founder) 40%, transparent);
 }
 
-.fte-personCard.is-related,
-.fte-coupleCard.is-related {
+:is(.fte-personCard, .fte-coupleCard).is-related {
     border-color: var(--tc-state-related);
 }
 
@@ -345,8 +334,7 @@
     box-shadow: 0 0 0 calc(var(--tc-ring) + 1px) color-mix(in srgb, var(--tc-state-search) 40%, transparent), var(--tc-shadow-raised);
 }
 
-.fte-personCard.is-selected,
-.fte-coupleCard.is-selected {
+:is(.fte-personCard, .fte-coupleCard).is-selected {
     border-color: var(--tc-state-selected);
     box-shadow: 0 0 0 var(--tc-ring) color-mix(in srgb, var(--tc-state-selected) 22%, transparent), var(--tc-shadow-raised);
 }
@@ -361,9 +349,7 @@
     outline-offset: 3px;
 }
 
-.fte-personCard.is-dimmed,
-.fte-coupleCard.is-dimmed,
-.fte-referenceCard.is-dimmed {
+:is(.fte-personCard, .fte-coupleCard, .fte-referenceCard).is-dimmed {
     opacity: 0.32;
 }
 
