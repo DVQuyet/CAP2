@@ -7,6 +7,7 @@ import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "../styles/tokens.css";
+import "../styles/ui/index.css";
 import "../index.css";
 import "../styles/a11y.css";
 import "../app/App.css";

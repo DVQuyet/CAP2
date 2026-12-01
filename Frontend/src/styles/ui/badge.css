@@ -1,0 +1,56 @@
+/* Huy hiệu tĩnh. Tông: neutral | info | success | warning | error (bộ ba nền/viền/chữ từ lớp biến ngữ nghĩa K1).
+ *   <span className="ui-badge ui-badge--success">Đã duyệt</span>  */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-pill);
+  background: var(--ui-paper-sunken);
+  color: var(--ui-ink-muted);
+  font-family: var(--ui-font);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ui-badge--info {
+  border-color: var(--info-border);
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.ui-badge--success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.ui-badge--warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.ui-badge--error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.ui-badge__icon {
+  font-size: 16px;
+}
+
+/* Dấu "đang cập nhật" là chấm tĩnh, không phụ thuộc chuyển động. */
+.ui-badge__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  background: currentColor;
+}

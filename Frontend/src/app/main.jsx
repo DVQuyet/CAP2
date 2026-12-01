@@ -5,6 +5,7 @@ import AOS from "aos";
 import "aos/dist/aos.css";
 import App from "./App";
 import "../styles/tokens.css";
+import "../styles/ui/index.css";
 import "../index.css";
 import "../styles/a11y.css";
 import { i18nReady } from "../i18n/i18n";

@@ -37,11 +37,13 @@
   line-height: 1;
 }
 
-.ui-btn:hover:not(:disabled) {
-  background: var(--ui-btn-bg-hover);
+@media (hover: hover) {
+  .ui-btn:hover:not(:disabled):not([aria-busy="true"]) {
+    background: var(--ui-btn-bg-hover);
+  }
 }
 
-.ui-btn:active:not(:disabled) {
+.ui-btn:active:not(:disabled):not([aria-busy="true"]) {
   transform: translateY(1px);
 }
 
@@ -85,44 +87,73 @@
   box-shadow: inset 0 -1px 0 var(--ui-gold);
 }
 
-.ui-btn--primary:active:not(:disabled) {
-  background: var(--ui-accent-press);
+.ui-btn--primary:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--ui-accent);
 }
 
 .ui-btn--secondary {
   --ui-btn-bg: var(--ui-paper);
-  --ui-btn-bg-hover: var(--ui-paper-hover);
-  --ui-btn-line: var(--ui-gold-soft);
+  --ui-btn-bg-hover: var(--ui-paper-raised);
 }
 
-.ui-btn--secondary:hover:not(:disabled) {
-  border-color: var(--ui-gold);
+.ui-btn--secondary {
+  --ui-btn-line: var(--ui-gold);
+}
+
+.ui-btn--secondary:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--ui-paper-sunken);
 }
 
 .ui-btn--ghost {
   --ui-btn-ink: var(--ui-ink-muted);
+  --ui-btn-bg-hover: var(--ui-paper-sunken);
   font-weight: 600;
 }
 
-.ui-btn--ghost:hover:not(:disabled) {
-  color: var(--ui-ink);
+.ui-btn--ghost:hover:not(:disabled):not([aria-busy="true"]),
+.ui-btn--ghost:active:not(:disabled):not([aria-busy="true"]) {
+  --ui-btn-ink: var(--ui-ink);
+}
+
+.ui-btn--ghost:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--ui-paper-sunken);
 }
 
 .ui-btn--ghost[aria-pressed="true"] {
-  --ui-btn-bg: color-mix(in srgb, var(--ui-gold-soft) 30%, transparent);
+  --ui-btn-bg: var(--ui-paper-sunken);
   --ui-btn-ink: var(--ui-accent);
 }
 
 .ui-btn--danger {
-  --ui-btn-ink: var(--ui-danger);
-  --ui-btn-line: color-mix(in srgb, var(--ui-danger) 55%, transparent);
-  --ui-btn-bg-hover: color-mix(in srgb, var(--ui-danger) 8%, transparent);
+  --ui-btn-ink: var(--danger-text);
+  --ui-btn-line: var(--danger-border);
+  --ui-btn-bg-hover: var(--danger-bg);
+}
+
+.ui-btn--danger:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--danger-bg);
+}
+
+/* Xác nhận phá hủy trong hộp thoại: nền đặc. */
+.ui-btn--danger-solid {
+  --ui-btn-bg: var(--danger-text);
+  --ui-btn-bg-hover: var(--danger-text);
+  --ui-btn-ink: var(--ui-paper-raised);
+  --ui-btn-line: var(--danger-border);
+}
+
+.ui-btn--danger.ui-btn--danger-solid:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--danger-text);
 }
 
 .ui-btn--gold {
   --ui-btn-bg: var(--ui-gold);
   --ui-btn-bg-hover: var(--ui-gold-hover);
   --ui-btn-ink: var(--ui-ink);
+}
+
+.ui-btn--gold:active:not(:disabled):not([aria-busy="true"]) {
+  background: var(--ui-gold);
 }
 
 /* Đang chạy: chữ trong suốt để giữ chiều rộng, vòng quay ở giữa. */
@@ -148,8 +179,21 @@
   to { transform: rotate(360deg); }
 }
 
+/* Giảm chuyển động: bỏ lún; vòng quay thành vòng tĩnh (nút vẫn có aria-busy và tên truy cập). */
 @media (prefers-reduced-motion: reduce) {
+  .ui-btn:active:not(:disabled) {
+    transform: none;
+  }
+
   .ui-btn[aria-busy="true"]::after {
-    animation-duration: 2s;
+    animation: none;
+    border-right-color: var(--ui-btn-ink);
+    border-style: dotted;
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-btn:focus-visible {
+    outline: 2px solid Highlight;
   }
 }

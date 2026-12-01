@@ -1,0 +1,50 @@
+/* Tooltip: hộp mô tả nhỏ nổi phía trên (hoặc dưới) phần tử gốc. Chỉ mô tả, không chứa thông tin thiết yếu. */
+.ui-tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.ui-tooltip__box {
+  position: absolute;
+  left: 50%;
+  z-index: var(--z-sticky);
+  width: max-content;
+  max-width: min(260px, 80vw);
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  box-shadow: var(--shadow-soft);
+  color: var(--surface);
+  font-family: var(--ui-font);
+  font-size: var(--fs-xs-plus);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  animation: ui-tooltip-in var(--ui-motion);
+}
+
+.ui-tooltip__box[hidden] {
+  display: none;
+}
+
+.ui-tooltip__box--top {
+  bottom: calc(100% + 8px);
+}
+
+.ui-tooltip__box--bottom {
+  top: calc(100% + 8px);
+}
+
+@keyframes ui-tooltip-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip__box {
+    animation: none;
+  }
+}

@@ -18,6 +18,20 @@
     "generation": "Đời",
     "role": "Vai trò"
   },
+  "ui": {
+    "close": "Đóng",
+    "loading": "Đang tải…",
+    "busy": "Đang xử lý…",
+    "required": "bắt buộc",
+    "toast": {
+      "region": "Thông báo",
+      "dismiss": "Đóng thông báo",
+      "retry": "Thử lại"
+    },
+    "modal": {
+      "close": "Đóng hộp thoại"
+    }
+  },
   "common": {
     "all": "Tất cả",
     "approved": "Đã duyệt",
