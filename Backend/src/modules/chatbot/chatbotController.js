@@ -1,6 +1,6 @@
 const db = require('../../config/db');
 const { createCache } = require('../../platform/cache');
-const { isAdmin } = require('../../config/permissions');
+const { isAdmin, isManager } = require('../../config/permissions');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const explanationService = require('./relationshipExplanationService');
@@ -1990,7 +1990,6 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
     let responsePayload = null;
     const startedAt = Date.now();
     const timings = {};
-
     try {
         const body = req.body || {};
         const rawMessage = sanitizeMessage(body.message || '');
@@ -2000,7 +1999,6 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         const clanId = toPositiveId(body.clanId || body.clan_id || req.user?.clan_id);
         const accountId = toPositiveId(req.user?.id || req.user?.account_id);
         const currentMemberId = await resolveViewerPersonId(accountId, req.user?.person_id, clanId, body.currentMemberId || body.current_member_id);
-
         if (!message) {
             return res.status(400).json({ success: false, message: 'message là bắt buộc' });
         }
@@ -2536,7 +2534,9 @@ exports.getRelationshipById = withViewer(async (req, res) => {
 exports.getPath = withViewer(async (req, res) => {
     try {
         const clanId = toPositiveId(req.query.clanId || req.query.clan_id || req.user?.clan_id);
-        const sourceId = toPositiveId(req.query.sourceId || req.query.source_id || req.user?.person_id);
+        const requestedSource = toPositiveId(req.query.sourceId || req.query.source_id || req.user?.person_id);
+        // Q-8: manager/admin tra A–B tùy ý trong dòng họ; thành viên thường luôn đi từ hồ sơ của chính mình (Q-2).
+        const sourceId = isAdmin(req.user) || isManager(req.user) ? requestedSource : await resolveViewerPersonId(req.user?.id || req.user?.account_id, req.user?.person_id, clanId, requestedSource);
         const targetId = toPositiveId(req.query.targetId || req.query.target_id);
         if (!clanId || !sourceId || !targetId) return res.status(400).json({ success: false, message: 'clanId, sourceId và targetId là bắt buộc' });
         if (!(await canAccessClan(req, clanId, sourceId))) return res.status(403).json({ success: false, message: 'Bạn không có quyền truy cập dòng họ này' });
