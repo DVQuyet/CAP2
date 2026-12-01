@@ -6,6 +6,7 @@ const {
   buildPurchaseSummary,
 } = require('../billing/billing.service');
 const { getManagerClanId } = require('../manager/managerClan.service');
+const { isAdmin, isManager } = require('../../config/permissions');
 const PAYMENT_PREFIX = 'DH';
 
 function buildOrderCode(clanId) {
@@ -51,7 +52,7 @@ function isValidWebhookSecret(configuredSecret, receivedSecret) {
 
 // Manager chỉ được thao tác với payment của dòng họ mình; admin được thao tác tất cả.
 async function canAccessPaymentClan(req, paymentClanId) {
-  if (Number(req.user?.role_id) === 1) return true;
+  if (isAdmin(req.user)) return true;
   const managerClanId = await getManagerClanId(req.user?.id);
   return managerClanId != null && Number(managerClanId) === Number(paymentClanId);
 }
@@ -376,7 +377,7 @@ async function createSepayPayment(req, res) {
 
     let clanId = Number(body.clan_id);
 
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
       clanId = await getManagerClanId(req.user.id);
     }
 
