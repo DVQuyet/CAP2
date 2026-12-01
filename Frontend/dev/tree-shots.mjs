@@ -117,6 +117,11 @@ const desktopCases = {
 
 await mkdir(out, { recursive: true });
 await withChrome(async (send) => {
+  if (mode === "confirm") {
+    const url = new URL("?section=confirm&lang=en", base);
+    await shoot(send, "390_confirm_en", 390, 844, url, '[role="dialog"], [role="alertdialog"]');
+    return;
+  }
   if (mode === "menu") {
     for (const role of ["admin", "manager"]) {
       const url = new URL("layout-preview.html", base);

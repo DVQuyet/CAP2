@@ -32,6 +32,16 @@
       "close": "Close dialog"
     }
   },
+  "uiPreview": {
+    "heading": "UI components preview",
+    "note": "The preview uses the app's color tokens and simulates hover, pressed and focus states.",
+    "confirmHeading": "Confirmation dialog",
+    "dialogHelp": "Press Esc or tap outside to close. Keyboard focus stays inside the dialog.",
+    "reopen": "Reopen dialog",
+    "confirmTitle": "Delete Nguyễn Văn Hòa?",
+    "confirmMessage": "This person and their relationships will be removed from the tree. This cannot be undone.",
+    "keep": "Keep"
+  },
   "common": {
     "all": "All",
     "approved": "Approved",

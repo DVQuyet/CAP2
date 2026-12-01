@@ -32,6 +32,16 @@
       "close": "Đóng hộp thoại"
     }
   },
+  "uiPreview": {
+    "heading": "Bộ thành phần giao diện · xem thử",
+    "note": "Trang xem thử dùng bảng màu của ứng dụng và mô phỏng các trạng thái rê chuột, nhấn và focus.",
+    "confirmHeading": "Hộp xác nhận",
+    "dialogHelp": "Nhấn Esc hoặc bấm ngoài để đóng. Focus bàn phím được giữ trong hộp thoại.",
+    "reopen": "Mở lại hộp thoại",
+    "confirmTitle": "Xóa Nguyễn Văn Hòa?",
+    "confirmMessage": "Người này và các quan hệ sẽ bị gỡ khỏi cây. Không thể hoàn tác.",
+    "keep": "Giữ lại"
+  },
   "common": {
     "all": "Tất cả",
     "approved": "Đã duyệt",
