@@ -163,6 +163,12 @@
     text-align: left;
 }
 
+.fte-shell.is-mobile :is(.fte-personCard, .fte-coupleCard):not(.is-overview) {
+    --tc-name-display: block;
+    --tc-name-space: nowrap;
+    --tc-name-overflow: ellipsis;
+}
+
 .fte-cardName {
     margin: 0;
     color: var(--t-ink);
@@ -171,7 +177,10 @@
     line-height: var(--tc-name-leading);
     overflow: hidden;
     overflow-wrap: anywhere;
-    display: -webkit-box;
+    display: var(--tc-name-display, -webkit-box);
+    white-space: var(--tc-name-space, normal);
+    text-overflow: var(--tc-name-overflow, clip);
+    direction: var(--tc-name-direction, inherit);
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
@@ -397,4 +406,9 @@
 .fte-canvas.is-zoomFar .fte-cardName {
     font-size: calc(var(--tc-name-size) * var(--fte2-zoom-comp, 1));
     line-height: 1.15;
+}
+
+/* Khi thu xa, ưu tiên giữ tên gọi ở cuối họ tên người Việt. */
+.fte-shell.is-mobile .is-zoomFar :is(.fte-personCard, .fte-coupleCard):not(.is-overview) {
+    --tc-name-direction: rtl;
 }

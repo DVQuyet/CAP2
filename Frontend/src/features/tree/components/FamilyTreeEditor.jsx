@@ -24,6 +24,7 @@ import { buildFamilyIndexes, getAncestorIds, getDescendantIds, getHiddenDescenda
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
 import { validateTreeData } from "../utils/treeValidation";
 import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
+import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
 import { asArray, extractCreatedPersonId, fullName, normalizePerson, readCurrentAccount, snap, snapLine, clamp, toInt } from "../utils/tree-editor/treePersonUtils";
 import { clearCardSizes, clearLineRoutes, getCardSize, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
 import { dedupePeopleByAccount, remapChildrenByPeople, remapFamiliesByPeople } from "../utils/tree-editor/treeNormalize";
@@ -2644,37 +2645,12 @@ const submitCreateDialog = async () => {
     const rect = viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
 
-    const bounds = displayNodes.reduce((acc, node) => {
-      const left = toInt(node.x, 0);
-      const top = toInt(node.y, 0);
-      return {
-        left: Math.min(acc.left, left),
-        top: Math.min(acc.top, top),
-        right: Math.max(acc.right, left + node.width),
-        bottom: Math.max(acc.bottom, top + node.height),
-      };
-    }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
-
-    if (generationLanes.length) bounds.left -= GENERATION_LANE_GUTTER;
-    const treeWidth = Math.max(1, bounds.right - bounds.left);
-    const treeHeight = Math.max(1, bounds.bottom - bounds.top);
-    const padding = isTreeMobile ? 42 : 92;
-    const usableWidth = Math.max(1, rect.width - padding * 2);
-    const usableHeight = Math.max(1, rect.height - padding * 2);
-    // Không thu nhỏ quá mức đọc được; cây lớn hơn màn hình thì căn theo đỉnh để thấy thủy tổ trước.
-    const minFitScale = isTreeMobile ? 0.3 : 0.2;
-    const fitScale = Math.min(usableWidth / treeWidth, usableHeight / treeHeight);
-    const nextScale = clamp(fitScale, minFitScale, 1);
-    const treeCenterX = bounds.left + treeWidth / 2;
-    const treeCenterY = bounds.top + treeHeight / 2;
-    const nextX = rect.width / 2 - treeCenterX * nextScale;
-    const overflowsVertically = treeHeight * nextScale > usableHeight;
-    const nextY = overflowsVertically
-      ? padding + (isTreeMobile ? 48 : 0) - bounds.top * nextScale
-      : rect.height / 2 - treeCenterY * nextScale;
-
-    api.setTransform(nextX, nextY, nextScale, motionMs(duration));
-    return nextScale;
+    const { x, y, scale } = fitTreeViewport(displayNodes, rect, {
+      mobile: isTreeMobile,
+      laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
+    });
+    api.setTransform(x, y, scale, motionMs(duration));
+    return scale;
   }, [displayNodes, generationLanes.length, isTreeMobile]);
 
   useEffect(() => {
@@ -2697,15 +2673,16 @@ const submitCreateDialog = async () => {
   }, [treeFullscreen]);
 
   useEffect(() => {
-    if (loading || !displayNodes.length || draggingId !== null || draggingLineId !== null || draggingTitleLabel) return undefined;
+    if (!transformReady || loading || !displayNodes.length || draggingId !== null || draggingLineId !== null || draggingTitleLabel) return undefined;
     if (lastAutoFitKeyRef.current === autoFitSignature) return undefined;
 
     let verifyTimer = 0;
     const timer = window.setTimeout(() => {
-      const targetScale = fitTreeToScreen(360);
+      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360);
       if (!targetScale) return;
       lastAutoFitKeyRef.current = autoFitSignature;
-      // Hoạt ảnh lần đầu có thể bị thư viện ngắt (đổi props lúc chuyển sang điện thoại): chưa tới đích thì đặt thẳng.
+      if (isTreeMobile) return;
+      // Nếu hoạt ảnh chưa tới đích thì đặt thẳng.
       verifyTimer = window.setTimeout(() => {
         const scale = transformApiRef.current?.state?.scale;
         if (Number.isFinite(scale) && Math.abs(scale - targetScale) > 0.01) fitTreeToScreen(0);
@@ -2716,7 +2693,7 @@ const submitCreateDialog = async () => {
       window.clearTimeout(timer);
       window.clearTimeout(verifyTimer);
     };
-  }, [autoFitSignature, displayNodes.length, draggingId, draggingLineId, draggingTitleLabel, fitTreeToScreen, loading, transformReady]);
+  }, [autoFitSignature, displayNodes.length, draggingId, draggingLineId, draggingTitleLabel, fitTreeToScreen, isTreeMobile, loading, transformReady]);
 
   const updateTreeTitleLabel = useCallback((patch) => {
     setTreeTitleLabel((current) => normalizeTreeTitleLabel({ ...current, ...patch }));
@@ -2865,7 +2842,7 @@ const submitCreateDialog = async () => {
     <section className={`fte-shell fte2 ${treeFullscreen ? "is-fullscreen" : ""} ${isTreeMobile ? "is-mobile" : ""}`} data-tree-theme={treeStyle.theme}>
       <TransformWrapper
         initialScale={isTreeMobile ? 0.68 : 0.85}
-        minScale={isTreeMobile ? 0.12 : 0.18}
+        minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18}
         maxScale={2.6}
         // Không tự canh giữa lúc khởi tạo: hiệu ứng "vừa khít" đặt vị trí; canh giữa chạy sau ghi đè nó (lỗi trên điện thoại).
         centerOnInit={false}
