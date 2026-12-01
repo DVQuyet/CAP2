@@ -166,7 +166,7 @@ Nếu chưa có dòng họ TEST: chạy mục 2.4 (Đăng ký dòng họ) để 
 | M41 | Bấm 1 sự kiện | Mở chi tiết; nút × đóng được |
 | M42 | Công việc của mình: “Đang làm” → “Hoàn thành” | Cập nhật trạng thái |
 | M43 | Member không thấy nút Thêm sự kiện / Sửa / Xóa sự kiện / Giao việc | Đúng |
-| M44 | Mở `/member/tasks/123` | Chuyển về `/user/tasks` |
+| M44 | Mở `/member/tasks/123` (member) | Chuyển về `/user/tasks?taskId=123`; manager/admin mở `/user/tasks` bị chuyển về `/` |
 
 ### 3.5 Kỷ niệm `/user/time-capsule`
 | ID | Bước | Kết quả mong đợi |
