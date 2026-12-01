@@ -1,6 +1,6 @@
 import { canModifyClanContent } from "../../../shared/utils/clanContentPermissions.js";
 
 export function canModifyPost(actor, post) {
-  // GET /posts/general chỉ trả bài cùng dòng họ, và hiện không trả clan_id hoặc author_id.
+  if (typeof post?.can_modify === "boolean") return post.can_modify;
   return Boolean(post) && canModifyClanContent(actor, post.author_id, post.clan_id ?? actor?.clanId);
 }

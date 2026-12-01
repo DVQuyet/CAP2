@@ -98,10 +98,11 @@ const getAccountContext = async (accountId) => {
 };
 
 // Admin được quản lý nội dung mọi dòng họ; manager chỉ trong dòng họ của mình.
-const canModerateClanContent = async (req, contentClanId) => {
-  if (isAdmin(req.user)) return true;
-  if (!isManager(req.user)) return false;
-  const context = await getAccountContext(req.user.id);
+const canModifyClanContent = async (user, authorId, contentClanId, context) => {
+  if (Number(user.id) > 0 && Number(user.id) === Number(authorId)) return true;
+  if (isAdmin(user)) return true;
+  if (!isManager(user)) return false;
+  context ??= await getAccountContext(user.id);
   return context?.clan_id != null && Number(context.clan_id) === Number(contentClanId);
 };
 
@@ -1473,7 +1474,7 @@ exports.getGeneralPosts = async (req, res) => {
       ? 'AND (p.created_at, p.id) < (SELECT c.created_at, c.id FROM posts c WHERE c.id = ?)'
       : '';
     const [fetchedPosts] = await db.query(
-      `SELECT p.id, p.description, p.content, p.image_url, p.image_media_id, p.created_at, 
+      `SELECT p.id, p.author_id, p.description, p.content, p.image_url, p.image_media_id, p.created_at,
               COALESCE(NULLIF(TRIM(author.display_name), ''), 'Thành viên') as author_name,
               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
               (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count,
@@ -1494,7 +1495,9 @@ exports.getGeneralPosts = async (req, res) => {
     const postsPage = finishPage(fetchedPosts, postsLimit);
     return res.json({
       success: true,
-      posts: postsPage.items.map(normalizePostStats),
+      posts: await Promise.all(postsPage.items.map(async ({ author_id, ...post }) => ({
+        ...normalizePostStats(post), can_modify: await canModifyClanContent(req.user, author_id, context.clan_id, context),
+      }))),
       has_more: postsPage.has_more,
       next_before_id: postsPage.next_before_id,
     });
@@ -2121,7 +2124,9 @@ exports.getFamilyMemories = async (req, res) => {
     const memoriesPage = finishPage(fetchedMemories, memoriesLimit);
     return res.json({
       success: true,
-      memories: memoriesPage.items.map(mapMemoryRow),
+      memories: await Promise.all(memoriesPage.items.map(async row => ({
+        ...mapMemoryRow(row), can_modify: await canModifyClanContent(req.user, row.author_account_id, row.clan_id, context),
+      }))),
       has_more: memoriesPage.has_more,
       next_before_id: memoriesPage.next_before_id,
     });
@@ -2265,10 +2270,7 @@ exports.deleteFamilyMemory = async (req, res) => {
     const memory = rows[0];
     if (!memory) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
 
-    const isOwner = Number(memory.author_account_id) === Number(req.user.id);
-    const isManagerOrAdmin = !isOwner && await canModerateClanContent(req, memory.clan_id);
-
-    if (!isOwner && !isManagerOrAdmin) {
+    if (!await canModifyClanContent(req.user, memory.author_account_id, memory.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa kỷ niệm này.' });
     }
 
@@ -2292,10 +2294,7 @@ exports.updateFamilyMemory = async (req, res) => {
     const memory = rows[0];
     if (!memory) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
 
-    const isOwner = Number(memory.author_account_id) === Number(req.user.id);
-    const isManagerOrAdmin = !isOwner && await canModerateClanContent(req, memory.clan_id);
-
-    if (!isOwner && !isManagerOrAdmin) {
+    if (!await canModifyClanContent(req.user, memory.author_account_id, memory.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa kỷ niệm này.' });
     }
 
@@ -2335,10 +2334,7 @@ exports.deletePost = async (req, res) => {
     const post = rows[0];
     if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài đăng.' });
 
-    const isOwner = Number(post.author_id) === Number(req.user.id);
-    const isManagerOrAdmin = !isOwner && await canModerateClanContent(req, post.clan_id);
-
-    if (!isOwner && !isManagerOrAdmin) {
+    if (!await canModifyClanContent(req.user, post.author_id, post.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa bài đăng này.' });
     }
 
@@ -2371,10 +2367,7 @@ exports.updatePost = async (req, res) => {
     const post = rows[0];
     if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài đăng.' });
 
-    const isOwner = Number(post.author_id) === Number(req.user.id);
-    const isManagerOrAdmin = !isOwner && await canModerateClanContent(req, post.clan_id);
-
-    if (!isOwner && !isManagerOrAdmin) {
+    if (!await canModifyClanContent(req.user, post.author_id, post.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa bài đăng này.' });
     }
 
