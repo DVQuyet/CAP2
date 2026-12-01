@@ -7,6 +7,7 @@ const path = require('node:path');
 // (bảng tra hằng như `new Map([[...]])` không bị tính). Ngoại lệ ghi rõ lý do:
 const ALLOWED = {
     'chatbot/conversationMemoryService.js': 'luồng L10 đang chuyển bộ nhớ hội thoại sang DB',
+    'chatbot/text/lexicon/typoCandidates.js': 'L11: bảng tra kiểu gõ VNI/Telex dựng một lần lúc nạp module, không phải cache',
 };
 
 function listJs(dir) {
