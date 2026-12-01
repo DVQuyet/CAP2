@@ -782,7 +782,7 @@ Hai luồng không đụng chung file, nên một người làm xen kẽ hoặc 
 | 19 | K4: đăng nhập, đăng ký, ba layout | L2–L5: `vietnameseText`, `lexicon`, `pattern`; `kinshipTermService` đọc lexicon | 2 tuần | Nút và ô nhập mới ở trang đầu; bảng từ mơ hồ tự sinh |
 | 20 | K5: cây (thanh công cụ, hộp thoại, bảng chi tiết người) | L6: parser quan hệ trên chữ có dấu, sau cờ | 1,5 tuần | "bà tôi" khác "ba tôi"; nhóm "cặp chỉ khác dấu" 100% |
 | 21 (K6 ✅, L7–L8 ✅ trừ `parseKinshipLookup`, 26/11) | K6: chat AI (thẻ trả lời, chip hỏi lại, ô nhập) | L7–L8: tách và chuyển 27 parser | 2,5 tuần | Không còn bỏ dấu trước khi nhận ý định |
-| 22 | K7: tương tác với thông tin (thẻ người, bảng, toast, khung chờ) | L9–L10: chấm điểm tên, hỏi lại có nhớ | 2 tuần | Hòa khác Hoa; hỏi lại bằng chip có dấu |
+| 22 (đang làm 01/12: K1–K3, L10, E7.4, Q-5..Q-9) | K7: tương tác với thông tin (thẻ người, bảng, toast, khung chờ) | L9–L10: chấm điểm tên, hỏi lại có nhớ | 2 tuần | Hòa khác Hoa; hỏi lại bằng chip có dấu |
 | 23 | K8: màn hướng dẫn, trạng thái trống, a11y (giai đoạn 4 cũ) | L11–L13: lỗi gõ, phương ngữ, ngữ cảnh hội thoại | 2,5 tuần | Bộ đo tiếng Việt đạt ngưỡng ở bảng L0 |
 | 24 | K9: khóa lại bằng CI (cấm hex mới, cấm class nút mới), ESLint về 0 | L14–L15: dọn, bật cờ mặc định, CI theo nhóm; câu quan hệ còn thiếu | 1,5 tuần | CI đỏ khi nhóm có dấu tụt |
 | 25 trở đi | K10 chế độ tối; các trang còn lại | Giai đoạn 7 cũ (cổng AI chung, G-2..G-4), rồi C (lễ giỗ, lên kế hoạch), L16–L17 | theo bảng mục 0 | |

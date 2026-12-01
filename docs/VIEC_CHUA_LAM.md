@@ -6,6 +6,24 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 01/12/2026 – kế hoạch (đợt 22 của mục J: K1–K3 + L10, xen E7.4 và Q-5..Q-9)
+
+Lead chia việc, mỗi người một nhánh `d0112-*` và một worktree ở `../CAP2-wt/d0112-*`; Lead xem mã, chạy "Kiểm tra trước khi xong",
+QA xác nhận rồi mới gộp vào main ở local (không push). Hai nhánh cũ chưa gộp được nhặt lại: `worktree-agent-a538ee…` (K1, 2 commit)
+và `worktree-agent-a3101e…` (Q-5, 3 commit); phần tách `clarificationResponses.js` chưa commit ở `worktree-agent-a9f5ff…` đưa vào L10.
+
+| Hạng mục | Việc | Nhánh | Ai | Xong khi |
+|---|---|---|---|---|
+| L10 | Hỏi lại có dấu và có nhớ: dạng hỏi lại chung `{kind, question, options[{id,label,hint}]}`, chọn bằng số/chữ có dấu/chip qua `sameAt`; câu chờ trả lời và lựa chọn lưu DB (migration `chatbot_pending_clarifications`, `chatbot_preferences`) qua repository thay `Map` | `d0112-l10-hoi-lai` | Backend | Nhóm "Không dấu mơ hồ" giữ/đạt ngưỡng; test DB giả: khởi động lại giữa câu hỏi lại và câu trả lời vẫn tiếp tục |
+| E7.4 | `src/platform/cache.js`, `platform/ai.js`; chuyển các `Map` cache cấp module trong `modules/` (trừ phần L10 đụng) sang `platform/cache.js` | `d0112-e74-platform` | Backend | Không còn `new Map()` cache cấp module trong `modules/` (trừ danh sách ghi rõ); số đo giữ nguyên |
+| Q-5 | Bảng quyền `config/permissions.js` + `can(user, action)`; thay phép so `role_id`/`role_name` rải rác, mỗi module một commit | `d0112-q5-bang-quyen` | Backend | Không còn `role_id === <số>` ngoài `config/` |
+| K1–K3 | K1 (nhặt lại), K2 bộ thành phần `shared/components/ui/*`, K3 trang `dev/ui-preview.html` + `dev/ui-shots.sh`, ảnh `docs/anh/ui-K3/` | `d0112-k1-k3-ui` | Frontend (thiết kế: UI/UX) | Đủ trạng thái, đi bằng bàn phím, test hàm thuần; ảnh 390x844 và 1280x800 |
+| K9 (phần 1), Q-7 | `Frontend/dev/check-css-budget.mjs` + `dev/css-budget.json` (hex ngoài `tokens.css`, class nút/modal mới), script đếm dòng Backend (file > 400 chỉ được giảm), nối vào `ci.yml`; job CI chạy `tests-integration` trên MySQL container | `d0112-k9-ci` | DevOps | Script chạy local ra số mốc; CI chưa chạy trên GitHub (không push) |
+| Q-8, Q-9 | Soát Frontend: bảng route × vai trò; `docs/PHAN_QUYEN.md` | `d0112-q89-phan-quyen` | BA | Người mới đọc một file là biết ai được làm gì |
+| Thiết kế K2/K7 | Đặc tả trạng thái, cỡ, màu (chỉ biến), bàn phím cho K2; phác K7 (InfoCard, PersonHoverCard, DataTable) | `d0112-thiet-ke-k2-k7` | UI/UX | `docs/thiet-ke/K2_K7.md` |
+
+Không làm đợt này: L14 (chờ người dùng duyệt bật cờ), K7 phần mã (sau khi duyệt ảnh K3), migration trên DB thật.
+
 ## Đợt 26/11/2026 – Q-3, Q-4, K6, L7–L8 (ba subagent song song, gộp vào main)
 
 Đã làm:
