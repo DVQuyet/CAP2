@@ -1,7 +1,7 @@
 // Soạn bản nháp tiểu sử / lời tưởng niệm: gọi LLM, kiểm tra không bịa (answerGroundingService), lỗi thì dùng bản mẫu tất định.
 // Không bao giờ ghi vào bảng people: người dùng đọc, sửa rồi tự bấm Lưu (member vẫn đi qua kiểm duyệt pending_bio).
 const db = require('../../config/db');
-const { callGroq } = require('../chatbot/groqClient');
+const { callGroq } = require('../../platform/ai');
 const { checkGrounding } = require('../chatbot/answerGroundingService');
 const { assertCanManagePersonId } = require('../manager/managerClan.service');
 const { assertTreeMutationPermission } = require('../../shared/utils/treeEditPermissions');
