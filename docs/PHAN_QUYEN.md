@@ -1,6 +1,6 @@
 # Phân quyền Gia Phả Việt
 
-Đã kiểm bằng đọc mã tại `6316542`. Bảng hành động dùng bản nháp Q-5 ở worktree riêng, vì vậy bảng route và các nhận xét mô tả mã hiện tại trước khi gộp Q-5. Chưa chạy trình duyệt, API hoặc DB trong đợt này.
+Đã kiểm bằng đọc mã tại `96835e2`. Ma trận hành động đối chiếu với [bảng quyền Q-5](../Backend/src/config/permissions.js) đã gộp. Đợt cập nhật này chưa chạy trình duyệt, API hoặc DB.
 
 ## Vai trò và phạm vi
 
@@ -39,7 +39,7 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 ### Trợ lý gia phả
 
 - Căn cứ dữ liệu trong database của đúng dòng họ và quyền người hỏi. Nêu thiếu dữ liệu khi không có căn cứ. Backend kiểm quyền theo dòng họ, và áp dụng quyền xem quan hệ theo người hỏi. Q-1 ghi nhận bộ kiểm về liên hệ trong phản hồi, metadata và prompt. [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L182) · [quyền người xem](../Backend/src/modules/chatbot/chatbotController.js#L2002) · [nhật ký Q-1/Q-2](VIEC_CHUA_LAM.md#đợt-25112026--q-1--q-2-trợ-lý-không-lộ-liên-hệ-chỉ-hỏi-với-tư-cách-chính-tài-khoản-nhánh-gộp-q12)
-- Chốt 15/11: cả ba vai trò chỉ hỏi với tư cách chính mình. Backend lấy hồ sơ chính từ DB trong đúng họ, hoặc liên kết `self` hợp lệ của tài khoản, sau đó mới dùng hồ sơ của thành viên đang hoạt động làm phương án dự phòng. `/ask` dùng bộ phân giải này. Endpoint đường quan hệ còn chênh lệch, xem Q8-4. [kế hoạch mục Q](KE_HOACH_TONG_THE.md#L1415) · [viewerPerson.js](../Backend/src/modules/chatbot/viewerPerson.js#L3) · [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L2096)
+- Chốt 15/11: cả ba vai trò chỉ hỏi với tư cách chính mình. Backend lấy hồ sơ chính từ DB trong đúng họ, hoặc liên kết `self` hợp lệ của tài khoản, sau đó mới dùng hồ sơ của thành viên đang hoạt động làm phương án dự phòng. `/ask` dùng bộ phân giải này. Khi tra đường quan hệ qua `/path`, member bắt đầu từ hồ sơ của mình. Manager/admin có thể tra quan hệ giữa hai người trong dòng họ được phép truy cập. Xem Q8-4. [kế hoạch mục Q](KE_HOACH_TONG_THE.md#L1415) · [viewerPerson.js](../Backend/src/modules/chatbot/viewerPerson.js#L3) · [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L2001)
 
 ## Q-8 — Route giao diện × vai trò
 
@@ -71,8 +71,8 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `/user/genealogy-book` | — | ✓ | ✓ | ✓ |  |
 | `/user/posts` | — | ✓ | ✓ | ✓ |  |
 | `/posts/general` | — | ✓ | ✓ | ✓ |  |
-| `/user/tasks` | — | ✓ | — | — | Khớp `route.memberTasks`; manager/admin dùng `/manager/tasks`, `/dashboard/tasks` (Q8-1 đã sửa) |
 | `/user/time-capsule` | — | ✓ | ✓ | ✓ |  |
+| `/user/tasks` | — | ✓ | — | — | Khớp `route.memberTasks`; manager/admin dùng `/manager/tasks`, `/dashboard/tasks` (Q8-1 đã sửa) |
 | `/member/tasks/:taskId` | — | ✓ | — | — | Chuyển tới `/user/tasks?taskId=:taskId` (giữ id) |
 | `/user/submissions` | — | ✓ | ✓ | ✓ |  |
 | `/user/profile` | — | ✓ | ✓ | ✓ |  |
@@ -128,17 +128,18 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 
 Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ bị cổng giao diện chặn. Các alias `/admin`, `/account`, `/root/user` đi qua một bước chuyển hướng rồi gặp cổng của `/dashboard`. Chưa thấy trang quản trị hoặc quản lý nào member mở được qua router chính.
 
-| Mã | Mức | Đã kiểm bằng đọc mã | Đề xuất |
+| Mã | Mức ban đầu | Đã kiểm bằng đọc mã | Trạng thái |
 | --- | --- | --- | --- |
-| Q8-1 | Vừa | Manager/admin vào được `/user/tasks` qua URL trực tiếp, nhưng trang gọi API member vì nhận `role="member"`. Backend chặn theo vai trò. Alias cũ bỏ `:taskId` khi chuyển tới trang việc. [routes.jsx](../Frontend/src/app/routes.jsx#L119) · [TaskManagementPage.jsx](../Frontend/src/features/events-tasks/pages/TaskManagementPage.jsx#L499) · [member.routes.js](../Backend/src/modules/member/member.routes.js#L22) | Khớp cổng UI với `route.memberTasks`; giữ đích việc nếu alias vẫn còn dùng. |
-| Q8-2 | Thấp | Kỷ niệm ở khu user ép chế độ member, nên manager/admin thiếu nút quản lý kỷ niệm của người khác tại đó. Feed bài viết lại dùng ID vai trò từ bộ nhớ trình duyệt và giá trị dự phòng 0 có thể làm hiện nút. Backend kiểm quyền và chủ sở hữu theo tài khoản thật; thiếu quyền thì trả 403. [routes.jsx](../Frontend/src/app/routes.jsx#L125) · [TimeCapsulePage.jsx](../Frontend/src/features/time-capsule/pages/TimeCapsulePage.jsx#L97) · [GeneralPosts.jsx](../Frontend/src/features/posts/pages/GeneralPosts.jsx#L398) · [điều kiện nút](../Frontend/src/features/posts/pages/GeneralPosts.jsx#L690) · [member.controller.js](../Backend/src/modules/member/member.controller.js#L2256) | Dùng chung điều kiện sửa/xóa do API trả hoặc tính từ quyền hiệu lực và phạm vi, mặc định ẩn nếu thiếu quyền. |
-| Q8-3 | Thấp | Thẻ người hiện nút thêm quan hệ theo `canEdit` của từng nút, nên có thể hiện với khóa giới hạn. Xóa đã dùng quyền sửa toàn cây. Backend từ chối các hành động tạo người/gia đình và nối quan hệ khi dùng khóa giới hạn. [TreeNodeCard.jsx](../Frontend/src/features/tree/components/TreeNodeCard.jsx#L84) · [TreeCanvasLayers.jsx](../Frontend/src/features/tree/components/TreeCanvasLayers.jsx#L109) · [treeEditPermissions.js](../Backend/src/shared/utils/treeEditPermissions.js#L257) | Dùng điều kiện quyền sửa quan hệ riêng cho nút thêm quan hệ. |
-| Q8-4 | Vừa | Backend giữ kiểm phạm vi dòng họ và quyền xem nhưng endpoint đường quan hệ lấy góc nhìn từ đầu vào thay vì bộ phân giải hồ sơ chính mình. Quy tắc Q-2 chưa được áp dụng đồng đều. [chatbotRoutes.js](../Backend/src/modules/chatbot/chatbotRoutes.js#L8) · [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L2644) | Áp dụng cùng bộ phân giải góc nhìn với `/ask` và bổ sung hồi quy cho cả ba vai trò. |
-| Q8-5 | Cao | Backend chặn member ở API chạy nhắc lịch, nhưng cho manager chạy tác vụ toàn hệ thống. Trình xử lý không lọc dòng họ và trả tổng hợp theo sự kiện. Đây là luồng nhắc lịch, tách với gửi ghi âm đến hạn của Q-4. [calendar.routes.js](../Backend/src/modules/calendar/calendar.routes.js#L11) · [calendar.controller.js](../Backend/src/modules/calendar/calendar.controller.js#L816) · [handler](../Backend/src/modules/calendar/calendar.controller.js#L1091) | Chỉ cho admin gọi luồng toàn hệ thống, hoặc giới hạn truy vấn, thao tác và kết quả theo dòng họ của manager. |
+| Q8-1 | Vừa | Cổng `/user/tasks` và alias cũ chỉ nhận member. Alias giữ mã việc trong `taskId`. [routes.jsx](../Frontend/src/app/routes.jsx#L130) · [MemberTaskRedirect.jsx](../Frontend/src/features/events-tasks/pages/MemberTaskRedirect.jsx#L4) | **Đã sửa** ở `b566f74`. |
+| Q8-2 | Thấp | Kỷ niệm ở khu user ép chế độ member, nên manager/admin thiếu nút quản lý kỷ niệm của người khác tại đó. Feed bài viết lại dùng ID vai trò từ bộ nhớ trình duyệt và giá trị dự phòng 0 có thể làm hiện nút. Backend kiểm quyền và chủ sở hữu theo tài khoản thật; thiếu quyền thì trả 403. [routes.jsx](../Frontend/src/app/routes.jsx#L125) · [TimeCapsulePage.jsx](../Frontend/src/features/time-capsule/pages/TimeCapsulePage.jsx#L97) · [GeneralPosts.jsx](../Frontend/src/features/posts/pages/GeneralPosts.jsx#L398) · [điều kiện nút](../Frontend/src/features/posts/pages/GeneralPosts.jsx#L690) · [member.controller.js](../Backend/src/modules/member/member.controller.js#L2256) | **Chờ QA** trên `d0112-fe-sua`. Phần nhận quyền sửa/xóa từ API theo Q8-6. |
+| Q8-3 | Thấp | Thẻ người hiện nút thêm quan hệ theo `canEdit` của từng nút, nên có thể hiện với khóa giới hạn. Xóa đã dùng quyền sửa toàn cây. Backend từ chối các hành động tạo người/gia đình và nối quan hệ khi dùng khóa giới hạn. [TreeNodeCard.jsx](../Frontend/src/features/tree/components/TreeNodeCard.jsx#L84) · [TreeCanvasLayers.jsx](../Frontend/src/features/tree/components/TreeCanvasLayers.jsx#L109) · [treeEditPermissions.js](../Backend/src/shared/utils/treeEditPermissions.js#L257) | **Chờ QA** trên `d0112-fe-sua`, nhánh ẩn nút nếu thiếu quyền sửa toàn cây. |
+| Q8-4 | Vừa | `/path` dùng hồ sơ chính mình với member và cho manager/admin chọn điểm đầu khi tra A–B. Backend tiếp tục kiểm quyền đọc dòng họ. Quy tắc hỏi với tư cách chính mình của `/ask` áp dụng cho cả ba vai trò. [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L2534) | **Đã sửa** ở `2b3f967` đối với member. |
+| Q8-5 | Cao | Member bị chặn tại API. Manager chỉ chạy nhắc lịch trong họ quản lý và nhận tổng hợp của họ đó. Admin có thể chạy toàn hệ thống. [calendar.routes.js](../Backend/src/modules/calendar/calendar.routes.js#L11) · [truy vấn](../Backend/src/modules/calendar/calendar.controller.js#L817) · [handler](../Backend/src/modules/calendar/calendar.controller.js#L1088) | **Đã sửa** ở `9e4832b`. |
+| Q8-6 | Thấp | API bảng tin chưa trả `author_id` hoặc `can_modify`, trong khi giao diện dùng `author_id` để hiện nút cho tác giả. Backend vẫn kiểm chủ sở hữu ở API ghi. [member.controller.js](../Backend/src/modules/member/member.controller.js#L1463) · [GeneralPosts.jsx](../Frontend/src/features/posts/pages/GeneralPosts.jsx#L690) | **Đang làm** trên `d0112-q8-6`. Backend tính `can_modify` theo quyền hiệu lực để giao diện dùng. |
 
 ### Cần thử trên trình duyệt
 
 - Với khách và ba vai trò, mở URL trực tiếp của từng khu, các alias, URL chi tiết và URL sai. Kiểm cả phiên chờ duyệt, hồ sơ chưa hoàn tất và phiên đổi vai trò.
 - Với member, kiểm nút thêm/sửa/xóa trên cây khi chưa có khóa, có khóa trong/ngoài đời được cấp, rồi khi khóa hết hạn. Kiểm lại sau khi tải trang.
 - Với hai tài khoản cùng họ và một tài khoản họ khác, kiểm quyền sửa/xóa bài viết, kỷ niệm, lịch và cập nhật việc được giao. Với manager/admin kiểm riêng khi mở chế độ member bằng URL trực tiếp.
-- Dùng môi trường thử nghiệm để xác minh thêm chênh lệch góc nhìn trợ lý và phạm vi nhắc lịch ở Backend.
+- Dùng môi trường thử nghiệm để xác minh hồi quy điểm bắt đầu tra quan hệ và phạm vi nhắc lịch ở Backend.

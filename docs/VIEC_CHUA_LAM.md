@@ -1,10 +1,35 @@
 # Việc chưa làm — CAP2 (Gia Phả Việt)
 
-Cập nhật 23/10/2026, quét lại mã ở commit `03e5681`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
+Cập nhật 01/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
 `nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
 Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
+
+## Kết quả đợt 01/12/2026
+
+| Mốc trên main | Phần đã gộp |
+| --- | --- |
+| `141a782` (`d0112-gop`) | L10 hỏi lại có nhớ, E7.4 nền cache/AI, Q-5/Q-6 bảng quyền và bộ kiểm ma trận, Q-7/K9 cấu hình CI và giới hạn mã, thiết kế K2/K7, Q-8/Q-9 tài liệu phân quyền. |
+| `96835e2` | L11 sửa lỗi gõ, K1–K3 bộ thành phần `ui-*` và trang xem thử, cây 390 px, bản sửa Q8-1/Q8-4/Q8-5. Xem [tài liệu phân quyền](PHAN_QUYEN.md). |
+
+**Số đo tại `96835e2`.** Theo kết quả bàn giao, Backend 482/482, bộ chatbot chính 199/199 và hội thoại 7/7. Kiểm tra kích thước file xanh với 29 file trong danh sách ngoại lệ. Frontend lint 0 lỗi và 112 cảnh báo, test 201/201, build đạt, `check:css` ghi nhận 1.793 mã hex. Chạy lại bộ accent trên dữ liệu giả với `CHATBOT_ACCENT_FIRST=0` cho **148/159**, khác số 152/159 trong bàn giao. Chạy lại với cờ bật đạt **159/159**.
+
+| Trạng thái | Việc còn lại |
+| --- | --- |
+| Đang làm hoặc chờ QA | `d0112-l10-sua` (hỏi lại), `d0112-fe-sua` (Q8-2/Q8-3), `d0112-q8-6` (quyền sửa/xóa bảng tin), `d0112-cay-390b` (cây trên màn hẹp). |
+| Bị chặn | Migration L10 chưa chạy trên MySQL do thiếu tài khoản `cap2_test`. Chưa chạy job CI tích hợp trên GitHub vì các commit chưa được push. L14 chờ người dùng duyệt danh sách khác biệt trước khi bật cờ mặc định. |
+| Còn mở | Cache trong `authMiddleware` và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung. Cây 390 px chưa thử trên điện thoại thật. Cần chạy `npm run check:css -- --update` sau khi xác nhận số mốc CSS. |
+
+### Đề xuất đợt kế tiếp
+
+| Ưu tiên | Hạng mục | Người phù hợp |
+| --- | --- | --- |
+| 1 | Hoàn tất Q-8 và Q-7. Kiểm quyền sửa/xóa bảng tin từ API tới giao diện và xác nhận job MySQL chạy cô lập dòng họ khi có CI. | Backend và Frontend Codex, QA |
+| 2 | Hoàn tất E7.4 và xác minh migration L10 trên `cap2_test` khi có tài khoản. Giữ hành vi phiên đăng nhập và mạch hỏi lại khi chuyển cache. | Backend Codex |
+| 3 | K4 sau khi duyệt ảnh K3. Chuyển trang xác thực và ba layout sang bộ thành phần dùng chung, kiểm bàn phím và màn hẹp. | Frontend Codex |
+| 4 | L12–L13. Bổ sung phương ngữ và ngữ cảnh hội thoại, đo riêng từng nhóm trước khi trình danh sách khác biệt cho L14. | Backend Codex |
+| 5 | R9 sau khi xác minh cây 390 px trên điện thoại thật. Kiểm đường nối bám thẻ khi kéo. | Frontend Codex |
 
 ## Đợt 01/12/2026 – kế hoạch (đợt 22 của mục J: K1–K3 + L10, xen E7.4 và Q-5..Q-9)
 
@@ -37,7 +62,7 @@ Không làm đợt này: L14 (chờ người dùng duyệt bật cờ), K7 phầ
 - **Số đo trên main sau khi gộp:** Backend 434/434; bộ chính 199/199, hội thoại 7/7; bộ có dấu 127/138 cờ tắt, 138/138 cờ bật; Frontend 169/169, lint 0 lỗi (112 cảnh báo như cũ), build qua.
 
 Còn mở:
-- K1–K3 chưa từng làm (không có biến ngữ nghĩa, `dev/ui-preview.html`). K6 tạo bộ CSS tối thiểu `Frontend/src/styles/ui/` (`ui-btn`, `ui-chip`, `ui-input`, `ui-skeleton`), mới chỉ chat nạp; khi làm K2 chuyển import vào `app/main.jsx`. **M**
+- K1–K3 còn mở tại mốc 26/11 và đã được gộp ngày 01/12. K6 tạo bộ CSS tối thiểu `Frontend/src/styles/ui/` (`ui-btn`, `ui-chip`, `ui-input`, `ui-skeleton`), mới chỉ chat nạp; xem kết quả K2 ở mục 01/12.
 - ~~Ở 390px nút 👍/👎 xuống dòng~~: đã sửa 26/11, nhãn nút "Xem trên cây" ẩn dưới 480px (còn biểu tượng, có `aria-label`); chưa chụp lại ảnh 390x844.
 - Chưa có ảnh "trước" của chat cũ (README ở `docs/anh/k6-chat/` ghi cách chụp từ commit trước K6). **S**
 - L8 còn `parseKinshipLookup` (mẫu đuôi câu viết hai lần); `TITLE_WORDS`, `NOT_A_NAME`, `nameBeforeField` còn mẫu viết hai lần vì parser cũ dùng chung. Xóa `intents/legacy/` và công tắc cờ khi duyệt L14. **M**
