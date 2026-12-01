@@ -1,6 +1,6 @@
 // Các phần của trang xem thử bộ ui-* (K3): mỗi thành phần ở mọi trạng thái. Chỉ dùng cho dev, không vào bản build.
 // Rê / nhấn / focus được ép bằng class pv-* (UiPreview.css) vì không thể rê chuột thật trong ảnh chụp.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge, Button, Chip, Field, IconButton, Input, Modal, Select, Skeleton, SkeletonStatus, Tabs, Textarea, Tooltip, useToast,
 } from "../shared/components/ui";
@@ -221,14 +221,13 @@ export function ModalSection({ kind }) {
   const confirm = useConfirm();
   const { t } = useTranslation(), cancelRef = useRef(null);
   const [open, setOpen] = useState(kind === "modal");
-  useEffect(() => {
-    if (kind === "confirm") confirm({ title: t("uiPreview.confirmTitle"), message: t("uiPreview.confirmMessage"), confirmText: t("common.delete"), cancelText: t("uiPreview.keep"), tone: "danger" });
-  }, [kind, confirm, t]);
+  const askDelete = useCallback(() => confirm({ title: t("uiPreview.confirmTitle"), message: t("uiPreview.confirmMessage"), confirmText: t("common.delete"), cancelText: t("uiPreview.keep"), tone: "danger" }), [confirm, t]);
+  useEffect(() => { if (kind === "confirm") askDelete(); }, [kind, askDelete]);
   return (
     <>
       <Block title={kind === "confirm" ? t("uiPreview.confirmHeading") : "Modal · tiêu đề serif gạch vàng, thân cuộn, chân nút"}>
         <p className="pv-p">{t("uiPreview.dialogHelp")}</p>
-        <Button variant="secondary" onClick={() => setOpen(true)}>{t("uiPreview.reopen")}</Button>
+        <Button variant="secondary" onClick={kind === "confirm" ? askDelete : () => setOpen(true)}>{t("uiPreview.reopen")}</Button>
       </Block>
       <Modal
         open={open}
