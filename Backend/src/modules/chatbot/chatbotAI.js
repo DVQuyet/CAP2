@@ -1,4 +1,4 @@
-const { callGroq } = require('./groqClient');
+const { callGroq } = require('../../platform/ai');
 const { checkGrounding } = require('./answerGroundingService');
 const {
     buildPlanPrompt,

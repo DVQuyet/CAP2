@@ -6,9 +6,10 @@
 // person_aliases không cần: tìm tên đọc thẳng DB, không qua đồ thị đệm.
 // Vẫn cộng family_graph_versions để bumpGraphVersion() và trigger trên MySQL (nếu có) còn tác dụng.
 const db = require('../../config/db');
+const { createCache } = require('../../platform/cache');
 
 const MEMO_MS = Number(process.env.CHATBOT_GRAPH_VERSION_MEMO_MS || 2000);
-const memo = new Map();
+const memo = createCache('chatbot.graphVersion', { ttlMs: MEMO_MS });
 
 // Cột mà loadClanGraph đọc (people: câu SELECT + HISTORY_COLUMNS của peopleHistoryQuery; families/children: SELECT *).
 // Thêm cột mới mà trợ lý dùng thì thêm vào đây. EXTENDED là cột DB cũ có thể chưa có: thiếu thì tính lại không có chúng.
@@ -54,8 +55,6 @@ SELECT CRC32(CONCAT_WS(':',
 const FINGERPRINT_SQL = buildFingerprintSql();
 const FINGERPRINT_SQL_BASE = buildFingerprintSql({ extended: false });
 
-const now = () => Date.now();
-
 async function computeGraphVersion(clanId, query = db.query.bind(db)) {
     for (const sql of [FINGERPRINT_SQL, FINGERPRINT_SQL_BASE]) {
         try {
@@ -74,9 +73,9 @@ async function computeGraphVersion(clanId, query = db.query.bind(db)) {
 // Nhớ tạm vài giây: một câu hỏi gọi loadClanGraph nhiều lần, không cần tính lại mỗi lần.
 async function getGraphVersion(clanId, { query } = {}) {
     const hit = memo.get(clanId);
-    if (hit && hit.expiresAt > now()) return hit.version;
+    if (hit !== undefined) return hit;
     const version = await computeGraphVersion(clanId, query);
-    memo.set(clanId, { version, expiresAt: now() + MEMO_MS });
+    memo.set(clanId, version);
     return version;
 }
 

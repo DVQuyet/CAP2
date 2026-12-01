@@ -1,9 +1,11 @@
+const { createCache } = require('../../platform/cache');
+
 const WINDOW_MS = Number(process.env.CHATBOT_RATE_LIMIT_WINDOW_MS || 60000);
 const MAX_REQUESTS = Number(process.env.CHATBOT_RATE_LIMIT_MAX || 30);
 const MESSAGE_MAX_LENGTH = Number(process.env.CHATBOT_MESSAGE_MAX_LENGTH || 800);
 const MAX_BUCKETS = Number(process.env.CHATBOT_RATE_LIMIT_MAX_BUCKETS || 5000);
 
-const buckets = new Map();
+const buckets = createCache('chatbot.rateLimit', { max: MAX_BUCKETS });
 let lastCleanupAt = 0;
 
 function sanitizeMessage(value) {
@@ -36,13 +38,7 @@ function chatbotRateLimit(req, res, next) {
 
     if (current - lastCleanupAt > WINDOW_MS) {
         lastCleanupAt = current;
-        for (const [bucketKey, bucket] of buckets.entries()) {
-            if (current > bucket.resetAt) buckets.delete(bucketKey);
-        }
-        if (buckets.size > MAX_BUCKETS) {
-            const overflow = buckets.size - MAX_BUCKETS;
-            for (const bucketKey of [...buckets.keys()].slice(0, overflow)) buckets.delete(bucketKey);
-        }
+        buckets.deleteWhere((bucketKey, bucket) => current > bucket.resetAt);
     }
 
     const bucket = buckets.get(key) || { count: 0, resetAt: current + WINDOW_MS };

@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const { createCache } = require('../../platform/cache');
 const { ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
 const { ensureArchivedMembersTable } = require('../manager/archive.service');
 const {
@@ -51,28 +52,9 @@ const MAX_HALF_SIBLING_PAIR_MATERIALIZATION = Number(process.env.CHATBOT_MAX_HAL
 const DEFAULT_MAX_DEPTH = Number(process.env.CHATBOT_RELATIONSHIP_MAX_DEPTH || 8);
 const DEFAULT_CANDIDATE_LIMIT = Number(process.env.CHATBOT_RELATIONSHIP_CANDIDATE_LIMIT || 8);
 
-const graphCache = new Map();
-const pathCache = new Map();
-const tableCache = new Map();
-
-function now() {
-    return Date.now();
-}
-
-function pruneTimedCache(cache, maxSize) {
-    const current = now();
-    for (const [key, value] of cache.entries()) {
-        if (Number(value?.expiresAt || 0) <= current) cache.delete(key);
-    }
-    if (cache.size <= maxSize) return;
-    const overflow = cache.size - maxSize;
-    for (const key of [...cache.keys()].slice(0, overflow)) cache.delete(key);
-}
-
-function setTimedCache(cache, key, value, maxSize) {
-    pruneTimedCache(cache, maxSize);
-    cache.set(key, value);
-}
+const graphCache = createCache('chatbot.graph', { max: MAX_GRAPH_CACHE_SIZE, ttlMs: GRAPH_TTL_MS });
+const pathCache = createCache('chatbot.path', { max: MAX_PATH_CACHE_SIZE, ttlMs: PATH_TTL_MS });
+const tableCache = createCache('chatbot.engine.tableExists', { max: 200 });
 
 function toPositiveId(value) {
     const id = Number(value);
@@ -246,10 +228,10 @@ async function loadClanGraph(clanId, options = {}) {
     const cacheKey = `${normalizedClanId}:${tier}`;
     const graphVersion = await getGraphVersion(normalizedClanId);
     const cached = graphCache.get(cacheKey);
-    if (!options.forceRefresh && cached && cached.expiresAt > now() && Number(cached.graph?.graphVersion || 1) === graphVersion) {
-        return cached.graph;
+    if (!options.forceRefresh && cached && Number(cached.graphVersion || 1) === graphVersion) {
+        return cached;
     }
-    if (cached && Number(cached.graph?.graphVersion || 1) !== graphVersion) {
+    if (cached && Number(cached.graphVersion || 1) !== graphVersion) {
         clearClanCache(normalizedClanId);
     }
 
@@ -409,10 +391,7 @@ async function loadClanGraph(clanId, options = {}) {
         loadedAt: new Date(),
     };
 
-    setTimedCache(graphCache, cacheKey, {
-        graph,
-        expiresAt: now() + GRAPH_TTL_MS,
-    }, MAX_GRAPH_CACHE_SIZE);
+    graphCache.set(cacheKey, graph);
 
     return graph;
 }
@@ -472,8 +451,7 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
     const graph = await loadClanGraph(clanId, options);
     const cacheKey = `${clanId}:${graph.tier || 'all'}:${graph.graphVersion}:${sourceId}:${targetId}:${maxDepth}:${candidateLimit}`;
     const cachedPath = pathCache.get(cacheKey);
-    if (cachedPath && cachedPath.expiresAt > now()) return cachedPath.result;
-    if (cachedPath) pathCache.delete(cacheKey);
+    if (cachedPath) return cachedPath;
 
     if (!graph.people.has(sourceId) || !graph.people.has(targetId)) {
         return { found: false, reason: 'PERSON_NOT_IN_CLAN' };
@@ -484,7 +462,7 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
             found: true,
             ...buildRelationshipResult(graph, sourceId, targetId, [], [], [sourceId]),
         };
-        setTimedCache(pathCache, cacheKey, { result, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
+        pathCache.set(cacheKey, result);
         return result;
     }
 
@@ -551,7 +529,7 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
                 ...built,
                 candidateCount: candidates.length,
             };
-            setTimedCache(pathCache, cacheKey, { result: finalResult, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
+            pathCache.set(cacheKey, finalResult);
             return finalResult;
         }
 
@@ -567,7 +545,7 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
             ...built,
             candidateCount: candidates.length,
         };
-        setTimedCache(pathCache, cacheKey, { result: finalResult, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
+        pathCache.set(cacheKey, finalResult);
         return finalResult;
     }
 
@@ -579,7 +557,7 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
         sourceName: personName(graph.people.get(sourceId)),
         targetName: personName(graph.people.get(targetId)),
     };
-    setTimedCache(pathCache, cacheKey, { result, expiresAt: now() + PATH_TTL_MS }, MAX_PATH_CACHE_SIZE);
+    pathCache.set(cacheKey, result);
     return result;
 }
 
@@ -791,9 +769,7 @@ function clearClanCache(clanId) {
     graphCache.delete(`${normalizedClanId}:all`);
     graphCache.delete(`${normalizedClanId}:public`);
     graphVersion.forgetGraphVersion(normalizedClanId);
-    for (const key of [...pathCache.keys()]) {
-        if (key.startsWith(`${normalizedClanId}:`)) pathCache.delete(key);
-    }
+    pathCache.deleteWhere((key) => key.startsWith(`${normalizedClanId}:`));
 }
 
 module.exports = {
