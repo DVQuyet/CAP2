@@ -181,7 +181,7 @@ exports.authenticateMediaToken = async (req, token) => {
  * @param {string[]} allowedRoles Array of role names (e.g., ['admin', 'manager'])
  */
 exports.checkRole = (allowedRoles) => {
-    return (req, res, next) => {
+    const middleware = (req, res, next) => {
         if (!req.user || !allowedRoles.includes(req.user.role_name)) {
             return res.status(403).json({
                 success: false,
@@ -190,4 +190,7 @@ exports.checkRole = (allowedRoles) => {
         }
         next();
     };
+    // Cho tests/permissions.matrix.test.js đọc được vai trò mà route khai.
+    middleware.allowedRoles = Object.freeze([...allowedRoles]);
+    return middleware;
 };
