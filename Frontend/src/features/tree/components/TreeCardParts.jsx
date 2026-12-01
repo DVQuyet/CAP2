@@ -1,5 +1,3 @@
-// Phần dùng chung cho thẻ một người và mỗi nửa của thẻ vợ chồng: ảnh đại diện + tên + dòng phụ.
-// Kiểu nằm ở ../styles/TreeCard.css.
 import { genderKey, initialsOf } from "../utils/tree-editor/treeCardInfo";
 
 export function PersonAvatar({ person, name }) {
@@ -14,7 +12,9 @@ export function CardPersonBody({ person, name, meta, showAvatar }) {
     <>
       {showAvatar ? <PersonAvatar person={person} name={name} /> : null}
       <div className="fte2-cardText">
-        <div className="fte-cardName">{name}</div>
+        <div className="fte-cardName">
+          <span>{name}</span><span className="fte-cardCallName" aria-hidden="true">{name.trim().split(/\s+/).at(-1)}</span>
+        </div>
         {meta ? <div className="fte-cardMeta">{meta}</div> : null}
       </div>
     </>
