@@ -3,12 +3,16 @@
 const PENDING_TTL_SECONDS = Number(process.env.CHATBOT_PENDING_TTL_SECONDS || 30 * 60);
 const { encodePending, readPending } = require('./pendingPayload');
 
+// Chỉ mã thuộc nhóm DB/kết nối mới coi là lỗi DB; lỗi lập trình (không mã hoặc ERR_* của Node) được ném lại.
+const NETWORK_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EHOSTUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNABORTED']);
+const isDbError = code => typeof code === 'string' && (/^(ER_|PROTOCOL_)/.test(code) || NETWORK_CODES.has(code));
+
 function createClarificationRepository(getDb = () => require('../../config/db')) {
     async function run(operation) {
         try {
             return { available: true, ...(await operation(getDb())) };
         } catch (error) {
-            if (!error?.code) throw error;
+            if (!isDbError(error?.code)) throw error;
             if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return { available: false };
             console.warn('[chatbot] Lỗi DB khi lưu hoặc đọc hỏi lại:', error.code);
             return { available: false, failed: true };
