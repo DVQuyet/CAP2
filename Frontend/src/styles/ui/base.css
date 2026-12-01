@@ -1,29 +1,27 @@
-/* Nền chung cho bộ điều khiển ui-* (K0, phần tối thiểu của K1–K2 mà chat AI K6 cần).
- * Màu chỉ lấy từ styles/tokens.css. Khi K1 thêm lớp biến ngữ nghĩa vào tokens.css thì các biến --ui-* dưới đây
- * trỏ sang lớp đó; tên class giữ nguyên. */
+/* Nền chung cho bộ điều khiển ui-* (K0–K2).
+ * Biến --ui-* là tên nội bộ của bộ điều khiển, trỏ vào lớp ngữ nghĩa trong styles/tokens.css (K1);
+ * cỡ, bo góc, vòng focus và --ui-motion khai báo thẳng ở tokens.css. Màu không lấy từ chỗ khác. */
 :root {
-  --ui-font: Manrope, "Segoe UI", sans-serif;
-  --ui-font-display: "Noto Serif", Georgia, serif;
-  --ui-h-sm: 36px;
-  --ui-h-md: 42px;
-  --ui-h-lg: 48px;
+  --ui-font: var(--font-ui);
+  --ui-font-display: var(--font-display);
   --ui-hit: 40px;
-  --ui-radius: var(--radius-md);
-  --ui-ring: 0 0 0 3px color-mix(in srgb, var(--color-gold) 55%, transparent);
-  --ui-motion: 150ms ease;
 
-  --ui-ink: var(--color-ink-brown-1);
-  --ui-ink-muted: var(--color-brown-mid);
-  --ui-accent: var(--color-brick-1);
-  --ui-accent-hover: var(--color-brick-3);
-  --ui-accent-press: var(--color-maroon-deep);
-  --ui-accent-ink: var(--color-cream-1);
-  --ui-gold: var(--color-gold);
-  --ui-gold-soft: var(--color-gold-light);
-  --ui-paper: var(--color-cream-3);
-  --ui-paper-sunken: var(--color-parchment);
-  --ui-line: color-mix(in srgb, var(--color-gold-light) 70%, var(--color-white));
-  --ui-danger: var(--color-red-800);
+  --ui-ink: var(--text);
+  --ui-ink-muted: var(--text-muted);
+  --ui-accent: var(--accent);
+  --ui-accent-hover: var(--accent-hover);
+  --ui-accent-press: var(--accent-press);
+  --ui-accent-ink: var(--accent-ink);
+  --ui-gold: var(--gold);
+  --ui-gold-hover: var(--gold-hover);
+  --ui-gold-soft: var(--border-strong);
+  --ui-paper: var(--surface);
+  --ui-paper-raised: var(--surface-raised);
+  --ui-paper-sunken: var(--surface-sunken);
+  --ui-paper-hover: var(--surface-hover);
+  --ui-line: var(--border);
+  --ui-danger: var(--danger-text);
+  --ui-shadow: 0 8px 24px color-mix(in srgb, var(--ui-ink) 16%, transparent);
 }
 
 @media (pointer: coarse) {
@@ -39,12 +37,25 @@
   border-radius: var(--radius-xs);
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--color-gold-light) 35%, var(--color-white)) 0%,
-    var(--color-cream-1) 50%,
-    color-mix(in srgb, var(--color-gold-light) 35%, var(--color-white)) 100%
+    color-mix(in srgb, var(--ui-gold-soft) 35%, var(--ui-paper-raised)) 0%,
+    var(--ui-paper-hover) 50%,
+    color-mix(in srgb, var(--ui-gold-soft) 35%, var(--ui-paper-raised)) 100%
   );
   background-size: 200% 100%;
   animation: ui-skeleton-sweep 1.2s linear infinite;
+}
+
+.ui-skeleton--circle {
+  border-radius: var(--radius-round);
+}
+
+.ui-skeleton-lines {
+  display: grid;
+  gap: 8px;
+}
+
+.ui-skeleton--block {
+  border-radius: var(--ui-radius);
 }
 
 @keyframes ui-skeleton-sweep {
@@ -53,11 +64,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --ui-motion: 0ms linear;
-  }
-
   .ui-skeleton {
     animation: none;
   }
+}
+
+/* Chỉ cho trình đọc màn hình. */
+.ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

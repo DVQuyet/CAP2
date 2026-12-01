@@ -18,6 +18,20 @@
     "generation": "Generation",
     "role": "Role"
   },
+  "ui": {
+    "close": "Close",
+    "loading": "Loading…",
+    "busy": "Working…",
+    "required": "required",
+    "toast": {
+      "region": "Notifications",
+      "dismiss": "Dismiss notification",
+      "retry": "Retry"
+    },
+    "modal": {
+      "close": "Close dialog"
+    }
+  },
   "common": {
     "all": "All",
     "approved": "Approved",

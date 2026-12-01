@@ -96,7 +96,7 @@
 
 .clan-info span {
     font-size: var(--fs-2xs);
-    color: var(--text-muted);
+    color: var(--admin-text-muted);
 }
 
 .tree-canvas-container {
@@ -172,7 +172,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--text-muted);
+    color: var(--admin-text-muted);
 }
 
 .modal-header-premium {
@@ -234,7 +234,7 @@
     font-size: var(--fs-2xs);
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: var(--text-muted);
+    color: var(--admin-text-muted);
     margin-bottom: 0.25rem;
     font-weight: 700;
 }
@@ -378,7 +378,7 @@
 
 .empty-clan-list,
 .empty-tree-state {
-    color: var(--text-muted, var(--color-gray-500));
+    color: var(--admin-text-muted, var(--color-gray-500));
     text-align: center;
     padding: 1.5rem 1rem;
     font-size: var(--fs-base-minus);

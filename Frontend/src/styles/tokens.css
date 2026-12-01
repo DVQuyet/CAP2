@@ -1,7 +1,7 @@
 /* Design tokens (giá trị gốc, KHÔNG đổi giao diện).
  * Chỉ định nghĩa biến; các file CSS khác dùng var(--...) thay cho giá trị lặp lại đúng bằng token.
- * Nạp đầu tiên ở app/main.jsx. Chủ đề tối sau này: ghi đè các biến --color-* trong :root[data-theme="dark"]
- * (hoặc thêm lớp ngữ nghĩa --surface-*, --text-* trỏ vào các biến này rồi chỉ đổi lớp đó).
+ * Nạp đầu tiên ở app/main.jsx. Mã mới dùng lớp ngữ nghĩa (--surface, --text, --accent…) ở cuối file, không dùng
+ * thẳng --color-*; chế độ tối (K10) chỉ ghi đè lớp ngữ nghĩa trong :root[data-theme="dark"].
  * Các cụm màu gần giống nhau (brick-1..4, cream-1..4, ink-brown-1..2) CỐ Ý giữ riêng; gộp cần QA trình duyệt
  * (xem docs/UI_TOI_UU_DE_XUAT.md). */
 :root {
@@ -36,6 +36,8 @@
   --color-slate-500: #64748b;
   --color-gray-500: #6b7280;
   --color-navy: #1d2b44;
+  --color-green-800: #166534;
+  --color-amber-800: #92400e;
 
   /* Màu trạng thái (thẻ trên cây, huy hiệu). Mỗi trạng thái một màu cố định ở mọi chủ đề. */
   --color-state-self: #2563eb;
@@ -91,4 +93,54 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+
+  /* Lớp ngữ nghĩa (K1): tên theo vai trò, trỏ vào --color-* ở trên. Không chứa mã hex.
+   * tests/tokens.test.js kiểm mọi biến ở đây có giá trị và chỉ trỏ tới biến đã khai báo. */
+  --surface: var(--color-cream-3);
+  --surface-raised: var(--color-white);
+  --surface-sunken: var(--color-parchment);
+  --surface-hover: var(--color-cream-1);
+  --text: var(--color-ink-brown-1);
+  --text-muted: var(--color-brown-mid);
+  --border: color-mix(in srgb, var(--color-gold-light) 70%, var(--color-white));
+  --border-strong: var(--color-gold-light);
+  --accent: var(--color-brick-1);
+  --accent-hover: var(--color-brick-3);
+  --accent-press: var(--color-maroon-deep);
+  --accent-ink: var(--color-cream-1);
+  --gold: var(--color-gold);
+  --gold-hover: var(--color-gold-metal);
+  --overlay: color-mix(in srgb, var(--color-ink-brown-1) 55%, transparent);
+
+  /* Bốn trạng thái × (nền, viền, chữ): thông báo, huy hiệu, lỗi ô nhập, toast. */
+  --info-bg: color-mix(in srgb, var(--color-state-self) 8%, var(--color-white));
+  --info-border: color-mix(in srgb, var(--color-state-self) 35%, var(--color-white));
+  --info-text: var(--color-navy);
+  --success-bg: color-mix(in srgb, var(--color-state-online) 10%, var(--color-white));
+  --success-border: color-mix(in srgb, var(--color-state-online) 40%, var(--color-white));
+  --success-text: var(--color-green-800);
+  --warning-bg: var(--color-amber-100);
+  --warning-border: color-mix(in srgb, var(--color-state-search) 50%, var(--color-white));
+  --warning-text: var(--color-amber-800);
+  --danger-bg: color-mix(in srgb, var(--color-red-600) 8%, var(--color-white));
+  --danger-border: color-mix(in srgb, var(--color-red-600) 40%, var(--color-white));
+  --danger-text: var(--color-red-800);
+
+  /* Chữ: tiêu đề và tên người dùng serif; nút, nhãn, ô nhập, bảng dùng Manrope. */
+  --font-display: "Noto Serif", Georgia, serif;
+  --font-ui: Manrope, "Segoe UI", sans-serif;
+
+  /* Bộ điều khiển ui-*: ba cỡ cao, bo góc, vòng focus, thời gian chuyển động. */
+  --ui-h-sm: 36px;
+  --ui-h-md: 42px;
+  --ui-h-lg: 48px;
+  --ui-radius: var(--radius-md);
+  --ui-ring: 0 0 0 3px color-mix(in srgb, var(--color-gold) 55%, transparent);
+  --ui-motion: 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-motion: 0ms linear;
+  }
 }

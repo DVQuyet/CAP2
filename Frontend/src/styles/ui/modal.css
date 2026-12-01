@@ -1,0 +1,106 @@
+/* Modal: lớp phủ --overlay, hộp nền giấy trắng, đầu/chân cố định, thân cuộn. Điện thoại: rộng theo viewport trừ hai lề. */
+.ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--overlay);
+}
+
+.ui-modal-overlay--top {
+  z-index: var(--z-toast);
+}
+
+.ui-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: min(90vh, 100%);
+  box-sizing: border-box;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-2xl);
+  background: var(--ui-paper-raised);
+  box-shadow: var(--shadow-modal);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+}
+
+.ui-modal--sm {
+  width: min(400px, 100%);
+}
+
+.ui-modal--lg {
+  width: min(720px, 100%);
+}
+
+.ui-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--ui-h-lg);
+  padding: var(--space-4) var(--space-4) 0 var(--space-5);
+}
+
+.ui-modal__title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ui-gold);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ui-modal__title:focus {
+  outline: none;
+}
+
+.ui-modal__desc {
+  margin: 0;
+  padding: var(--space-2) var(--space-5) 0;
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-base-minus);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ui-modal__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-modal__body:empty {
+  display: none;
+}
+
+.ui-modal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--ui-line);
+}
+
+@media (max-width: 480px) {
+  .ui-modal-overlay {
+    padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .ui-modal__foot {
+    flex-direction: column-reverse;
+  }
+
+  .ui-modal__foot .ui-btn {
+    width: 100%;
+  }
+}

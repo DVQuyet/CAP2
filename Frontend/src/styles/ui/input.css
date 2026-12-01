@@ -1,5 +1,6 @@
-/* Ô nhập dùng chung. Chữ 16px để iOS không tự phóng to khi focus.
- *   <input className="ui-input" /> */
+/* Ô nhập dùng chung: Input, Select, Textarea (+ Field: nhãn, gợi ý, lỗi). Chữ 16px để iOS không tự phóng to khi focus.
+ *   <input className="ui-input" />   cỡ: thêm ui-input--sm / ui-input--lg
+ *   Lỗi: aria-invalid="true" (viền lỗi vẫn hiện khi rê và focus). Đang lưu: readOnly (Input/Textarea) hoặc disabled (Select). */
 .ui-input {
   width: 100%;
   min-width: 0;
@@ -7,7 +8,7 @@
   padding: 0 14px;
   border: 1px solid var(--ui-gold-soft);
   border-radius: var(--ui-radius);
-  background: var(--color-white);
+  background: var(--ui-paper-raised);
   color: var(--ui-ink);
   font-family: var(--ui-font);
   font-size: 16px;
@@ -15,13 +16,23 @@
   transition: border-color var(--ui-motion), box-shadow var(--ui-motion);
 }
 
+.ui-input--sm {
+  min-height: max(var(--ui-h-sm), var(--ui-hit));
+}
+
+.ui-input--lg {
+  min-height: max(var(--ui-h-lg), var(--ui-hit));
+}
+
 .ui-input::placeholder {
   color: var(--ui-ink-muted);
   opacity: 0.85;
 }
 
-.ui-input:hover:not(:disabled) {
-  border-color: var(--ui-gold);
+@media (hover: hover) {
+  .ui-input:hover:not(:disabled):not([aria-invalid="true"]) {
+    border-color: var(--ui-gold);
+  }
 }
 
 .ui-input:focus,
@@ -33,5 +44,105 @@
 
 .ui-input:disabled {
   background: var(--ui-paper-sunken);
+  color: var(--ui-ink-muted);
   cursor: default;
+}
+
+.ui-input[aria-invalid="true"],
+.ui-input[aria-invalid="true"]:hover,
+.ui-input[aria-invalid="true"]:focus {
+  border-color: var(--danger-border);
+}
+
+.ui-input[aria-invalid="true"]:focus {
+  box-shadow: var(--ui-ring);
+}
+
+.ui-input[aria-busy="true"] {
+  cursor: progress;
+}
+
+@media (forced-colors: active) {
+  .ui-input:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Select: mũi tên là biểu tượng đặt đè bên phải, không bắt chuột. */
+.ui-select {
+  position: relative;
+  display: block;
+}
+
+.ui-select__control {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.ui-select__icon {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: var(--ui-ink-muted);
+  font-size: 22px;
+  pointer-events: none;
+}
+
+/* Textarea: cao tối thiểu theo rows, kéo dãn theo chiều dọc. */
+.ui-textarea {
+  min-height: 0;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+/* Field: nhãn trên ô, gợi ý và lỗi dưới ô; dòng tiến trình luôn chiếm chỗ để bố cục không xê dịch. */
+.ui-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-field__label {
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ui-field__required {
+  color: var(--danger-text);
+}
+
+.ui-field__hint,
+.ui-field__error,
+.ui-field__progress {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: var(--fs-xs-plus);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ui-field__hint {
+  color: var(--ui-ink-muted);
+}
+
+.ui-field__error {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.ui-field__progress {
+  color: var(--ui-ink-muted);
+}
+
+.ui-field__progress:empty {
+  display: none;
+}
+
+.ui-field--busy .ui-field__label {
+  color: var(--ui-ink-muted);
 }

@@ -6,8 +6,8 @@
   --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-border: rgba(255, 255, 255, 0.56);
   --text-main: #111827;
-  --text-muted: var(--color-gray-500);
-  --gold: var(--color-gold-metal);
+  --admin-text-muted: var(--color-gray-500);
+  --admin-gold: var(--color-gold-metal);
   --crimson: #8f1717;
   --ivory: var(--color-cream-3);
 }

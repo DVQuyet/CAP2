@@ -1,5 +1,10 @@
-/* Bộ điều khiển ui-* (K0–K2). Hiện nạp từ chat AI (K6); khi K2 xong thì chuyển lệnh nạp sang app/main.jsx. */
+/* Bộ điều khiển ui-* (K0–K2). Nạp một lần ở app/main.jsx (và các trang xem thử trong src/dev). */
 @import "./base.css";
 @import "./button.css";
 @import "./chip.css";
 @import "./input.css";
+@import "./badge.css";
+@import "./tabs.css";
+@import "./tooltip.css";
+@import "./toast.css";
+@import "./modal.css";
