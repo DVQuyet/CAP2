@@ -1,6 +1,7 @@
 # CAP2 – Gia Phả Việt
 
 Kế hoạch và thứ tự làm: `docs/KE_HOACH_TONG_THE.md`. Việc còn mở: `docs/VIEC_CHUA_LAM.md`.
+Quyền theo vai trò và bảng đường dẫn giao diện xem tại `docs/PHAN_QUYEN.md`.
 
 ## Trọng tâm
 Cây gia phả, xuất ảnh, AI hỏi quan hệ. Giao diện trước, tính năng sau.
