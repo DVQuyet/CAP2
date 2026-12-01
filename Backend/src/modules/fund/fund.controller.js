@@ -2,6 +2,7 @@ const db = require('../../config/db');
 const { rowsToWorkbookBuffer, readFirstSheetRows } = require('../../shared/utils/workbook');
 const { sanitizeSpreadsheetRows } = require('../../shared/utils/spreadsheet');
 const { getManagerClanId } = require('../manager/managerClan.service');
+const { can, isAdmin } = require('../../config/permissions');
 
 const ensureEventCostRecipientColumns = async () => {
     const [columns] = await db.query(`
@@ -56,7 +57,7 @@ const getUserClanId = async (accountId) => getManagerClanId(accountId);
 // Trả về { clanId } hoặc { status, message } khi không hợp lệ.
 const resolveReadableClanId = async (req) => {
     const requestedClanId = req.query.clan_id ? Number(req.query.clan_id) : null;
-    if (Number(req.user?.role_id) === 1 && requestedClanId) {
+    if (isAdmin(req.user) && requestedClanId) {
         return { clanId: requestedClanId };
     }
 
@@ -172,7 +173,7 @@ exports.getTransactions = async (req, res) => {
 
         const [userRows] = await db.query('SELECT person_id FROM accounts WHERE id = ?', [req.user.id]);
         const currentUserPersonId = userRows[0]?.person_id;
-        const isManager = ['admin', 'manager'].includes(req.user.role_name);
+        const isManager = can(req.user, 'clan.manage');
         const { show_all } = req.query;
 
         let incomeQuery = `
@@ -249,7 +250,7 @@ exports.addIncome = async (req, res) => {
         }
 
         // Member chỉ được ghi khoản nộp của chính mình và luôn ở trạng thái chờ duyệt.
-        const isPrivileged = ['admin', 'manager'].includes(req.user?.role_name);
+        const isPrivileged = can(req.user, 'clan.manage');
         let finalPersonId = isPrivileged ? person_id : null;
         if (!finalPersonId && req.user) {
             const [userRows] = await db.query('SELECT person_id FROM accounts WHERE id = ?', [req.user.id]);
@@ -321,7 +322,7 @@ exports.addExpense = async (req, res) => {
 
         // Member chỉ được đề xuất khoản chi (chờ duyệt); manager/admin mới được ghi thẳng
         // hoặc tự chọn trạng thái.
-        const isManagerOrAdmin = [1, 2].includes(Number(req.user?.role_id));
+        const isManagerOrAdmin = can(req.user, 'clan.manage');
         const requestedStatus = ['pending', 'approved', 'rejected'].includes(req.body.status) ? req.body.status : 'approved';
         const finalStatus = isManagerOrAdmin ? requestedStatus : 'pending';
 
@@ -587,7 +588,7 @@ exports.getCampaignDetails = async (req, res) => {
 
         const campaign = campaignRows[0];
 
-        if (Number(req.user?.role_id) !== 1) {
+        if (!isAdmin(req.user)) {
             const ownClanId = await getUserClanId(req.user.id);
             if (Number(ownClanId) !== Number(campaign.clan_id)) {
                 return res.status(403).json({
