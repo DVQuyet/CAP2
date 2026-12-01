@@ -1,4 +1,5 @@
 const { db } = require('./common.service');
+const { MEMBER, isManager, isRoleId } = require('../../config/permissions');
 
 const getTargetAccountContext = async(accountId) => {
     const sql = `
@@ -61,7 +62,7 @@ const assertCanManageAccount = async(req, targetAccountId) => {
     if (!ctx || !ctx.person_id) {
         return { ok: false, status: 400, message: 'Tài khoản không có hồ sơ người (person) trong hệ thống' };
     }
-    if (req.user.role_id === 2) {
+    if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
             return { ok: false, status: 404, message: 'Không xác định được clan của manager' };
@@ -120,7 +121,7 @@ const assertClanExists = async(clanId) => {
 };
 
 const resolveManagedClanId = async(req, source = {}) => {
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
         return await getManagerClanId(req.user.id);
     }
 
@@ -146,7 +147,7 @@ const assertCanManagePersonId = async(req, personId) => {
         return { ok: false, status: 404, message: 'Khong tim thay nguoi trong gia pha' };
     }
 
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
             return { ok: false, status: 404, message: 'Khong xac dinh duoc dong ho cua manager' };
@@ -186,7 +187,7 @@ const loadTreeEditKeyTargets = async(req, memberAccountIds) => {
     if (targets.length !== memberAccountIds.length) {
         return { ok: false, status: 404, message: 'Khong tim thay mot hoac nhieu member duoc cap key' };
     }
-    if (targets.some((target) => Number(target.role_id) !== 3)) {
+    if (targets.some((target) => !isRoleId(target.role_id, MEMBER))) {
         return { ok: false, status: 400, message: 'Chi co the cap temporary edit key cho member' };
     }
     if (targets.some((target) => String(target.status) !== 'active')) {
@@ -196,7 +197,7 @@ const loadTreeEditKeyTargets = async(req, memberAccountIds) => {
         return { ok: false, status: 400, message: 'Mot hoac nhieu member chua lien ket day du voi ho so dong ho' };
     }
 
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
             return { ok: false, status: 404, message: 'Khong xac dinh duoc dong ho cua manager' };

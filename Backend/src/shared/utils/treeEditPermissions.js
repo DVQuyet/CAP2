@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const db = require("../../config/db");
+const { can, isMember } = require('../../config/permissions');
 
 const TREE_EDIT_KEY_HEADER = "x-tree-edit-key";
 const TEMP_EDIT_TTL_MS = 60 * 60 * 1000;
@@ -243,14 +244,11 @@ async function activateTreeEditSessionForAccount(accountId, rawKey) {
 }
 
 async function assertTreeMutationPermission(req, { action, affectedPersonIds = [] }) {
-  const roleName = String(req?.user?.role_name || "");
-  const roleId = Number(req?.user?.role_id);
-
-  if (roleName === "admin" || roleName === "manager" || roleId === 1 || roleId === 2) {
+  if (can(req?.user, "tree.editAll")) {
     return { ok: true, scope: "all", allowedNodeIds: null, expiresAt: null };
   }
 
-  if (roleName !== "member" && roleId !== 3) {
+  if (!isMember(req?.user)) {
     return { ok: false, status: 403, message: "Ban khong co quyen chinh sua cay gia pha." };
   }
 

@@ -1,5 +1,6 @@
 const db = require('../../config/db');
 const { getManagerClanId } = require('../manager/managerClan.service');
+const { isAdmin: isAdminRole, isManager } = require('../../config/permissions');
 const {
   getClanBillingStatus,
   ensurePaymentPurchaseColumns,
@@ -28,7 +29,7 @@ function getSepayQrUrl({ amount, orderCode }) {
 
 async function getPlans(req, res) {
   try {
-    const isAdmin = Number(req.user?.role_id) === 1;
+    const isAdmin = isAdminRole(req.user);
     const [plans] = await db.query(
       `
       SELECT 
@@ -62,11 +63,11 @@ async function getPlans(req, res) {
 }
 
 async function assertCanViewClanBilling(req, clanId) {
-  if (Number(req.user?.role_id) === 1) {
+  if (isAdminRole(req.user)) {
     return { ok: true };
   }
 
-  if (Number(req.user?.role_id) === 2) {
+  if (isManager(req.user)) {
     // Cùng cách xác định dòng họ với các trang quản lý khác (hồ sơ người, rồi account_clans).
     const managerClanId = await getManagerClanId(req.user.id);
 

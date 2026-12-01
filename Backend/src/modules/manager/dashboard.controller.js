@@ -23,6 +23,7 @@ const {
     TREE_PERSON_EXTRA_COLUMNS,
 } = require('../genealogy/treeQueries');
 const { applyFamilyVisibility } = require('../genealogy/treeVisibility');
+const { isManager } = require('../../config/permissions');
 
 const getClanInfo = async(req, res) => {
     try {
@@ -271,7 +272,7 @@ const getManagerBillingUsage = async(clanId, totalMembers, totalAccounts) => {
 
 const getStats = async(req, res) => {
     try {
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -358,7 +359,7 @@ const getMedia = async(req, res) => {
         `;
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });

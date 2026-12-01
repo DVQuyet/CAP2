@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
+const { MANAGER, ROLE_IDS } = require('../../config/permissions');
 
 let ensuredInvitationSchema = false;
 
@@ -27,7 +28,7 @@ function roleToId(role) {
 }
 
 function roleToName(role) {
-  return roleToId(role) === 2 ? "manager" : "member";
+  return roleToId(role) === ROLE_IDS[MANAGER] ? "manager" : "member";
 }
 
 async function ensureInvitationSchema() {

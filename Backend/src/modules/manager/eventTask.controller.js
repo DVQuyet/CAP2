@@ -13,6 +13,7 @@ const {
     getManagerClanId,
 } = require('./managerClan.service');
 const { parsePageParams, finishPage } = require('../../shared/utils/pagination');
+const { can, isManager } = require('../../config/permissions');
 const {
     emitNotificationToAccount,
     ensureTaskTables,
@@ -44,7 +45,7 @@ const getManagerEvents = async(req, res) => {
             WHERE 1=1
         `;
         const params = [];
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
             sql += ' AND e.clan_id = ?';
@@ -117,7 +118,7 @@ const createManagerEvent = async(req, res) => {
         if (endDate && endDate < startDate) return res.status(400).json({ success: false, message: 'Ngày kết thúc không được nhỏ hơn ngày bắt đầu' });
 
         let clanId = null;
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             clanId = await getManagerClanId(req.user.id);
             if (clanId == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
         } else {
@@ -194,7 +195,7 @@ const updateManagerEvent = async (req, res) => {
             eventId,
         ];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
             sql += ' AND clan_id = ?';
@@ -225,7 +226,7 @@ const deleteManagerEvent = async (req, res) => {
         if (!eventId) return res.status(400).json({ success: false, message: 'ID sự kiện không hợp lệ' });
 
         let clanFilter = null;
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             clanFilter = await getManagerClanId(req.user.id);
             if (clanFilter == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
         } else {
@@ -262,7 +263,6 @@ const assignTask = async(req, res) => {
 
     try {
         const managerAccountId = req.user?.account_id || req.user?.id;
-        const managerRole = String(req.user?.role || '').toLowerCase();
 
         if (!managerAccountId) {
             return res.status(401).json({
@@ -271,7 +271,7 @@ const assignTask = async(req, res) => {
             });
         }
 
-        if (!['admin', 'manager'].includes(managerRole)) {
+        if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({
                 success: false,
                 message: 'Bạn không có quyền giao việc',
@@ -355,7 +355,7 @@ const assignTask = async(req, res) => {
             }
 
             // Manager chỉ được giao việc cho sự kiện của dòng họ mình.
-            if (Number(req.user?.role_id) === 2) {
+            if (isManager(req.user)) {
                 const ownClanId = await getManagerClanId(managerAccountId);
                 if (ownClanId == null || Number(eventRow.clan_id) !== Number(ownClanId)) {
                     await connection.rollback();
@@ -575,7 +575,6 @@ const bulkAssignTasks = async(req, res) => {
         await ensureTaskTables();
 
         const managerAccountId = req.user?.id || req.user?.account_id;
-        const roleId = Number(req.user?.role_id);
 
         if (!managerAccountId) {
             return res.status(401).json({
@@ -584,7 +583,7 @@ const bulkAssignTasks = async(req, res) => {
             });
         }
 
-        if (![1, 2].includes(roleId)) {
+        if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({
                 success: false,
                 message: 'Bạn không có quyền giao việc',
@@ -679,7 +678,7 @@ const bulkAssignTasks = async(req, res) => {
             clanId = eventRow.clan_id || null;
         }
 
-        if (roleId === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(managerAccountId);
 
             if (managerClanId == null) {
@@ -973,7 +972,7 @@ const getAssignedTasks = async (req, res) => {
             INNER JOIN people member ON member.id = a.member_person_id
         `;
         const params = [];
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId == null) {
                 return res.status(404).json({ success: false, message: "Không xác định được clan của manager" });
@@ -1030,7 +1029,7 @@ const updateAssignedTask = async (req, res) => {
             WHERE t.id = ?
         `;
         const params = [taskId];
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (managerClanId == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
             sql += ' AND t.clan_id = ?';
@@ -1133,7 +1132,7 @@ const deleteAssignedTask = async (req, res) => {
             WHERE t.id = ?
         `;
         const params = [taskId];
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (managerClanId == null) return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
             sql += ' AND t.clan_id = ?';
@@ -1218,7 +1217,7 @@ const completeTask = async (req, res) => {
             WHERE a.id = ?
         `;
         const params = [assignmentId];
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             sql += " AND t.manager_account_id = ?";
             params.push(req.user.id);
         }

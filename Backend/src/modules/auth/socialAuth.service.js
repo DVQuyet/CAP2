@@ -5,6 +5,7 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
+const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const {
   ensureInvitationSchema,
   markExpiredInvitations,
@@ -171,7 +172,7 @@ async function isArchivedAccount(connection, accountId) {
 async function acceptInvitationForAccount(connection, { account, invitation }) {
   if (!invitation) return account;
 
-  const roleId = Number(account.role_id) === 1 ? 1 : roleToId(invitation.role);
+  const roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(invitation.role);
   const profileCompleted = account.person_id ? 1 : Number(account.profile_completed || 0);
 
   await connection.query(

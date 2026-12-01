@@ -44,6 +44,7 @@ const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy')
 const { ensureClanTreeStyleColumn, ensureTreeLayoutSettingsTable } = require('../../shared/utils/treeLayoutSettings');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const { normalizePrecision, normalizeChildType } = require('./core');
+const { MANAGER, MEMBER, ROLE_IDS, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 
 const relationHttpStatus = (result) => result?.requiresConfirmation ? 409 : 400;
 const relationPayload = (result) => relationResultPayload(result);
@@ -508,7 +509,7 @@ const loadLinkTarget = async (req, res, body) => {
     }
 
     const person = personRows[0];
-    if (Number(req.user.role_id) === 2) {
+    if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
             res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
@@ -668,7 +669,7 @@ const updateTreePerson = async (req, res) => {
         }
 
         let nextClanId = current.clan_id;
-        if (Number(req.user.role_id) === 1 && has('clan_id')) {
+        if (isAdmin(req.user) && has('clan_id')) {
             const cid = Number(body.clan_id);
             if (Number.isFinite(cid)) {
                 const [clanRows] = await db.query('SELECT id FROM clans WHERE id = ? LIMIT 1', [cid]);
@@ -688,12 +689,12 @@ const updateTreePerson = async (req, res) => {
                 if (permission.scope !== 'all') {
                     return res.status(403).json({ success: false, message: 'Khong duoc doi vai tro trong che do temporary edit.' });
                 }
-                if (Number(req.user.role_id) !== 1 && Number(req.user.role_id) !== 2) {
+                if (!isAdmin(req.user) && !isManager(req.user)) {
                     return res.status(403).json({ success: false, message: 'Ban khong co quyen doi vai tro thanh vien.' });
                 }
 
                 const rid = Number(roleInput);
-                if (rid !== 2 && rid !== 3) {
+                if (!isRoleId(rid, MANAGER) && !isRoleId(rid, MEMBER)) {
                     return res.status(400).json({ success: false, message: 'Vai tro chi ho tro 2 - toc truong hoac 3 - thanh vien.' });
                 }
 
@@ -702,17 +703,17 @@ const updateTreePerson = async (req, res) => {
                     [personId]
                 );
                 if (!accountRows.length) {
-                    if (rid !== 3) {
+                    if (!isRoleId(rid, MEMBER)) {
                         return res.status(400).json({ success: false, message: 'Thanh vien chua co tai khoan chi co the bo sung o vai tro thanh vien.' });
                     }
-                    pendingAccountCreation = { roleId: 3 };
+                    pendingAccountCreation = { roleId: ROLE_IDS[MEMBER] };
                 } else {
                     const targetAccount = accountRows[0];
-                    if (Number(req.user.role_id) === 2) {
+                    if (isManager(req.user)) {
                         if (Number(targetAccount.id) === Number(req.user.id) && rid !== Number(targetAccount.role_id)) {
                             return res.status(400).json({ success: false, message: 'Manager khong the tu doi vai tro cua chinh minh.' });
                         }
-                        if (rid === 3 && Number(targetAccount.role_id) !== 3) {
+                        if (isRoleId(rid, MEMBER) && !isRoleId(targetAccount.role_id, MEMBER)) {
                             return res.status(403).json({ success: false, message: 'Manager khong duoc ha vai tro cua toc truong khac.' });
                         }
                     }
@@ -1329,7 +1330,7 @@ const updateFamily = async (req, res) => {
             return res.status(permission.status).json({ success: false, message: permission.message });
         }
 
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (Number(current.clan_id) !== Number(managerClanId)) {
                 return res.status(403).json({ success: false, message: 'Chi duoc sua family trong cung dong ho' });
@@ -1385,7 +1386,7 @@ const addFamilyChild = async (req, res) => {
         const [families] = await db.query('SELECT id, clan_id FROM families WHERE id = ? LIMIT 1', [familyId]);
         if (!families.length) return res.status(404).json({ success: false, message: 'Khong tim thay family' });
         const family = families[0];
-        if (Number(req.user.role_id) === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (Number(family.clan_id) !== Number(managerClanId)) {
                 return res.status(403).json({ success: false, message: 'Chi duoc sua family trong cung dong ho' });

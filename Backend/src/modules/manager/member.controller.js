@@ -2,6 +2,7 @@ const { invalidateAccountCache } = require('../../middleware/authMiddleware');
 const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { MANAGER, MEMBER, can, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 const {
     ensureArchivedMembersTable,
 } = require('./archive.service');
@@ -252,7 +253,7 @@ const getAllMembers = async(req, res) => {
 
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -388,7 +389,7 @@ const getArchivedMembers = async(req, res) => {
             FROM archived_members
         `;
         const params = [];
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const clanId = await getManagerClanId(req.user.id);
             if (clanId === null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -469,7 +470,7 @@ const deleteArchivedMemberPermanently = async(req, res) => {
             return res.status(404).json({ success: false, message: 'Không tìm thấy bản ghi lưu trữ' });
         }
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (managerClanId == null) {
                 await connection.rollback();
@@ -507,7 +508,7 @@ const deleteAllArchivedMembersPermanently = async(req, res) => {
         let sql = 'SELECT * FROM archived_members';
         const params = [];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (managerClanId == null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -554,7 +555,7 @@ const restoreArchivedMember = async(req, res) => {
         }
         const archived = rows[0];
 
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (managerClanId == null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -600,7 +601,7 @@ const createMember = async(req, res) => {
         }
 
         let clanId;
-        if (req.user.role_id === 2) {
+        if (isManager(req.user)) {
             clanId = await getManagerClanId(req.user.id);
             if (clanId == null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
@@ -766,16 +767,16 @@ const updateMemberByManager = async(req, res) => {
             }
         }
 
-        if ((Number(req.user.role_id) === 1 || Number(req.user.role_id) === 2) && has('role_id')) {
+        if (can(req.user, 'account.assignRole') && has('role_id')) {
             const rid = Number(body.role_id);
-            if (rid !== 2 && rid !== 3) {
+            if (!isRoleId(rid, MANAGER) && !isRoleId(rid, MEMBER)) {
                 return res.status(400).json({ success: false, message: 'Vai trò chỉ hỗ trợ Manager hoặc Member' });
             }
-            if (Number(req.user.role_id) === 2) {
+            if (isManager(req.user)) {
                 if (targetAccountId === Number(req.user.id) && rid !== Number(full.role_id)) {
                     return res.status(400).json({ success: false, message: 'Manager không thể tự đổi vai trò của chính mình' });
                 }
-                if (rid === 3 && Number(full.role_id) !== 3) {
+                if (isRoleId(rid, MEMBER) && !isRoleId(full.role_id, MEMBER)) {
                     return res.status(403).json({ success: false, message: 'Manager chỉ được chỉ định thành viên lên Manager, không được hạ vai trò Manager khác' });
                 }
             }
@@ -862,7 +863,7 @@ const updateMemberByManager = async(req, res) => {
         }
 
         let nextClanId = full.clan_id;
-        if (req.user.role_id === 1 && has('clan_id')) {
+        if (isAdmin(req.user) && has('clan_id')) {
             const cid = Number(body.clan_id);
             if (Number.isFinite(cid)) {
                 const [crows] = await db.query('SELECT id FROM clans WHERE id = ? LIMIT 1', [cid]);
