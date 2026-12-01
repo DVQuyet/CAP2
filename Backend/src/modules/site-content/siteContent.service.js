@@ -3,6 +3,7 @@
 // Chưa có dòng nào => API công khai trả null và giao diện dùng nội dung i18n mặc định (trang không đổi).
 // Mục đã có dòng => chữ trống trong DB vẫn lấy mặc định i18n; danh sách chỉ lấy từ DB khi items_custom = 1.
 const db = require('../../config/db');
+const { createCache } = require('../../platform/cache');
 
 const SECTION_KEYS = [
     'hero', 'about', 'features', 'stats', 'news', 'guide',
@@ -94,7 +95,7 @@ function assertItemRules(sectionKey, fields) {
 }
 
 // ---- Bộ nhớ đệm ngắn cho GET công khai, xóa mỗi khi admin ghi ----
-const cache = new Map();
+const cache = createCache('siteContent.landing', { max: 10, ttlMs: CACHE_TTL_MS });
 function invalidateLandingCache() {
     cache.clear();
 }
@@ -231,7 +232,7 @@ async function loadAll() {
 async function getPublicLanding(lang = 'vi') {
     const language = lang === 'en' ? 'en' : 'vi';
     const hit = cache.get(language);
-    if (hit && hit.expires > Date.now()) return hit.value;
+    if (hit) return hit.value;
 
     let value = null;
     try {
@@ -247,7 +248,7 @@ async function getPublicLanding(lang = 'vi') {
         if (!isMissingTable(error)) throw error;
         value = null;
     }
-    cache.set(language, { value, expires: Date.now() + CACHE_TTL_MS });
+    cache.set(language, { value });
     return value;
 }
 
