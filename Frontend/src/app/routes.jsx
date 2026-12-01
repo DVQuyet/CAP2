@@ -49,6 +49,7 @@ const MemberDashboard = lazy(() => import("../features/member/pages/MemberDashbo
 const MemberProfile = lazy(() => import("../features/member/pages/MemberProfile"));
 const MemberSubmissions = lazy(() => import("../features/member/pages/MemberSubmissions"));
 const TaskManagementPage = lazy(() => import("../features/events-tasks/pages/TaskManagementPage"));
+const MemberTaskRedirect = lazy(() => import("../features/events-tasks/pages/MemberTaskRedirect"));
 const GeneralPosts = lazy(() => import("../features/posts/pages/GeneralPosts"));
 const TimeCapsulePage = lazy(() => import("../features/time-capsule/pages/TimeCapsulePage"));
 const VietnamCalendarPage = lazy(() => import("../features/calendar/pages/VietnamCalendarPage"));
@@ -124,9 +125,12 @@ export default function AppRoutes() {
               <Route path="/user/genealogy-book" element={<GenealogyBookPage role="member" />} />
               <Route path="/user/posts" element={<GeneralPosts />} />
               <Route path="/posts/general" element={<GeneralPosts />} />
-              <Route path="/user/tasks" element={<TaskManagementPage role="member" />} />
               <Route path="/user/time-capsule" element={<TimeCapsulePage role="member" />} />
-              <Route path="/member/tasks/:taskId" element={<Navigate to="/user/tasks" replace />} />
+              {/* Việc được giao: backend (route.memberTasks) chỉ cho member; manager/admin dùng /manager/tasks, /dashboard/tasks. */}
+              <Route element={<ProtectedRoute allowedRoles={["member"]} />}>
+                <Route path="/user/tasks" element={<TaskManagementPage role="member" />} />
+                <Route path="/member/tasks/:taskId" element={<MemberTaskRedirect />} />
+              </Route>
               <Route path="/user/submissions" element={<MemberSubmissions />} />
               <Route path="/user/profile" element={<MemberProfile />} />
               <Route path="/user/fund" element={<MemberFundPage />} />

@@ -71,9 +71,9 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `/user/genealogy-book` | — | ✓ | ✓ | ✓ |  |
 | `/user/posts` | — | ✓ | ✓ | ✓ |  |
 | `/posts/general` | — | ✓ | ✓ | ✓ |  |
-| `/user/tasks` | — | ✓ | ✓ | ✓ | Xem Q8-1 |
+| `/user/tasks` | — | ✓ | — | — | Khớp `route.memberTasks`; manager/admin dùng `/manager/tasks`, `/dashboard/tasks` (Q8-1 đã sửa) |
 | `/user/time-capsule` | — | ✓ | ✓ | ✓ |  |
-| `/member/tasks/:taskId` | — | ✓ | ✓ | ✓ | Chuyển tới `/user/tasks` |
+| `/member/tasks/:taskId` | — | ✓ | — | — | Chuyển tới `/user/tasks?taskId=:taskId` (giữ id) |
 | `/user/submissions` | — | ✓ | ✓ | ✓ |  |
 | `/user/profile` | — | ✓ | ✓ | ✓ |  |
 | `/user/fund` | — | ✓ | ✓ | ✓ |  |

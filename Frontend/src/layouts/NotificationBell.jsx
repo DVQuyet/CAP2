@@ -8,13 +8,12 @@ import { appendPage, nextCursorOf, refreshHead } from "../shared/utils/paginatio
 import LoadingState from "../shared/components/LoadingState";
 import EmptyState from "../shared/components/EmptyState";
 import ErrorState from "../shared/components/ErrorState";
+import { normalizeLegacyTaskLink } from "../features/events-tasks/utils/taskLinks";
 import "./NotificationBell.css";
 
 function normalizeLink(linkUrl, role) {
   if (!linkUrl) return role === "manager" ? "/manager/dashboard" : "/user/dashboard";
-  if (linkUrl.startsWith("/member/tasks")) return "/user/tasks";
-  if (linkUrl.startsWith("/manager/tasks")) return linkUrl;
-  return linkUrl;
+  return normalizeLegacyTaskLink(linkUrl);
 }
 
 function formatTime(value) {

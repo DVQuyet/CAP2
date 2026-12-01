@@ -126,7 +126,7 @@ Còn mở:
   CASES và CONVERSATION của bộ đo).
 
 Còn mở:
-- `/api/chatbot/path` nhận `sourceId` tùy ý (Frontend chưa gọi). Đã chốt 25/11: giữ nguyên, coi là tra quan hệ A–B giữa hai người trong cùng dòng họ (vẫn lọc quan hệ nhạy cảm theo vai trò); không phải câu hỏi "tôi là gì của…".
+- `/api/chatbot/path`: manager/admin tra quan hệ A–B tùy ý trong dòng họ (đã chốt 25/11). Từ Q-8, thành viên thường bị ép đi từ hồ sơ của chính mình (cùng bộ phân giải với `/ask`).
 - ~~Frontend hiện tên "góc nhìn" khác người trợ lý dùng~~: đã soát 26/11, Frontend lấy cả id và tên từ `/api/me/context` và `POST /context/person` (máy chủ luôn trả cả hai khi thành công), không tự ghép. Route `POST /api/me/context/person` nay có schema `setCurrentPerson`. Còn mở: id sai gửi lên `/ask` vẫn bị bỏ qua lặng lẽ. **S**
 - ~~Chưa có test `/ask` với id người khác~~: đã thêm 26/11 `tests/chatbot.askViewer.test.js` (thành viên gửi `currentMemberId` của người khác, tin lưu mang hồ sơ của chính họ).
 - Che liên hệ trong chữ dựa trên khớp đúng giá trị đang lưu: giá trị đã sửa sau khi tin được lưu thì không khớp nữa. **S**
@@ -508,3 +508,8 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - Lựa chọn nhớ "trong cùng hội thoại" (không hỏi lại tên/từ đã chọn) còn nằm trong RAM; khởi động lại thì hỏi lại một lần. Cách hiểu Nam/Bắc lưu theo tài khoản nên sống qua khởi động lại.
 - Trả lời không dấu mà khớp nhiều lựa chọn như nhau (vd "hoa" với Hòa và Hóa) hiện được xử lý như câu mới; chưa hỏi lại "ý bạn là người nào" thu hẹp.
 - Frontend không đổi: `getClarificationOptions` đã đọc `clarification.options`; chưa chạy lint/test/build Frontend ở nhánh này.
+
+## Q-8 – hai mục mức thấp chưa làm (Frontend, chỉ ghi nhận)
+
+- Q8-2: nút sửa/xóa bài viết và kỷ niệm. Khu `/user` ép chế độ member nên manager/admin thiếu nút quản lý kỷ niệm của người khác; feed bài viết dựa vào role_id lưu trong trình duyệt (dự phòng 0 có thể làm hiện nút). Backend vẫn kiểm quyền và chủ sở hữu theo tài khoản thật (403 khi thiếu). Hướng sửa: dùng điều kiện sửa/xóa do API trả hoặc tính từ quyền hiệu lực, mặc định ẩn.
+- Q8-3: nút thêm quan hệ trên thẻ người theo `canEdit` của từng nút nên có thể hiện với khóa sửa cây giới hạn; backend từ chối thao tác. Hướng sửa: dùng điều kiện quyền sửa quan hệ riêng cho nút này.
