@@ -108,8 +108,7 @@ function renderPersonCard(node, ctx, related, dimmed) {
   const personId = Number(person.id);
   const lineage = ctx.lineageControlsByPersonId.get(personId);
   const editable = ctx.canEditPerson(person.id);
-  const selectedPerson = ctx.selectedType === "person"
-    && (ctx.selectedId === person.id || (ctx.selectedId == null && ctx.focusedPersonId === person.id));
+  const selectedPerson = ctx.selectedType === "person" && (ctx.selectedId === person.id || (ctx.selectedId == null && ctx.focusedPersonId === person.id));
   return (
     <TreeNodeCard
       key={node.id}
