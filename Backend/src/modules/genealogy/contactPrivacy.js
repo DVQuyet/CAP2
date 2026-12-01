@@ -1,10 +1,10 @@
+const { can } = require('../../config/permissions');
 // Thông tin liên hệ (SĐT, email, địa chỉ) của người trên cây chỉ gửi cho người có quyền:
 // admin/manager, chính người đó, hoặc thành viên đang có khóa sửa tạm bao gồm người đó
 // (form sửa cần giá trị thật, nếu không sẽ ghi đè thành rỗng khi lưu).
 const CONTACT_FIELDS = ['phone', 'email', 'address'];
 
-const canSeeAllContacts = (user) => [1, 2].includes(Number(user?.role_id))
-    || ['admin', 'manager'].includes(String(user?.role_name || ''));
+const canSeeAllContacts = (user) => can(user, 'people.viewContacts');
 
 function redactContactFields(people = [], { user, viewerPersonId = null, editablePersonIds = [] } = {}) {
     if (canSeeAllContacts(user)) return people;

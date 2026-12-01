@@ -4,6 +4,7 @@ const { db, ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
 const core = require('./core');
 const { ensureGenealogySchema } = require('./genealogySchema.service');
 const { getClanGenealogyPolicy } = require('./genealogyPolicy.service');
+const { can } = require('../../config/permissions');
 
 const SOURCE_TYPES = ['direct', 'paper_genealogy', 'oral', 'document', 'unknown'];
 const PERSON_FIELDS_FOR_RULES = [
@@ -781,7 +782,7 @@ const readOverrideOptions = (body = {}, user = null, permissionScope = 'all') =>
     sourceType: normalizeSourceType(body.override_source_type ?? body.source_type),
     sourceNote: normalizeOptionalText(body.override_source_note ?? body.source_note),
     accountId: user?.id || null,
-    allowSensitive: permissionScope === 'all' && [1, 2].includes(Number(user?.role_id)),
+    allowSensitive: permissionScope === 'all' && can(user, 'tree.viewSensitive'),
 });
 
 // Đánh giá rồi ghi; ném RelationError nếu bị chặn hoặc cần xác nhận.

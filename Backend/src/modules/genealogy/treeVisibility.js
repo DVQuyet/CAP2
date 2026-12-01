@@ -1,6 +1,7 @@
+const { can } = require('../../config/permissions');
 // Ẩn quan hệ nhạy cảm (families.visibility = 'managers') khỏi cây mà thành viên thường xem.
 // Con của quan hệ đó vẫn hiển thị là con của người còn lại; người vợ/chồng chỉ có quan hệ ẩn thì bị ẩn theo.
-const canSeeSensitiveRelations = (user) => [1, 2].includes(Number(user?.role_id));
+const canSeeSensitiveRelations = (user) => can(user, 'tree.viewSensitive');
 
 const applyFamilyVisibility = ({ people = [], families = [], children = [] }, user) => {
     if (canSeeSensitiveRelations(user)) return { people, families, children };

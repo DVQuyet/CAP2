@@ -11,6 +11,7 @@ const {
     withRelationTransaction,
 } = require('./relationCommand.service');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { can } = require('../../config/permissions');
 
 const resolveClan = async (req, res) => {
     const clanId = await resolveManagedClanId(req, { ...(req.query || {}), ...(req.body || {}) });
@@ -72,7 +73,7 @@ const auditFamilyTree = async (req, res) => {
 // Sửa đời của toàn cây theo cha mẹ (dữ liệu cũ nhập tay lệch đời).
 const recomputeGenerations = async (req, res) => {
     try {
-        if (![1, 2].includes(Number(req.user?.role_id))) {
+        if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({ success: false, message: 'Chỉ quản lý dòng họ được sửa đời hàng loạt.' });
         }
         const clanId = await resolveClan(req, res);
@@ -109,7 +110,7 @@ const getGenealogyPolicy = async (req, res) => {
 
 const updateGenealogyPolicy = async (req, res) => {
     try {
-        if (![1, 2].includes(Number(req.user?.role_id))) {
+        if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({ success: false, message: 'Chỉ quản lý dòng họ được đổi cài đặt gia phả.' });
         }
         const clanId = await resolveClan(req, res);
