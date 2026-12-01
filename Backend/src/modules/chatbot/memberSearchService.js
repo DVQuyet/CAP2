@@ -1,5 +1,6 @@
 const db = require('../../config/db');
 const relationshipEngine = require('./relationshipEngine');
+const { createCache } = require('../../platform/cache');
 
 const { applyAccentScore } = require('./text/nameMatch');
 
@@ -7,7 +8,7 @@ const { personName } = relationshipEngine;
 
 const fullNameOf = (row) => [row.surname, row.middle_name, row.first_name].filter(Boolean).join(' ');
 
-const tableExistenceCache = new Map();
+const tableExistenceCache = createCache('chatbot.memberSearch.tableExists', { max: 200 });
 
 function normalizeText(value) {
     return String(value || '')
