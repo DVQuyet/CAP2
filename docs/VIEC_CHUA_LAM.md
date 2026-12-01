@@ -21,6 +21,19 @@ Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** 
 | Bị chặn | Migration L10 chưa chạy trên MySQL do thiếu tài khoản `cap2_test`. Chưa chạy job CI tích hợp trên GitHub vì các commit chưa được push. L14 chờ người dùng duyệt danh sách khác biệt trước khi bật cờ mặc định. |
 | Còn mở | Cache trong `authMiddleware` và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung. Cây 390 px chưa thử trên điện thoại thật. Cần chạy `npm run check:css -- --update` sau khi xác nhận số mốc CSS. |
 
+### Việc dở do hết hạn mức (22:30 01/12)
+
+Các bot Codex (Backend 2, Frontend 2, BA, UI/UX) hết hạn mức tới 02:56 ngày 02/12. Việc chuyển sang các bot Sonnet.
+
+| Nhánh | Commit | Tình trạng |
+| --- | --- | --- |
+| `d0112-l10-sua` | `6f525be`, `9ff488a`, `6041977` (Backend 2) | Review chéo FAIL, đã sửa ở `a88814c` (Backend Sonnet), chờ QA. |
+| `d0112-fe-sua` | `75e9907`, `a97273a`, `3bbeb5b` (Frontend 2) | Review FAIL vì nút Reopen dialog mở nhầm biểu mẫu và 3 file cũ dài thêm. Frontend Sonnet đang sửa. |
+| `d0112-q8-6` | `4f42b76` (Backend 2, `can_modify`) | Chờ review chéo. |
+| `d0112-cay-390b` | `0a393d5` (Frontend 2) | Cần gộp `d0112-fe-sua` mới vào. |
+
+`main` local đang ở `96835e2`.
+
 ### Đề xuất đợt kế tiếp
 
 | Ưu tiên | Hạng mục | Người phù hợp |
