@@ -4,7 +4,7 @@
 // Nguyên tắc: thà bỏ sót một từ đệm còn hơn làm hỏng tên người ("Nguyễn Thị Tui", "Đinh Ko", "Trần Văn Với").
 
 const { orderFromWord } = require('./kinshipBirthOrder');
-const { repairAccents } = require('./text/repair');
+const { repairTypos, repairAbbreviations } = require('./text/repair');
 
 const hasDiacritics = (value) => /[^\u0000-\u007f]/.test(String(value || ''));
 
@@ -21,54 +21,6 @@ const lastToken = (text, end) => {
 
 // Từ đệm đứng sau tên/họ lót: nếu token trước là họ lót thì phần cuối là tên người.
 const NAME_PARTICLES = new Set(['văn', 'van', 'thị', 'thi', 'đình', 'dinh', 'hữu', 'huu', 'quốc', 'quoc', 'ngọc', 'ngoc', 'y', 'ê']);
-
-// [mẫu, dạng có dấu, dạng không dấu, kiểu bảo vệ]
-//   'lower'  : chỉ đổi khi token viết thường và token đứng trước không viết hoa (không phải một phần tên người)
-//   'family' : chỉ đổi "nôi" -> "nội" ngay sau ông/bà/họ
-const ABBREVIATIONS = [
-    [re(`${B}a\\s*\\/\\s*c\\s*\\/\\s*e${E}`), 'anh chị em', 'anh chi em'],
-    [re(`${B}a\\s*\\/\\s*e${E}`), 'anh em', 'anh em'],
-    [re(`${B}c\\s*\\/\\s*e${E}`), 'chị em', 'chi em'],
-    [re(`${B}bn${E}`), 'bao nhiêu', 'bao nhieu'],
-    [re(`${B}ck${E}`), 'chồng', 'chong'],
-    [re(`${B}vk${E}`), 'vợ', 'vo'],
-    [re(`${B}e\\s+(gái|gai)${E}`), 'em $1'],
-    [re(`${B}e\\s+(trai)${E}`), 'em $1'],
-    [re(`${B}(ko|k0|hok)${E}`), 'không', 'khong', 'lower'],
-    [re(`${B}tui${E}`), 'tôi', 'toi', 'lower'],
-    [re(`${B}(nọi|nôi)${E}`), 'nội', 'noi', 'family'],
-    // Lỗi phát âm l/n: chỉ sửa ngay sau ông/bà/họ và chỉ khi viết thường ("Bà Lội" là tên người).
-    [re(`${B}lội${E}`), 'nội', 'noi', 'familyLower'],
-    // Teencode chat: chỉ đổi khi viết thường, không đứng sau tên viết hoa hay họ lót (Văn, Thị...).
-    [re(`${B}j${E}`), 'gì', 'gi', 'lower'],
-    [re(`${B}(mik|mk)${E}`), 'mình', 'minh', 'lower'],
-    [re(`${B}ng${E}`), 'người', 'nguoi', 'lower'],
-    [re(`${B}sn${E}`), 'sinh năm', 'sinh nam', 'lower'],
-    [re(`${B}qh${E}`), 'quan hệ', 'quan he', 'lower'],
-    [re(`${B}vs${E}`), 'với', 'voi', 'lower'],
-    [re(`${B}nhiu${E}`), 'nhiêu', 'nhieu', 'lower'],
-    // Xưng hô Nam/Trung Bộ -> từ chuẩn. Chỉ đổi khi viết thường, hoặc viết hoa đầu câu và theo sau là "tôi/của".
-    [re(`${B}(tía|tia)${E}`), 'bố', 'bo', 'kin'],
-    [re(`${B}(má|bầm)${E}`), 'mẹ', 'me', 'kin'],
-    [re(`${B}u(?=\\s+(?:tôi|toi|tui|của|cua|mình|minh))`), 'mẹ', 'me', 'kin'],
-    // "ông cố (nội/ngoại)", "bà cố" -> cụ ông/cụ bà. Chữ "cố" phải viết thường và có dấu (không dấu "co" lẫn với "cô").
-    [re(`${B}(ông|bà)\\s+(cố)(?:\\s+(nội|ngoại))?${E}`), 'cụ $1 $3', null, 'ancestor'],
-    // "ong/ba co noi/ngoai", "ong co toi/minh/cua" (không dấu) = cụ. Chỉ khi cả câu không dấu, viết thường và có từ đi sau
-    // như trên, tránh nhầm với "bà cô" (em gái của ông/bà nội).
-    [re(`${B}(ong|ba)\\s+co(?=\\s+(?:noi|ngoai)${E})`), 'cu', null, 'plainCu'],
-    // "ba co toi/minh/cua" cố ý KHÔNG đổi: vừa là "bà cố" vừa là "bà cô" (em gái của ông nội), nên để
-    // intentParserService.parseKinshipLookup coi là mơ hồ và hỏi lại. "ông cô" không phải xưng hô nên chắc chắn là "ông cố".
-    [re(`${B}(ong)\\s+co(?=\\s+(?:toi|minh|cua)${E})`), 'cu $1', null, 'plainCu'],
-    // Lỗi chính tả/phương ngữ trong câu hỏi ngày tháng, chức danh.
-    [re(`${B}lăm(?=\\s+(?:nào|nao))`), 'năm', 'nam', 'lower'],
-    [re(`${B}(ngày|năm|khi|lúc|tháng|đời)\\s+lào${E}`), '$1 nào', null, 'phrase'],
-    [re(`${B}dỗ${E}`), 'giỗ', 'gio', 'lower'],
-    [re(`${B}chưởng(?=\\s+(?:họ|chi|tộc))`), 'trưởng', null, 'phrase'],
-    [re(`${B}mất\\s+giỗ${E}`), 'giỗ', null, 'phrase'],
-    // Gõ mất chữ "s": "ap toi co su kien gi" = "sắp tới có sự kiện gì". Chỉ khi theo sau là "có/sẽ" (câu hỏi về sắp tới),
-    // và 'lower' để không đụng tên người viết hoa.
-    [re(`${B}ap\\s+(?:toi|tới)(?=\\s+(?:co|có|se|sẽ)${E})`), 'sắp tới', 'sap toi', 'lower'],
-];
 
 const SELF_WORDS = new Set(['tôi', 'toi', 'tui', 'mình', 'minh', 'của', 'cua']);
 // Câu hỏi về vai vế: "vai vế gì với tôi" = "là gì của tôi".
@@ -236,45 +188,46 @@ function stripTrailingParticles(text) {
     return stripped ? tokens.join(' ') + punct : text;
 }
 
+function allowAbbreviation(guard, args, plain) {
+    const matched = args[0];
+    const offset = args[args.length - 2];
+    const whole = args[args.length - 1];
+    if (!guard || guard === 'lower' || guard === 'kin') {
+        // Tên riêng viết hoa (Tui, Ko) hoặc đi sau tên viết hoa/họ lót (Đinh Ko, văn út) thì giữ nguyên.
+        const prev = lastToken(whole, offset);
+        const sentenceStart = !prev;
+        if (matched !== matched.toLowerCase()) {
+            // Xưng hô viết hoa đầu câu ("Má tôi là ai") vẫn đổi nếu ngay sau là tôi/của.
+            const next = (whole.slice(offset + matched.length).match(/^\s+(\S+)/u) || [])[1];
+            if (!(guard === 'kin' && sentenceStart && next && SELF_WORDS.has(next.toLowerCase()))) return false;
+        }
+        if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return false;
+    }
+    if (guard === 'phrase' && matched !== matched.toLowerCase()) return false;
+    if (guard === 'ancestor' && args[2] !== 'cố') return false;
+    if (guard === 'plainCu') {
+        const prev = lastToken(whole, offset);
+        if (!plain || matched !== matched.toLowerCase() || (prev && isCapitalised(prev))) return false;
+    }
+    if (guard === 'family' || guard === 'familyLower') {
+        if (guard === 'familyLower' && matched !== matched.toLowerCase()) return false;
+        const prev = (lastToken(whole, offset) || '').toLowerCase();
+        if (!['ông', 'ong', 'bà', 'ba', 'họ', 'ho'].includes(prev)) return false;
+    }
+    return true;
+}
+
 function normalizeCore(message, info) {
     // Gộp dấu rời, đưa "hoà/thuỷ" về một kiểu, sửa chữ sai thanh hoặc sót dấu trong câu có dấu.
-    let text = repairAccents(String(message || '')).text.replace(/\s+/g, ' ').trim();
+    const repaired = repairTypos(message);
+    info.repairs = repaired.repairs;
+    let text = repaired.text.replace(/\s+/g, ' ').trim();
     if (!text) return text;
     const plain = !hasDiacritics(text);
     // Từ Nam Bộ phải xét trên câu gốc, trước khi "tía/má" bị đổi thành "bố/mẹ".
     const southHint = SOUTH_MARKER.test(text);
 
-    for (const [pattern, accented, unaccented, guard] of ABBREVIATIONS) {
-        text = text.replace(pattern, (...args) => {
-            const matched = args[0];
-            const offset = args[args.length - 2];
-            const whole = args[args.length - 1];
-            if (guard === 'lower' || guard === 'kin') {
-                // Tên riêng viết hoa (Tui, Ko) hoặc đi sau tên viết hoa/họ lót (Đinh Ko, văn út) thì giữ nguyên.
-                const prev = lastToken(whole, offset);
-                const sentenceStart = !prev;
-                if (matched !== matched.toLowerCase()) {
-                    // Xưng hô viết hoa đầu câu ("Má tôi là ai") vẫn đổi nếu ngay sau là tôi/của.
-                    const next = (whole.slice(offset + matched.length).match(/^\s+(\S+)/u) || [])[1];
-                    if (!(guard === 'kin' && sentenceStart && next && SELF_WORDS.has(next.toLowerCase()))) return matched;
-                }
-                if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return matched;
-            }
-            if (guard === 'phrase' && matched !== matched.toLowerCase()) return matched;
-            if (guard === 'ancestor' && args[2] !== 'cố') return matched;
-            if (guard === 'plainCu') {
-                const prev = lastToken(whole, offset);
-                if (!plain || matched !== matched.toLowerCase() || (prev && isCapitalised(prev))) return matched;
-            }
-            if (guard === 'family' || guard === 'familyLower') {
-                if (guard === 'familyLower' && matched !== matched.toLowerCase()) return matched;
-                const prev = (lastToken(whole, offset) || '').toLowerCase();
-                if (!['ông', 'ong', 'bà', 'ba', 'họ', 'ho'].includes(prev)) return matched;
-            }
-            const template = plain && unaccented ? unaccented : accented;
-            return template.replace(/\$(\d)/g, (_, index) => args[Number(index)] || '');
-        });
-    }
+    text = repairAbbreviations(text, plain, info.repairs, allowAbbreviation);
 
     text = text.replace(VAI_VE, (matched, who) => (/[^\u0000-\u007f]/.test(matched) ? `là gì của ${who}` : `la gi cua ${who}`));
     // "vợ của anh trai bố tôi thì gọi là gì": "thì" đứng trước "là/gọi" chỉ là từ đệm.
@@ -291,8 +244,12 @@ function normalizeCore(message, info) {
         const isLower = matched === matched.toLowerCase();
         return isLower && rest.split(' ').length >= 3 && prev && !isCapitalised(prev) && !NAME_PARTICLES.has(prev.toLowerCase()) ? '' : matched;
     });
-    text = expandLoneK(text, plain);
-    text = stripTrailingParticles(text);
+    const expanded = expandLoneK(text, plain);
+    if (expanded !== text) info.repairs.push({ from: 'k', to: plain ? 'khong' : 'không' });
+    text = expanded;
+    const trimmed = stripTrailingParticles(text);
+    if (trimmed !== text && /\sz[?.!]*$/u.test(text)) info.repairs.push({ from: 'z', to: '' });
+    text = trimmed;
 
     return text.replace(/\s+/g, ' ').trim();
 }
@@ -303,7 +260,8 @@ const normalizeTyping = (message) => normalizeCore(message, {});
 function normalizeTypingDetailed(message) {
     const info = {};
     const text = normalizeCore(message, info);
-    return { text, kinOrder: info.order || null };
+    const repairs = info.repairs;
+    return { text, kinOrder: info.order || null, meta: { repairs, confidence: 0.95 ** repairs.length } };
 }
 
 module.exports = { normalizeTyping, normalizeTypingDetailed };

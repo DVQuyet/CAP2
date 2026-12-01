@@ -1,73 +1,69 @@
-// Sửa chữ gõ sai thanh hoặc sót dấu TRONG CÂU CÓ DẤU, trước khi phân tích câu.
-//   "Giổ ông nội ngày nào?"  -> "Giỗ ông nội ngày nào?"     (sai thanh)
-//   "Ông noi tôi là ai?"     -> "Ông nội tôi là ai?"        (sót dấu một chữ)
-// Chỉ sửa khi có đúng MỘT từ hiểu được ứng với chữ đã gõ. Tên người (chữ viết hoa giữa câu) không bao giờ bị sửa.
-// Câu không dấu hoàn toàn giữ nguyên: ở đó mỗi chữ có nhiều cách hiểu và phải tra gia phả rồi mới quyết định.
-const { toNFC, tokenize, sentenceMode } = require('./vietnameseText');
+const { toNFC, tokenize } = require('./vietnameseText');
 const lexicon = require('./lexicon');
+const { repairAccents } = require('./lexicon/repairAccents');
+const { ABBREVIATIONS, INITIALS, FINALS } = require('./lexicon/typos');
+const { words, encoded, substitutions } = require('./lexicon/typoCandidates');
 
-const hasTone = (word) => /[̣̀́̃̉]/.test(word.normalize('NFD'));
+const decodeKeyboard = word => [...(encoded.get(word) || [])];
+const repairInitial = word => substitutions(word, INITIALS, true);
+const repairFinal = word => substitutions(word, FINALS, false);
 
-// Chữ mang dấu nhưng không phải từ hiểu được: tìm từ hiểu được chỉ khác ở thanh.
-function fixWrongTone(token) {
-    if (lexicon.isKeepWord(token.lower)) return null;
-    const candidates = lexicon.knownWithSameNoTone(token.lower);
-    if (candidates.length === 1) return candidates[0];
-    // "nhửng": người gõ đã cố ý đặt thanh, nên ưu tiên từ có thanh ("những") hơn từ không thanh.
-    const toned = hasTone(token.lower) ? candidates.filter(hasTone) : [];
-    return toned.length === 1 ? toned[0] : null;
-}
-
-// Chữ không mang dấu trong câu có dấu: thêm dấu khi chỉ có một từ hiểu được khớp.
-function fixMissingMarks(token, next) {
-    if (lexicon.isKnownWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return null;
-    // Đứng trước tên người ("chu Nam", "co Út"): chỉ có thể là từ gọi người.
-    if (next?.capitalised) {
-        const titles = lexicon.titlesWithSamePlain(token.lower);
-        if (titles.length === 1) return titles[0];
+function splitJoined(word) {
+    const matches = [];
+    for (let i = 1; i < word.length; i++) {
+        const left = word.slice(0, i), right = word.slice(i);
+        if (words.has(left) && words.has(right)) matches.push(left + ' ' + right);
     }
-    const candidates = lexicon.knownWithSamePlain(token.lower);
-    return candidates.length === 1 ? candidates[0] : null;
+    return matches;
 }
 
-const matchCase = (replacement, original) => (
-    /^\p{Lu}/u.test(original) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement
-);
-
-// Trả { text, repairs: [{ from, to }] }. text đã qua toNFC kể cả khi không sửa gì.
-function repairAccents(value) {
-    const text = toNFC(value);
-    if (sentenceMode(text) !== 'accented') return { text, repairs: [] };
-
-    const tokens = tokenize(text);
-    // Chữ viết hoa giữa câu là tên riêng. Chữ đầu câu viết hoa vì là đầu câu nên vẫn xét,
-    // trừ khi theo sau cũng là chữ viết hoa: khi đó nó mở đầu một họ tên ("Lê Văn Lăm") hoặc là từ gọi người ("Co Út").
-    const startsName = (index) => index === 0 && tokens[0].capitalised && Boolean(tokens[1]?.capitalised);
-    const isName = (token, index) => token.capitalised && (index > 0 || startsName(index));
-    // Câu chỉ có dấu ở tên riêng ("Đinh Ap toi co su kien gi") vẫn là câu không dấu.
-    if (!tokens.some((token, index) => token.hasMark && !isName(token, index))) return { text, repairs: [] };
-
-    const repairs = [];
-    let result = '';
-    let cursor = 0;
-    tokens.forEach((token, index) => {
-        let fixed = null;
-        if (startsName(index)) {
-            const titles = token.hasMark ? [] : lexicon.titlesWithSamePlain(token.lower);
-            fixed = titles.length === 1 ? titles[0] : null;
-        } else if (!isName(token, index) && token.lower.length > 1 && !lexicon.isKnownWord(token.lower)) {
-            fixed = token.hasMark ? fixWrongTone(token) : fixMissingMarks(token, tokens[index + 1]);
-        }
-        result += text.slice(cursor, token.start);
-        if (fixed && fixed !== token.lower) {
-            repairs.push({ from: token.text, to: fixed });
-            result += matchCase(fixed, token.text);
-        } else {
-            result += token.text;
-        }
-        cursor = token.end;
-    });
-    return { text: result + text.slice(cursor), repairs };
+// Giới hạn vào vị trí từ hỏi/xưng hô, giữ nguyên chữ viết hoa và phần tìm theo tên.
+function eligible(tokens, i) {
+    const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1];
+    if (token.text !== token.lower || token.lower.length > 24) return false;
+    if (prev && (prev.capitalised || /^(?:văn|van|thị|thi|tên|tìm|tim)$/.test(prev.lower))) return false;
+    if (words.has(token.lower) || lexicon.isKeepWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return false;
+    if (!token.hasMark && !encoded.has(token.lower) && lexicon.knownWithSamePlain(token.lower).length) return false;
+    if (prev?.lower === 'người' && next?.lower === 'sống') return true;
+    return (encoded.has(prev?.lower) && encoded.has(token.lower)) || (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
+        || /^(?:ông|bà|họ|ngày|năm|mấy|bao|còn|có)$/.test(prev?.lower);
 }
 
-module.exports = { repairAccents };
+function repairTypos(value) {
+    const text = toNFC(value), tokens = tokenize(text), repairs = [];
+    let out = '', end = 0;
+    for (const [i, token] of tokens.entries()) {
+        const gap = text.slice(end, token.start);
+        if (/^\s{2,}$/u.test(gap) && i && words.has(tokens[i - 1].text) && words.has(token.text)) {
+            out += ' ';
+            repairs.push({ from: gap, to: ' ' });
+        } else out += gap;
+        let fixed = token.text;
+        if (eligible(tokens, i)) {
+            const word = token.lower;
+            const candidates = new Set([...decodeKeyboard(word), ...repairInitial(word), ...repairFinal(word), ...splitJoined(word)]);
+            if (candidates.size === 1) [fixed] = candidates;
+        }
+        if (fixed !== token.text) repairs.push({ from: token.text, to: fixed });
+        out += fixed;
+        end = token.end;
+    }
+    const accents = repairAccents(out + text.slice(end));
+    return { text: accents.text, repairs: repairs.concat(accents.repairs) };
+}
+
+function repairAbbreviations(text, plain, repairs, allow) {
+    for (const [pattern, accented, unaccented, guard] of ABBREVIATIONS) {
+        text = text.replace(pattern, (...args) => {
+            const [matched] = args;
+            if (!allow(guard, args, plain)) return matched;
+            const template = plain && unaccented ? unaccented : accented;
+            const replacement = template.replace(/\$(\d)/g, (_, index) => args[Number(index)] || '');
+            if (matched !== replacement) repairs.push({ from: matched, to: replacement });
+            return replacement;
+        });
+    }
+    return text;
+}
+
+module.exports = { repairAbbreviations, repairAccents, repairTypos, decodeKeyboard, repairInitial, repairFinal, splitJoined };
