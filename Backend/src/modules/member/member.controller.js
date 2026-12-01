@@ -30,6 +30,7 @@ const {
 } = require("../genealogy/relationCommand.service");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
+const { can, isAdmin, isManager, isMember } = require('../../config/permissions');
 const {
   ACTIVE_TREE_MEMBER_WHERE_SQL,
   ARCHIVED_MEMBER_JOIN_SQL,
@@ -98,9 +99,8 @@ const getAccountContext = async (accountId) => {
 
 // Admin được quản lý nội dung mọi dòng họ; manager chỉ trong dòng họ của mình.
 const canModerateClanContent = async (req, contentClanId) => {
-  const roleId = Number(req.user?.role_id);
-  if (roleId === 1) return true;
-  if (roleId !== 2) return false;
+  if (isAdmin(req.user)) return true;
+  if (!isManager(req.user)) return false;
   const context = await getAccountContext(req.user.id);
   return context?.clan_id != null && Number(context.clan_id) === Number(contentClanId);
 };
@@ -1029,7 +1029,7 @@ exports.updateProfile = async (req, res) => {
       return res.status(400).json({ success: false, message: "Tài khoản chưa liên kết person" });
     }
 
-    if ((hasFamilyField || hasSpouseField || hasChildrenField) && String(req.user?.role_name || "") === "member") {
+    if ((hasFamilyField || hasSpouseField || hasChildrenField) && isMember(req.user)) {
       return res.status(403).json({
         success: false,
         message: "Quan hệ gia đình không được chỉnh sửa từ hồ sơ thành viên. Hãy dùng temporary edit key tại trang cây gia phả hoặc liên hệ manager.",
@@ -1343,7 +1343,7 @@ exports.proposeProfileUpdate = async (req, res) => {
 
     const roleId = Number(req.user?.role_id || context.role_id);
 
-    if (roleId === 1 || roleId === 2) {
+    if (can({ role_id: roleId }, 'content.autoApprove')) {
       await db.query(
         `UPDATE people
          SET bio = COALESCE(?, bio),
@@ -1416,7 +1416,7 @@ exports.submitMaterial = async (req, res) => {
     }
 
     const roleId = Number(req.user?.role_id || context.role_id);
-    const postStatus = roleId === 1 || roleId === 2 ? "approved" : "pending";
+    const postStatus = can({ role_id: roleId }, 'content.autoApprove') ? "approved" : "pending";
 
     const [created] = await db.query(
       "INSERT INTO posts (clan_id, author_id, description, content, image_url, image_media_id, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -2060,7 +2060,7 @@ exports.getFamilyMemories = async (req, res) => {
     if (!context?.clan_id) return res.status(400).json({ success: false, message: 'Tài khoản chưa liên kết dòng họ' });
 
     const roleId = Number(req.user?.role_id || context.role_id);
-    const isManagerOrAdmin = roleId === 1 || roleId === 2;
+    const isManagerOrAdmin = can({ role_id: roleId }, 'content.autoApprove');
     const includeOwnPending = req.query?.includeOwnPending === '1';
     const approvedVisibility = isManagerOrAdmin
       ? '1 = 1'
@@ -2190,7 +2190,7 @@ exports.createFamilyMemory = async (req, res) => {
     }
 
     const roleId = Number(req.user?.role_id || context.role_id);
-    const status = roleId === 1 || roleId === 2 ? 'approved' : 'pending';
+    const status = can({ role_id: roleId }, 'content.autoApprove') ? 'approved' : 'pending';
     const [created] = await db.query(
       `INSERT INTO family_memories
        (clan_id, author_account_id, author_person_id, title, content, media_id, media_url, media_type, mime_type, original_filename, visibility, scheduled_publish_at, status, approved_by_account_id, approved_at)
