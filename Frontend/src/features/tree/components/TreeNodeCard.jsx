@@ -81,7 +81,7 @@ function TreeNodeCard({
   // Nút chỉ có trong DOM khi thẻ đang rê chuột, đang focus hoặc đang chọn (và không trong lúc kéo).
   const showTools = (active || selected) && !dragging;
   const actions = showTools ? [
-    canEdit ? { key: "create", icon: "person_add", label: t("tree.card.addRelation"), onClick: () => onQuickCreate?.(person) } : null,
+    onQuickCreate ? { key: "create", icon: "person_add", label: t("tree.card.addRelation"), onClick: () => onQuickCreate(person) } : null,
     hasChildren ? {
       key: "children",
       icon: collapsed ? "expand_more" : "expand_less",

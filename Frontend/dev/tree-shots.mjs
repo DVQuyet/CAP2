@@ -117,12 +117,12 @@ const desktopCases = {
 
 await mkdir(out, { recursive: true });
 await withChrome(async (send) => {
-  if (mode === "menu") {
-    for (const role of ["admin", "manager"]) {
-      const url = new URL("layout-preview.html", base);
-      url.search = `role=${role}&menu=1`;
-      await shoot(send, `390_${role}_menu`, 390, 844, url, "aside");
-    }
+  const overlays = {
+    confirm: [["390_confirm_en", "ui-preview.html?section=confirm&lang=en", '[role="dialog"], [role="alertdialog"]']],
+    menu: ["admin", "manager"].map((role) => [`390_${role}_menu`, `layout-preview.html?role=${role}&menu=1`, "aside"]),
+  };
+  if (overlays[mode]) {
+    for (const [name, rel, sel] of overlays[mode]) await shoot(send, name, 390, 844, new URL(rel, base), sel);
     return;
   }
   for (const [width, height] of [[1280, 800], [390, 844]]) {

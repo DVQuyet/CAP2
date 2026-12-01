@@ -23,7 +23,8 @@ import { useTreeRealtime } from "../hooks/useTreeRealtime";
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds, getHiddenDescendantIds } from "../utils/treeFilter";
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
 import { validateTreeData } from "../utils/treeValidation";
-import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH, MOBILE_TREE_NAME } from "../model/config.js";
+import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
+import { mobileViewportStyle } from "../model/mobileViewport.js";
 import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
 import { asArray, extractCreatedPersonId, fullName, normalizePerson, readCurrentAccount, snap, snapLine, clamp, toInt } from "../utils/tree-editor/treePersonUtils";
 import { clearCardSizes, clearLineRoutes, getCardSize, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
@@ -2857,12 +2858,11 @@ const submitCreateDialog = async () => {
   );
   const treeEditorShell = (
     <section className={`fte-shell fte2 ${treeFullscreen ? "is-fullscreen" : ""} ${isTreeMobile ? "is-mobile" : ""}`} data-tree-theme={treeStyle.theme}
-      style={isTreeMobile ? { "--tc-mobile-name-min": MOBILE_TREE_NAME.minPx + "px", "--tc-mobile-name-boost": MOBILE_TREE_NAME.maxBoost } : undefined}>
+      style={isTreeMobile ? mobileViewportStyle : undefined}>
       <TransformWrapper
         initialScale={isTreeMobile ? 0.68 : 0.85}
         minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18}
         maxScale={2.6}
-        // Không tự canh giữa lúc khởi tạo: hiệu ứng "vừa khít" đặt vị trí; canh giữa chạy sau ghi đè nó (lỗi trên điện thoại).
         centerOnInit={false}
         limitToBounds={false}
         panning={{ disabled: bulkMoveMode || draggingId !== null || draggingLineId !== null || draggingTitleLabel, velocityDisabled: false }}

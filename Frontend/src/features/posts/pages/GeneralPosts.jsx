@@ -20,6 +20,8 @@ import { getSocket } from "../../../services/socket";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import PostAIAssist from "../components/PostAIAssist";
+import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
+import { canModifyPost } from "../model/postPermissions.js";
 import "./GeneralPosts.css";
 
 const emptyPostForm = {
@@ -391,12 +393,7 @@ export default function GeneralPosts() {
     const original = posts.find((p) => p.id === editingPost?.id);
     return Boolean(original) && ((original.description || "") !== (editingPost.description || "") || (original.content || "") !== (editingPost.content || ""));
   };
-  const currentUserId = useMemo(() => {
-    try { return Number(JSON.parse(localStorage.getItem("user") || localStorage.getItem("auth_user") || "{}").id || 0); } catch { return 0; }
-  }, []);
-  const currentUserRole = useMemo(() => {
-    try { return Number(JSON.parse(localStorage.getItem("user") || localStorage.getItem("auth_user") || "{}").role_id || 0); } catch { return 0; }
-  }, []);
+  const contentActor = useClanContentActor();
 
   const selectedPostData = useMemo(
     () => (selectedPost ? posts.find((post) => post.id === selectedPost.id) || selectedPost : null),
@@ -687,7 +684,7 @@ export default function GeneralPosts() {
                   liking={likingPostId === post.id}
                   onDelete={handleDeletePost}
                   onEdit={(p) => setEditingPost({ id: p.id, description: p.description || "", content: p.content || "" })}
-                  canModify={currentUserRole <= 2 || Number(post.author_id) === currentUserId}
+                  canModify={canModifyPost(contentActor, post)}
                   t={t}
                 />
               ))}
