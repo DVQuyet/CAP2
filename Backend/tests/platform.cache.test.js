@@ -97,11 +97,13 @@ test('thống kê hits/misses và allStats liệt kê vùng', () => {
     assert.equal(cache.stats().hits, 0);
 });
 
-test('tên vùng rỗng hoặc trùng bị từ chối; getCache/dropNamespace', () => {
+test('tên vùng rỗng bị từ chối, tạo lại cùng tên thay vùng cũ; getCache/dropNamespace', () => {
     const cache = fresh();
     assert.throws(() => cacheLib.createCache(''), /không được rỗng/);
-    assert.throws(() => cacheLib.createCache(cache.namespace), /đã tồn tại/);
-    assert.equal(cacheLib.getCache(cache.namespace), cache);
+    cache.set('k', 1);
+    const reloaded = cacheLib.createCache(cache.namespace);
+    assert.equal(reloaded.get('k'), undefined);
+    assert.equal(cacheLib.getCache(cache.namespace), reloaded);
     assert.equal(cacheLib.dropNamespace(cache.namespace), true);
     assert.equal(cacheLib.getCache(cache.namespace), null);
 });

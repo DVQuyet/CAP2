@@ -21,7 +21,6 @@ function ttlOrNull(value) {
 function createCache(namespace, options = {}) {
     const name = String(namespace || '').trim();
     if (!name) throw new Error('Tên vùng cache không được rỗng');
-    if (registry.has(name)) throw new Error(`Vùng cache "${name}" đã tồn tại`);
 
     const max = positiveOrNull(options.max) || DEFAULT_MAX;
     const defaultTtlMs = ttlOrNull(options.ttlMs);
@@ -115,6 +114,7 @@ function createCache(namespace, options = {}) {
         },
     };
 
+    // Nạp lại module (test xóa require.cache) thì vùng cùng tên được thay bằng bản mới, như một Map mới.
     registry.set(name, api);
     return api;
 }
