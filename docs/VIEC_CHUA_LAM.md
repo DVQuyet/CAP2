@@ -513,3 +513,13 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 
 - Q8-2: nút sửa/xóa bài viết và kỷ niệm. Khu `/user` ép chế độ member nên manager/admin thiếu nút quản lý kỷ niệm của người khác; feed bài viết dựa vào role_id lưu trong trình duyệt (dự phòng 0 có thể làm hiện nút). Backend vẫn kiểm quyền và chủ sở hữu theo tài khoản thật (403 khi thiếu). Hướng sửa: dùng điều kiện sửa/xóa do API trả hoặc tính từ quyền hiệu lực, mặc định ẩn.
 - Q8-3: nút thêm quan hệ trên thẻ người theo `canEdit` của từng nút nên có thể hiện với khóa sửa cây giới hạn; backend từ chối thao tác. Hướng sửa: dùng điều kiện quyền sửa quan hệ riêng cho nút này.
+
+## Bàn giao cuối đợt 01/12 (22:40, dừng vì hạn mức)
+
+- **main local = 96835e2** (chưa push): d0112-gop (L10, E7.4, Q-5/Q-6, Q-7/K9 CI, thiết kế K2–K7, Q-8/Q-9 docs) + L11 sửa lỗi gõ + K1–K3 bộ ui-* + cây 390 + Q-8 sửa quyền. QA PASS. Số đo: Backend 482/482; e2e 199/199 + 7/7; accent 148/159 cờ tắt, 159/159 cờ bật; check-file-size xanh; FE lint 0 lỗi/112 cảnh báo, test 201/201, build OK, check:css 1793 hex.
+- **Nhánh d0112-gop3 = 137a8ff, CHƯA QA, chưa vào main.** Gồm: d0112-l10-sua (6f525be, 9ff488a, 6041977 + a88814c phân loại lỗi DB), d0112-cay-390b (0a393d5 + 77921bb, đã chứa d0112-fe-sua 75e9907, a97273a, 3bbeb5b, 5ef4b78, b71a352), d0112-q8-6 (4f42b76 can_modify). Review chéo: l10-sua sửa xong sau FAIL; fe-sua sửa xong sau FAIL; q8-6 PASS. Lead đo trên gop3: Backend 494/494; e2e chính, accent cờ tắt (--min 96), accent cờ bật (--min 159) đều thoát 0; check-file-size xanh; FE lint 0 lỗi/112, test 207/207, build OK, check:css 1793 hex.
+- **Bước tiếp:** QA xác nhận gop3 → `git merge --no-ff d0112-gop3` vào main (main đã có thêm commit docs này). Rồi chạy `check-file-size.js --update` và `npm run check:css -- --update` (cả hai báo có file đã giảm dưới mốc).
+- **d0112-docs** (d9eb429 + có thể 1 commit ghi việc dở): cập nhật PHAN_QUYEN.md (Q8-1/4/5 đã sửa) và VIEC_CHUA_LAM.md; gộp sau gop3, xung đột với mục này thì giữ cả hai.
+- **Chặn:** migration L10 chưa chạy MySQL (thiếu tài khoản cap2_test); CI tích hợp chưa chạy (chưa push); L14 chờ người dùng duyệt; cây 390 chưa thử điện thoại thật.
+- **Còn mở:** cache authMiddleware và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung; ER_ thật từ mysql2 chưa thử.
+- Hạn mức: Codex reset 02:56 02/12, Claude reset 02:50 02/12.
