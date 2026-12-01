@@ -1,3 +1,13 @@
+// Hỏi lại khi câu mơ hồ. Một dạng dữ liệu chung cho ba nguồn (tên trùng, từ mơ hồ, thứ bậc Nam/Bắc):
+//   { kind, question, options: [{ id, label, hint }] }   label luôn có dấu
+// và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
+// So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
+const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
+
+const KINDS = ['ambiguous_person', 'ambiguous_term', 'ambiguous_birth_order'];
+const FILLER = ['chọn', 'tôi', 'là', 'và', 'người', 'số', 'thứ', 'cái', 'bà', 'ông', 'cụ', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'con', 'của', 'sinh', 'đời', 'năm'];
+const ORDINALS = [['nhất', 1], ['đầu tiên', 1], ['hai', 2], ['ba', 3], ['tư', 4], ['bốn', 4], ['năm', 5]];
+
 function personName(person) {
     if (!person) return null;
     const display = String(person.display_name || person.name || '').trim();
@@ -57,64 +67,86 @@ function buildClarificationResponse({ candidates = [], reason = 'ambiguous', con
     };
 }
 
-function normalizeText(value) {
-    return String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .toLowerCase()
-        .replace(/[?!.:,;()[\]{}"']/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function resolveClarificationSelection({ message, pendingClarification, graph } = {}) {
-    const candidates = pendingClarification?.candidates || [];
-    if (!candidates.length) {
-        return {
-            resolved: false,
-            needsClarification: true,
-            reason: 'missing_pending_clarification',
-        };
-    }
-
-    const normalized = normalizeText(message);
-    const numeric = normalized.match(/(?:^|\s)(\d+)(?:\s|$)/);
-    if (numeric) {
-        const index = Number(numeric[1]);
-        const candidate = candidates.find((item) => Number(item.index) === index);
-        if (candidate) return { resolved: true, candidate, personId: candidate.id, reason: 'selected_by_index' };
-    }
-
-    const year = normalized.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
-    if (year) {
-        const matches = candidates.filter((item) => Number(item.birthYear) === Number(year[1]));
-        if (matches.length === 1) return { resolved: true, candidate: matches[0], personId: matches[0].id, reason: 'selected_by_birth_year' };
-        if (matches.length > 1) return { resolved: false, needsClarification: true, reason: 'ambiguous_birth_year', candidates: matches };
-    }
-
-    const nameMatches = candidates.filter((item) => normalizeText(item.name).includes(normalized) || normalized.includes(normalizeText(item.name)));
-    if (nameMatches.length === 1) return { resolved: true, candidate: nameMatches[0], personId: nameMatches[0].id, reason: 'selected_by_name' };
-    if (nameMatches.length > 1) return { resolved: false, needsClarification: true, reason: 'ambiguous_name', candidates: nameMatches };
-
-    if (graph?.people && typeof graph.people.get === 'function') {
-        const graphMatches = candidates.filter((item) => {
-            const person = graph.people.get(Number(item.id));
-            return person && normalizeText(personName(person)).includes(normalized);
-        });
-        if (graphMatches.length === 1) return { resolved: true, candidate: graphMatches[0], personId: graphMatches[0].id, reason: 'selected_by_graph_name' };
-    }
-
+// Dạng chung: options chỉ có id, label, hint (phần chi tiết dùng để so khớp nằm ở `detail`, không gửi cho client).
+function buildClarification({ kind, question, options = [] }) {
     return {
-        resolved: false,
-        needsClarification: true,
-        reason: 'invalid_selection',
-        candidates,
+        kind: KINDS.includes(kind) ? kind : 'ambiguous_person',
+        question: String(question || 'Bạn muốn hỏi ai?'),
+        options: options.map(({ id, label, hint }) => ({ id, label: String(label || ''), hint: hint || null })),
     };
 }
 
+// Mức khớp (1 tốt nhất) của một chữ với tập chữ; 0 nếu không khớp.
+function bestLevel(word, words) {
+    let best = 0;
+    for (const other of words) {
+        const level = sameAt(word, other);
+        if (level && (!best || level < best)) best = level;
+    }
+    return best;
+}
+
+function isFiller(token) {
+    return FILLER.some((word) => sameAt(token, word));
+}
+
+// Số thứ tự ("2", "số 2", "người thứ hai", "thứ 2", "hai").
+function pickByOrder(text, options) {
+    const core = text.replace(/^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?/u, '');
+    if (/^\d{1,2}$/.test(core)) return options[Number(core) - 1] || null;
+    const ordinal = ORDINALS.find(([word]) => sameAt(core, word));
+    return ordinal ? options[ordinal[1] - 1] || null : null;
+}
+
+// Câu trả lời của người dùng -> một lựa chọn. status: 'chosen' | 'ambiguous' (nhiều lựa chọn khớp như nhau) | 'none'.
+function chooseOption(message, options = []) {
+    const list = options.filter((item) => item && item.id !== undefined);
+    const text = normalizeAccented(message);
+    if (!list.length || !text || text.split(' ').length > 10) return { status: 'none' };
+    const byOrder = pickByOrder(text, list);
+    if (byOrder) return { status: 'chosen', option: byOrder, reason: 'selected_by_index' };
+
+    const year = text.match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
+    if (year) {
+        const byYear = list.filter((item) => `${item.hint || ''} ${item.detail || ''} ${item.label}`.includes(year[1]));
+        if (byYear.length === 1) return { status: 'chosen', option: byYear[0], reason: 'selected_by_birth_year' };
+        if (byYear.length > 1) return { status: 'ambiguous', options: byYear, reason: 'ambiguous_birth_year' };
+    }
+
+    const words = tokenize(text).map((item) => item.lower).filter((token) => token.length > 1);
+    // Bỏ từ đệm ("chọn", "người"...); câu chỉ toàn xưng hô ("bà cô") thì giữ nguyên vì chính nó là lựa chọn.
+    const tokens = words.filter((token) => !isFiller(token)).length ? words.filter((token) => !isFiller(token)) : words;
+    if (!tokens.length) return { status: 'none' };
+    const scored = list.map((item) => {
+        const words = tokenize(`${item.label} ${item.detail || ''}`).map((word) => word.lower);
+        const levels = tokens.map((token) => bestLevel(token, words));
+        return { item, level: levels.every(Boolean) ? Math.max(...levels) : 0 };
+    }).filter((entry) => entry.level);
+    if (!scored.length) return { status: 'none' };
+    const best = Math.min(...scored.map((entry) => entry.level));
+    const top = scored.filter((entry) => entry.level === best).map((entry) => entry.item);
+    if (top.length === 1) return { status: 'chosen', option: top[0], reason: 'selected_by_name' };
+    return { status: 'ambiguous', options: top, reason: 'ambiguous_name' };
+}
+
+// Tương thích bản cũ (candidates có index/name/birthYear). Trả personId của người được chọn.
+function resolveClarificationSelection({ message, pendingClarification } = {}) {
+    const candidates = pendingClarification?.candidates || [];
+    if (!candidates.length) return { resolved: false, needsClarification: true, reason: 'missing_pending_clarification' };
+    const options = candidates.map((item) => ({ id: item.id, label: item.name || '', hint: item.birthYear ? String(item.birthYear) : null, item }));
+    const picked = chooseOption(message, options);
+    if (picked.status === 'chosen') {
+        return { resolved: true, candidate: picked.option.item, personId: picked.option.id, reason: picked.reason };
+    }
+    if (picked.status === 'ambiguous') {
+        return { resolved: false, needsClarification: true, reason: picked.reason, candidates: picked.options.map((item) => item.item) };
+    }
+    return { resolved: false, needsClarification: true, reason: 'invalid_selection', candidates };
+}
+
 module.exports = {
+    buildClarification,
     buildClarificationResponse,
+    chooseOption,
     resolveClarificationSelection,
 };

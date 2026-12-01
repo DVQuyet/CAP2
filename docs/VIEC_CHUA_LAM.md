@@ -501,3 +501,10 @@ Không làm được từ máy local vì `Backend/.env` trỏ vào DB thật; c�
 4. Sau đó P3, P4 theo thời gian còn lại. P5 chỉ làm khi có số đo.
 
 Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && npm test && npx eslint src && npx vite build`.
+
+## L10 xong phần mã (nhánh `d0112-l10-hoi-lai`) – việc còn mở
+
+- Migration `2026_12_01_chatbot_clarification_memory.sql` (bảng `chatbot_pending_clarifications`, `chatbot_preferences`) mới chạy bằng DB giả; chưa chạy trên MySQL local. Chưa chạy migration thì trợ lý tự dùng bộ nhớ tiến trình như trước.
+- Lựa chọn nhớ "trong cùng hội thoại" (không hỏi lại tên/từ đã chọn) còn nằm trong RAM; khởi động lại thì hỏi lại một lần. Cách hiểu Nam/Bắc lưu theo tài khoản nên sống qua khởi động lại.
+- Trả lời không dấu mà khớp nhiều lựa chọn như nhau (vd "hoa" với Hòa và Hóa) hiện được xử lý như câu mới; chưa hỏi lại "ý bạn là người nào" thu hẹp.
+- Frontend không đổi: `getClarificationOptions` đã đọc `clarification.options`; chưa chạy lint/test/build Frontend ở nhánh này.

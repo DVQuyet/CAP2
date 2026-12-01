@@ -88,4 +88,5 @@ module.exports = {
     hasVietnameseMarks,
     sentenceMode,
     matchLevel,
+    sameAt: matchLevel,
 };
