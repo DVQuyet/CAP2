@@ -54,11 +54,14 @@ const ImageUpload = ({
   const cropDisplayWidth = cropImageSize.width ? cropImageSize.width * cropBaseScale * cropScale : CROP_VIEWPORT_SIZE;
   const cropDisplayHeight = cropImageSize.height ? cropImageSize.height * cropBaseScale * cropScale : CROP_VIEWPORT_SIZE;
 
-  useEffect(() => {
-    const nextValue = String(value || "").trim();
-    setUrlInput(nextValue);
-    setPreview(nextValue || null);
-  }, [value]);
+  // Đồng bộ ô nhập và ảnh xem trước khi prop value đổi (điều chỉnh state lúc render).
+  const normalizedValue = String(value || "").trim();
+  const [syncedValue, setSyncedValue] = useState(null);
+  if (syncedValue !== normalizedValue) {
+    setSyncedValue(normalizedValue);
+    setUrlInput(normalizedValue);
+    setPreview(normalizedValue || null);
+  }
 
   useEffect(() => {
     return () => {

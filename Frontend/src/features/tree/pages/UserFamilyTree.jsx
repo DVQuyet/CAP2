@@ -42,6 +42,8 @@ export default function FamilyTreePage() {
     return Number.isFinite(expiresAtTime) && expiresAtTime > Date.now() ? expiresAt : "";
   }, []);
 
+  const [now, setNow] = useState(() => Date.now());
+
   const loadTree = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -56,7 +58,7 @@ export default function FamilyTreePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const scheduleReloadTree = useCallback(() => {
     if (treeReloadTimerRef.current) {
@@ -165,7 +167,7 @@ export default function FamilyTreePage() {
         setKeySaving(false);
       }
     },
-    [resetTemporaryPermission, resolvePermissionExpiry, loadTree],
+    [resetTemporaryPermission, resolvePermissionExpiry, loadTree, t],
   );
 
   useEffect(() => {
@@ -185,9 +187,12 @@ export default function FamilyTreePage() {
     };
 
     syncExpiry();
-    const timer = window.setInterval(syncExpiry, 1000);
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      syncExpiry();
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, [permissionExpiry, resetTemporaryPermission]);
+  }, [permissionExpiry, resetTemporaryPermission, t]);
 
   const treeMembers = Array.isArray(dashboard?.treeMembers) ? dashboard.treeMembers : [];
   const families = Array.isArray(dashboard?.families) ? dashboard.families : [];
@@ -195,7 +200,7 @@ export default function FamilyTreePage() {
   const clan = dashboard?.clan || {};
   const clanName = clan?.clan_name || t("tree.title");
 
-  const remainingMs = permissionExpiry ? Math.max(0, Date.parse(permissionExpiry) - Date.now()) : 0;
+  const remainingMs = permissionExpiry ? Math.max(0, Date.parse(permissionExpiry) - now) : 0;
   const remainingText = permissionExpiry
     ? `${Math.floor(remainingMs / 60000)}:${String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}`
     : "";

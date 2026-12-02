@@ -68,7 +68,7 @@ export default function GenealogyManagement() {
         } finally {
             setLoading(false);
         }
-    }, [selectedClanId]);
+    }, [selectedClanId, t]);
 
     useEffect(() => {
         fetchClans();

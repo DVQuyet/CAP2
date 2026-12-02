@@ -34,6 +34,63 @@ const getCurrentUserFromStorage = () => {
   return null;
 };
 
+function findMemberArray(data) {
+  if (Array.isArray(data)) return data;
+
+  if (!data || typeof data !== "object") return [];
+
+  const directKeys = [
+    "members",
+    "people",
+    "persons",
+    "users",
+    "data",
+    "rows",
+    "result",
+    "items",
+    "list"
+  ];
+
+  for (const key of directKeys) {
+    if (Array.isArray(data[key])) return data[key];
+  }
+
+  for (const key of directKeys) {
+    if (data[key] && typeof data[key] === "object") {
+      const nested = findMemberArray(data[key]);
+      if (nested.length) return nested;
+    }
+  }
+
+  for (const value of Object.values(data)) {
+    if (Array.isArray(value)) {
+      const looksLikeMembers = value.some((item) => {
+        if (!item || typeof item !== "object") return false;
+
+        return (
+          item.id ||
+          item.person_id ||
+          item.people_id ||
+          item.member_id ||
+          item.display_name ||
+          item.full_name ||
+          item.name ||
+          item.person_name
+        );
+      });
+
+      if (looksLikeMembers) return value;
+    }
+
+    if (value && typeof value === "object") {
+      const nested = findMemberArray(value);
+      if (nested.length) return nested;
+    }
+  }
+
+  return [];
+}
+
 export default function ClanFundPage() {
   const { t } = useTranslation();
   const [campaigns, setCampaigns] = useState([]);
@@ -76,64 +133,7 @@ export default function ClanFundPage() {
 
   const moneyToNumber = (value) => Number(String(value ?? "").replace(/,/g, "")) || 0;
 
-  const findMemberArray = (data) => {
-    if (Array.isArray(data)) return data;
-
-    if (!data || typeof data !== "object") return [];
-
-    const directKeys = [
-      "members",
-      "people",
-      "persons",
-      "users",
-      "data",
-      "rows",
-      "result",
-      "items",
-      "list"
-    ];
-
-    for (const key of directKeys) {
-      if (Array.isArray(data[key])) return data[key];
-    }
-
-    for (const key of directKeys) {
-      if (data[key] && typeof data[key] === "object") {
-        const nested = findMemberArray(data[key]);
-        if (nested.length) return nested;
-      }
-    }
-
-    for (const value of Object.values(data)) {
-      if (Array.isArray(value)) {
-        const looksLikeMembers = value.some((item) => {
-          if (!item || typeof item !== "object") return false;
-
-          return (
-            item.id ||
-            item.person_id ||
-            item.people_id ||
-            item.member_id ||
-            item.display_name ||
-            item.full_name ||
-            item.name ||
-            item.person_name
-          );
-        });
-
-        if (looksLikeMembers) return value;
-      }
-
-      if (value && typeof value === "object") {
-        const nested = findMemberArray(value);
-        if (nested.length) return nested;
-      }
-    }
-
-    return [];
-  };
-
-  const normalizeMembers = (rawData) => {
+  const normalizeMembers = useCallback((rawData) => {
     const rawMembers = findMemberArray(rawData);
 
     return rawMembers
@@ -160,7 +160,7 @@ export default function ClanFundPage() {
         };
       })
       .filter((m) => m.id);
-  };
+  }, [t]);
 
   const getManagerPersonId = () => {
     return (
@@ -260,7 +260,7 @@ export default function ClanFundPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [normalizeMembers]);
 
   useEffect(() => {
     loadData();

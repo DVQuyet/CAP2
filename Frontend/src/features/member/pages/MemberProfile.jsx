@@ -107,7 +107,7 @@ export default function MemberProfile() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadProfile();

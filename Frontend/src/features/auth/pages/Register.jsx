@@ -38,12 +38,16 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
   const socialToken = !isModal ? searchParams.get("social_token") : "";
   const isSocialRegistration = Boolean(socialToken);
 
-  useEffect(() => {
-    if (!isModal) return;
-    if (!isOpen) return;
-    setError("");
-    setSuccessMessage("");
-  }, [isModal, isOpen]);
+  // Mở hộp thoại thì xóa thông báo cũ (điều chỉnh state ngay lúc render, không dùng effect).
+  const modalShown = Boolean(isModal && isOpen);
+  const [prevModalShown, setPrevModalShown] = useState(false);
+  if (modalShown !== prevModalShown) {
+    setPrevModalShown(modalShown);
+    if (modalShown) {
+      setError("");
+      setSuccessMessage("");
+    }
+  }
 
   useEffect(() => {
     if (!isModal || !isOpen) return undefined;

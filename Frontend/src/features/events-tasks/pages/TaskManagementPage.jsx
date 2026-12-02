@@ -132,13 +132,6 @@ function summarizeTasks(tasks) {
   };
 }
 
-function summarizeEvents(events) {
-  return {
-    total: events.length,
-    active: events.filter((event) => event.status === "ongoing").length,
-    done: events.filter((event) => event.status === "ended").length,
-  };
-}
 
 function MemberCombobox({ members, value, onChange, disabled = false }) {
   const { t } = useTranslation();
@@ -253,7 +246,6 @@ export default function TaskManagementPage({ role = "member" }) {
   const [tasks, setTasks] = useState([]);
   const [events, setEvents] = useState([]);
   const [eventsNextBeforeId, setEventsNextBeforeId] = useState(null);
-  const [eventCounts, setEventCounts] = useState(null);
   const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -410,18 +402,13 @@ recognition.onerror = (event) => {
       setVoiceListening(false);
       setError(t("eventsTasks.errors.speechConversionFailed"));
     }
-  }, [appendAiPromptText, language, voiceListening]);
+  }, [appendAiPromptText, language, voiceListening, setError, t]);
 
   const isAdmin = role === "admin";
   const isManager = role === "manager";
   const isMember = role === "member";
   const canAssign = isManager || (isAdmin && clanId);
   const stats = useMemo(() => summarizeTasks(tasks), [tasks]);
-  const eventStats = useMemo(() => {
-    const local = summarizeEvents(events);
-    if (!eventCounts) return local;
-    return { total: eventCounts.total, active: eventCounts.ongoing, done: eventCounts.ended };
-  }, [events, eventCounts]);
   const speechSupported = useMemo(
     () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
     []
@@ -443,7 +430,7 @@ recognition.onerror = (event) => {
     setMessage("");
     setError("");
     navigate(eventListPath);
-  }, [eventListPath, navigate]);
+  }, [eventListPath, navigate, setError, setMessage]);
 
   useEffect(() => {
     return () => {
@@ -481,7 +468,6 @@ recognition.onerror = (event) => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    setEventCounts(null);
     setError("");
     setLoadError(null);
     try {
@@ -516,7 +502,6 @@ recognition.onerror = (event) => {
         setTasks(asArray(taskData.tasks));
         setEvents(asArray(eventData.events));
         setEventsNextBeforeId(nextCursorOf(eventData));
-        setEventCounts(eventData.counts || null);
         setMembers(
           asArray(memberData.members).filter(
             (member) =>
@@ -531,7 +516,6 @@ recognition.onerror = (event) => {
       setTasks(asArray(taskRows));
       setEvents(asArray(eventData.events));
       setEventsNextBeforeId(nextCursorOf(eventData));
-      setEventCounts(eventData.counts || null);
       setMembers(
         asArray(memberRows).filter(
           (member) => isAssignableMember(member)
@@ -543,7 +527,7 @@ recognition.onerror = (event) => {
     } finally {
       setLoading(false);
     }
-  }, [clanId, isAdmin, isMember]);
+  }, [clanId, isAdmin, isMember, setError]);
 
   // "Tải thêm" danh sách sự kiện (manager/admin): lấy trang cũ hơn theo con trỏ.
   const loadMoreEvents = useCallback(async () => {
