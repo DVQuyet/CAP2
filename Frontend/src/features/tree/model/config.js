@@ -8,7 +8,7 @@ export const MIN_CARD_HEIGHT = TREE_CARD_CONFIG.minHeight;
 export const MAX_CARD_WIDTH = TREE_CARD_CONFIG.maxWidth;
 export const MAX_CARD_HEIGHT = TREE_CARD_CONFIG.maxHeight;
 export const NAME_FONT_SIZE = TREE_CARD_CONFIG.nameFontSize;
-export const MOBILE_TREE_NAME = Object.freeze({ minPx: 11, maxBoost: 1.4, titleClearance: 144 });
+export const MOBILE_TREE_NAME = Object.freeze({ minPx: 11, metaPx: 12, maxBoost: 1.4, titleClearance: 144, dockClearance: 152 });
 
 export const GENERATION_GAP = TREE_LAYOUT_CONFIG.generationGap;
 export const SIBLING_GAP = TREE_LAYOUT_CONFIG.siblingGap;

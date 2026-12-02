@@ -1,13 +1,9 @@
 // Kiểm tra đầu-cuối trợ lý AI: gọi đúng hàm POST /api/chatbot/ask trên một dòng họ mẫu (DB giả)
 // và chấm từng câu trả lời. Không đụng DB thật, không gọi Groq (giống lúc thiếu/lỗi GROQ_API_KEY).
-//
-//   node scripts/chatbot-e2e-check.js            in câu sai + tổng kết
-//   node scripts/chatbot-e2e-check.js --all      in mọi câu
 //   node scripts/chatbot-e2e-check.js --min 70   thoát mã 1 nếu đúng ít hơn 70 câu (dùng cho CI)
 //   --min-conversation 7                        thoát mã 1 nếu hội thoại nối tiếp đúng ít hơn 7 lượt
 //   --suite accent                              chạy bộ câu "tiếng Việt có dấu" (chatbot-e2e/casesAccent.js) thay cho bộ chính
 //   --min-group "Tên nhóm=20"                    thoát mã 1 nếu nhóm đó đúng ít hơn 20 câu (lặp lại được)
-//
 // Người hỏi: Đinh Văn Quyết (id 101, đời 4). Dữ liệu mẫu có vợ cả + vợ lẽ, con nuôi,
 // hai người cùng tên "Đinh Văn Hùng", ngày giỗ âm lịch, sự kiện, lịch cá nhân/chung và kỷ niệm.
 // --llm: chạy bộ đo CÓ gọi Groq thật (xem chatbot-llm-eval.js); mặc định không gọi LLM để kết quả ổn định.
@@ -189,7 +185,8 @@ const editableEvents = [
     { id: 13, clan_id: CLAN_ID, creator_account_id: 77, title: 'Sinh nhật Đinh Văn Bình', event_date: '2026-10-25', event_time: '', visibility: 'global', type: 'birthday', person_id: 5, repeat_yearly: 1 },
 ];
 
-// ---------------- DB giả: trả dữ liệu mẫu theo từng câu SQL mà luồng hỏi đáp dùng ----------------
+const { createPreferenceQuery } = require('./chatbot-e2e/preferenceQueries');
+let preferenceQuery = createPreferenceQuery();
 const unhandledSql = new Map();
 const byId = (id) => people.find((row) => row.id === Number(id));
 const likeMatch = (row, pattern) => {
@@ -201,6 +198,8 @@ const likeMatch = (row, pattern) => {
 async function fakeQuery(rawSql, params = []) {
     const sql = String(rawSql).replace(/\s+/g, ' ').trim();
     const has = (pattern) => pattern.test(sql);
+    const pref = preferenceQuery(sql, params);
+    if (pref) return pref;
     if (has(/^(CREATE|ALTER|INSERT|UPDATE|DELETE)\b/i)) return [{ affectedRows: 1, insertId: 1 }];
     if (has(/FROM account_clans/)) return [[{ 1: 1 }]];
     if (has(/INFORMATION_SCHEMA\.(TABLES|COLUMNS|STATISTICS)/i)) return [[]];
@@ -616,7 +615,6 @@ const ACCENT_SUITE = process.argv.includes('--suite') && process.argv[process.ar
 const groupMinimums = process.argv.flatMap((arg, index) => (arg === '--min-group' ? [String(process.argv[index + 1] || '').split('=')] : []));
 if (require.main !== module) module.exports = { ask, CASES, CONVERSATION, DATASETS };
 else (async () => {
-    // --ask "câu 1|câu 2": hỏi thử vài câu tuỳ ý (không chấm điểm) để gỡ lỗi luật.
     const askIndex = process.argv.indexOf('--ask');
     if (askIndex > -1) {
         for (const [index, question] of String(process.argv[askIndex + 1] || '').split('|').entries()) {
@@ -631,6 +629,7 @@ else (async () => {
     const treeFieldProblems = [];
     const cases = ACCENT_SUITE ? require('./chatbot-e2e/casesAccent') : CASES;
     for (const [index, [group, question, expected, note, forbidden, dataset, session]] of cases.entries()) {
+        if (!session || session !== cases[index - 1]?.[6]) preferenceQuery = createPreferenceQuery();
         const response = await ask(question, session || `case-${index}`, dataset);
         const answer = String(response.body.answer || response.body.message || '');
         const ok = expected.test(answer) && !(forbidden && forbidden.test(answer));
@@ -642,6 +641,7 @@ else (async () => {
             treeFieldProblems.push(`${question} (${body.intent})`);
         }
     }
+    preferenceQuery = createPreferenceQuery();
     const conversation = [];
     for (const [question, expected, forbidden] of ACCENT_SUITE ? [] : CONVERSATION) {
         const response = await ask(question, 'conversation');

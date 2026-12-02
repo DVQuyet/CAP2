@@ -1,10 +1,11 @@
 // Các phần của trang xem thử bộ ui-* (K3): mỗi thành phần ở mọi trạng thái. Chỉ dùng cho dev, không vào bản build.
 // Rê / nhấn / focus được ép bằng class pv-* (UiPreview.css) vì không thể rê chuột thật trong ảnh chụp.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge, Button, Chip, Field, IconButton, Input, Modal, Select, Skeleton, SkeletonStatus, Tabs, Textarea, Tooltip, useToast,
 } from "../shared/components/ui";
 import { useConfirm } from "../shared/components/confirmContext";
+import { useTranslation } from "react-i18next";
 
 const VARIANTS = ["primary", "secondary", "ghost", "danger", "gold"];
 const SIZES = ["sm", "md", "lg"];
@@ -218,16 +219,15 @@ function ProfileForm({ busy }) {
 
 export function ModalSection({ kind }) {
   const confirm = useConfirm();
-  const cancelRef = useRef(null);
+  const { t } = useTranslation(), cancelRef = useRef(null);
   const [open, setOpen] = useState(kind === "modal");
-  useEffect(() => {
-    if (kind === "confirm") confirm({ title: "Xóa Nguyễn Văn Hòa?", message: "Người này và các quan hệ trên cây sẽ bị gỡ. Không thể hoàn tác.", confirmText: "Xóa", cancelText: "Giữ lại", tone: "danger" });
-  }, [kind, confirm]);
+  const askDelete = useCallback(() => confirm({ title: t("uiPreview.confirmTitle"), message: t("uiPreview.confirmMessage"), confirmText: t("common.delete"), cancelText: t("uiPreview.keep"), tone: "danger" }), [confirm, t]);
+  useEffect(() => { if (kind === "confirm") askDelete(); }, [kind, askDelete]);
   return (
     <>
-      <Block title={kind === "confirm" ? "Hộp xác nhận (ConfirmDialog dùng Modal)" : "Modal · tiêu đề serif gạch vàng, thân cuộn, chân nút"}>
-        <p className="pv-p">Hộp thoại hiện phía trên. Esc / Đóng / bấm nền đều đóng; focus bị giữ trong hộp.</p>
-        <Button variant="secondary" onClick={() => setOpen(true)}>Mở lại hộp thoại</Button>
+      <Block title={kind === "confirm" ? t("uiPreview.confirmHeading") : "Modal · tiêu đề serif gạch vàng, thân cuộn, chân nút"}>
+        <p className="pv-p">{t("uiPreview.dialogHelp")}</p>
+        <Button variant="secondary" onClick={kind === "confirm" ? askDelete : () => setOpen(true)}>{t("uiPreview.reopen")}</Button>
       </Block>
       <Modal
         open={open}

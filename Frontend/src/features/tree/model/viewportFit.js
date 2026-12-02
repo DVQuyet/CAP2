@@ -1,6 +1,7 @@
 import { MOBILE_TREE_NAME } from "./config.js";
-import { centerX, centerY, clamp, toInt } from "./geometry.js";
+import { centerX, clamp, toInt } from "./geometry.js";
 import { findTopCard } from "./viewportFocus.js";
+import { mobileFocusPosition } from "./mobileViewport.js";
 
 export const MOBILE_MIN_ZOOM = 0.12;
 
@@ -21,25 +22,24 @@ export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter =
   const treeCenterX = bounds.left + treeWidth / 2;
   const verticalPadding = mobile ? 42 : 92;
   const readable = mobile && fontSize > 0;
-  const topPadding = readable ? MOBILE_TREE_NAME.titleClearance : verticalPadding;
+  const topPadding = mobile ? MOBILE_TREE_NAME.titleClearance : verticalPadding;
   const horizontalPadding = mobile ? 16 : verticalPadding;
   const usableWidth = Math.max(1, width - horizontalPadding * 2);
-  const usableHeight = Math.max(1, height - verticalPadding - topPadding);
+  const usableHeight = Math.max(1, height - (mobile ? MOBILE_TREE_NAME.dockClearance : verticalPadding) - topPadding);
   const centerScreenY = topPadding + usableHeight / 2;
-  const widthScale = usableWidth / treeWidth;
-  const fitScale = Math.min(widthScale, usableHeight / treeHeight);
+  const fitScale = Math.min(usableWidth / treeWidth, usableHeight / treeHeight);
 
   const floor = readable ? MOBILE_TREE_NAME.minPx / (fontSize * MOBILE_TREE_NAME.maxBoost) : MOBILE_MIN_ZOOM;
-  if (mobile && (readable ? fitScale : widthScale) < floor) {
+  if (mobile && (readable ? fitScale : usableWidth / treeWidth) < floor) {
     const anchor = focusNode || findTopCard(nodes, bounds.top, treeCenterX, readable);
     const scale = clamp(Math.min(usableWidth / anchor.width, usableHeight / anchor.height), MOBILE_MIN_ZOOM, readable ? floor : 0.3);
-    return { x: width / 2 - centerX(anchor) * scale, y: readable ? centerScreenY - centerY(anchor) * scale : 90 - bounds.top * scale, scale };
+    return readable ? mobileFocusPosition(nodes, anchor, { width, scale, padding: horizontalPadding, top: topPadding, usableHeight })
+      : { x: width / 2 - centerX(anchor) * scale, y: topPadding - bounds.top * scale, scale };
   }
 
   const scale = clamp(fitScale, mobile ? MOBILE_MIN_ZOOM : 0.2, 1);
-  const x = width / 2 - treeCenterX * scale;
   const y = treeHeight * scale > usableHeight
-    ? verticalPadding + (mobile ? 48 : 0) - bounds.top * scale
+    ? topPadding - bounds.top * scale
     : centerScreenY - (bounds.top + treeHeight / 2) * scale;
-  return { x, y, scale };
+  return { x: width / 2 - treeCenterX * scale, y, scale };
 }

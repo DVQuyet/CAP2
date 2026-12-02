@@ -1,5 +1,6 @@
 const { defaultRepository } = require('./clarificationRepository');
 
+const { matchesPending } = require('./pendingPayload');
 const MEMORY_TTL_MS = Number(process.env.CHATBOT_MEMORY_TTL_MS || 30 * 60 * 1000);
 const MAX_MEMORY_SESSIONS = Number(process.env.CHATBOT_MEMORY_MAX_SESSIONS || 1000);
 const MAX_RECENT_ENTITIES = Number(process.env.CHATBOT_MEMORY_MAX_RECENT_ENTITIES || 20);
@@ -165,7 +166,6 @@ function clearUserConversationMemory(userId, clanId) {
 }
 
 // ---- Câu hỏi lại đang chờ: lưu DB (sống qua khởi động lại), bộ nhớ tiến trình chỉ là dự phòng khi chưa có bảng ----
-// scope: { accountId, conversationId, memorySessionId }
 
 function canPersist(scope) {
     return Number(scope?.accountId) > 0 && Number(scope?.conversationId) > 0;
@@ -176,13 +176,14 @@ async function savePendingClarification(scope, pending) {
     if (canPersist(scope)) await repository.savePending({ accountId: scope.accountId, conversationId: scope.conversationId, payload: pending });
 }
 
-// Câu đang chờ của hội thoại, hoặc null. DB là nguồn đúng khi bảng có; chưa có bảng thì dùng bộ nhớ tiến trình.
 async function loadPendingClarification(scope) {
+    const cached = scope?.memorySessionId && getConversationMemory(scope.memorySessionId)?.pendingClarification;
     if (canPersist(scope)) {
         const stored = await repository.loadPending({ accountId: scope.accountId, conversationId: scope.conversationId });
         if (stored.available) return stored.payload || null;
+        if (!matchesPending(cached, stored.memoryDigest)) return null;
     }
-    return (scope?.memorySessionId && getConversationMemory(scope.memorySessionId)?.pendingClarification) || null;
+    return cached || null;
 }
 
 async function clearPendingClarification(scope) {
@@ -191,8 +192,6 @@ async function clearPendingClarification(scope) {
     }
     if (canPersist(scope)) await repository.clearPending({ accountId: scope.accountId, conversationId: scope.conversationId });
 }
-
-// ---- Nhớ lựa chọn trong cùng hội thoại: không hỏi lại cùng một từ/tên ----
 
 function rememberClarificationChoice(sessionId, subjectKey, choice) {
     if (!sessionId || !subjectKey) return;

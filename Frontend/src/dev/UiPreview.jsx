@@ -1,7 +1,6 @@
 // Trang xem thử bộ ui-* (K3): mọi thành phần ở mọi trạng thái, không cần backend hay đăng nhập.
 // Chạy `npx vite --port 5199` rồi mở /dev/ui-preview.html
 // Tham số: ?section=all|buttons|fields|chips|nav|toast|modal|confirm, ?lang=en, ?frame=390 (vẽ trong iframe 390px để chụp màn hẹp).
-// Không được import từ app chính nên không nằm trong bản build.
 /* eslint-disable react-refresh/only-export-components -- trang dev là điểm vào, không export gì nên fast refresh không áp dụng */
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -10,8 +9,8 @@ import "../styles/ui/index.css";
 import "../index.css";
 import "../styles/a11y.css";
 import "./UiPreview.css";
-import { i18nReady } from "../i18n/i18n";
-import { LanguageProvider } from "../i18n/LanguageContext";
+import i18n, { i18nReady } from "../i18n/i18n";
+import { LanguageProvider, useLanguage } from "../i18n/LanguageContext";
 import ConfirmProvider from "../shared/components/ConfirmProvider";
 import ToastProvider from "../shared/components/ui/ToastProvider";
 import { ButtonsSection, ChipsSection, FieldsSection, ModalSection, NavSection, ToastSection } from "./UiPreviewSections";
@@ -21,11 +20,11 @@ const SECTIONS = ["all", "buttons", "fields", "chips", "nav", "toast", "modal", 
 const section = SECTIONS.includes(params.get("section")) ? params.get("section") : "all";
 
 function Body() {
-  const show = (name) => section === "all" || section === name;
+  const { t } = useLanguage(), show = (name) => section === "all" || section === name;
   return (
     <main className="pv-page">
-      <h1 className="pv-h1">Bộ điều khiển ui-* · xem thử</h1>
-      <p className="pv-note">Nền giấy kem, nâu đỏ, vàng đồng. Màu chỉ lấy từ styles/tokens.css. Rê / nhấn / focus được ép bằng class để chụp ảnh.</p>
+      <h1 className="pv-h1">{t("uiPreview.heading")}</h1>
+      <p className="pv-note">{t("uiPreview.note")}</p>
       {show("buttons") ? <ButtonsSection /> : null}
       {show("fields") ? <FieldsSection /> : null}
       {show("chips") ? <ChipsSection /> : null}
@@ -63,5 +62,5 @@ if (frameWidth) {
   document.body.style.margin = "0";
   render();
 } else {
-  i18nReady.then(render, render);
+  i18nReady.then(() => i18n.changeLanguage(params.get("lang") === "en" ? "en" : "vi")).then(render, render);
 }

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { asArray } from "../utils/tree-editor/treePersonUtils";
 import { DISPLAY_NODE_TYPE } from "../model/scene/cardMetrics.js";
+import { canAddTreeRelation } from "../model/relationPermissions.js";
 import { isLineOnPath } from "../utils/treePathHighlight";
 import CoupleCard from "./CoupleCard";
 import ReferenceCard from "./ReferenceCard";
@@ -107,8 +108,7 @@ function renderPersonCard(node, ctx, related, dimmed) {
   const personId = Number(person.id);
   const lineage = ctx.lineageControlsByPersonId.get(personId);
   const editable = ctx.canEditPerson(person.id);
-  const selectedPerson = ctx.selectedType === "person"
-    && (ctx.selectedId === person.id || (ctx.selectedId == null && ctx.focusedPersonId === person.id));
+  const selectedPerson = ctx.selectedType === "person" && (ctx.selectedId === person.id || (ctx.selectedId == null && ctx.focusedPersonId === person.id));
   return (
     <TreeNodeCard
       key={node.id}
@@ -138,7 +138,7 @@ function renderPersonCard(node, ctx, related, dimmed) {
       onResizePointerDown={ctx.onCardResizePointerDown}
       onEdit={ctx.onEditPerson}
       onDelete={ctx.onDeletePerson}
-      onQuickCreate={ctx.onQuickCreate}
+      onQuickCreate={canAddTreeRelation(ctx.canEditAll, editable) ? ctx.onQuickCreate : undefined}
       onToggleCollapse={ctx.onToggleCollapse}
       onToggleDescendants={ctx.onToggleDescendants}
       onToggleAncestors={ctx.onToggleAncestors}

@@ -6,11 +6,16 @@ Bộ ảnh dùng 14 người giả lập trong `Frontend/dev/tree-preview.html`.
 
 - Bản ảnh đầu ép toàn cây ngang vào vùng vẽ 358 px ở 20,6%. Tên bị cắt giữa từ và tiêu đề dòng họ khuất ở mép trái.
 - Khung mở ưu tiên chữ 11 px. Sàn thu phóng tính từ cỡ chữ đã chọn và hệ số bù chữ tối đa. Nếu cả cây vẫn vừa, khung mở bao toàn cây. Với cây rộng hơn, khung mở căn vào người xem hoặc thẻ đời trên cùng, còn nút “Vừa khít” vẫn đưa về toàn cây.
-- Mẫu Chi tiết mở ở 46,2%. Cặp thẻ “Đức” và “Thu” cách hai mép vùng vẽ 69,1 px và 67,1 px. Tên gọi hiện nguyên từ ở cỡ 11 px. Tooltip và trình đọc màn hình giữ họ tên đầy đủ.
+- Mẫu Chi tiết mở ở 46,2%. Tên “Đức” và “Thu” hiện nguyên từ ở cỡ 11 px. Dòng năm sinh và đời ẩn khi chữ nhỏ hơn 11 px ở kích thước hiển thị. Tooltip giữ họ tên và thông tin thẻ.
+- Thẻ trọng tâm nằm cao hơn, và khung mở dịch nhẹ khi thẻ hàng xóm vừa chạm mép trái. Vùng vẽ có lề hai bên và dừng phía trên cụm zoom ngang. Các nút zoom có vùng chạm 44 px. Kéo ngang để xem phần nhánh ngoài khung.
 - Tiêu đề “HỌ NGUYỄN” nằm dưới thanh tìm kiếm, cố định trong khung điện thoại khi kéo cây. Vị trí kéo tay của tiêu đề trên máy tính vẫn dùng thiết lập đã lưu.
 - Chạy lại `node tests/fixtures/treeSceneUpdate.js` vì thay đổi khung nhìn ban đầu. Bảy mẫu giữ nguyên mã băm tọa độ thẻ và đường nối. Giữ tệp chuẩn cũ vì script chỉ sắp lại trường và bỏ các trường đếm trước đây.
 
 ## Đối chiếu ảnh
+
+Đợt sửa sau QA chụp lại 15 ảnh. Sáu ảnh điện thoại khác 2,746%–4,808% so với bản trước. Bảy ảnh 1280×800 trùng sau đối chiếu với bộ trong repo. Hai ảnh Tổng quan còn lại dịch dọc 24 px và trùng với một lượt chụp trước đó. Giữ các ảnh 1280 trong repo để tránh thay ảnh theo dao động lúc chụp.
+
+### So với bộ A1 và A3 ở đợt trước
 
 | Bộ trước | Cặp cùng tên và kích thước | Tỷ lệ điểm ảnh khác |
 | --- | ---: | ---: |
