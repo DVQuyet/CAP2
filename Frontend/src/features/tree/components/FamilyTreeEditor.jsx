@@ -27,6 +27,7 @@ import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { mobileViewportStyle } from "../model/mobileViewport.js";
 import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
 import { asArray, extractCreatedPersonId, fullName, normalizePerson, readCurrentAccount, snap, snapLine, clamp, toInt } from "../utils/tree-editor/treePersonUtils";
+import { applyCreatedPerson, applyUpdatedPerson, buildCreatePersonBody, buildLayoutBatch, buildUpdatePersonPayload, clearSelectedIfDeleted, enqueueLayoutInto, LAYOUT_BATCH_SIZE, pendingLayoutCount, removePersonById, restoreLayoutAfterFailure } from "../utils/tree-editor/treeEditorOps.js";
 import { clearCardSizes, clearLineRoutes, getCardSize, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
 import { dedupePeopleByAccount, remapChildrenByPeople, remapFamiliesByPeople } from "../utils/tree-editor/treeNormalize";
 import { layoutTree, mergeManualLayout } from "../model/layout/autoLayout.js";
@@ -42,7 +43,7 @@ import TreeExportDialog from "./FamilyTreeEditorParts/TreeExportDialog";
 import { TREE_CARD_ORIENTATION, TREE_DISPLAY_MODE, TREE_THEME, TREE_THEMES, TREE_THEME_BACKGROUNDS } from "../utils/tree-editor/treeDisplayConfig";
 import { DISPLAY_NODE_TYPE } from "../model/scene/cardMetrics.js";
 import { useTreeScene } from "../hooks/useTreeScene";
-import { FORM_ONLY_FIELDS, historicalPayloadFromForm } from "../utils/tree-editor/historicalDates";
+import { historicalPayloadFromForm } from "../utils/tree-editor/historicalDates";
 import { CenterNoticeDialog, CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./FamilyTreeEditorParts/index.js";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import "./FamilyTreeEditor.css";
@@ -57,7 +58,6 @@ const shouldSuppressInlineRelationError = (error) => Boolean(error?.__centeredNo
 
 const personBirthValue = (person) => person?.birth_date || person?.birthDate || person?.birth || "";
 
-const LAYOUT_BATCH_SIZE = 5;
 const LAYOUT_FLUSH_DELAY_MS = 10000;
 const AI_RELATION_TYPES = ["parent_child", "spouse"];
 const AI_RELATION_TYPE_OPTIONS = [
@@ -494,8 +494,7 @@ export default function FamilyTreeEditor({
   ]);
 
   const getPendingLayoutChangeCount = useCallback(() => {
-    const pending = pendingLayoutRef.current;
-    return pending.nodes.size + pending.lineRoutes.size + pending.cardSizes.size;
+    return pendingLayoutCount(pendingLayoutRef.current);
   }, []);
 
   const flushLayoutChanges = useCallback(async () => {
@@ -508,15 +507,7 @@ export default function FamilyTreeEditor({
       layoutFlushTimerRef.current = null;
     }
 
-    const nodes = Array.from(pending.nodes.values());
-    const lineRoutes = {};
-    pending.lineRoutes.forEach((item) => {
-      const familyId = Number(item.family_id);
-      if (!Number.isFinite(familyId)) return;
-      const routeKey = item.route_key || "baseY";
-      lineRoutes[familyId] = { ...(lineRoutes[familyId] || {}), [routeKey]: item.value };
-    });
-    const cardSizesPayload = Object.fromEntries(pending.cardSizes.entries());
+    const batch = buildLayoutBatch(pending, clan?.id, layoutClientIdRef.current);
     pendingLayoutRef.current = {
       nodes: new Map(),
       lineRoutes: new Map(),
@@ -525,31 +516,10 @@ export default function FamilyTreeEditor({
 
     layoutFlushInFlightRef.current = true;
     try {
-      await saveTreeLayoutBatchAPI({
-        clan_id: clan?.id,
-        client_layout_id: layoutClientIdRef.current,
-        nodes,
-        line_routes: lineRoutes,
-        card_sizes: cardSizesPayload,
-      });
+      await saveTreeLayoutBatchAPI(batch.payload);
       return true;
     } catch (error) {
-      const current = pendingLayoutRef.current;
-      nodes.forEach((node) => {
-        const key = Number(node.person_id);
-        if (!current.nodes.has(key)) current.nodes.set(key, node);
-      });
-      Object.entries(lineRoutes).forEach(([familyId, routes]) => {
-        Object.entries(routes || {}).forEach(([routeKey, value]) => {
-          const key = `${familyId}:${routeKey}`;
-          if (!current.lineRoutes.has(key)) {
-            current.lineRoutes.set(key, { family_id: Number(familyId), route_key: routeKey, value });
-          }
-        });
-      });
-      Object.entries(cardSizesPayload).forEach(([personId, size]) => {
-        if (!current.cardSizes.has(String(personId))) current.cardSizes.set(String(personId), size);
-      });
+      restoreLayoutAfterFailure(pendingLayoutRef.current, batch);
       setStatus(friendlyErrorMessage(error, t));
       return false;
     } finally {
@@ -566,33 +536,7 @@ export default function FamilyTreeEditor({
   const enqueueLayoutChanges = useCallback((changes = {}) => {
     const pending = pendingLayoutRef.current;
 
-    asArray(changes.nodes).forEach((node) => {
-      const personId = Number(node?.person_id ?? node?.id);
-      if (!Number.isFinite(personId) || personId <= 0) return;
-      pending.nodes.set(personId, {
-        person_id: personId,
-        tree_x: snap(node.tree_x),
-        tree_y: snap(node.tree_y),
-      });
-    });
-
-    asArray(changes.lineRoutes).forEach((route) => {
-      const familyId = Number(route?.family_id ?? route?.familyId);
-      const routeKey = route?.route_key || route?.routeKey || "baseY";
-      const value = snapLine(route?.value);
-      if (!Number.isFinite(familyId)) return;
-      pending.lineRoutes.set(`${familyId}:${routeKey}`, {
-        family_id: familyId,
-        route_key: routeKey,
-        value,
-      });
-    });
-
-    asArray(changes.cardSizes).forEach((item) => {
-      const personId = Number(item?.person_id ?? item?.personId ?? item?.id);
-      if (!Number.isFinite(personId) || personId <= 0) return;
-      pending.cardSizes.set(String(personId), normalizeCardSize(item));
-    });
+    enqueueLayoutInto(pending, changes, normalizeCardSize);
 
     if (getPendingLayoutChangeCount() >= LAYOUT_BATCH_SIZE) {
       flushLayoutChanges();
@@ -1731,8 +1675,8 @@ const coupleActionPerson = useMemo(
     setStatus("");
     try {
       const res = await deletePersonAPI(person.id);
-      setPeople((current) => current.filter((item) => item.id !== person.id));
-      setSelectedId((current) => (Number(current) === Number(person.id) ? null : current));
+      setPeople((current) => removePersonById(current, person.id));
+      setSelectedId((current) => clearSelectedIfDeleted(current, person.id));
       setStatus(res?.message || t("tree.messages.deleteSuccess"));
       await onReload?.();
     } catch (error) {
@@ -2111,45 +2055,16 @@ const coupleActionPerson = useMemo(
         return;
       }
 
-      const payload = {
-        ...form,
-        ...historical.payload,
-        gender: form.gender === "" ? null : Number(form.gender),
-        generation: Number(form.generation) || 1,
-        branch: String(form.branch || "").trim() === "" ? null : Number(form.branch),
-      };
-      FORM_ONLY_FIELDS.forEach((key) => delete payload[key]);
-
-      // Người đã mất/người được thêm thủ công có thể chưa có tài khoản.
-      // Không gửi role_id rỗng lên backend, nếu không backend sẽ hiểu là đang đổi vai trò
-      // và chặn việc lưu ngày sinh/ngày mất với lỗi "Vai trò chỉ hỗ trợ...".
-      delete payload.role_id;
-      delete payload.account_email;
-      delete payload.account_password;
-
-      if (canEditAll && selectedPerson.account_id && (form.role_id === "2" || form.role_id === "3")) {
-        payload.role_id = Number(form.role_id);
-      }
-
-      if (wantsCreateAccount) {
-        payload.role_id = 3;
-        payload.account_email = accountEmail;
-        payload.account_password = accountPassword;
-      }
-
-      if (canEditAll && Number(selectedPerson.child_family_id) > 0) {
-        const childOrderText = String(form.child_order ?? "").trim();
-        payload.child_order = childOrderText === "" ? 0 : Math.max(0, Math.round(Number(childOrderText) || 0));
-      }
+      const payload = buildUpdatePersonPayload({
+        form, historicalPayload: historical.payload, selectedPerson, canEditAll, wantsCreateAccount, accountEmail, accountPassword,
+      });
       const result = await updatePersonAPI(selectedPerson.id, payload);
       if (result.person) {
         let nextPeopleForValidation = null;
         let clearedAllValidationErrors = false;
         setPeople((current) =>
           {
-            nextPeopleForValidation = current.map((person) =>
-              person.id === selectedPerson.id ? normalizePerson({ ...person, ...result.person }) : person,
-            );
+            nextPeopleForValidation = applyUpdatedPerson(current, selectedPerson.id, result.person);
             return nextPeopleForValidation;
           },
         );
@@ -2186,7 +2101,7 @@ const coupleActionPerson = useMemo(
     setStatus("");
     try {
       const res = await deletePersonAPI(selectedPerson.id);
-      setPeople((current) => current.filter((person) => person.id !== selectedPerson.id));
+      setPeople((current) => removePersonById(current, selectedPerson.id));
       setSelectedId(null);
       setStatus(res?.message || t("tree.messages.deleteSuccess"));
       await onReload?.();
@@ -2349,20 +2264,9 @@ const submitCreateDialog = async () => {
     const accountEmail = String(form.account_email || "").trim();
     const accountPassword = String(form.account_password || "");
     const shouldCreateAccount = form.is_living === "1" && Boolean(accountEmail && !passwordPolicyIssue(accountPassword, { email: accountEmail }));
-    const createBody = {
-      ...form,
-      ...historical.payload,
-      clan_id: clan?.id,
-      gender: form.gender === "" ? null : Number(form.gender),
-      generation: Number(form.generation) || 1,
-      branch: String(form.branch || "").trim() === "" ? null : Number(form.branch),
-      tree_x: Number(form.tree_x) || 0,
-      tree_y: Number(form.tree_y) || 0,
-      email: accountEmail || null,
-      account_email: shouldCreateAccount ? accountEmail : null,
-      account_password: shouldCreateAccount ? accountPassword : null,
-    };
-    FORM_ONLY_FIELDS.forEach((key) => delete createBody[key]);
+    const createBody = buildCreatePersonBody({
+      form, historicalPayload: historical.payload, clanId: clan?.id, accountEmail, accountPassword, shouldCreateAccount,
+    });
     const relationSource = sourcePersonId ? people.find((person) => Number(person.id) === Number(sourcePersonId)) : null;
     if (relationSource && relation !== "person") {
       Object.assign(createBody, buildCreateRelationFields(
@@ -2378,11 +2282,7 @@ const submitCreateDialog = async () => {
     const newPersonId = extractCreatedPersonId(createdResponse);
     if (createdResponse?.person?.id) {
       const createdPerson = normalizePerson(createdResponse.person);
-      setPeople((current) =>
-        current.some((person) => Number(person.id) === Number(createdPerson.id))
-          ? current.map((person) => (Number(person.id) === Number(createdPerson.id) ? { ...person, ...createdPerson } : person))
-          : [...current, createdPerson],
-      );
+      setPeople((current) => applyCreatedPerson(current, createdPerson));
     }
 
     if (sourcePersonId && relation !== "person" && !newPersonId) {
