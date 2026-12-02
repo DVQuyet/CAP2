@@ -1,0 +1,248 @@
+const db = require("../../config/db");
+const { normalizeMediaId, extractMediaIdFromUrl } = require("../../shared/utils/media");
+const { applyMarriageToDraft } = require("../genealogy/familyRelation.service");
+const {
+  RelationDraft,
+  RelationError,
+  evaluateAndCommit,
+  readOverrideOptions,
+  relationResultPayload,
+  withRelationTransaction,
+} = require("../genealogy/relationCommand.service");
+const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
+const { can, isMember } = require("../../config/permissions");
+const {
+  buildDisplayNameFromParts,
+  getAccountContext,
+  parseNullableId,
+  parseChildrenIds,
+  ensurePeopleExist,
+  getOwnedFamilyRelations,
+  buildProfilePayload,
+} = require("./memberAccount.helpers");
+const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
+
+exports.getProfile = async (req, res) => {
+  try {
+    await ensureProfileCompletedColumn();
+    const context = await getAccountContext(req.user.id);
+    if (!context) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
+    }
+    const relations = await getOwnedFamilyRelations(context.person_id);
+    return res.json({
+      success: true,
+      profile: buildProfilePayload(context, relations),
+      clan: {
+        clan_id: context.clan_id,
+        clan_name: context.clan_name,
+        history: context.clan_history,
+        hall_address: context.clan_hall_address,
+      },
+    });
+  } catch (error) {
+    console.error("getProfile error:", error);
+    return res.status(500).json({ success: false, message: "Không tải được hồ sơ" });
+  }
+};
+
+exports.updateProfile = async (req, res) => {
+  try {
+    await ensureProfileCompletedColumn();
+    const accountId = req.user.id;
+    const { surname, middle_name, first_name, email, hometown, generation, family_id, spouse_id, children_ids } =
+      req.body;
+    const hasFamilyField = Object.prototype.hasOwnProperty.call(req.body, "family_id");
+    const hasSpouseField = Object.prototype.hasOwnProperty.call(req.body, "spouse_id");
+    const hasChildrenField = Object.prototype.hasOwnProperty.call(req.body, "children_ids");
+    const context = await getAccountContext(accountId);
+    if (!context) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
+    }
+    if (!context.person_id) {
+      return res.status(400).json({ success: false, message: "Tài khoản chưa liên kết person" });
+    }
+
+    if ((hasFamilyField || hasSpouseField || hasChildrenField) && isMember(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: "Quan hệ gia đình không được chỉnh sửa từ hồ sơ thành viên. Hãy dùng temporary edit key tại trang cây gia phả hoặc liên hệ manager.",
+      });
+    }
+
+    const familyIdInput = parseNullableId(family_id);
+    const spouseId = parseNullableId(spouse_id);
+    const childrenIds = parseChildrenIds(children_ids);
+    const generationNumber =
+      generation === undefined || generation === null || String(generation).trim() === ""
+        ? null
+        : Number(generation);
+
+    const relationIdsToValidate = [spouseId, ...childrenIds].filter((v) => v !== null);
+    const allRelationsOk = await ensurePeopleExist(relationIdsToValidate);
+    if (!allRelationsOk) {
+      return res.status(400).json({ success: false, message: "Một hoặc nhiều ID quan hệ không tồn tại trong bảng people" });
+    }
+
+    if (email && String(email).trim() !== String(context.account_email || "").trim()) {
+      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE email = ? AND id <> ?", [
+        String(email).trim(),
+        accountId,
+      ]);
+      if (dupEmail.length > 0) {
+        return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
+      }
+      await db.query("UPDATE accounts SET email = ? WHERE id = ?", [String(email).trim(), accountId]);
+    }
+
+    const nextSurname = surname !== undefined && surname !== null ? String(surname).trim() : (context.surname || "") || "";
+    const nextMiddle =
+      middle_name !== undefined && middle_name !== null ? String(middle_name).trim() : (context.middle_name || "") || "";
+    const nextFirst =
+      first_name !== undefined && first_name !== null ? String(first_name).trim() : (context.first_name || "") || "";
+    const nextDisplay =
+      buildDisplayNameFromParts(nextSurname, nextMiddle, nextFirst) || (context.display_name || "").trim() || "";
+
+    await db.query(
+      "UPDATE people SET surname = ?, middle_name = ?, first_name = ?, display_name = ?, hometown = ?, generation = ? WHERE id = ?",
+      [
+        nextSurname,
+        nextMiddle,
+        nextFirst,
+        nextDisplay,
+        hometown !== undefined && hometown !== null ? String(hometown).trim() : context.hometown || "",
+        Number.isFinite(generationNumber) ? generationNumber : context.generation || 1,
+        context.person_id,
+      ]
+    );
+    // Quan hệ gia đình đi qua cùng bộ kiểm tra và transaction như cây gia phả.
+    if (hasFamilyField || hasSpouseField || hasChildrenField) {
+      if (!context.clan_id) {
+        return res.status(400).json({
+          success: false,
+          message: "Tài khoản chưa liên kết dòng họ nên chưa thể khai báo quan hệ vợ/chồng/con",
+        });
+      }
+      const relationBody = {};
+      if (hasFamilyField) relationBody.family_id = familyIdInput;
+      if (hasSpouseField) relationBody.spouse_id = spouseId;
+      if (hasChildrenField) relationBody.children_ids = childrenIds;
+      await withRelationTransaction(null, async (conn) => {
+        const draft = await RelationDraft.load(conn, context.clan_id);
+        applyMarriageToDraft(draft, { person_id: context.person_id }, relationBody);
+        await evaluateAndCommit(draft, readOverrideOptions(req.body, req.user, "all"), "update_profile");
+      });
+    }
+
+    const fresh = await getAccountContext(accountId);
+    const relations = await getOwnedFamilyRelations(fresh.person_id);
+    return res.json({
+      success: true,
+      message: "Cập nhật thông tin thành công",
+      profile: {
+        account_id: fresh.account_id,
+        person_id: fresh.person_id,
+        role_id: fresh.role_id,
+        status: fresh.status,
+        profile_completed: Number(fresh.profile_completed || 0),
+        email: fresh.account_email,
+        display_name: fresh.display_name,
+        surname: fresh.surname,
+        middle_name: fresh.middle_name,
+        first_name: fresh.first_name,
+        hometown: fresh.hometown,
+        generation: fresh.generation,
+        family_id: relations.family_id,
+        spouse_id: relations.spouse_id,
+        children_ids: relations.children_ids,
+      },
+    });
+  } catch (error) {
+    if (error instanceof RelationError) {
+      return res.status(error.status).json(relationResultPayload(error.relationResult));
+    }
+    console.error("updateProfile error:", error);
+    return res.status(500).json({ success: false, message: "Lỗi cập nhật thông tin" });
+  }
+};
+
+exports.proposeProfileUpdate = async (req, res) => {
+  try {
+    const accountId = req.user.id;
+    const { bio, avatar_url, avatar_media_id } = req.body;
+
+    const context = await getAccountContext(accountId);
+    if (!context || !context.person_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Tài khoản chưa liên kết hồ sơ",
+      });
+    }
+
+    const pendingBio = bio !== undefined && bio !== null ? String(bio).trim() : null;
+    const pendingAvatarUrl =
+      avatar_url !== undefined && avatar_url !== null ? String(avatar_url).trim() : null;
+    const pendingAvatarMediaId =
+      normalizeMediaId(avatar_media_id) || extractMediaIdFromUrl(pendingAvatarUrl);
+
+    if (pendingBio === null && pendingAvatarUrl === null && pendingAvatarMediaId === null) {
+      return res.status(400).json({
+        success: false,
+        message: "Không có dữ liệu cập nhật",
+      });
+    }
+
+    const roleId = Number(req.user?.role_id || context.role_id);
+
+    if (can({ role_id: roleId }, 'content.autoApprove')) {
+      await db.query(
+        `UPDATE people
+         SET bio = COALESCE(?, bio),
+             avatar_url = COALESCE(?, avatar_url),
+             avatar_media_id = COALESCE(?, avatar_media_id),
+             pending_bio = NULL,
+             pending_avatar_url = NULL,
+             pending_avatar_media_id = NULL,
+             moderation_status = 'none',
+             moderation_reason = NULL
+         WHERE id = ?`,
+        [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+      );
+
+      return res.json({
+        success: true,
+        message: "Đã cập nhật hồ sơ thành công.",
+      });
+    }
+
+    await db.query(
+      `UPDATE people
+       SET pending_bio = ?,
+           pending_avatar_url = ?,
+           pending_avatar_media_id = ?,
+           moderation_status = 'pending',
+           moderation_reason = NULL
+       WHERE id = ?`,
+      [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+    );
+
+    await notifyManagersAboutPendingApproval(req, {
+      clanId: context.clan_id,
+      relatedType: "profile",
+      relatedId: context.person_id,
+      title: "Có hồ sơ chờ duyệt",
+      message: `${context.display_name || "Một thành viên"} vừa gửi yêu cầu cập nhật hồ sơ.`,
+    });
+
+    return res.json({
+      success: true,
+      message: "Đã gửi yêu cầu cập nhật, vui lòng đợi quản lý phê duyệt.",
+    });
+  } catch (error) {
+    console.error("proposeProfileUpdate error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi gửi yêu cầu cập nhật hồ sơ",
+    });
+  }
+};
