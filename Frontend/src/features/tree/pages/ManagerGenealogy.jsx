@@ -146,19 +146,24 @@ export default function GenealogySection() {
     };
   }, []);
 
-  useEffect(() => {
+  // Nạp lại form thông tin dòng họ khi dữ liệu dòng họ đổi (điều chỉnh state lúc render thay cho effect).
+  const clanFormSource = JSON.stringify([clan?.id, clan?.clan_name, clan?.history, clan?.hall_address]);
+  const [syncedClanFormSource, setSyncedClanFormSource] = useState(null);
+  if (syncedClanFormSource !== clanFormSource) {
+    setSyncedClanFormSource(clanFormSource);
     setClanForm({
       clan_name: clan?.clan_name || "",
       history: clan?.history || "",
       hall_address: clan?.hall_address || "",
     });
-  }, [clan?.id, clan?.clan_name, clan?.history, clan?.hall_address]);
+  }
 
+  const activeClanId = clan?.id;
   const loadActiveKeys = useCallback(async () => {
-    if (!clan?.id) return;
+    if (!activeClanId) return;
     setActiveKeysLoading(true);
     try {
-      const response = await getActiveTreeEditKeysAPI(clan.id);
+      const response = await getActiveTreeEditKeysAPI(activeClanId);
       const keys = Array.isArray(response?.keys) ? response.keys : [];
       setActiveKeys(
         keys.sort((a, b) => {
@@ -172,7 +177,7 @@ export default function GenealogySection() {
     } finally {
       setActiveKeysLoading(false);
     }
-  }, [clan?.id, t]);
+  }, [activeClanId, t]);
 
   useEffect(() => {
     loadActiveKeys();

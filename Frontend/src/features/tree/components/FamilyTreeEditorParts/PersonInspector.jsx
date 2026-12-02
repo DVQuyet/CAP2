@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName, personToForm } from "../../utils/tree-editor/treePersonUtils";
 import ImageUpload from "../../../../shared/components/ImageUpload";
@@ -27,9 +27,12 @@ export default function PersonInspector({
   const [biographyOpen, setBiographyOpen] = useState(false);
   const hasParentFamily = Number(person?.child_family_id) > 0;
 
-  useEffect(() => {
+  // Đổi người được chọn thì nạp lại form (điều chỉnh state lúc render thay cho effect).
+  const [formPersonId, setFormPersonId] = useState(person?.id);
+  if (formPersonId !== person?.id) {
+    setFormPersonId(person?.id);
     setForm(personToForm(person));
-  }, [person?.id]);
+  }
 
   if (!person) {
     return null;

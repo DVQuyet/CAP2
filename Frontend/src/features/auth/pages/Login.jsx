@@ -32,12 +32,16 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
   const [successMessage, setSuccessMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!isModal) return;
-    if (!isOpen) return;
-    setError("");
-    setSuccessMessage("");
-  }, [isModal, isOpen]);
+  // Mở hộp thoại thì xóa thông báo cũ (điều chỉnh state ngay lúc render, không dùng effect).
+  const modalShown = Boolean(isModal && isOpen);
+  const [prevModalShown, setPrevModalShown] = useState(false);
+  if (modalShown !== prevModalShown) {
+    setPrevModalShown(modalShown);
+    if (modalShown) {
+      setError("");
+      setSuccessMessage("");
+    }
+  }
 
   useEffect(() => {
     if (!isModal || !isOpen) return undefined;
