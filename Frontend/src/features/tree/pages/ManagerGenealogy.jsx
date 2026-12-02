@@ -64,10 +64,13 @@ export default function GenealogySection() {
     }
   };
 
-  const formatPersonName = (person) =>
-    person?.display_name ||
-    [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim() ||
-    t("tree.page.memberFallback");
+  const formatPersonName = useCallback(
+    (person) =>
+      person?.display_name ||
+      [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim() ||
+      t("tree.page.memberFallback"),
+    [t],
+  );
 
   const normalizeSearchText = (value) =>
     String(value || "")
@@ -94,7 +97,7 @@ export default function GenealogySection() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const scheduleReloadTree = useCallback(() => {
     if (treeReloadTimerRef.current) {
@@ -169,7 +172,7 @@ export default function GenealogySection() {
     } finally {
       setActiveKeysLoading(false);
     }
-  }, [clan?.id]);
+  }, [clan?.id, t]);
 
   useEffect(() => {
     loadActiveKeys();
@@ -192,7 +195,7 @@ export default function GenealogySection() {
     return editableMembers.filter((person) =>
       normalizeSearchText(`${formatPersonName(person)} ${person.account_id} ${person.account_email || ""}`).includes(keyword),
     );
-  }, [editableMembers, memberSearch]);
+  }, [editableMembers, memberSearch, formatPersonName]);
 
   useEffect(() => {
     setSelectedMemberAccountIds((current) =>

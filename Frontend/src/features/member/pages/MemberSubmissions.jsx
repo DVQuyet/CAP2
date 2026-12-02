@@ -46,7 +46,7 @@ export default function MemberSubmissions() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadData();

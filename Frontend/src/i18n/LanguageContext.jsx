@@ -34,6 +34,7 @@ export function LanguageProvider({ children }) {
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook cùng file với Provider; tách file sẽ đổi import ở rất nhiều nơi (đang làm i18n song song)
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) {

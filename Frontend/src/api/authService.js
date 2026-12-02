@@ -20,7 +20,8 @@ async function postAuth(path, body, fallbackError) {
         throw new Error(
             isNetwork
                 ? "Không kết nối được máy chủ API. Hãy chạy Backend (npm run dev, cổng 3000) và để Vite proxy /api."
-                : msg || fallbackError
+                : msg || fallbackError,
+            { cause: fetchErr }
         );
     }
     const text = await res.text();
