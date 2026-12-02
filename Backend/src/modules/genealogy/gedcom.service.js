@@ -1,5 +1,5 @@
 // Xuất gia phả sang GEDCOM 5.5.1 (UTF-8). Hàm thuần: nhận dữ liệu đã đọc từ DB, trả chuỗi GEDCOM.
-// Chỉ xuất: không có SĐT, email, địa chỉ. Nhập GEDCOM chưa làm.
+// Chỉ xuất: không có SĐT, email, địa chỉ.
 const EOL = '\r\n';
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MAX_VALUE_LENGTH = 200; // GEDCOM giới hạn 255 ký tự/dòng; cắt sớm bằng CONC.
