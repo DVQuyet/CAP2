@@ -49,7 +49,6 @@
     "src/layouts/MemberLayout.css": 13,
     "src/layouts/NotificationBell.css": 5,
     "src/shared/components/BiographyDraftDialog.css": 18,
-    "src/shared/components/ConfirmDialog.css": 8,
     "src/shared/components/HelpDialog.css": 4,
     "src/shared/components/ImageUpload.css": 24,
     "src/shared/components/ImageUpload.jsx": 1,
