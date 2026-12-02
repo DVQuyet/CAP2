@@ -133,7 +133,18 @@ function createClarificationResponses({ storeTurnAnswer }) {
         return res.status(200).json(body);
     }
 
-    return { ambiguityResponse, askKinOrderClarification };
+    async function narrowedResponse(res, { pending, clarification }) {
+        const lines = clarification.options.map(({ label, hint }, index) =>
+            `${index + 1}. ${label}${hint ? ` (${hint})` : ''}`);
+        const body = withTreeFields({
+            success: false, code: clarification.kind.toUpperCase(), needsClarification: true,
+            intent: pending.intent, clarification, answer: [clarification.question, ...lines].join('\n'),
+        });
+        body.messageId = await storeTurnAnswer(res, body);
+        return res.status(200).json(body);
+    }
+
+    return { ambiguityResponse, askKinOrderClarification, narrowedResponse };
 }
 
 module.exports = { createClarificationResponses };

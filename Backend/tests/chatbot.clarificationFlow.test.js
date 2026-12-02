@@ -170,3 +170,46 @@ test('từ mơ hồ: trả lời bằng chữ có dấu gửi lại câu đã ch
     assert.strictEqual(flow.rememberedTerm('t1', ['bà cố', 'bà cô']), 'bà cô');
     assert.strictEqual(flow.rememberedTerm('t2', ['bà cố', 'bà cô']), null);
 });
+
+function pendingNames() {
+    const candidates = [people[2], { id: 14, name: 'Lê Mai' }, people[0]];
+    return pendingOf('Hoa là ai?', { candidates, options: candidates.map((item) => flow.personOption(item)) });
+}
+
+test('hoa thu hẹp danh sách, qua khởi động lại vẫn chọn được Hòa cho câu gốc', async () => {
+    useFake();
+    const turn = { memorySessionId: 'narrow', accountId: 9, conversationId: 5 };
+    await memoryService.savePendingClarification(turn, pendingNames());
+    const first = await resolve(turn, 'hoa');
+    assert.strictEqual(first.clarification.question, 'Ý bạn là người nào?');
+    assert.deepStrictEqual(first.clarification.options.map(({ id }) => id), [13, 11]);
+    memoryService.clearConversationMemory(turn.memorySessionId);
+    const next = { ...turn, pending: null };
+    const stored = await memoryService.loadPendingClarification(next);
+    assert.deepStrictEqual(stored.candidates.map(({ id }) => id), [13, 11]);
+    assert.deepStrictEqual(stored.options.map(({ id }) => id), [13, 11]);
+    const chosen = await resolve(next, 'Hòa');
+    assert.strictEqual(chosen.message, 'Hoa là ai?');
+    assert.strictEqual(next.forced.personId, 11);
+    assert.strictEqual(await memoryService.loadPendingClarification(next), null);
+});
+
+test('trả lời không dấu khớp duy nhất thì chọn ngay', async () => {
+    useFake();
+    const turn = { memorySessionId: 'unique', accountId: 9, conversationId: 5 };
+    await memoryService.savePendingClarification(turn, pendingNames());
+    const result = await resolve(turn, 'le mai');
+    assert.strictEqual(result.option.id, 14);
+    assert.strictEqual(result.message, 'Hoa là ai?');
+});
+
+test('tin nhắn không khớp bỏ câu chờ và được xử lý như câu mới', async () => {
+    useFake();
+    const turn = { memorySessionId: 'unmatched', accountId: 9, conversationId: 5 };
+    await memoryService.savePendingClarification(turn, pendingNames());
+    const result = await resolve(turn, 'Ai là cha tôi?');
+    assert.strictEqual(result.option, null);
+    assert.strictEqual(result.clarification, undefined);
+    assert.strictEqual(result.message, 'Ai là cha tôi?');
+    assert.strictEqual(await memoryService.loadPendingClarification(turn), null);
+});

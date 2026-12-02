@@ -379,8 +379,8 @@ const CASES = [
     ['Lịch gắn người', 'Nhắc sinh nhật tôi', /Sinh nhật Đinh Văn Quyết[\s\S]*08\/03\/2027/],
     ['Lịch gắn người', 'Nhắc tôi giỗ Đinh Thị Mai', /chưa ghi ngày mất hoặc ngày giỗ của Đinh Thị Mai/, 'hồ sơ không có ngày giỗ thì hỏi ngày', /Thêm vào lịch/],
     ['Lịch gắn người', 'Nhắc tôi sinh nhật chú Hùng', /Có 2 người khớp[\s\S]*Đinh Văn Hùng/, 'trùng tên thì hỏi lại', /Thêm vào lịch/, undefined, 'event-pick'],
+    ['Lịch gắn người', 'hung', /Ý bạn là người nào[?][\s\S]*1\. Đinh Văn Hùng[\s\S]*2\. Đinh Văn Hùng/, 'hai người cùng khớp', undefined, undefined, 'event-pick'],
     ['Lịch gắn người', '2', /Sinh nhật Đinh Văn Hùng[\s\S]*08\/08\/2027/, 'chọn người thứ hai rồi tạo bản nháp cho đúng người', /Có 2 người/, undefined, 'event-pick'],
-    // Sửa/xóa lịch qua chat: luôn hỏi xác nhận, chỉ trên lịch do chính người dùng tạo.
     ['Sửa/xóa lịch', 'Đổi giờ họp họ chi chủ nhật sang 9h', /đổi giờ thành 09:00[\s\S]*Họp họ chi[\s\S]*Bấm "Xác nhận"[\s\S]*chưa thay đổi gì/, 'chỉ dựng thẻ xác nhận'],
     ['Sửa/xóa lịch', 'Dời họp họ chi sang 25/10', /đổi ngày thành 25\/10\/2026[\s\S]*Họp họ chi/],
     ['Sửa/xóa lịch', 'Xóa nhắc giỗ ông nội', /xóa lịch "Giỗ Đinh Văn Hòa" \(21\/11\/2026\)[\s\S]*Xác nhận xóa/, 'tìm lịch theo người đã gắn'],

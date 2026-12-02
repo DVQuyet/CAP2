@@ -73,8 +73,19 @@ async function persistPendingFromPayload(turn, payload, message) {
     return pending;
 }
 
+async function narrowPending(turn, pending, options, message) {
+    const ids = new Set(options.map((item) => item.id));
+    const candidates = (pending.candidates || []).filter((item) => ids.has(item.id));
+    const narrowed = { ...pending, options, candidates };
+    turn.pending = narrowed;
+    await savePendingClarification(turn, narrowed);
+    const question = pending.kind === 'ambiguous_term' ? 'Ý bạn là cách gọi nào?' : 'Ý bạn là người nào?';
+    const clarification = buildClarification({ kind: pending.kind, question, options });
+    return { pending: narrowed, option: null, message, clarification };
+}
+
 // Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
-// Trả { pending, option, message } — option null nghĩa là người dùng không trả lời câu hỏi lại, xử lý như câu mới.
+// Nhiều lựa chọn cùng khớp: trả clarification để hỏi tiếp. Không khớp: xử lý message như câu mới.
 async function resolvePendingClarification({ turn, message, choiceId, kinOrderContext }) {
     const pending = await loadPendingClarification(turn);
     if (!pending) return { pending: null, option: null, message };
@@ -83,6 +94,7 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
     if (choiceId) option = options.find((item) => Number(item.id) === Number(choiceId)) || null;
     else {
         const picked = chooseOption(message, options);
+        if (picked.status === 'ambiguous') return narrowPending(turn, pending, picked.options, message);
         if (picked.status === 'chosen') option = picked.option;
     }
     await clearPendingClarification(turn);
