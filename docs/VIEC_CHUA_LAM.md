@@ -391,7 +391,7 @@ Còn mở từ đợt 4:
 - **AI tóm tắt quỹ**: `POST /api/ai/fund-summary/generate` (admin/manager/member như xem thống kê quỹ, `aiRateLimit`, zod `generateFundSummary`, 503 `AI_UNAVAILABLE`). Server tự tính số liệu khoản đã duyệt theo kỳ tháng/quý/năm hoặc khoảng ngày (`fundSummary.service.js`), prompt chỉ có số liệu (không tên người), trả `summary` + `numbers` + `unverified[]` (số trong lời tóm tắt không có trong số liệu); kỳ không có giao dịch thì không gọi AI. FE: `FundAISummary.jsx` trong `FundAnalytics`. Test `ai.fundSummary.test.js` (DB và Groq giả).
 - **Deploy cần**: không có migration mới. Backend chỉ thêm endpoint; cần `GROQ_API_KEY` thì AI tóm tắt mới chạy (không có thì 503, UI báo thân thiện).
 - **Cần QA trình duyệt** (chưa ai mở): nút soạn thông báo trên lịch → form đăng bài (390px/1280px, id `death-…`/`manager-event-…`); nút "Xuất GEDCOM" tải file và mở thử bằng phần mềm gia phả (Gramps/Ancestry); khung "AI tóm tắt" ở trang quỹ của quản lý (mobile, kỳ tùy chọn, key Groq thật).
-- Còn mở: **nhập GEDCOM** chưa làm (cần map id, xử lý tên/ngày không chuẩn, đối chiếu trùng với `duplicates.service`); GEDCOM chưa xuất DIV (ly hôn), OBJE (ảnh), nơi sinh riêng (PLAC đang là quê quán); AI tóm tắt chưa có nút ở trang quỹ của member và chưa so sánh với kỳ trước; ngưỡng "giao dịch lớn" (≥ 10% tổng kỳ, tối thiểu 1 triệu) là giả định cần nhóm xác nhận.
+- Còn mở: **nhập GEDCOM** đã có API xem trước; còn bước duyệt và ghi người, hộ, quan hệ; GEDCOM chưa xuất DIV (ly hôn), OBJE (ảnh), nơi sinh riêng (PLAC đang là quê quán); AI tóm tắt chưa có nút ở trang quỹ của member và chưa so sánh với kỳ trước; ngưỡng "giao dịch lớn" (≥ 10% tổng kỳ, tối thiểu 1 triệu) là giả định cần nhóm xác nhận.
 
 Đợt 8 (30/10) — AI soạn bài đăng, tô sáng đường quan hệ, người trùng lặp:
 - **AI soạn bài/thông báo**: `POST /api/ai/post-draft/generate` (`postDraft.service.js`, zod `generatePostDraft`, quyền admin/manager/member như đăng bài, `aiRateLimit`, 503 `AI_UNAVAILABLE`). Nhận `idea` và/hoặc `event_id` (id lịch số, `birthday-/death-<người>-<năm>`, `manager-event-<id>-<ngày>`); server tự đọc sự kiện trong dòng họ, 404 nếu không được xem; trả `unverified[]` (ngày/giờ AI tự thêm). FE: `PostAIAssist.jsx` trong form tạo bài (chọn sự kiện sắp 30 ngày, loại, giọng). Test `ai.postDraft.test.js`, `postAiHelpers.test.js`. Không cần migration.
@@ -513,7 +513,7 @@ Không làm được từ máy local vì `Backend/.env` trỏ vào DB thật; c�
 | 4.2 ✅ | Sửa/xóa sự kiện qua chat, gợi ý chủ động ("sắp tới giỗ cụ X") | Luôn có bước xác nhận; chỉ trên sự kiện do chính người dùng tạo | M |
 | 4.3 ✅ | Thu gọn/mở rộng nhánh, nhớ theo từng người dùng | Mặc định mở 3 đời quanh người đang xem | M |
 | 4.4 một phần | Xuất báo cáo PDF gia phả | Đã có trang in "Sổ gia phả" (in/lưu PDF bằng trình duyệt); chưa tạo file PDF thật | M |
-| 4.5 (một phần: xuất) | Nhập/xuất GEDCOM | Xuất xong ở đợt 9: `GET /api/manager/tree/export.gedcom` (`gedcom.service.js`, nút "Xuất GEDCOM" ở trang cây của quản lý). **Nhập chưa làm** (cần map id, phát hiện trùng với `duplicates.service`, xử lý tên/ngày không chuẩn) | L |
+| 4.5 (xuất và xem trước nhập) | Nhập/xuất GEDCOM | Xuất xong ở đợt 9: `GET /api/manager/tree/export.gedcom` (`gedcom.service.js`, nút "Xuất GEDCOM" ở trang cây của quản lý). API xem trước nhập UTF-8 đã có. Còn giao diện, phiên duyệt và bước ghi trong giao dịch (chọn gộp/bỏ/tạo, ánh xạ ID, kiểm đồ thị, chống gửi lặp). | L |
 | 4.6 | Hoàn tác thay đổi cây | Cần bảng lịch sử trước/sau | L |
 | 4.7 | Đối soát quỹ qua SePay, web push | | L |
 
