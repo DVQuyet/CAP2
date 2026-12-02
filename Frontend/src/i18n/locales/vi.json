@@ -875,6 +875,7 @@
       "contentPlaceholder": "Chia sẻ câu chuyện hoặc lời nhắn đi kèm kỉ niệm...",
       "accessTitle": "Ai được đọc kỉ niệm này",
       "accessDescription": "Chọn phạm vi hiển thị sau khi kỉ niệm được duyệt và tới giờ hẹn.",
+      "readerPersonId": "Thành viên #{{id}}",
       "readerEmpty": "Chưa có danh sách thành viên để chọn.",
       "scheduleLabel": "Hẹn thời gian gửi / hiển thị",
       "scheduleHelp": "Bỏ trống để hiển thị ngay sau khi được duyệt.",
@@ -1433,6 +1434,7 @@
     },
     "currentPlan": {
       "title": "Gói hiện tại",
+      "clanId": "ID dòng họ",
       "expiresAt": "Ngày hết hạn",
       "unlimited": "Không giới hạn",
       "records": "Hồ sơ gia phả",
@@ -1441,6 +1443,7 @@
     },
     "history": {
       "title": "Lịch sử nâng cấp",
+      "manualProvider": "Thủ công",
       "count": "{{count}} giao dịch",
       "noTransactions": "Chưa có giao dịch nào.",
       "unknown": "Không rõ",
@@ -1563,6 +1566,7 @@
       "title": "Thêm và sửa gói",
       "addPlan": "Thêm gói",
       "code": "Mã gói",
+      "namePlaceholder": "VD: Basic",
       "codePlaceholder": "VD: BASIC",
       "name": "Tên gói",
       "priceVnd": "Giá VND",

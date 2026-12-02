@@ -278,7 +278,6 @@ const isPlanDowngrade = (planCode) => {
 
 const getPaymentStatusText = (payment, t) => {
   const status = String(payment?.status || "pending").toLowerCase();
-
   if (status === "paid") {
     return t("billingPayment.status.paid");
   }
@@ -287,11 +286,9 @@ const getPaymentStatusText = (payment, t) => {
     if (isPaymentExpired(payment)) {
       return t("billingPayment.status.pendingExpired");
     }
-
     if (isPlanDowngrade(payment.plan_code)) {
       return t("billingPayment.status.pendingDowngrade");
     }
-
     return t("billingPayment.status.pendingActive");
   }
 
@@ -315,6 +312,9 @@ const getPlanDescriptionText = (plan) => {
     defaultValue: plan?.description || "",
   });
 };
+
+const getProviderLabel = (provider) =>
+  !provider || provider === "manual" ? t("billingPayment.history.manualProvider") : provider;
 
 const getStatusText = (status) =>
   t(`billingPayment.statusLabel.${String(status || "pending").toLowerCase()}`, {
@@ -761,7 +761,7 @@ const handlePaySelectedPayment = (payment) => {
 
       <div className="billing-info-list">
         <div>
-          <span>Clan ID</span>
+          <span>{t("billingPayment.currentPlan.clanId")}</span>
           <strong>#{clanId}</strong>
         </div>
         <div>
@@ -844,7 +844,7 @@ const handlePaySelectedPayment = (payment) => {
                 </strong>
                 <span>
               {payment.payer_email || t("billingPayment.history.unknown")} ·{" "}
-                  {payment.provider || "manual"} · {payment.period_quantity || 1} {getPlanPeriodUnit(payment)}
+                  {getProviderLabel(payment.provider)} · {payment.period_quantity || 1} {getPlanPeriodUnit(payment)}
                 </span>
               </div>
 
@@ -953,7 +953,7 @@ const handlePaySelectedPayment = (payment) => {
 
       <div>
         <span>{t("billingPayment.transactionDetail.provider")}</span>
-        <strong>{selectedPayment.provider || "manual"}</strong>
+        <strong>{getProviderLabel(selectedPayment.provider)}</strong>
       </div>
     </div>
 
@@ -1081,7 +1081,7 @@ const handlePaySelectedPayment = (payment) => {
                   <input
                     value={planForm.name}
                     onChange={(event) => updatePlanFormField("name", event.target.value)}
-                    placeholder="VD: Basic"
+                    placeholder={t("billingPayment.admin.namePlaceholder")}
                     required
                   />
                 </label>

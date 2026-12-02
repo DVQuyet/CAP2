@@ -875,6 +875,7 @@
       "contentPlaceholder": "Share a story or message with this memory...",
       "accessTitle": "Who can read this memory",
       "accessDescription": "Choose who can see it after approval and the scheduled time.",
+      "readerPersonId": "Member #{{id}}",
       "readerEmpty": "No member list is available to choose from.",
       "scheduleLabel": "Send / publish time",
       "scheduleHelp": "Leave blank to show it right after approval.",
@@ -1433,6 +1434,7 @@
     },
     "currentPlan": {
       "title": "Current Plan",
+      "clanId": "Clan ID",
       "expiresAt": "Expiration Date",
       "unlimited": "Unlimited",
       "records": "Clan Profiles",
@@ -1441,6 +1443,7 @@
     },
     "history": {
       "title": "Upgrade History",
+      "manualProvider": "Manual",
       "count": "{{count}} transactions",
       "noTransactions": "No transactions yet.",
       "unknown": "Unknown",
@@ -1563,6 +1566,7 @@
       "title": "Add and edit plans",
       "addPlan": "Add plan",
       "code": "Plan code",
+      "namePlaceholder": "e.g. Basic",
       "codePlaceholder": "e.g. BASIC",
       "name": "Plan name",
       "priceVnd": "Price (VND)",
