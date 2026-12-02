@@ -560,3 +560,16 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Chặn:** migration L10 chưa chạy MySQL (thiếu tài khoản cap2_test); CI tích hợp chưa chạy (chưa push); L14 chờ người dùng duyệt; cây 390 chưa thử điện thoại thật.
 - **Còn mở:** cache authMiddleware và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung; ER_ thật từ mysql2 chưa thử.
 - Hạn mức: Codex reset 02:56 02/12, Claude reset 02:50 02/12.
+
+## Bàn giao đợt 02/12 (10:10)
+
+- **main local = 13d8326** (chưa push). Đã gộp theo thứ tự: `d0112-gop3` (QA PASS) → hạ mốc file-size/CSS → `d0112-docs` → `d0212-gop` (QA PASS, review chéo QA Opus).
+- **Trong `d0212-gop`:** L10 hẹp (`652dd43`, Backend 2: trả lời không dấu khớp nhiều lựa chọn thì hỏi lại với danh sách đã thu hẹp, lưu qua repository); P3.3 phần backend (`bc2d11d`, Backend Sonnet: `member.controller.js` 2.408 dòng → 9 controller + 6 helper, file cũ chỉ re-export, không đổi route); P3.4 (`d1ce956`..`f28e094`, Frontend Sonnet: ESLint 112 → 72 cảnh báo); P2.1 (`619ba75`, `b9bf692`, Frontend 2: 4 chuỗi + test cùng bộ khóa vi/en; các file trong phạm vi đã dịch sẵn); P4.5 đặc tả `docs/DAC_TA_NHAP_GEDCOM.md` (BA) và thiết kế `docs/THIET_KE_NHAP_GEDCOM.md` (UI/UX).
+- **Số đo trên main 13d8326:** Backend 497/497; e2e 200/200 + hội thoại 7/7; accent 148/159 cờ tắt, 159/159 cờ bật; check-file-size xanh (28 file); FE test 208/208, lint 0 lỗi/72 cảnh báo, build OK, check:css 1793 hex.
+- **Nhánh dở:** `d0212-gedcom-preview` (`53fbedc`, Backend 2): `POST /api/manager/tree/import.gedcom/preview` chỉ đọc (parser UTF-8, 5 MiB/5.000 người, ABT→approximate, BEF/AFT/BET→unknown giữ nguyên văn trong cảnh báo). Backend 501/501 theo báo cáo; **chưa review, chưa QA**. Bước sau: QA → gộp; rồi bước ghi DB (gắn bản xem trước với tài khoản/dòng họ/phiên bản, quyết định bỏ qua/gộp/tạo mới, một giao dịch, chống gửi lặp) và giao diện theo thiết kế.
+- **Mặc định Lead đã chốt cho P4.5** (câu hỏi mở của BA, chờ người dùng xác nhận): MVP chỉ UTF-8; 5 MiB/5.000 người; gộp trùng chỉ điền trường trống.
+- **Cần thống nhất trong tài liệu GEDCOM (QA ghi Thấp):** đặc tả nói lỗi thì hoàn tác toàn bộ, thiết kế có trạng thái "đã nhập, có mục cần kiểm tra"; thiếu tên là lỗi (đặc tả) hay cảnh báo (thiết kế); thiết kế chưa nhắc số phiên bản bản xem trước.
+- **Lỗi có sẵn, chưa sửa:** `Frontend/src/features/admin/pages/MembersPage.jsx` gọi `accountName(a)` thiếu `t`; tìm kiếm khi có tài khoản không tên, không email sẽ lỗi trang. Q8 ghi chú Thấp: `TimeCapsulePage` manager tạm thấy thông báo member trước khi tải hồ sơ.
+- **Chưa kiểm chứng:** các trang đổi hook ở P3.4 (MembersPage, AccountPage, ManagerGenealogy) chưa chạy thật vì cần Backend có DB; Login/Register modal QA đã chạy thử trên vite. Đổi ngôn ngữ giờ làm vài trang tải lại dữ liệu một lần.
+- **Việc tiếp theo đề xuất:** sửa lỗi MembersPage (S); QA + gộp `d0212-gedcom-preview`; P4.5 bước ghi DB + giao diện; P2.1 phần còn lại (ClanFundPage, TaskManagementPage, FamilyTreeEditor, các trang dev); P3.3 tách ClanFundPage; P3.4 tiếp 46 cảnh báo set-state-in-effect của loader; P3.2 chỉ sau khi có test giao diện; P4.4 PDF thật.
+- **Chặn:** L14 chờ người dùng duyệt; P1 chờ nhóm quyết định; migration L10 chưa chạy MySQL (thiếu `cap2_test`); CI tích hợp chưa chạy (chưa push); cây 390 chưa thử điện thoại thật.
