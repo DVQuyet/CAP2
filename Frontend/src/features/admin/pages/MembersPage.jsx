@@ -15,6 +15,7 @@ import "./MembersPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import ErrorState from "../../../shared/components/ErrorState";
+import { accountName, accountMatchesSearch } from "../utils/accountSearch";
 
 const emptyForm = {
   account_id: null,
@@ -35,9 +36,6 @@ const roleLabel = (roleId, t) => {
   if (id === 2) return t("admin.accounts.roles.manager");
   return t("admin.accounts.roles.member");
 };
-
-const accountName = (a, t) =>
-  a.display_name || [a.surname, a.middle_name, a.first_name].filter(Boolean).join(" ").trim() || a.email || t("admin.accounts.messages.defaultAccountName");
 
 const statusLabel = (status, t) => {
   if (status === "active") return t("common.active");
@@ -214,11 +212,7 @@ export default function MembersPage() {
   const filteredAccounts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return accounts.filter((a) => {
-      const matchesSearch =
-        !q ||
-        (accountName(a).toLowerCase().includes(q)) ||
-        (a.email || "").toLowerCase().includes(q) ||
-        (a.clan_name || "").toLowerCase().includes(q);
+      const matchesSearch = accountMatchesSearch(a, q, t);
       const matchesRole = filterRole === "all" || String(a.role_id) === filterRole;
       const matchesClan =
         selectedClan === "admin"
@@ -229,7 +223,7 @@ export default function MembersPage() {
             );
       return matchesSearch && matchesRole && matchesClan;
     });
-  }, [accounts, searchTerm, filterRole, selectedClan]);
+  }, [accounts, searchTerm, filterRole, selectedClan, t]);
 
   // Về trang 1 khi danh sách đã lọc đổi (trước đây gọi setState trong useMemo).
   const [prevFilteredClanCards, setPrevFilteredClanCards] = useState(filteredClanCards);
