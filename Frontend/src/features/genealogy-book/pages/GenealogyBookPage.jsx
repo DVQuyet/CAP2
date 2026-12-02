@@ -8,16 +8,19 @@ import EmptyState from "../../../shared/components/EmptyState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { branchRootOptions, buildBook } from "../bookModel";
+import { downloadGenealogyBookPdf } from "../api";
 import "./GenealogyBookPage.css";
 
 // Sổ gia phả: trang đọc/in (Ctrl+P hoặc nút In / Lưu PDF). Dùng cùng API với trang cây của từng vai trò.
 export default function GenealogyBookPage({ role = "member" }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [rootId, setRootId] = useState("");
   const [livingOnly, setLivingOnly] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   const treePath = role === "manager" ? "/manager/genealogy" : "/user/family-tree";
 
@@ -64,6 +67,28 @@ export default function GenealogyBookPage({ role = "member" }) {
     [people, families, children, rootId, livingOnly],
   );
 
+  // Tải PDF thật từ máy chủ (font tiếng Việt nhúng sẵn), theo đúng bộ lọc đang chọn.
+  const downloadPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setPdfError("");
+    try {
+      const { blob, filename } = await downloadGenealogyBookPdf(role, { rootId, livingOnly, lang: i18n.language });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setPdfError(friendlyErrorMessage(err, t));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const generatedAt = new Date().toLocaleDateString("vi-VN");
   const genderLabel = (key) => t(`genealogyBook.gender.${key}`);
 
@@ -104,10 +129,15 @@ export default function GenealogyBookPage({ role = "member" }) {
           <input type="checkbox" checked={livingOnly} onChange={(event) => setLivingOnly(event.target.checked)} />
           {t("genealogyBook.livingOnly")}
         </label>
-        <button type="button" className="gb-btn gb-btn-primary" onClick={() => window.print()}>
+        <button type="button" className="gb-btn gb-btn-primary" onClick={downloadPdf} disabled={pdfBusy || people.length === 0} title={t("genealogyBook.pdfHint")}>
+          <span className="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+          {pdfBusy ? t("genealogyBook.pdfBusy") : t("genealogyBook.pdf")}
+        </button>
+        <button type="button" className="gb-btn" onClick={() => window.print()}>
           <span className="material-symbols-outlined" aria-hidden="true">print</span>
           {t("genealogyBook.print")}
         </button>
+        {pdfError ? <p className="gb-error" role="alert">{pdfError}</p> : null}
       </div>
 
       {people.length === 0 ? (

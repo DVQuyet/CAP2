@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { exportBookPdfMember } = require("../genealogy/bookPdf.controller");
 const memberController = require("./member.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
@@ -7,6 +8,8 @@ const { passwordChangeRateLimit } = require("../../middleware/authRateLimit");
 
 // Member dashboard: role 3 (member), 2 (manager), 1 (admin) khi có person_id.
 router.get("/dashboard", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getDashboard);
+// Sổ gia phả dạng PDF, đúng phạm vi cây mà thành viên được xem (ẩn quan hệ visibility=managers).
+router.get("/genealogy-book.pdf", verifyToken, checkRole(["admin", "manager", "member"]), exportBookPdfMember);
 router.get("/notifications", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getNotifications);
 router.patch("/notifications/read-all", verifyToken, checkRole(["admin", "manager", "member"]), memberController.markAllNotificationsRead);
 router.patch("/notifications/:id/read", verifyToken, checkRole(["admin", "manager", "member"]), memberController.markNotificationRead);
