@@ -78,6 +78,7 @@
     router.get('/tree/duplicates', verifyToken, checkRole(['admin', 'manager']), managerController.listDuplicateCandidates);
     const gedcomPreview = require('../genealogy/gedcomPreview.controller');
     router.post('/tree/import.gedcom/preview', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveGedcom, gedcomPreview.preview);
+    router.post('/tree/import.gedcom/commit', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveCommit, schemas.gedcomCommit, gedcomPreview.commit);
     router.get('/tree/export.gedcom', verifyToken, checkRole(['admin', 'manager']), managerController.exportGedcom);
     router.post('/tree/duplicates/dismiss', verifyToken, checkRole(['admin', 'manager']), schemas.dismissDuplicate, managerController.dismissDuplicate);
     router.post('/tree/recompute-generations', verifyToken, checkRole(['admin', 'manager']), managerController.recomputeGenerations);

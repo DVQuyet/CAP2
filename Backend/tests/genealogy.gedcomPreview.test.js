@@ -15,6 +15,7 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
         if (sql.includes('FROM archived_members WHERE')) return [[]];
         if (sql.includes('SELECT p.clan_id FROM accounts')) return [[{ clan_id: 8 }]];
         if (sql.includes('FROM clans WHERE')) return [params[0] === 8 ? [{ id: 8 }] : []];
+        if (sql.includes('FROM people p WHERE') || sql.includes('FROM families WHERE') || sql.includes('FROM children c')) return [[]];
         assert.match(sql, /WHERE p.clan_id = \? AND am.id IS NULL/);
         assert.deepEqual(params, [8]);
         return [[{ id: 1, display_name: 'Đinh Văn Ba' }]];
@@ -26,14 +27,20 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
     await once(server, 'listening');
     const url = 'http://127.0.0.1:' + server.address().port + '/api/manager/tree/import.gedcom/preview';
     const valid = '0 HEAD\n0 @I1@ INDI\n1 NAME Văn Ba /Đinh/\n0 @I2@ INDI\n1 NAME Van Ba /Dinh/\n0 TRLR';
-    async function post(id, file = valid, clan, query = '') {
+    async function post(id, file = valid, clan, query = '', commit = false) {
         const form = new FormData();
         form.append('file', new Blob([file]), 'tree.ged');
         if (clan) form.append('clan_id', clan);
-        return fetch(url + query, { method: 'POST', body: form, headers: {
+        if (commit) {
+            form.append('preview_hash', '0'.repeat(64));
+            form.append('idempotency_key', 'test-key');
+        }
+        return fetch((commit ? url.replace('/preview', '/commit') : url) + query, { method: 'POST', body: form, headers: {
             Authorization: 'Bearer ' + jwt.sign({ id }, process.env.JWT_SECRET),
         } });
     }
+    assert.equal((await post(3, valid, '8', '', true)).status, 403);
+    assert.equal((await post(2, valid, '9', '', true)).status, 403);
     assert.equal((await post(3)).status, 403);
     assert.equal((await post(2, valid, '9')).status, 403);
     assert.equal((await post(2, valid, '8', '?clan_id=9')).status, 403);
@@ -49,6 +56,7 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
         assert.equal(response.status, 200);
         const body = await response.json();
         assert.equal(body.clan_id, 8);
+        assert.match(body.preview_hash, /^[0-9a-f]{64}$/);
         assert.equal(body.people.length, 2);
         assert.deepEqual(body.families, []);
         assert.deepEqual(body.warnings, []);
@@ -56,5 +64,5 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
         assert.ok(row.candidates.some((c) => c.id === 1));
         assert.ok(row.candidates.some((c) => c.importRef === '@I2@'));
     }
-    assert.ok(fake.calls.every(({ sql }) => sql.startsWith('SELECT ')));
+    assert.ok(fake.calls.every(({ sql }) => sql.startsWith('SELECT ') || ['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)));
 });

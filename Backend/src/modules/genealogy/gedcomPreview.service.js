@@ -1,5 +1,5 @@
 const { parseGedcom } = require('./gedcomParser');
-const { loadActivePeople } = require('./gedcomPreview.repository');
+const repo = require('./gedcomImport.repository');
 const { scorePair, confidenceOf, buildContext, MIN_SCORE } = require('./duplicates.service');
 
 function importedRelations(families, byRef) {
@@ -62,10 +62,15 @@ function duplicateRows(preview, existing) {
     return duplicates;
 }
 
-async function previewGedcom(buffer, clanId) {
-    const preview = parseGedcom(buffer);
-    const duplicates = preview.people.length ? duplicateRows(preview, await loadActivePeople(clanId)) : [];
-    return { ...preview, clan_id: clanId, duplicates };
+function buildPreview(buffer, clanId, parsed, snapshot) {
+    const duplicates = duplicateRows(parsed, snapshot.active);
+    const preview_hash = repo.previewHash(buffer, clanId, snapshot);
+    return { ...parsed, clan_id: clanId, duplicates, preview_hash };
 }
 
-module.exports = { previewGedcom };
+async function previewGedcom(buffer, clanId) {
+    const parsed = parseGedcom(buffer);
+    return repo.transaction(async conn => buildPreview(buffer, clanId, parsed, await repo.snapshot(conn, clanId)));
+}
+
+module.exports = { previewGedcom, buildPreview };

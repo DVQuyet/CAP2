@@ -184,6 +184,7 @@ const ROUTE_PERMISSIONS = {
     'POST /api/manager/tree/duplicates/dismiss',
     'GET /api/manager/tree/export.gedcom',
     'POST /api/manager/tree/import.gedcom/preview',
+    'POST /api/manager/tree/import.gedcom/commit',
     'GET /api/manager/tree/genealogy-policy',
     'PUT /api/manager/tree/genealogy-policy',
     'GET /api/manager/tree/kinship',
