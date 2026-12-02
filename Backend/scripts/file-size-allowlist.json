@@ -25,7 +25,6 @@
         "src/modules/manager/member.controller.js": 966,
         "src/modules/manager/moderation.controller.js": 861,
         "src/modules/me/me.controller.js": 612,
-        "src/modules/member/member.controller.js": 2415,
         "src/modules/payment/payment.controller.js": 834,
         "src/modules/site-content/siteContent.service.js": 504,
         "src/shared/validation/schemas.js": 499,
