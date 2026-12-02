@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { createInvitation, listInvitations } from "../../../api/invitationService";
@@ -42,7 +42,7 @@ export default function InvitationPage() {
 
   const sortedInvitations = useMemo(() => invitations || [], [invitations]);
 
-  const loadInvitations = async () => {
+  const loadInvitations = useCallback(async () => {
     setLoading(true);
     try {
       const data = await listInvitations();
@@ -52,11 +52,13 @@ export default function InvitationPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     loadInvitations();
+  }, [loadInvitations]);
 
+  useEffect(() => {
     if (isAdmin) {
       apiRequest("/api/admin/clans")
         .then((data) => setClans(data.clans || data.data || []))

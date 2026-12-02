@@ -402,7 +402,7 @@ recognition.onerror = (event) => {
       setVoiceListening(false);
       setError(t("eventsTasks.errors.speechConversionFailed"));
     }
-  }, [appendAiPromptText, language, voiceListening]);
+  }, [appendAiPromptText, language, voiceListening, setError, t]);
 
   const isAdmin = role === "admin";
   const isManager = role === "manager";
@@ -430,7 +430,7 @@ recognition.onerror = (event) => {
     setMessage("");
     setError("");
     navigate(eventListPath);
-  }, [eventListPath, navigate]);
+  }, [eventListPath, navigate, setError, setMessage]);
 
   useEffect(() => {
     return () => {
@@ -527,7 +527,7 @@ recognition.onerror = (event) => {
     } finally {
       setLoading(false);
     }
-  }, [clanId, isAdmin, isMember]);
+  }, [clanId, isAdmin, isMember, setError]);
 
   // "Tải thêm" danh sách sự kiện (manager/admin): lấy trang cũ hơn theo con trỏ.
   const loadMoreEvents = useCallback(async () => {
