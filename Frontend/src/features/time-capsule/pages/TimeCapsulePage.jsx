@@ -741,7 +741,7 @@ export default function TimeCapsulePage() {
                         <input type="checkbox" checked={selected} onChange={() => toggleReader(reader)} />
                         <span>
                           <strong>{reader.display_name || reader.email || t("timeCapsule.defaultAuthor")}</strong>
-                          <small>{reader.email || `Person #${reader.person_id}`}</small>
+                          <small>{reader.email || t("timeCapsule.postMemory.readerPersonId", { id: reader.person_id })}</small>
                         </span>
                       </label>
                     );
