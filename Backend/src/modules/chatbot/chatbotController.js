@@ -155,7 +155,7 @@ const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
 const { buildClarification } = require('./clarificationService');
 const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, termsKey } = require('./clarificationFlow');
-const { ambiguityResponse, askKinOrderClarification } = createClarificationResponses({ storeTurnAnswer });
+const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
 const {
@@ -2037,8 +2037,8 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         const resolution = await resolvePendingClarification({
             turn, message, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
         });
+        if (resolution.clarification) return await narrowedResponse(res, resolution);
         if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
-        // Tên đã chọn ở lượt trước trong cùng hội thoại thì không hỏi lại.
         const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
         if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject };
         if (resolution.option) {
