@@ -85,7 +85,7 @@ export default function DashboardHome() {
     }, [fetchData]);
 
     const stats = data?.stats || {};
-    const planDistribution = data?.plan_distribution || [];
+    const planDistribution = useMemo(() => data?.plan_distribution || [], [data]);
     const topClans = data?.top_clans_by_members || [];
     const upgradeAlerts = data?.upgrade_alerts || [];
     const monthlyAccounts = data?.monthly_accounts || [];

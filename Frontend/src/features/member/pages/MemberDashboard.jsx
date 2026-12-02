@@ -98,7 +98,7 @@ export default function MemberDashboard() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadDashboard();
@@ -179,12 +179,12 @@ export default function MemberDashboard() {
     chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
   }, [chat]);
 
-  const profile = dashboard?.profile || {};
+  const profile = useMemo(() => dashboard?.profile || {}, [dashboard]);
   const clan = dashboard?.clan || {};
-  const treeMembers = dashboard?.treeMembers || [];
-  const tasks = dashboard?.assignedTasks || [];
+  const treeMembers = useMemo(() => dashboard?.treeMembers || [], [dashboard]);
+  const tasks = useMemo(() => dashboard?.assignedTasks || [], [dashboard]);
   const reminders = dashboard?.reminders || [];
-  const notifications = dashboard?.notifications || [];
+  const notifications = useMemo(() => dashboard?.notifications || [], [dashboard]);
 
   const stats = useMemo(() => {
     const generations = new Set(

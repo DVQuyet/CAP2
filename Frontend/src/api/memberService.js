@@ -36,7 +36,7 @@ const requestJson = async (path, options, fallbackMessage) => {
     return parseResponse(res, fallbackMessage);
   } catch (error) {
     if (error.status) throw error;
-    throw new Error(error?.message || fallbackMessage);
+    throw new Error(error?.message || fallbackMessage, { cause: error });
   }
 };
 

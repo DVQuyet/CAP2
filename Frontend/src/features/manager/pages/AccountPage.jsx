@@ -188,7 +188,7 @@ export default function AccountPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadMembers();
@@ -261,7 +261,7 @@ export default function AccountPage() {
           personId: String(member.person_id),
           label: `${fullName(member)}${member.generation ? ` (${t("manager.accounts.form.placeholderGeneration")} ${member.generation})` : ""}${member.account_id ? "" : t("manager.accounts.status.noAccountSuffix")}`,
         })),
-    [members]
+    [members, t]
   );
 
   const memberOptions = useMemo(
@@ -374,7 +374,7 @@ export default function AccountPage() {
         setRelationLoading(false);
       }
     },
-    []
+    [t]
   );
 
   const selectRelationMember = (event) => {
@@ -592,126 +592,6 @@ export default function AccountPage() {
 
       {relationOpen && (
         <div className="member-pro-tools-grid">
-          {false && createOpen && (
-            <div className="member-pro-panel">
-              <div className="member-pro-panel-head">
-                <div>
-                  <h3>{t("manager.accounts.form.createTitle")}</h3>
-                  <p>{t("manager.accounts.form.createDescription")}</p>
-                </div>
-
-                <button
-                  className="member-pro-icon-btn"
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                >
-                  ×
-                </button>
-              </div>
-
-              <form className="member-pro-form" onSubmit={submitCreate}>
-                <div className="member-pro-form-grid">
-                  <input
-                    className="mgr-field"
-                    name="email"
-                    type="email"
-                    value={createForm.email}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderEmail")}
-                  />
-
-                  <input
-                    className="mgr-field"
-                    name="password"
-                    type="password"
-                    value={createForm.password}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderPassword")}
-                  />
-
-                  <input
-                    className="mgr-field"
-                    name="surname"
-                    value={createForm.surname}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderSurname")}
-                  />
-
-                  <input
-                    className="mgr-field"
-                    name="middle_name"
-                    value={createForm.middle_name}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderMiddleName")}
-                  />
-
-                  <input
-                    className="mgr-field"
-                    name="first_name"
-                    value={createForm.first_name}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderFirstName")}
-                    required
-                  />
-
-                  <select aria-label={t("common.gender")}
-                    className="mgr-field"
-                    name="gender"
-                    value={createForm.gender}
-                    onChange={updateCreateField}
-                  >
-                    <option value="1">{t("manager.accounts.form.genderMale")}</option>
-                    <option value="2">{t("manager.accounts.form.genderFemale")}</option>
-                    <option value="">{t("manager.accounts.form.genderUnknown")}</option>
-                  </select>
-
-                  <input
-                    className="mgr-field"
-                    name="generation"
-                    type="number"
-                    min="1"
-                    value={createForm.generation}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderGeneration")}
-                  />
-
-                  <div className="mgr-dateField">
-                    <DateInput
-                      className="mgr-field"
-                      name="birth_date"
-                      value={createForm.birth_date}
-                      onChange={updateCreateField}
-                    />
-                    <LunarDateHint value={createForm.birth_date} label={t("manager.accounts.form.placeholderBirthDate") + " (L)"} />
-                  </div>
-
-                  <input
-                    className="mgr-field member-pro-full"
-                    name="hometown"
-                    value={createForm.hometown}
-                    onChange={updateCreateField}
-                    placeholder={t("manager.accounts.form.placeholderHometown")}
-                  />
-
-                  {isAdmin && (
-                    <input
-                      className="mgr-field"
-                      name="clan_id"
-                      type="number"
-                      value={createForm.clan_id}
-                      onChange={updateCreateField}
-                      placeholder="clan_id"
-                    />
-                  )}
-                </div>
-
-                <button className="mgr-btnPrimary" type="submit" disabled={saving}>
-                  {saving ? t("manager.accounts.actions.saving") : t("manager.accounts.actions.addMember")}
-                </button>
-              </form>
-            </div>
-          )}
-
           {relationOpen && (
             <div className="member-pro-panel">
               <div className="member-pro-panel-head">

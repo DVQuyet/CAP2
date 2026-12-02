@@ -200,7 +200,6 @@ export default function MembersPage() {
 
   const filteredClanCards = useMemo(() => {
     const q = clanSearchTerm.trim().toLowerCase();
-    setCurrentFolderPage(1);
     if (!q) return clanCards;
     return clanCards.filter((clan) =>
       (clan.clan_name || "").toLowerCase().includes(q) || String(clan.member_count || 0).includes(q)
@@ -214,7 +213,6 @@ export default function MembersPage() {
 
   const filteredAccounts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    setCurrentAccountPage(1);
     return accounts.filter((a) => {
       const matchesSearch =
         !q ||
@@ -231,7 +229,19 @@ export default function MembersPage() {
             );
       return matchesSearch && matchesRole && matchesClan;
     });
-  }, [accounts, searchTerm, filterRole, selectedClan, t]);
+  }, [accounts, searchTerm, filterRole, selectedClan]);
+
+  // Về trang 1 khi danh sách đã lọc đổi (trước đây gọi setState trong useMemo).
+  const [prevFilteredClanCards, setPrevFilteredClanCards] = useState(filteredClanCards);
+  if (prevFilteredClanCards !== filteredClanCards) {
+    setPrevFilteredClanCards(filteredClanCards);
+    setCurrentFolderPage(1);
+  }
+  const [prevFilteredAccounts, setPrevFilteredAccounts] = useState(filteredAccounts);
+  if (prevFilteredAccounts !== filteredAccounts) {
+    setPrevFilteredAccounts(filteredAccounts);
+    setCurrentAccountPage(1);
+  }
 
   const pagedAccounts = useMemo(() => {
     const start = (currentAccountPage - 1) * ACCOUNTS_PER_PAGE;
