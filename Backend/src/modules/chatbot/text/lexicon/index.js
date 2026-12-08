@@ -37,14 +37,13 @@ const knownWords = new Set([...kinshipWords, ...QUESTION_WORDS]);
 const keepWords = new Set(KEEP_WORDS);
 const keepPlainWords = new Set(KEEP_PLAIN_WORDS);
 
-function groupBy(words, toKey) {
-    const groups = new Map();
-    words.forEach((word) => groups.set(toKey(word), [...(groups.get(toKey(word)) || []), word]));
-    return groups;
-}
+const groupBy = (words, toKey) => words.reduce((groups, word) => groups.set(toKey(word), [...(groups.get(toKey(word)) || []), word]), new Map());
 
 const knownByNoTone = groupBy([...knownWords], stripTone);
-const knownByPlain = groupBy([...knownWords], stripAll);
+// Cách gọi noPlain (mệ, ôn...) không phải đích thêm dấu khi dạng không dấu trùng một từ hiểu được khác ("me" -> mẹ).
+const noPlainWords = new Set(KINSHIP_TERMS.flatMap((entry) => (entry.noPlain || []).filter((form) => !form.includes(' '))));
+const clashes = (word) => [...knownWords].some((other) => other !== word && stripAll(other) === stripAll(word));
+const knownByPlain = groupBy([...knownWords].filter((word) => !(noPlainWords.has(word) && clashes(word))), stripAll);
 const titlesByPlain = groupBy(NAME_TITLES, stripAll);
 
 module.exports = {
