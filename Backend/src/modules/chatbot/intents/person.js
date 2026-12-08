@@ -4,12 +4,12 @@
 // "nam" không dấu đứng sau "sinh/mất" vẫn nhận là "năm" (sinh nam nào): "sinh nam" không phải cách nói khác.
 const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');
 const { nameBeforeField } = require('./personFields');
+const { collapseSelfOf } = require('./selfOf');
 const lexicon = require('../text/lexicon');
 const { TITLE_WORDS, NOT_A_NAME, stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, cutTail, cutHead, removeAll, isSelf } = require('./accentMatch');
 
 const YEAR = '(?:năm|nam)';
-
 const COUNTING = words('\\b(?:có bao nhiêu|bao nhiêu|mấy|số lượng|tổng số|thống kê|đếm)\\b');
 const FIND_WORD = words('\\b(?:có|tìm|kiểm tra|tra|tồn tại)\\b');
 const OWN_RELATIVE_NAME = words('\\b(?:tôi|mình|tui) tên (?:là )?gì$');
@@ -99,7 +99,7 @@ function parsePersonInfo(message) {
     const asksOverview = OVERVIEW.some((pattern) => pattern.test(text));
     if (!field && !NOTE_WORDS.test(text) && !asksOverview) return null;
 
-    const target = personTarget(text);
+    const target = collapseSelfOf(personTarget(text));
     if (CLAN_TARGET.test(target) || OF_WORD.test(target)) return null;
     if (target && !field) {
         const { terms, rest } = splitKinshipTerms(target);

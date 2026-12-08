@@ -4,9 +4,8 @@ const { splitKinshipTerms, normalizeAccented } = require('../../kinshipTermServi
 const { PERSON_FIELD_PATTERNS, PERSON_FIELD_WORDS, nameBeforeField } = require('../personFields');
 const { hasVietnameseMarks } = require('../../text/vietnameseText');
 const lexicon = require('../../text/lexicon');
-const {
-    SELF_WORD_PATTERN, TITLE_WORDS, NOT_A_NAME, stripQuestionNoise, makeNameAlternatives,
-} = require('../shared');
+const { SELF_WORD_PATTERN, TITLE_WORDS, NOT_A_NAME, stripQuestionNoise, makeNameAlternatives } = require('../shared');
+const { collapseSelfOf } = require('../selfOf');
 const { cleanExtractedPersonName } = require('./normalize');
 
 function parsePersonExists(message) {
@@ -62,7 +61,7 @@ function parsePersonInfo(message) {
         .replace(new RegExp(`\\s+${PERSON_FIELD_WORDS}.*$`, 'i'), '')
         .replace(/\s+(là ai|la ai|là gì|la gi|ở đâu|o dau|là năm nào|la nam nao|là ngày nào|la ngay nao|năm nào|nam nao|khi nào|khi nao|không|khong)$/i, '')
         .trim();
-    if (/^(của|cua|về|ve)\s+/i.test(target)) target = target.replace(/^(của|cua|về|ve)\s+/i, '').trim();
+    target = collapseSelfOf(target.replace(/^(của|cua|về|ve)\s+/i, '').trim());
     if (new RegExp(`^${SELF_WORD_PATTERN}$`, 'i').test(target)) target = '';
     const normalizedTarget = normalizeText(target);
     if (/\b(nha tho|tu duong|dong ho|gia pha|ho toc|truong ho|truong chi|thuy to|to tien)\b/.test(normalizedTarget)) return null;
