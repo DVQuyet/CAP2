@@ -600,3 +600,8 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Chưa thử trên trình duyệt:** luồng nhập GEDCOM, nút Tải PDF, các trang đổi sang `useAsyncData` (đổi hành vi nhỏ: tải lại sau lưu không chờ xong; lỗi tải giữ dữ liệu cũ; GenealogyManagement tự chọn clan đầu khi clan đang chọn bị xóa). Chưa chụp ảnh cây 390x844/1280x800 sau gedcom-ui.
 - **Bỏ:** ba worktree `.claude/worktrees/agent-a8f4…`, `agent-ae69…` (tách nhầm từ commit cũ `1c75790`), không gộp.
 - **Việc tiếp theo:** L12 phần hỏi lại + nhớ theo tài khoản cho từ khác nghĩa theo vùng; lỗi chung "Bố của tôi sinh năm nào?" trả quan hệ thay vì ngày sinh (S); P3.4 các trang còn lại (MemberProfile, TimeCapsulePage, TaskManagementPage…); P2.1 i18n phần còn lại; cache `relationshipEngine` sang platform (M).
+
+## P3.4 useAsyncData đợt 2 (nhánh d0812b-eslint)
+- Đã chuyển: AIChatGateway, PublicLayout, MemberProfile, MemberDashboard, ProfileDrawer, TimeCapsulePage, VietnamCalendarPage, BillingPage, TaskManagementPage. ESLint 59 → 34 cảnh báo.
+- **Chưa thử trên trình duyệt** các trang trên. Đổi hành vi nhỏ: tải lại sau lưu không chờ xong; tải lại không xoá thông báo lỗi/thành công của thao tác trước (ProfileDrawer, VietnamCalendarPage trước đây xoá ngay thông báo thành công); MemberDashboard tải nền lỗi khi đã có dữ liệu chỉ báo dòng lỗi nhẹ (như cũ) còn lỗi lần đầu hiện ErrorState; AIChatGateway không tải lại ngữ cảnh khi đổi ngôn ngữ; PublicLayout đọc người dùng một lần lúc khởi tạo.
+- Còn: 'startAudioRecording' không dùng ở TimeCapsulePage; các cảnh báo còn lại ngoài danh sách đợt này.
