@@ -3093,6 +3093,8 @@
       "infoHint": "Edit personal details or link an existing spouse, child or parent."
     },
     "apiErrors": {
+      "requestFailed": "API request failed",
+      "relationSaveCancelled": "Relationship save cancelled after the violation warning.",
       "loadEditKeys": "Could not load temporary edit keys",
       "createEditKey": "Could not create a temporary edit key",
       "archiveMember": "Could not archive the member",

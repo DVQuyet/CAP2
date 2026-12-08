@@ -3093,6 +3093,8 @@
       "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có."
     },
     "apiErrors": {
+      "requestFailed": "Yêu cầu API thất bại",
+      "relationSaveCancelled": "Đã hủy lưu quan hệ sau cảnh báo vi phạm.",
       "loadEditKeys": "Không thể lấy danh sách temporary edit key",
       "createEditKey": "Không thể tạo temporary edit key",
       "archiveMember": "Không thể lưu trữ thành viên",
