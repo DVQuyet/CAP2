@@ -6,6 +6,18 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 08/12/2026 (c) – L12 phần còn lại: "mợ" nói rõ cách hiểu, "ba toi" ở nhánh thông tin, "anh/chị hai" theo vùng (nhánh `d0812c-vung`)
+
+Đã làm: "mợ" chưa rõ vùng mà chỉ một nghĩa có người thì vẫn trả lời (luật L10) nhưng mở đầu "Tôi hiểu "mợ" là mẹ…; gia phả chưa ghi nhận mợ theo nghĩa vợ của cậu" (`regionalReadingNote`). Chọn nói rõ thay vì hỏi lại: chỉ còn một lựa chọn có người nên hỏi lại không thêm thông tin, nhất quán với thứ bậc một cách hiểu; không lưu theo tài khoản vì người dùng chưa chọn.
+"ba toi sinh nam nao" / "ba cua toi que o dau": nhánh thông tin người hỏi lại cha/bà ở cả cờ tắt (cách đọc lấy từ `splitKinshipTerms`, không bỏ dấu thêm) và cờ bật (trước đây liệt kê ba người). "anh/chị hai" bỏ khỏi `SOUTH_KIN`: theo vùng dòng họ / lựa chọn đã lưu / hỏi lại như "chú năm"; câu có tía/má… vẫn đếm kiểu Nam. Dữ liệu họ Lê thêm anh ruột Hiếu (1984), Hưng (1987) của Tâm.
+Bộ accent: cờ tắt 178/190 → 185/196 (Phương ngữ 26/27 → 32/33, Chuỗi quan hệ 3/13 → 4/13), cờ bật 190/190 → 196/196. Bộ chính 200/200 + 7/7. Backend 534 → 538.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Thứ bậc chỉ một cách hiểu có người (vd "anh ba" ở họ Lê chưa rõ vùng ra Hưng theo cách đếm Nam) vẫn trả lời không kèm câu nói rõ cách hiểu như "mợ". | S |
+| Câu hỏi lại "ba toi sinh nam nao" chưa lưu pending: chọn "1"/"cha" ở lượt sau chưa trả lời lại câu ngày sinh; gợi ý nhanh là "Cha của tôi là ai?". | S |
+| "chị hai" chưa có câu đo hai cách hiểu (họ Lê chỉ thêm anh trai). | S |
+
 ## Đợt 08/12/2026 (b) – L12 từ khác nghĩa theo vùng, lỗi "Bố của tôi sinh năm nào?" (nhánh `d0812b-chat`)
 
 Đã làm: "Bố/Ba/Mẹ/Ông nội **của** tôi sinh năm nào / quê ở đâu" trả lời trường thông tin (`intents/selfOf.js`; trước đây `parsePersonInfo` bỏ câu khi tên còn chữ "của").
@@ -14,9 +26,9 @@ Bộ accent: cờ tắt 166/178 → 178/190, cờ bật 178/178 → 190/190; nh�
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| "anh hai/chị hai" vẫn luôn hiểu theo miền Nam (`SOUTH_KIN` trong `typingNormalizer.js`), chưa theo vùng dòng họ. Cần dữ liệu đo có anh chị ruột của người hỏi. | S |
-| "Mợ tôi" khi chưa rõ vùng mà chỉ một nghĩa có người (dòng họ không có mợ) thì trả lời theo nghĩa đó ("mẹ của bạn là…"), theo luật chung của L10; xem lại nếu người dùng thấy lạ. | S |
-| "ba cua toi sinh nam nao" (không dấu): cờ tắt trả cha, cờ bật liệt kê ba người; giống "ba toi sinh nam nao" từ trước, chưa hỏi lại ba/bà ở nhánh thông tin người. | S |
+| ~~"anh hai/chị hai" luôn hiểu theo miền Nam~~ Xong ở `d0812c-vung`. | S |
+| ~~"Mợ tôi" chỉ một nghĩa có người trả lời không nói rõ~~ Xong ở `d0812c-vung` (nói rõ cách hiểu). | S |
+| ~~"ba cua toi sinh nam nao" chưa hỏi lại ở nhánh thông tin người~~ Xong ở `d0812c-vung`. | S |
 | Câu đo "X của tôi" chỉ ở bộ accent; bộ chính (`chatbot-e2e-check.js`) đã chạm giới hạn cỡ file nên chưa thêm. | S |
 
 ## Đợt 08/12/2026 – L12 phương ngữ ba miền, phần lexicon (nhánh `d0812-l12`)
