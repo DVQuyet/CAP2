@@ -1,10 +1,11 @@
 import { apiRequest } from "../services/api";
 import { getTreeEditKeyHeader } from "../services/treeEditSession";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/manager";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
-
+const apiError = (key) => i18n.t(`tree.apiErrors.${key}`); // dịch lúc tạo lỗi
 
 const ensureCenteredNoticeStyles = () => {
   if (typeof document === "undefined" || document.getElementById("genealogy-centered-notice-style")) return;
@@ -293,7 +294,7 @@ const mergeForceSaveFlag = (options = {}, confirmation = null) => {
   };
 };
 
-const requestWithHistoricalConfirmation = async (endpoint, options = {}, fallbackError = "Yêu cầu API thất bại") => {
+const requestWithHistoricalConfirmation = async (endpoint, options = {}, fallbackError = apiError("requestFailed")) => {
   try {
     return await request(endpoint, options, fallbackError);
   } catch (error) {
@@ -315,7 +316,7 @@ const requestWithHistoricalConfirmation = async (endpoint, options = {}, fallbac
     });
     const ok = typeof confirmation === "object" ? confirmation.ok && Boolean(confirmation.reason) : confirmation;
     if (!ok) {
-      const cancelError = new Error("Đã hủy lưu quan hệ sau cảnh báo vi phạm.");
+      const cancelError = new Error(apiError("relationSaveCancelled"));
       cancelError.data = error?.data || null;
       cancelError.status = error?.status || 409;
       cancelError.code = "HISTORICAL_RELATION_CONFIRMATION_CANCELLED";
@@ -326,7 +327,7 @@ const requestWithHistoricalConfirmation = async (endpoint, options = {}, fallbac
   }
 };
 
-const request = async (endpoint, options = {}, fallbackError = "Yêu cầu API thất bại") => {
+const request = async (endpoint, options = {}, fallbackError = apiError("requestFailed")) => {
   try {
     return await apiRequest(`${BASE_URL}${endpoint}`, options);
   } catch (error) {

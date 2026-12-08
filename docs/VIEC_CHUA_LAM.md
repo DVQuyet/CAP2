@@ -33,6 +33,16 @@ Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật
 | Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"; vẫn đi parser cũ, nên đo thêm khi bật cờ ở L14. | S |
 | "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
 | `selectCandidate` trong `conversationFlowService.js` còn bỏ dấu (mã cũ), chuyển sang `nameMatch` ở L14. | S |
+## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)
+
+Đã làm: hai chuỗi lỗi còn lại của `api/managerService.js` qua `tree.apiErrors.requestFailed/relationSaveCancelled`. ESLint 0 lỗi / 34 → 21 cảnh báo (ArchivedMembersDialog, ClanFundPage, MembersPage sang `useAsyncData`; RelationSelectDialog, ManagerGenealogy tính lúc render; deps ở FamilyTreeEditor, GeneralPosts; bỏ hàm chết ở TimeCapsulePage). Frontend 254 test, build OK.
+
+| Việc còn mở (21 cảnh báo) | Công sức |
+| --- | --- |
+| `FamilyTreeEditor.jsx` 15 cảnh báo (setState trong effect 381/481/602/611/694/1535, useMemo không inline 455, Date.now lúc render 459, preserve-manual-memoization 1281/1690/2422, deps 1530 `confirm/people`): để lại vì file ~4.000 dòng, sửa dễ đổi hành vi kéo/lưu bố cục. Thêm `people` vào deps 1530 sinh cảnh báo mới ở 1321. | M |
+| `FamilyTreeEditor.jsx` 1940/1947/1964: `clearFamilyTreeLocalStorage` khai báo cuối file (dòng ~2162); cần commit di chuyển riêng lên trên component. | S |
+| `GenealogyAuditDialog` 55: reset tab/thông báo khi mở + `loadAudit`; sửa theo kiểu tính lúc render làm file dài thêm, nên tách loader sang `useAsyncData`. | S |
+| `ManagerGenealogy` 93/162, `UserFamilyTree` 75/176: loader đặt nhiều state (cây, layout, clan, khóa sửa); chuyển sang `useAsyncData` cần gom state. | M |
 
 ## Đợt 08/12/2026 (b) – L12 từ khác nghĩa theo vùng, lỗi "Bố của tôi sinh năm nào?" (nhánh `d0812b-chat`)
 
@@ -653,3 +663,11 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 7/7; accent 178/190 cờ tắt, 190/190 cờ bật; FE lint 0 lỗi/34 cảnh báo, test 254/254, build OK; gốc test và lint xanh.
 - **Ghi chú:** cache `relationshipEngine`, `tableColumnsCache`, `tableExistenceCache` đã ở `platform/cache.js` từ `d09e97c` (danh sách "còn sót" ở lượt 1 lấy từ worktree tách nhầm commit cũ, không đúng). P2.1: `.jsx` không còn chuỗi giao diện viết cứng; còn `api/managerService.js` ("Yêu cầu API thất bại", "Đã hủy lưu quan hệ sau cảnh báo vi phạm."). `tree/api.js` dịch tại chỗ (dài thêm 2 dòng) thay vì trả mã lỗi cho UI dịch.
 - **Chưa thử trên trình duyệt:** 9 trang P3.4 đợt 2 (đổi nhỏ: tải lại sau lưu không chờ; thông báo thành công không bị xóa khi tải lại; đổi ngôn ngữ không tải lại dữ liệu ở AIChatGateway, MemberProfile).
+
+## Bàn giao đợt 08/12 (lượt 3)
+
+- **main local** (chưa push) gộp thêm: `d0812c-vung` (nói rõ cách hiểu "mợ", hỏi lại ba/bà không dấu ở thông tin người, anh hai/chị hai theo vùng), `d0812c-l13` (L13: `conversationPronouns.js`, câu nối bằng pattern, 10 lượt hội thoại có dấu; `--min-conversation` nâng 7 → 17 ở ci.yml và CLAUDE.md), `d0812c-fe` (i18n `managerService.js`, ESLint 34 → 21).
+- **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 17/17; accent 185/196 cờ tắt, 196/196 cờ bật; check-file-size xanh; FE lint 0 lỗi/21 cảnh báo, test, build xanh.
+- **Ghi nhận quy ước:** commit L13 `9bb3b37` vừa chuyển phần đại từ sang file mới vừa đổi hành vi (viết lại, không tách được rõ).
+- **Chưa thử trên trình duyệt:** ArchivedMembersDialog, ClanFundPage, MembersPage, RelationSelectDialog, ManagerGenealogy (đổi cách tải/chọn).
+- `npx eslint .` ở Frontend còn 8 lỗi có sẵn trong tests/ và vite.config.js (ngoài `npm run lint`). **S**

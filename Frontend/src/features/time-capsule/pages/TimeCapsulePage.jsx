@@ -563,24 +563,6 @@ export default function TimeCapsulePage() {
     startRecordingWithStream(cameraStream, "video");
   };
 
-  const startAudioRecording = async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError(t("timeCapsule.errors.audioUnsupported"));
-      return;
-    }
-    try {
-      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
-      setCameraError("");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      setCameraStream(stream);
-      setCaptureMode("audio");
-      startRecordingWithStream(stream, "audio");
-    } catch (err) {
-      setCameraError(t("timeCapsule.errors.microphoneOpen"));
-    }
-  };
-
   const stopRecording = () => {
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       recorderRef.current.stop();

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { buttonLikeProps, rowLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import { apiRequest, buildApiUrl } from "../../../services/api";
@@ -7,6 +7,7 @@ import DateInput from "../../../shared/components/DateInput";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import "./FundDesign.css";
 import FundAnalytics from "../components/FundAnalytics";
 import { notify } from "../../../shared/utils/toast";
@@ -18,14 +19,11 @@ import {
   summarizeFund, translateCategory as translateCategoryRaw, translateMethod as translateMethodRaw
 } from "../model/fundLogic.js";
 
+const EMPTY_FUND = { campaigns: [], transactions: [], members: [] };
+
 export default function ClanFundPage() {
   const { t } = useTranslation();
-  const [campaigns, setCampaigns] = useState([]);
-  const [members, setMembers] = useState([]);
-  const [transactions, setTransactions] = useState([]);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
   const [showCampaignModal, setShowCampaignModal] = useState(false);
   const [showLedgerModal, setShowLedgerModal] = useState(false);
   const [showGeneralForm, setShowGeneralForm] = useState(false);
@@ -54,58 +52,23 @@ export default function ClanFundPage() {
 
   const [submitting, setSubmitting] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-
-    try {
-      const campData = await apiRequest("/api/manager/fund/campaigns");
-      const txData = await apiRequest("/api/manager/fund/transactions");
-
-      setCampaigns(campData.campaigns || []);
-      setTransactions(txData.transactions || []);
-
-      let memData = null;
-      let normalizedMembers = [];
-
-      const memberApis = [
-        "/api/manager/members",
-        "/api/manager/people",
-        "/api/members",
-        "/api/people"
-      ];
-
-      for (const url of memberApis) {
-        try {
-          const response = await apiRequest(url);
-          const list = normalizeMembers(response);
-
-          if (list.length > 0) {
-            memData = response;
-            normalizedMembers = list;
-            break;
-          }
-        } catch (error) {
-          console.warn("Could not load member list from:", url, error.message);
-        }
+  // Tải chiến dịch, giao dịch và thành viên (thử lần lượt các API thành viên) qua useAsyncData.
+  const loadFund = useCallback(async () => {
+    const campData = await apiRequest("/api/manager/fund/campaigns");
+    const txData = await apiRequest("/api/manager/fund/transactions");
+    let members = [];
+    for (const url of ["/api/manager/members", "/api/manager/people", "/api/members", "/api/people"]) {
+      try {
+        members = normalizeMembers(await apiRequest(url));
+        if (members.length > 0) break;
+      } catch {
+        // API này không dùng được, thử API kế tiếp.
       }
-
-      setMembers(normalizedMembers);
-
-      if (!normalizedMembers.length) {
-        console.warn("Không có thành viên nào được trả về từ các API members.", memData);
-      }
-    } catch (error) {
-      console.error("Error loading fund data:", error);
-      setLoadError(error || new Error("load failed"));
-    } finally {
-      setLoading(false);
     }
+    return { campaigns: campData.campaigns || [], transactions: txData.transactions || [], members };
   }, [normalizeMembers]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const { data: fund, loading, error: loadError, reload: loadData } = useAsyncData(loadFund, { initialData: EMPTY_FUND });
+  const { campaigns, transactions, members } = fund;
 
   const handleExportExcel = async (campaignId = null) => {
     try {

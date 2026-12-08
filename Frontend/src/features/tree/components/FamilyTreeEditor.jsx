@@ -727,7 +727,7 @@ export default function FamilyTreeEditor({
       }
     });
     return matches;
-  }, [existingPeopleByAiName, genealogyAiDraftMembers, people]);
+  }, [genealogyAiDraftMembers, people]);
   const dialogSourcePerson = useMemo(
   () =>
     people.find((person) => Number(person.id) === Number(dialog?.sourcePersonId)) ||
@@ -897,7 +897,7 @@ const coupleActionPerson = useMemo(
     } finally {
       setSaving(false);
     }
-  }, [autoLayout.people, canEditAll, persistFullLayout, cardSizes, onReload, t]);
+  }, [autoLayout.people, canEditAll, persistFullLayout, cardSizes, onReload, t, confirm]);
 
   const generationLanes = useMemo(() => {
     const byGeneration = new Map();
@@ -1548,7 +1548,7 @@ const coupleActionPerson = useMemo(
         message,
       }));
     });
-  }, [people, validationErrors]);
+  }, [people, validationErrors, t]);
 
   const startNodeDrag = useNodeDrag({ scaleRef, snap, canvasRef: treeRef });
 
@@ -1684,7 +1684,7 @@ const coupleActionPerson = useMemo(
     } finally {
       setSaving(false);
     }
-  }, [canEditAll, onReload, t]);
+  }, [canEditAll, onReload, t, confirm]);
 
 
   const requestRelationPreview = useCallback((targetId, options) => {
@@ -1760,7 +1760,7 @@ const coupleActionPerson = useMemo(
       }
       beginDrag(event, person);
     },
-    [beginDisplayNodeDrag, beginDrag, bulkMoveMode, canEditPerson, displayNodeByPersonId, resolvedPermission.editScope, submitTreeRelationPick, treeRelationPicker],
+    [beginDisplayNodeDrag, beginDrag, bulkMoveMode, canEditPerson, displayNodeByPersonId, resolvedPermission.editScope, submitTreeRelationPick, treeRelationPicker, t],
   );
 
   const handleCouplePointerDown = useCallback((event, node) => {

@@ -1,42 +1,30 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useState, useMemo } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { getArchivedMembersAPI, restoreArchivedMemberAPI, deleteArchivedMemberAPI, deleteAllArchivedMembersAPI, archiveMemberAPI } from "../../api";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
+import useAsyncData from "../../../../shared/hooks/useAsyncData";
 
 export default function ArchivedMembersDialog({ people, onClose, onReload }) {
   const { t, language } = useLanguage();
   const confirm = useConfirm();
   const [activeTab, setActiveTab] = useState("list"); // "list" or "archive"
-  const [archivedList, setArchivedList] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Fields for archiving a member
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [archiveReason, setArchiveReason] = useState("");
 
-  // Load archived members
-  const fetchArchived = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await getArchivedMembersAPI();
-      setArchivedList(Array.isArray(res) ? res : res?.items || res?.archived || res?.data || []);
-    } catch (err) {
-      console.error(err);
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchArchived();
+  // Tải danh sách đã lưu trữ qua useAsyncData; reload() sau mỗi thao tác.
+  const loadArchived = useCallback(async () => {
+    const res = await getArchivedMembersAPI();
+    return Array.isArray(res) ? res : res?.items || res?.archived || res?.data || [];
   }, []);
+  const { data: archivedList, loading, error: loadError, reload: fetchArchived } = useAsyncData(loadArchived, { initialData: [] });
+  const error = actionError || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
   // Filter archived members
   const filteredArchived = useMemo(() => {
@@ -74,7 +62,7 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
       await restoreArchivedMemberAPI(archiveId);
       // Refresh tree and archived list
       await onReload?.();
-      await fetchArchived();
+      fetchArchived();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -90,7 +78,7 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
     setError("");
     try {
       await deleteArchivedMemberAPI(archiveId);
-      await fetchArchived();
+      fetchArchived();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -109,7 +97,7 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
     try {
       await deleteAllArchivedMembersAPI();
       await onReload?.();
-      await fetchArchived();
+      fetchArchived();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -140,7 +128,7 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
       setArchiveReason("");
       setActiveTab("list");
       await onReload?.();
-      await fetchArchived();
+      fetchArchived();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
