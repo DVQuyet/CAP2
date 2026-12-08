@@ -186,6 +186,7 @@ const ROUTE_PERMISSIONS = {
     'GET /api/manager/tree/export.gedcom',
     'GET /api/manager/tree/genealogy-book.pdf',
     'POST /api/manager/tree/import.gedcom/preview',
+    'POST /api/manager/tree/import.gedcom/commit',
     'GET /api/manager/tree/genealogy-policy',
     'PUT /api/manager/tree/genealogy-policy',
     'GET /api/manager/tree/kinship',
