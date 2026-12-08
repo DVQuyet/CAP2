@@ -1,10 +1,10 @@
-// API của cây gia phả (người, quan hệ, bố cục, khóa sửa tạm, kho lưu trữ, kiểm tra, GEDCOM).
 // Chuyển nguyên văn từ api/managerService.js (E7.3); dùng chung hàm request của managerService.
 import { buildApiUrl } from "../../services/api";
 import { getTreeEditKeyHeader } from "../../services/treeEditSession";
 import { MANAGER_BASE_URL, managerRequest, managerRequestWithConfirmation } from "../../api/managerService";
 
 export { getManagerTree, updateManagerClanInfo } from "../../api/managerService";
+export { commitGedcomImport, previewGedcomImport } from "./gedcomImportApi";
 
 export const getActiveTreeEditKeysAPI = (clanId) => {
   const query = clanId ? `?clan_id=${encodeURIComponent(clanId)}` : "";
