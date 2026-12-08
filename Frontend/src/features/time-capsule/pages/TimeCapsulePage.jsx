@@ -13,10 +13,25 @@ import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
 import { canModifyMemory } from "../model/memoryPermissions.js";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import "./TimeCapsulePage.css";
 
 // Số kỉ niệm mỗi lần tải; "Tải thêm" lấy trang cũ hơn.
 const MEMORIES_PAGE_SIZE = 30;
+const EMPTY_PAGE = { memories: [], nextBeforeId: null };
+
+const EMPTY_LIST = [];
+
+// Lỗi tải danh sách người đọc thì giữ danh sách rỗng, không báo lỗi.
+async function loadReaderOptions() {
+  const result = await apiRequest("/api/member/memories/reader-options");
+  return result.readers || [];
+}
+
+async function loadFirstMemoryPage() {
+  const result = await apiRequest(`/api/member/memories?includeOwnPending=1&limit=${MEMORIES_PAGE_SIZE}`);
+  return { memories: result.memories || [], nextBeforeId: nextCursorOf(result) };
+}
 
 const emptyForm = {
   title: "",
@@ -142,16 +157,21 @@ export default function TimeCapsulePage() {
   const { requestClose, backdropProps } = useDismissable();
   const contentActor = useClanContentActor();
   const isManager = [1, 2].includes(Number(contentActor?.roleId));
-  const [memories, setMemories] = useState([]);
-  const [nextBeforeId, setNextBeforeId] = useState(null);
+  const { data: memoryPage, loading, error: loadError, reload: loadMemories, setData: setMemoryPage } = useAsyncData(
+    loadFirstMemoryPage,
+    { initialData: EMPTY_PAGE },
+  );
+  const { memories, nextBeforeId } = memoryPage;
+  const setMemories = useCallback(
+    (update) => setMemoryPage((page) => ({ ...page, memories: update(page.memories) })),
+    [setMemoryPage],
+  );
   const [loadingMore, setLoadingMore] = useState(false);
-  const [readerOptions, setReaderOptions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: readerOptions } = useAsyncData(loadReaderOptions, { initialData: EMPTY_LIST });
   const [form, setForm] = useState(emptyForm);
   const [filePreview, setFilePreview] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [filter, setFilter] = useState("all");
@@ -163,7 +183,7 @@ export default function TimeCapsulePage() {
     return Boolean(original) && ((original.title || "") !== (editingMemory.title || "") || (original.content || "") !== (editingMemory.content || ""));
   };
   const [albumCategory, setAlbumCategory] = useState("image");
-  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [carouselIndexState, setCarouselIndex] = useState(0);
   const [captureMode, setCaptureMode] = useState("none");
   const [cameraStream, setCameraStream] = useState(null);
   const [facingMode, setFacingMode] = useState("environment"); // "environment" = camera sau, "user" = camera trước
@@ -183,48 +203,22 @@ export default function TimeCapsulePage() {
     { value: "private", label: t("timeCapsule.visibility.private"), icon: "lock" },
   ]), [t]);
 
-  const loadMemories = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadError(null);
-    try {
-      const result = await apiRequest(`/api/member/memories?includeOwnPending=1&limit=${MEMORIES_PAGE_SIZE}`);
-      setMemories(result.memories || []);
-      setNextBeforeId(nextCursorOf(result));
-    } catch (err) {
-      setLoadError(err || new Error("load failed"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
   const loadMoreMemories = useCallback(async () => {
     if (!nextBeforeId || loadingMore) return;
     setLoadingMore(true);
     try {
       const result = await apiRequest(`/api/member/memories?includeOwnPending=1&limit=${MEMORIES_PAGE_SIZE}&before_id=${nextBeforeId}`);
-      setMemories((prev) => appendPage(prev, result.memories || []));
-      setNextBeforeId(nextCursorOf(result));
+      setMemoryPage((page) => ({
+        memories: appendPage(page.memories, result.memories || []),
+        nextBeforeId: nextCursorOf(result),
+      }));
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
       setLoadingMore(false);
     }
-  }, [nextBeforeId, loadingMore, t]);
+  }, [nextBeforeId, loadingMore, setMemoryPage, t]);
 
-  const loadReaderOptions = useCallback(async () => {
-    try {
-      const result = await apiRequest("/api/member/memories/reader-options");
-      setReaderOptions(result.readers || []);
-    } catch (err) {
-      setReaderOptions([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadMemories();
-    loadReaderOptions();
-  }, [loadMemories, loadReaderOptions]);
 
   // Ref callback: lưu ref khi element mount
   const liveVideoRefCallback = useCallback((videoEl) => {
@@ -281,7 +275,6 @@ export default function TimeCapsulePage() {
     }
 
     const startedAt = Date.now();
-    setRecordingSeconds(0);
     recordingTimerRef.current = window.setInterval(() => {
       setRecordingSeconds(Math.floor((Date.now() - startedAt) / 1000));
     }, 500);
@@ -324,18 +317,19 @@ export default function TimeCapsulePage() {
     statusFilteredMemories.filter((item) => getMediaKind(item) === albumCategory)
   ), [albumCategory, statusFilteredMemories]);
 
-  useEffect(() => {
+  // Đổi thẻ album hoặc bộ lọc thì về ảnh đầu (chỉnh state lúc render); chỉ số vượt danh sách thì coi như 0.
+  const carouselKey = `${albumCategory}|${filter}`;
+  const [carouselFor, setCarouselFor] = useState(carouselKey);
+  if (carouselFor !== carouselKey) {
+    setCarouselFor(carouselKey);
     setCarouselIndex(0);
-  }, [albumCategory, filter]);
-
-  useEffect(() => {
-    if (carouselIndex >= visibleMemories.length) setCarouselIndex(0);
-  }, [carouselIndex, visibleMemories.length]);
+  }
+  const carouselIndex = carouselIndexState < visibleMemories.length ? carouselIndexState : 0;
 
   const showCarousel = albumCategory === "image" || albumCategory === "video";
   const currentCarouselMemory = showCarousel && visibleMemories.length ? visibleMemories[carouselIndex] : null;
-  const goToPreviousMemory = () => setCarouselIndex((index) => (visibleMemories.length ? (index - 1 + visibleMemories.length) % visibleMemories.length : 0));
-  const goToNextMemory = () => setCarouselIndex((index) => (visibleMemories.length ? (index + 1) % visibleMemories.length : 0));
+  const goToPreviousMemory = () => setCarouselIndex(visibleMemories.length ? (carouselIndex - 1 + visibleMemories.length) % visibleMemories.length : 0);
+  const goToNextMemory = () => setCarouselIndex(visibleMemories.length ? (carouselIndex + 1) % visibleMemories.length : 0);
   const showLiveCapture = (captureMode === "photo" || captureMode === "video") && (cameraStream || pendingVideo);
 
   const updateField = (field, value) => {
@@ -560,6 +554,7 @@ export default function TimeCapsulePage() {
       }
     };
     recorder.start(1000); // fire ondataavailable mỗi 1 giây, tránh mất data
+    setRecordingSeconds(0);
     setRecorderState("recording");
   };
 
@@ -662,7 +657,7 @@ export default function TimeCapsulePage() {
       });
       setMessage(result.message || t("timeCapsule.messages.submitted"));
       resetForm();
-      await loadMemories();
+      loadMemories();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
