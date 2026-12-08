@@ -10,7 +10,12 @@ import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "../../../shared/components/StateComponents.css";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import { canDraftAnnouncement, postsPathFromCalendarPath, toIsoLocal } from "../../posts/postAiHelpers";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import "./VietnamCalendarPage.css";
+
+const EMPTY_LIST = [];
+// Lịch mới mặc định là lịch cá nhân; quản lý tự chọn "cả dòng họ" khi cần (tránh gửi nhắc tới cả họ ngoài ý muốn).
+const EMPTY_EVENT_FORM = { title: "", type: "holiday", time: "", note: "", visibility: "personal", reminder_days: "1" };
 
 function pad2(v) {
   return String(v).padStart(2, "0");
@@ -160,32 +165,11 @@ export default function VietnamCalendarPage() {
 
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewMode, setViewMode] = useState("month");
-  const [savedEvents, setSavedEvents] = useState([]);
-  const [loadingEvents, setLoadingEvents] = useState(false);
   const [calendarStatus, setCalendarStatus] = useState("");
-  const [loadFailed, setLoadFailed] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
-  const emptyEventForm = useMemo(
-    () => ({
-      title: "",
-      type: "holiday",
-      time: "",
-      note: "",
-      // Lịch mới mặc định là lịch cá nhân; quản lý tự chọn "cả dòng họ" khi cần (tránh gửi nhắc tới cả họ ngoài ý muốn).
-      visibility: "personal",
-      reminder_days: "1",
-    }),
-    [canCreateGlobal]
-  );
+  const emptyEventForm = EMPTY_EVENT_FORM;
   const [eventForm, setEventForm] = useState(emptyEventForm);
-
-  useEffect(() => {
-    setEventForm((current) => ({
-      ...current,
-      visibility: canCreateGlobal ? current.visibility || "personal" : "personal",
-    }));
-  }, [canCreateGlobal]);
 
   const visibleDays = useMemo(() => {
     if (viewMode === "day") return [selectedDate];
@@ -203,25 +187,18 @@ export default function VietnamCalendarPage() {
     return { from: toDateKey(first), to: toDateKey(last) };
   }, [selectedDate, visibleDays, viewMode]);
 
-  const loadCalendarEvents = useCallback(async () => {
-    try {
-      setLoadingEvents(true);
-      setLoadFailed(false);
-      const data = await apiRequest(`/api/calendar/events?from=${range.from}&to=${range.to}`);
-      setSavedEvents(Array.isArray(data.events) ? data.events : []);
-      setCalendarStatus("");
-    } catch (error) {
-      setCalendarStatus(friendlyErrorMessage(error, t));
-      setLoadFailed(true);
-      setSavedEvents([]);
-    } finally {
-      setLoadingEvents(false);
-    }
+  const loadEvents = useCallback(async () => {
+    const data = await apiRequest(`/api/calendar/events?from=${range.from}&to=${range.to}`);
+    return Array.isArray(data.events) ? data.events : [];
   }, [range.from, range.to]);
-
-  useEffect(() => {
-    loadCalendarEvents();
-  }, [loadCalendarEvents]);
+  const { data: loadedEvents, loading: loadingEvents, error: loadError, reload: loadCalendarEvents } = useAsyncData(
+    loadEvents,
+    { initialData: EMPTY_LIST },
+  );
+  // Tải lỗi thì không hiện lịch cũ của khoảng khác.
+  const loadFailed = Boolean(loadError);
+  const savedEvents = loadFailed ? EMPTY_LIST : loadedEvents;
+  const statusText = loadFailed ? friendlyErrorMessage(loadError, t) : calendarStatus;
   
   useEffect(() => {
   let timer = null;
@@ -360,7 +337,7 @@ export default function VietnamCalendarPage() {
           : t("vnCalendar.messages.saveSuccessPersonal")
       );
       notify(payload.visibility === "global" ? t("vnCalendar.messages.saveSuccessGlobal") : t("vnCalendar.messages.saveSuccessPersonal"), "success");
-      await loadCalendarEvents();
+      loadCalendarEvents();
     } catch (error) {
       const failure = friendlyErrorMessage(error, t);
       setCalendarStatus(failure);
@@ -381,7 +358,7 @@ export default function VietnamCalendarPage() {
       await apiRequest(`/api/calendar/events/${event.id}`, { method: "DELETE" });
       setCalendarStatus(t("vnCalendar.messages.deleteSuccess"));
       if (editingEvent?.id === event.id) resetEventForm();
-      await loadCalendarEvents();
+      loadCalendarEvents();
     } catch (error) {
       setCalendarStatus(friendlyErrorMessage(error, t));
     }
@@ -456,9 +433,9 @@ export default function VietnamCalendarPage() {
           </label>
         </div>
 
-        {calendarStatus ? (
+        {statusText ? (
           <div className="vn-calendar-status">
-            {calendarStatus}
+            {statusText}
             {loadFailed && !loadingEvents ? (
               <button type="button" className="state-action" onClick={loadCalendarEvents}>{t("common.states.retry")}</button>
             ) : null}
