@@ -483,7 +483,7 @@ const landingSeed = validate({
     },
 });
 
-module.exports = {
+module.exports = { gedcomCommit: require('./gedcomCommit'),
     landingSectionKey, landingSection, landingReorderSections, landingItemCreate, landingItemUpdate, landingItemId, landingReorderItems, landingSeed,
     generatePostDraft, generateFundSummary, dismissDuplicate,
     createCalendarEvent, updateCalendarEvent, deleteCalendarEvent,

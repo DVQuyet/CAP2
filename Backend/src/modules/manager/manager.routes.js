@@ -76,8 +76,12 @@
     router.get('/tree/audit', verifyToken, checkRole(['admin', 'manager']), managerController.auditFamilyTree);
     // Gợi ý người trùng lặp (chỉ đọc) và bỏ qua cặp đã xem; không tự gộp.
     router.get('/tree/duplicates', verifyToken, checkRole(['admin', 'manager']), managerController.listDuplicateCandidates);
-    // Xuất GEDCOM 5.5.1 (chỉ xuất; chưa hỗ trợ nhập).
+    const gedcomPreview = require('../genealogy/gedcomPreview.controller');
+    router.post('/tree/import.gedcom/preview', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveGedcom, gedcomPreview.preview);
+    router.post('/tree/import.gedcom/commit', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveCommit, schemas.gedcomCommit, gedcomPreview.commit);
     router.get('/tree/export.gedcom', verifyToken, checkRole(['admin', 'manager']), managerController.exportGedcom);
+    // Tải Sổ gia phả dạng PDF (cùng phạm vi dữ liệu như trang cây của quản lý; thành viên dùng /api/member/genealogy-book.pdf).
+    router.get('/tree/genealogy-book.pdf', verifyToken, checkRole(['admin', 'manager']), managerController.exportBookPdf);
     router.post('/tree/duplicates/dismiss', verifyToken, checkRole(['admin', 'manager']), schemas.dismissDuplicate, managerController.dismissDuplicate);
     router.post('/tree/recompute-generations', verifyToken, checkRole(['admin', 'manager']), managerController.recomputeGenerations);
     router.get('/tree/genealogy-policy', verifyToken, checkRole(['admin', 'manager']), managerController.getGenealogyPolicy);

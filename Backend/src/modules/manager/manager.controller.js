@@ -6,6 +6,7 @@ const treeController = require('../genealogy/tree.controller');
 const genealogyAuditController = require('../genealogy/genealogyAudit.controller');
 const duplicatesController = require('../genealogy/duplicates.controller');
 const gedcomController = require('../genealogy/gedcom.controller');
+const bookPdfController = require('../genealogy/bookPdf.controller');
 
 module.exports = {
     ...dashboardController,
@@ -16,4 +17,5 @@ module.exports = {
     ...genealogyAuditController,
     ...duplicatesController,
     ...gedcomController,
+    exportBookPdf: bookPdfController.exportBookPdfManager,
 };
