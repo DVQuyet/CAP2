@@ -2,12 +2,12 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { getJwtSecret } = require('../config/jwt');
 const { getRoleName } = require('../config/roles');
+const { createCache } = require('../platform/cache');
 
 // JWT sống tới 24h, nên mỗi request phải đối chiếu lại trạng thái/role hiện tại trong DB.
 // Kết quả được cache ngắn để không thêm một truy vấn cho mọi request.
 const ACCOUNT_CACHE_TTL_MS = Number(process.env.AUTH_ACCOUNT_CACHE_TTL_MS || 30 * 1000);
-const ACCOUNT_CACHE_MAX = 5000;
-const accountCache = new Map();
+const accountCache = createCache('auth.account', { max: 5000, ttlMs: ACCOUNT_CACHE_TTL_MS });
 
 // Cột password_changed_at chỉ có sau khi migrate; thiếu cột thì bỏ qua kiểm tra đổi mật khẩu.
 let passwordChangedColumnMissing = false;
@@ -28,8 +28,7 @@ async function selectAccountRow(accountId) {
 }
 
 async function loadAccountState(accountId) {
-    const cached = accountCache.get(accountId);
-    if (cached && cached.expiresAt > Date.now()) return cached.state;
+    if (accountCache.has(accountId)) return accountCache.get(accountId);
 
     const [rows] = await selectAccountRow(accountId);
 
@@ -54,9 +53,7 @@ async function loadAccountState(accountId) {
         };
     }
 
-    if (accountCache.size >= ACCOUNT_CACHE_MAX) accountCache.clear();
-    accountCache.set(accountId, { state, expiresAt: Date.now() + ACCOUNT_CACHE_TTL_MS });
-    return state;
+    return accountCache.set(accountId, state);
 }
 
 // Trạng thái hiện tại của tài khoản (role, bị khóa hay không) cho các luồng tự xác thực token
