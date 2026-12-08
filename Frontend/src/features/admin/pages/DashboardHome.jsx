@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { getAdminDashboardStats } from "../../../api/adminService";
 import {
@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import "./DashboardHome.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 
@@ -62,27 +63,8 @@ function PlanTooltip({ active, payload, t }) {
 
 export default function DashboardHome() {
     const { t, i18n } = useTranslation();
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-
-    const fetchData = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError("");
-            const statsRes = await getAdminDashboardStats();
-            setData(statsRes);
-        } catch (err) {
-            setError(friendlyErrorMessage(err, t));
-        } finally {
-            setLoading(false);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+    const { data, loading, error: loadError, reload: fetchData } = useAsyncData(getAdminDashboardStats);
+    const error = loadError ? friendlyErrorMessage(loadError, t) : "";
 
     const stats = data?.stats || {};
     const planDistribution = useMemo(() => data?.plan_distribution || [], [data]);
