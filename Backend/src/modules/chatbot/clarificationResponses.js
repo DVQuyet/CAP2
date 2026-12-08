@@ -59,8 +59,8 @@ function createClarificationResponses({ storeTurnAnswer }) {
         const ctx = getKinOrderContext();
         const order = ctx?.order;
         if (!order || order.kind !== 'num' || ctx.interp !== 'both' || ctx.pinnedId || !currentMemberId) return null;
-        // Người dùng đã chọn cách hiểu Nam/Bắc ở lần trước: dùng luôn, không hỏi lại (lưu theo tài khoản).
-        const preferred = await preferredKinOrderInterp(res?.locals?.chatbotTurn?.accountId);
+        // Dòng họ ghi rõ vùng, hoặc người dùng đã chọn cách hiểu Nam/Bắc ở lần trước (lưu theo tài khoản): không hỏi lại.
+        const preferred = await preferredKinOrderInterp(res?.locals?.chatbotTurn?.accountId, clanId);
         if (preferred) {
             ctx.interp = preferred;
             return null;

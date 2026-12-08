@@ -1,5 +1,5 @@
-// Parser ý định: so hai người, cách gọi, quan hệ với người hỏi, tra theo xưng hô, người thân gần nhất.
-// Chuyển nguyên văn từ intentParserService.js (bước L7); bản cũ, giữ tới L14.
+// Parser ý định: so hai người, cách gọi, quan hệ với người hỏi, tra theo xưng hô, người thân gần nhất. Chuyển từ intentParserService.js (L7); giữ tới L14.
+const { withRegionalSenses, regionalNote } = require('../../text/lexicon/regionalSenses');
 const { normalizeText } = require('../../memberSearchService');
 const { splitKinshipTerms, normalizeAccented } = require('../../kinshipTermService');
 const { SELF_WORD_PATTERN, stripQuestionNoise, makeNameAlternatives } = require('../shared');
@@ -123,7 +123,7 @@ function parseKinshipLookup(message) {
     // Đúng một từ xưng hô; chuỗi "em của ông nội tôi" để parser biểu thức quan hệ xử lý.
     const { terms, rest, accented } = splitKinshipTerms(fragment);
     if (terms.length !== 1 || rest.length) return null;
-    let keys = terms[0].keys;
+    let keys = withRegionalSenses(terms[0].keys); // "mợ" khác nghĩa theo vùng -> ["mợ", "mẹ"] (L12)
     // "ba co" gõ không dấu = "bà cố" (cụ) hoặc "bà cô" (em gái của ông nội): mơ hồ thật, để controller tra dữ liệu rồi hỏi lại.
     if (!accented && terms[0].text === 'ba co' && !keys.includes('cụ')) keys = ['cụ', ...keys];
     return {
@@ -131,7 +131,7 @@ function parseKinshipLookup(message) {
         confidence: 0.9,
         entities: {
             kinshipTerm: keys[0],
-            ambiguousTerms: keys.length > 1 ? keys : null,
+            ambiguousTerms: keys.length > 1 ? keys : null, ambiguityNote: regionalNote(keys),
             count,
             strict: Boolean(terms[0].strict),
         },

@@ -154,7 +154,7 @@ const {
 const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
 const { buildClarification } = require('./clarificationService');
-const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, termsKey } = require('./clarificationFlow');
+const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, termsKey } = require('./clarificationFlow');
 const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
@@ -814,7 +814,7 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
     };
 }
 
-async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId = null }) {
+async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId = null, accountId = null }) {
     if (!currentMemberId) {
         return {
             success: true,
@@ -828,8 +828,8 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
     let term = entities.kinshipTerm;
     // Từ gõ không dấu có thể hiểu thành nhiều xưng hô ("ba co" = bà cố / bà cô). Tra dữ liệu cho từng cách hiểu:
     // chỉ một cách có người -> trả lời luôn; không cách nào có người -> báo chưa thấy; nhiều cách ra những người khác nhau -> hỏi lại.
-    const rememberedTermChoice = Array.isArray(entities.ambiguousTerms) ? rememberedTerm(memorySessionId, entities.ambiguousTerms) : null;
-    if (rememberedTermChoice) term = rememberedTermChoice; // đã chọn trong hội thoại này: không hỏi lại
+    const rememberedTermChoice = Array.isArray(entities.ambiguousTerms) ? rememberedTerm(memorySessionId, entities.ambiguousTerms) || await regionalTermChoice({ clanId, accountId, terms: entities.ambiguousTerms }) : null;
+    if (rememberedTermChoice) term = rememberedTermChoice; // đã chọn trong hội thoại, theo vùng dòng họ hoặc theo tài khoản (từ như "mợ"): không hỏi lại
     if (!rememberedTermChoice && Array.isArray(entities.ambiguousTerms) && entities.ambiguousTerms.length > 1) {
         const options = entities.ambiguousTerms;
         const lookups = [];
@@ -849,7 +849,7 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
             return {
                 success: true,
                 intent: parsed.intent,
-                answer: `Bạn muốn hỏi ${described.join(' hay ')} của bạn? Gõ có dấu giúp tôi hiểu chính xác hơn.`,
+                answer: `Bạn muốn hỏi ${described.join(' hay ')} của bạn? ${entities.ambiguityNote || 'Gõ có dấu giúp tôi hiểu chính xác hơn.'}`,
                 confidence: 0.5,
                 needsClarification: true,
                 suggestions: withPeople.map((item) => ({ type: 'quick_question', text: `${capitalizeFirst(item.option)} của tôi là ai?` })),
@@ -2180,7 +2180,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         } else if (parsed.intent === 'find_parents') {
             responsePayload = await handleFindParents({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'find_by_kinship') {
-            responsePayload = await handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId });
+            responsePayload = await handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId, accountId });
         } else if (parsed.intent === 'find_generation') {
             responsePayload = await handleFindGeneration({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'same_generation') {

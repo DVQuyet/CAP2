@@ -33,7 +33,7 @@ const rows = [
     [PAIRS, 'Bà cố tôi là ai?', /Lê Thị Lễ/, 'bà cố = cụ bà', /Trần Thị Năm/],
     [PAIRS, 'Chú tôi là ai?', /Trần Văn Nam/, '', ASK_AGAIN],
     [PAIRS, 'Dì tôi là ai?', /Phạm Thị Thủy/, '', ASK_AGAIN],
-    [PAIRS, 'Mợ tôi là ai?', /Lý Thị Mơ/, 'mợ (xưng hô) khác Mơ (tên)', ASK_AGAIN],
+    [PAIRS, 'Mợ tôi là ai?', /Lý Thị Mơ/, 'mợ (xưng hô) khác Mơ (tên); dòng họ miền Nam nên mợ không mơ hồ theo vùng', ASK_AGAIN, 'accentSouth'],
     [PAIRS, 'Cậu tôi là ai?', /Phạm Văn Cường/, '', ASK_AGAIN],
     [PAIRS, 'Cụ tôi là ai?', /Trần Văn Cả[\s\S]*Lê Thị Lễ/, '', /Trần Thị Út/],
     [PAIRS, 'Thím tôi là ai?', /Đỗ Thị Hóa/, '', ASK_AGAIN],
@@ -62,7 +62,7 @@ const rows = [
     [MARKS, nfd('Bà tôi là ai?'), /Nguyễn Thị Hoa[\s\S]*Vũ Thị Sáu/, 'dấu rời', /Trần Văn Hùng/],
     [MARKS, nfd('Cố tôi là ai?'), /Trần Văn Cả[\s\S]*Lê Thị Lễ/, 'dấu rời', /Trần Thị Út/],
     [MARKS, nfd('Cô tôi là ai?'), /Trần Thị Út/, 'dấu rời', /Trần Văn Cả|Lê Thị Lễ/],
-    [MARKS, nfd('Mợ tôi là ai?'), /Lý Thị Mơ/, 'dấu rời', ASK_AGAIN],
+    [MARKS, nfd('Mợ tôi là ai?'), /Lý Thị Mơ/, 'dấu rời; dòng họ miền Nam', ASK_AGAIN, 'accentSouth'],
     [MARKS, nfd('Thím tôi là ai?'), /Đỗ Thị Hóa/, 'dấu rời', ASK_AGAIN],
     [MARKS, nfd('Hòa sinh năm nào?'), /Phạm Thị Hòa sinh ngày 07\/07\/1960/, 'dấu rời trong tên', /Nguyễn Thị Hoa|Đỗ Thị Hóa|khớp/],
     [MARKS, 'Hoà sinh năm nào?', /Phạm Thị Hòa sinh ngày 07\/07\/1960/, 'kiểu đặt dấu oà', /Nguyễn Thị Hoa|Đỗ Thị Hóa|khớp/],
@@ -177,6 +177,6 @@ const rows = [
     [ACCESS, 'Chú tôi là ai?', /Trần Văn Nam/, '', CONTACT],
 ];
 
-module.exports = rows.concat(require('./casesTypos'), require('./casesDialect')).map(([group, question, expected, note, forbidden], index) => (
-    [group, question, expected, note, forbidden, 'accent', `accent-${index}`]
+module.exports = rows.concat(require('./casesTypos'), require('./casesDialect')).map(([group, question, expected, note, forbidden, dataset, session], index) => (
+    [group, question, expected, note, forbidden, dataset || 'accent', session || `accent-${index}`]
 ));
