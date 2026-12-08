@@ -14,6 +14,12 @@ test('"mợ" có hai nghĩa theo vùng, từ khác giữ nguyên', () => {
     assert.equal(senses.regionalNote(['bà', 'cha']), null);
 });
 
+test('chỉ một nghĩa của "mợ" có người: câu trả lời nói rõ đã hiểu theo nghĩa nào', () => {
+    assert.match(senses.regionalReadingNote(['mợ', 'mẹ'], 'mẹ'), /hiểu "mợ" là mẹ[\s\S]*chưa ghi nhận mợ theo nghĩa vợ của cậu/);
+    assert.match(senses.regionalReadingNote(['mợ', 'mẹ'], 'mợ'), /hiểu "mợ" là vợ của cậu/);
+    assert.equal(senses.regionalReadingNote(['cụ', 'bà cô'], 'cụ'), null);
+});
+
 test('vùng dòng họ quyết định nghĩa khi vùng đó chỉ dùng một nghĩa', () => {
     assert.equal(senses.senseForRegion('mợ', 'south'), 'mợ');
     assert.equal(senses.senseForRegion('mợ', 'central'), 'mợ');

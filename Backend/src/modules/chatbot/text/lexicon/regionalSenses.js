@@ -13,6 +13,7 @@ const REGIONAL_SENSES = {
         senses: ['mợ', 'mẹ'],
         byRegion: { north: null, central: 'mợ', south: 'mợ' },
         note: 'Cách gọi "mợ" khác nhau theo vùng (nhiều gia đình miền Bắc xưa gọi mẹ là mợ).',
+        readings: { mợ: 'vợ của cậu', mẹ: 'mẹ (cách gọi của nhiều gia đình miền Bắc xưa)' },
     },
 };
 
@@ -53,8 +54,19 @@ function regionalNote(terms) {
     return word ? REGIONAL_SENSES[word].note : null;
 }
 
+// Vùng chưa rõ mà chỉ một nghĩa có người: vẫn trả lời theo nghĩa đó (luật chung của L10), nhưng nói rõ đã hiểu
+// theo nghĩa nào để người hỏi nhận ra nếu ý họ là nghĩa kia. null nếu không phải từ theo vùng.
+function regionalReadingNote(terms, chosen) {
+    const word = regionalWordOf(terms);
+    const readings = word && REGIONAL_SENSES[word].readings;
+    const other = Array.isArray(terms) ? terms.find((term) => term !== chosen) : null;
+    if (!readings || !readings[chosen] || !readings[other]) return null;
+    return `Tôi hiểu "${word}" là ${readings[chosen]}; gia phả chưa ghi nhận ${word} theo nghĩa ${readings[other]}.`;
+}
+
 module.exports = {
     REGIONAL_SENSES,
+    regionalReadingNote,
     withRegionalSenses,
     regionalWordOf,
     senseForRegion,

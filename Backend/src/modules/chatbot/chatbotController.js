@@ -154,7 +154,7 @@ const {
 const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
 const { buildClarification } = require('./clarificationService');
-const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, termsKey } = require('./clarificationFlow');
+const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, regionalReadingNote, termsKey } = require('./clarificationFlow');
 const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
@@ -826,6 +826,7 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
     }
     const entities = parsed.entities || {};
     let term = entities.kinshipTerm;
+    let readingNote = null; // "mợ" chưa rõ vùng, chỉ một nghĩa có người: nói rõ cách hiểu (L12)
     // Từ gõ không dấu có thể hiểu thành nhiều xưng hô ("ba co" = bà cố / bà cô). Tra dữ liệu cho từng cách hiểu:
     // chỉ một cách có người -> trả lời luôn; không cách nào có người -> báo chưa thấy; nhiều cách ra những người khác nhau -> hỏi lại.
     const rememberedTermChoice = Array.isArray(entities.ambiguousTerms) ? rememberedTerm(memorySessionId, entities.ambiguousTerms) || await regionalTermChoice({ clanId, accountId, terms: entities.ambiguousTerms }) : null;
@@ -842,6 +843,7 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
         const allSame = withPeople.length > 1 && withPeople.every((item) => sameIds(item) === sameIds(withPeople[0]));
         if (withPeople.length === 1 || allSame) {
             term = withPeople[0].option;
+            readingNote = allSame ? null : regionalReadingNote(options, term);
         } else if (withPeople.length > 1) {
             // "cụ" là cách gọi chung; ở đây nó là nghĩa "bà cố" của câu gõ không dấu nên ghi rõ để người dùng nhận ra.
             const labelOf = (option) => (option !== 'cụ' ? option : options.includes('bà cô') ? 'cụ (bà cố)' : 'cụ (cố)');
@@ -904,14 +906,12 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
         answer = `Theo dữ liệu gia phả hiện tại, ${termText} của bạn gồm — ${grouped()}.`;
     }
     const uncertain = matches.filter((item) => item.uncertain);
-    if (uncertain.length) {
-        answer += ` Với ${names(uncertain)}, gia phả chưa đủ thông tin thứ bậc nên cách xưng hô có thể khác.`;
-    }
+    if (uncertain.length) answer += ` Với ${names(uncertain)}, gia phả chưa đủ thông tin thứ bậc nên cách xưng hô có thể khác.`;
 
     return {
         success: true,
         intent: parsed.intent,
-        answer,
+        answer: readingNote ? `${readingNote} ${answer}` : answer,
         confidence: parsed.confidence || 0.88,
         people: matches.map((item) => ({ id: item.id, name: item.name, relationshipLabel: item.label })),
     };

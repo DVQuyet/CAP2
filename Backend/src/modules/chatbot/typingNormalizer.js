@@ -73,9 +73,9 @@ const ORDER_WORDS = '(?:hai|ba|tư|năm|út|cả|trưởng|sáu|bảy|tám|chín
 const NOT_ORDER_FOLLOWER = new Set(['người', 'đời', 'tuổi', 'ngày', 'tháng', 'mươi', 'trăm', 'nghìn', 'con', 'cháu', 'anh', 'chị', 'em', 'nhà', 'họ', 'chi', 'tộc', 'nhánh', 'phòng', 'dòng', 'gia']);
 // "năm" vừa là thứ bậc ("chú năm") vừa là năm tháng: chỉ nhận khi chữ đi sau không phải từ chỉ thời gian.
 const NOT_NAM_FOLLOWER = new Set(['sinh', 'mất', 'nào', 'nay', 'ngoái', 'trước', 'sau', 'qua', 'tới', 'đó', 'ấy', 'vừa', 'xưa']);
-// Từ Nam Bộ trong câu -> "hai" là con thứ nhất. "anh/chị hai", "mợ", "dượng" bản thân đã là cách gọi miền Nam.
+// Từ Nam Bộ trong câu -> "hai" là con thứ nhất. "mợ", "dượng" có số là cách gọi miền Nam; "anh/chị hai" theo vùng (L12).
 const SOUTH_MARKER = re(`${B}(tía|má|bầm|dượng|mợ)${E}`, 'iu');
-const SOUTH_KIN = new Set(['anh', 'chị', 'mợ', 'dượng']);
+const SOUTH_KIN = new Set(['mợ', 'dượng']);
 const PLAIN_ORDER = 'ca|truong|hai|ba|tu|nam|sau|bay|tam|chin|muoi';
 const KIN_WITH_ORDER = re(`${B}(bác|chú|cô|cậu|dì|mợ|thím|dượng|anh|chị|bac|chu|co|cau|di|mo|thim|duong|chi)\\s+(${ORDER_WORDS}|ut|${PLAIN_ORDER})${E}`, 'giu');
 // Thứ bậc không dấu: chỉ cho xưng hô thật sự (không gồm anh/chị) và chỉ khi cả câu không dấu, viết thường.

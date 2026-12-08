@@ -1,6 +1,6 @@
 // Chọn nghĩa cho từ khác nghĩa theo vùng (L12): vùng dòng họ ghi rõ trong genealogy_policy trước,
 // rồi lựa chọn đã nhớ theo tài khoản (bảng chatbot_preferences của L10). Chưa có thì trả null để controller hỏi lại.
-const { senseForRegion, kinOrderInterpForRegion, regionalWordOf } = require('./text/lexicon/regionalSenses');
+const { senseForRegion, kinOrderInterpForRegion, regionalWordOf, regionalReadingNote } = require('./text/lexicon/regionalSenses');
 const { getAccountPreference, setAccountPreference, rememberClarificationChoice } = require('./conversationMemoryService');
 const { defaultClanRegionRepository } = require('./clanRegionRepository');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
@@ -47,4 +47,5 @@ module.exports = {
     regionalTermChoice,
     rememberTermChoice,
     regionalKinOrderInterp,
+    regionalReadingNote,
 };

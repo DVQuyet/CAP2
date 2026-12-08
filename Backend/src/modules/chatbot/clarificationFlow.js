@@ -11,7 +11,7 @@ const {
     setAccountPreference,
 } = require('./conversationMemoryService');
 
-const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice } = require('./regionalChoice');
+const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
 // Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
 function personOption(candidate, hint = null) {
@@ -148,4 +148,5 @@ module.exports = {
     termsKey,
     preferredKinOrderInterp,
     regionalTermChoice,
+    regionalReadingNote,
 };

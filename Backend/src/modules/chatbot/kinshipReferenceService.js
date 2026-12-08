@@ -7,6 +7,17 @@ const { getKinOrderContext } = require('./kinshipBirthOrder');
 
 const SELF_WORDS = new Set(['tôi', 'toi', 'mình', 'minh', 'tui', 'tớ']);
 
+// Parser cũ (cờ CHATBOT_ACCENT_FIRST tắt) đọc thẳng "ba toi" thành cha. Bảng từ xưng hô đã biết "ba" không dấu là
+// cha hoặc bà: thêm các cách đọc đó để pickRelationshipReading tra dữ liệu và hỏi lại khi ra người khác nhau.
+// Chỉ dùng kết quả splitKinshipTerms, không bỏ dấu thêm.
+function withPlainReadings(expression, name) {
+    if (accentFirst() || expression.readings) return expression;
+    const split = splitKinshipTerms(name);
+    if (split.accented || split.terms.length !== 1 || split.terms[0].keys.length < 2) return expression;
+    if (!split.rest.every((word) => SELF_WORDS.has(word))) return expression;
+    return { ...expression, readings: split.terms[0].keys.map((key) => ({ terms: [key], label: key })) };
+}
+
 // Nhận diện cụm xưng hô ("ông nội tôi", "cậu của tôi", "con trai của chị gái mẹ tôi")
 // trong vị trí tên người và tra theo đồ thị gia phả, thay vì tìm người có tên như vậy.
 // Trả về null nếu không có cụm xưng hô nào để bước tìm theo tên xử lý tiếp.
@@ -20,7 +31,7 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [] }) 
         .sort((a, b) => b.length - a.length);
 
     for (const name of candidates) {
-        let expression = parseRelationshipExpression(accentFirst() ? restoreAccents(name) : name);
+        let expression = withPlainReadings(parseRelationshipExpression(accentFirst() ? restoreAccents(name) : name), name);
         // Cụm không dấu nhiều cách đọc ("ba toi" = cha / bà): các cách đọc ra người khác nhau thì trả mọi người để hỏi lại.
         if (expression.readings) {
             expression = await pickRelationshipReading(expression, { clanId, currentMemberId: sourcePersonId });

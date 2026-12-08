@@ -37,11 +37,18 @@ module.exports = [
     [DIALECT, 'Mợ tôi là ai?', /Lý Thị Mơ/, 'đã chọn: không hỏi lại', ASK_AGAIN, 'accent', 'mo-hoi-lai'],
     [DIALECT, 'Mợ tôi tên gì?', ASK_AGAIN, 'miền Bắc dùng cả hai nghĩa: hỏi lại', /mợ của bạn là/, 'accentNorth'],
     [DIALECT, 'Mợ ba tôi là ai?', /Lý Thị Mơ/, 'có thứ bậc: chỉ là vợ của cậu', ASK_AGAIN],
+    [DIALECT, 'Mợ tôi là ai?', /Tôi hiểu "mợ" là mẹ[\s\S]*Võ Thị Lài/, 'chưa rõ vùng, không có mợ: trả lời theo mẹ, nói rõ cách hiểu', ASK_AGAIN, 'le'],
+    [DIALECT, 'anh hai của tôi là ai', /Cách gọi "anh hai" khác nhau theo vùng/, 'chưa rõ vùng: hỏi lại', /anh hai của bạn/, 'le'],
+    [DIALECT, 'anh hai của tôi là ai', /anh hai của bạn \(anh trai\) là: Lê Văn Hiếu\./, 'miền Nam: hai = con thứ 1', /Cách gọi|Hưng/, 'leSouth'],
+    [DIALECT, 'anh hai của tôi là ai', /anh hai của bạn \(anh trai\) là: Lê Văn Hưng\./, 'miền Bắc: hai = con thứ 2', /Cách gọi|Hiếu/, 'leNorth'],
     [DIALECT, 'chú năm tên gì', /chú năm của bạn là: Lê Văn Sơn/, 'dòng họ miền Nam: năm = con thứ 4', /Cách gọi|Út/, 'leSouth'],
     [DIALECT, 'chú năm tên gì', /chú năm của bạn là: Lê Văn Út/, 'dòng họ miền Bắc: năm = con thứ 5', /Cách gọi|Sơn/, 'leNorth'],
     [DIALECT, 'chú năm tên gì', /Cách gọi "chú năm" khác nhau theo vùng/, 'miền Trung dùng cả hai cách đếm: hỏi lại', /chú năm của bạn là/, 'leCentral'],
     // Không dấu nhiều cách hiểu: phải hỏi lại, không đoán.
-    [DIALECT, 'ba toi la ai', ASK_AGAIN, 'ba/bà: hỏi lại', /^(?![\s\S]*Bạn muốn hỏi)/],    // "X của tôi" + trường thông tin: hỏi năm sinh/quê, không trả lời quan hệ (giống "Bố tôi sinh năm nào?").
+    [DIALECT, 'ba toi la ai', ASK_AGAIN, 'ba/bà: hỏi lại', /^(?![\s\S]*Bạn muốn hỏi)/],
+    [DIALECT, 'ba toi sinh nam nao', /Bạn muốn hỏi "cha" \(Trần Văn Hùng\) hay "bà"/, 'ba/bà ở nhánh thông tin người: hỏi lại', /sinh ngày|Có 3 người/],
+    [DIALECT, 'ba cua toi que o dau', /Bạn muốn hỏi "cha"/, 'ba/bà ở nhánh thông tin người: hỏi lại', /Quê quán|Có 3 người/],
+    // "X của tôi" + trường thông tin: hỏi năm sinh/quê, không trả lời quan hệ (giống "Bố tôi sinh năm nào?").
     [INTENTS, 'Bố của tôi sinh năm nào?', /Trần Văn Hùng sinh ngày 06\/06\/1958/, 'có "của"', RELATION_ANSWER],
     [INTENTS, 'Ba của tôi sinh năm nào?', /Trần Văn Hùng sinh ngày 06\/06\/1958/, 'có "của"', RELATION_ANSWER],
     [INTENTS, 'Mẹ của tôi quê ở đâu?', /Quê quán của Phạm Thị Hòa/, 'có "của"', RELATION_ANSWER],
