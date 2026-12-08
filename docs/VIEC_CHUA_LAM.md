@@ -573,3 +573,7 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Chưa kiểm chứng:** các trang đổi hook ở P3.4 (MembersPage, AccountPage, ManagerGenealogy) chưa chạy thật vì cần Backend có DB; Login/Register modal QA đã chạy thử trên vite. Đổi ngôn ngữ giờ làm vài trang tải lại dữ liệu một lần.
 - **Việc tiếp theo đề xuất:** sửa lỗi MembersPage (S); QA + gộp `d0212-gedcom-preview`; P4.5 bước ghi DB + giao diện; P2.1 phần còn lại (ClanFundPage, TaskManagementPage, FamilyTreeEditor, các trang dev); P3.3 tách ClanFundPage; P3.4 tiếp 46 cảnh báo set-state-in-effect của loader; P3.2 chỉ sau khi có test giao diện; P4.4 PDF thật.
 - **Chặn:** L14 chờ người dùng duyệt; P1 chờ nhóm quyết định; migration L10 chưa chạy MySQL (thiếu `cap2_test`); CI tích hợp chưa chạy (chưa push); cây 390 chưa thử điện thoại thật.
+
+## P3.4 tiếp – useAsyncData (nhánh d0812-eslint)
+- Hook `Frontend/src/shared/hooks/useAsyncData.js` (+ máy trạng thái thuần `shared/utils/asyncData.js`, test `tests/asyncData.test.js`). ESLint Frontend 72 → 59 cảnh báo.
+- Còn set-state-in-effect chưa chuyển: MemberProfile, MemberDashboard (tải nền silent + socket), ProfileDrawer, TimeCapsulePage, TaskManagementPage, VietnamCalendarPage, BillingPage, AIChatGateway, PublicLayout (trang có form khởi tạo từ dữ liệu tải về cần mẫu "chỉnh state lúc render"). Chưa QA trên trình duyệt.
