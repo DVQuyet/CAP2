@@ -1,18 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { buttonLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n/i18n";
 import { formatDateTimeVN, formatDateVN } from "../../../shared/utils/dateFormat";
 import {
   getBillingPlans,
-  getClanBilling,
-  getClanPayments,
   manualUpgradeClan,
   createBillingPlan,
   updateBillingPlan,
 } from "../../../api/billingService";
-import { getStats, getManagerTree } from "../../../api/managerService";
-import { getAdminClans } from "../../../api/adminService";
 import {
   createSepayPayment,
   getPaymentStatus,
@@ -21,7 +17,8 @@ import {
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import "./BillingPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import { normalizeClansResponse, resolveClanIdFromResponse } from "../model/clanResolve.js";
+import { fetchClanBilling, loadInitialBilling } from "../model/initialBilling.js";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 
 function readJsonStorage(key) {
   try {
@@ -200,7 +197,6 @@ export default function BillingPage() {
   const [billing, setBilling] = useState(null);
   const [plans, setPlans] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [billingLoading, setBillingLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [paymentDialog, setPaymentDialog] = useState(null);
@@ -215,6 +211,9 @@ export default function BillingPage() {
 
   const currentRole = getCurrentUserRole();
   const isAdmin = currentRole === "admin";
+  const loadInitial = useCallback(() => loadInitialBilling(isAdmin), [isAdmin]);
+  const { data: initial, loading, error: initialError } = useAsyncData(loadInitial);
+  const [initialApplied, setInitialApplied] = useState(null);
   const planRank = {
   FREE: 0,
   BASIC: 1,
@@ -290,6 +289,13 @@ const getStatusText = (status) =>
     defaultValue: status || "pending",
   });
 
+  const applyBilling = (bundle) => {
+    setPlans(bundle.plans);
+    setBilling(bundle.billing);
+    setPayments(bundle.payments);
+    if (bundle.error) setMessage(friendlyErrorMessage(bundle.error, t));
+  };
+
   const loadBillingForClan = async (targetClanId) => {
     if (!targetClanId) {
       setBilling(null);
@@ -300,19 +306,7 @@ const getStatusText = (status) =>
     try {
       setBillingLoading(true);
       setMessage("");
-
-      // Tải độc lập: lỗi billing/thanh toán không làm trống danh sách gói (vẫn chọn được gói để nâng cấp).
-      const [plansResult, billingResult, paymentsResult] = await Promise.allSettled([
-        getBillingPlans(),
-        getClanBilling(targetClanId),
-        getClanPayments(targetClanId),
-      ]);
-
-      setPlans(plansResult.status === "fulfilled" ? plansResult.value?.plans || [] : []);
-      setBilling(billingResult.status === "fulfilled" ? billingResult.value?.billing || null : null);
-      setPayments(paymentsResult.status === "fulfilled" ? paymentsResult.value?.payments || [] : []);
-      const firstError = [billingResult, plansResult, paymentsResult].find((result) => result.status === "rejected");
-      if (firstError) setMessage(friendlyErrorMessage(firstError.reason, t));
+      applyBilling(await fetchClanBilling(targetClanId));
     } catch (error) {
       console.error("loadBillingForClan error:", error);
       setBilling(null);
@@ -323,58 +317,19 @@ const getStatusText = (status) =>
     }
   };
 
-  const loadInitialData = async () => {
-    try {
-      setLoading(true);
-      setMessage("");
-
-      if (isAdmin) {
-        const clansResult = await getAdminClans("all");
-        const clans = normalizeClansResponse(clansResult);
-
-        setAdminClans(clans);
-
-        const firstClanId = clans[0]?.id || null;
-
-        if (!firstClanId) {
-          setClanId(null);
-          setBilling(null);
-          setPayments([]);
-          setMessage(t("billingPayment.messages.noClans"));
-          return;
-        }
-
-        setClanId(firstClanId);
-        await loadBillingForClan(firstClanId);
-        return;
-      }
-
-      const [statsResult, treeResult] = await Promise.all([
-        getStats().catch(() => null),
-        getManagerTree().catch(() => null),
-      ]);
-
-      const resolvedClanId =
-        resolveClanIdFromResponse(statsResult, treeResult) ||
-        localStorage.getItem("clan_id");
-
-      if (!resolvedClanId) {
-        setClanId(null);
-        setBilling(null);
-        setPayments([]);
-        setMessage(t("billingPayment.messages.unknownClan"));
-        return;
-      }
-
-      setClanId(resolvedClanId);
-      await loadBillingForClan(resolvedClanId);
-    } catch (error) {
-      console.error("loadInitialData error:", error);
-      setMessage(friendlyErrorMessage(error, t));
-    } finally {
-      setLoading(false);
+  // Lần tải đầu đi qua useAsyncData; kết quả được chép vào state lúc render (không setState trong effect).
+  const outcome = initialError || initial;
+  if (outcome && outcome !== initialApplied) {
+    setInitialApplied(outcome);
+    if (initialError) {
+      setMessage(friendlyErrorMessage(initialError, t));
+    } else {
+      if (initial.clans) setAdminClans(initial.clans);
+      setClanId(initial.clanId);
+      if (initial.bundle) applyBilling(initial.bundle);
+      if (initial.noticeKey) setMessage(t(initial.noticeKey));
     }
-  };
+  }
 
   const handleClanChange = async (event) => {
     const nextClanId = event.target.value;
@@ -646,9 +601,6 @@ const handlePaySelectedPayment = (payment) => {
     periodMonths: payment.period_months,
   });
 };
-  useEffect(() => {
-    loadInitialData();
-  }, []);
 
   const usagePeoplePercent = billing?.person_limit ? Math.min(100, Math.round((Number(billing.current_people || 0) / Number(billing.person_limit || 1)) * 100)) : 0;
   const usageAccountsPercent = billing?.account_limit ? Math.min(100, Math.round((Number(billing.current_accounts || 0) / Number(billing.account_limit || 1)) * 100)) : 0;
