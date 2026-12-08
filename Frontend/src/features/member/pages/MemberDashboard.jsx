@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadingState from "../../../shared/components/LoadingState";
@@ -16,6 +16,7 @@ import {
 import DateInput from "../../../shared/components/DateInput";
 import { getSocket } from "../../../services/socket";
 import { formatDateTimeVN, formatDateVN, vietnamDateToIso } from "../../../shared/utils/dateFormat";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import "./MemberDashboard.css";
 
 function formatDate(value, t, withTime = false) {
@@ -38,71 +39,49 @@ function buildDisplayName(profile, t) {
 }
 
 const DASHBOARD_POLL_INTERVAL_MS = 60000;
+const EMPTY_LIST = [];
+
+function toChatLines(messages, welcome) {
+  if (!messages.length) return [{ role: "ai", text: welcome }];
+  return messages.map((m) => ({ role: m.sender_type === "user" ? "user" : "ai", text: m.content }));
+}
+
+// Bảng tin và chat lỗi thì bỏ qua; chỉ lỗi bảng điều khiển mới tính là lỗi tải.
+async function loadDashboardData() {
+  const [dashResult, chatResult, postResult] = await Promise.allSettled([
+    getMemberDashboard(),
+    getMemberChat(),
+    getGeneralPosts(),
+  ]);
+  if (dashResult.status === "rejected") throw dashResult.reason;
+  return {
+    dashboard: dashResult.value,
+    chatMessages: chatResult.status === "fulfilled" ? chatResult.value.messages || [] : null,
+    posts: postResult.status === "fulfilled" ? postResult.value.posts || [] : EMPTY_LIST,
+  };
+}
 
 export default function MemberDashboard() {
   const { t } = useTranslation();
-  const [dashboard, setDashboard] = useState(null);
+  const { data, loading, error: loadError, reload: loadDashboard } = useAsyncData(loadDashboardData);
+  const dashboard = data?.dashboard ?? null;
+  const posts = data?.posts ?? EMPTY_LIST;
   const [chat, setChat] = useState([]);
+  const [chatSource, setChatSource] = useState(null);
   const [chatInput, setChatInput] = useState("");
-  const [posts, setPosts] = useState([]);
   const [reminderForm, setReminderForm] = useState({ title: "", date: "", note: "" });
-  const [loading, setLoading] = useState(true);
   const [savingTaskId, setSavingTaskId] = useState(null);
   const [sendingChat, setSendingChat] = useState(false);
   const [savingReminder, setSavingReminder] = useState(false);
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(null);
   const [notice, setNotice] = useState("");
   const chatListRef = useRef(null);
 
-  const loadDashboard = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    setError("");
-    setLoadError(null);
-    try {
-      const [dashResult, chatResult, postResult] = await Promise.allSettled([
-        getMemberDashboard(),
-        getMemberChat(),
-        getGeneralPosts(),
-      ]);
-
-      if (dashResult.status === "rejected") throw dashResult.reason;
-      setDashboard(dashResult.value);
-
-      if (chatResult.status === "fulfilled") {
-        const messages = chatResult.value.messages || [];
-        setChat(
-          messages.length
-            ? messages.map((m) => ({
-                role: m.sender_type === "user" ? "user" : "ai",
-                text: m.content,
-              }))
-            : [
-                {
-                  role: "ai",
-                  text: t("member.dashboard.aiChat.welcome"),
-                },
-              ],
-        );
-      }
-
-      if (postResult.status === "fulfilled") {
-        setPosts(postResult.value.posts || []);
-      } else {
-        setPosts([]);
-      }
-    } catch (err) {
-      // Tải nền (silent) lỗi thì chỉ báo nhẹ, không thay cả trang bằng màn hình lỗi.
-      if (silent) setError(friendlyErrorMessage(err, t));
-      else setLoadError(err || new Error("load failed"));
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  // Có dữ liệu mới thì nạp lại khung chat (chỉnh state lúc render, không dùng effect).
+  if (data && data !== chatSource) {
+    setChatSource(data);
+    if (data.chatMessages) setChat(toChatLines(data.chatMessages, t("member.dashboard.aiChat.welcome")));
+  }
 
   useEffect(() => {
   let timer = null;
@@ -116,11 +95,11 @@ export default function MemberDashboard() {
     }
 
     const handleTaskAssigned = () => {
-      loadDashboard(true);
+      loadDashboard();
     };
 
     const handleNewNotification = () => {
-      loadDashboard(true);
+      loadDashboard();
     };
 
     socket.on("task_assigned", handleTaskAssigned);
@@ -156,13 +135,13 @@ export default function MemberDashboard() {
   useEffect(() => {
     const loadWhenVisible = () => {
       if (document.visibilityState !== "visible") return;
-      loadDashboard(true);
+      loadDashboard();
     };
 
     const timer = window.setInterval(loadWhenVisible, DASHBOARD_POLL_INTERVAL_MS);
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        loadDashboard(true);
+        loadDashboard();
       }
     };
 
@@ -246,7 +225,7 @@ export default function MemberDashboard() {
     try {
       await updateMemberTaskStatus(taskId, status);
       setNotice(status === "completed" ? t("member.dashboard.messages.taskUpdateSuccess") : t("member.dashboard.messages.taskUpdateGeneralSuccess"));
-      await loadDashboard(true);
+      loadDashboard();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -272,7 +251,7 @@ export default function MemberDashboard() {
       });
       setReminderForm({ title: "", date: "", note: "" });
       setNotice(t("member.dashboard.messages.reminderSuccess"));
-      await loadDashboard(true);
+      loadDashboard();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -305,7 +284,10 @@ export default function MemberDashboard() {
     }
   };
 
-  if (loading) {
+  // Tải nền lỗi khi đã có dữ liệu thì chỉ báo nhẹ, không thay cả trang bằng màn hình lỗi.
+  const shownError = error || (loadError ? friendlyErrorMessage(loadError, t) : "");
+
+  if (!dashboard && loading) {
     return (
       <div className="member-portal-page">
         <section className="member-panel">
@@ -315,11 +297,11 @@ export default function MemberDashboard() {
     );
   }
 
-  if (loadError) {
+  if (!dashboard && loadError) {
     return (
       <div className="member-portal-page">
         <section className="member-panel">
-          <ErrorState error={loadError} onRetry={() => loadDashboard()} />
+          <ErrorState error={loadError} onRetry={loadDashboard} />
         </section>
       </div>
     );
@@ -327,9 +309,9 @@ export default function MemberDashboard() {
 
   return (
     <div className="member-portal-page">
-      {(error || notice) && (
-        <div className={`member-alert ${error ? "is-error" : "is-success"}`}>
-          {error || notice}
+      {(shownError || notice) && (
+        <div className={`member-alert ${shownError ? "is-error" : "is-success"}`}>
+          {shownError || notice}
         </div>
       )}
 
