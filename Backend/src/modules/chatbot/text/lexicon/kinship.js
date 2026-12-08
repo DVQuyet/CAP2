@@ -8,9 +8,9 @@
 //   categories khớp theo nhóm quan hệ thay vì theo nhãn
 const KINSHIP_TERMS = [
     // Cha mẹ
-    { key: 'cha', forms: ['cha', 'bố', 'tía', 'thầy', 'cha ruột', 'bố ruột'], noPlain: ['thầy'] },
-    { key: 'mẹ', forms: ['mẹ', 'má', 'bầm', 'mạ', 'mẹ ruột'], noPlain: ['má', 'mạ'] },
-    { key: 'cha mẹ', forms: ['cha mẹ', 'bố mẹ', 'ba mẹ', 'ba má'], labels: ['cha', 'mẹ'] },
+    { key: 'cha', forms: ['cha', 'bố', 'tía', 'thầy', 'bọ', 'cha ruột', 'bố ruột'], noPlain: ['thầy'] },
+    { key: 'mẹ', forms: ['mẹ', 'má', 'bầm', 'mạ', 'u', 'mẹ ruột'], noPlain: ['má', 'mạ', 'u'] },
+    { key: 'cha mẹ', forms: ['cha mẹ', 'bố mẹ', 'ba mẹ', 'ba má', 'tía má', 'bọ mạ', 'thầy u', 'thầy bầm'], noPlain: ['bọ mạ', 'thầy u'], labels: ['cha', 'mẹ'] },
     // Ông bà, cụ, kỵ
     { key: 'ông nội', forms: ['ông nội'] },
     { key: 'bà nội', forms: ['bà nội'] },
@@ -19,12 +19,12 @@ const KINSHIP_TERMS = [
     { key: 'ông bà', forms: ['ông bà', 'ông bà nội ngoại'], noPlain: ['ông bà nội ngoại'], labels: ['ông nội', 'bà nội', 'ông ngoại', 'bà ngoại'] },
     { key: 'ông bà nội', forms: ['ông bà nội'], labels: ['ông nội', 'bà nội'] },
     { key: 'ông bà ngoại', forms: ['ông bà ngoại'], labels: ['ông ngoại', 'bà ngoại'] },
-    { key: 'ông', forms: ['ông'], qualifiers: ['nội', 'ngoại'] },
-    { key: 'bà', forms: ['bà'], qualifiers: ['nội', 'ngoại'] },
+    { key: 'ông', forms: ['ông', 'ôn'], noPlain: ['ôn'], qualifiers: ['nội', 'ngoại'] },
+    { key: 'bà', forms: ['bà', 'mệ'], noPlain: ['mệ'], qualifiers: ['nội', 'ngoại'] },
     { key: 'cụ nội', forms: ['cụ nội', 'cố nội', 'cụ ông nội', 'cụ bà nội'], noPlain: ['cụ ông nội', 'cụ bà nội'] },
     { key: 'cụ ngoại', forms: ['cụ ngoại', 'cố ngoại'] },
     { key: 'cụ', forms: ['cụ', 'cố', 'cụ ông', 'cụ bà', 'cụ tổ'], noPlain: ['cụ tổ'], qualifiers: ['nội', 'ngoại'] },
-    { key: 'kỵ', forms: ['kỵ', 'kị', 'sơ'], noPlain: ['kị', 'sơ'], qualifiers: ['nội', 'ngoại'] },
+    { key: 'kỵ', forms: ['kỵ', 'kị', 'sơ', 'ông sơ', 'bà sơ'], noPlain: ['kị', 'sơ', 'ông sơ', 'bà sơ'], qualifiers: ['nội', 'ngoại'] },
     // Anh chị em của ông bà
     { key: 'ông chú', forms: ['ông chú'], qualifiers: ['họ'] },
     { key: 'ông bác', forms: ['ông bác'], qualifiers: ['họ'] },

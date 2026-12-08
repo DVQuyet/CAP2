@@ -26,7 +26,7 @@ const KEEP_WORDS = [
     'nối', 'nổi', 'nồi', 'ngoài', 'ngoái', 'trái', 'trại', 'ánh', 'ảnh', 'chỉ', 'chí',
     'đợi', 'mầy', 'báo', 'bảo', 'bão', 'đầu', 'đấu', 'đậu', 'khí', 'vá', 'vả', 'vạ', 'vời',
     'đá', 'đà', 'chứa', 'chừa', 'thử', 'thư', 'cá', 'cà', 'trường', 'dấu', 'dầu', 'rễ', 'mật', 'ái',
-    'cổ', 'cỗ', 'ổng', 'nôi', 'lê', 'bá', 'bả', 'má', 'mà', 'mả', 'thầy', 'sơ',
+    'cổ', 'cỗ', 'ổng', 'nôi', 'lê', 'bá', 'bả', 'má', 'mà', 'mả', 'thầy', 'sơ', 'bỏ', 'bò', 'bó', 'ủ', 'ồn', 'ổn', 'mê',
 ];
 
 // Từ không dấu có nghĩa riêng và hay gặp: trong câu có dấu vẫn giữ nguyên, không thêm dấu.

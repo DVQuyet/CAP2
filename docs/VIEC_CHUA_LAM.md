@@ -6,6 +6,20 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 08/12/2026 – L12 phương ngữ ba miền, phần lexicon (nhánh `d0812-l12`)
+
+Đã làm: thêm cách gọi có dấu vào `text/lexicon/kinship.js` (bọ, u, tía má, bọ mạ, thầy u, thầy bầm, mệ, ôn, ông sơ, bà sơ; mệ/ôn/u/bọ mạ/thầy u chỉ nhận ở câu có dấu);
+bảng vùng `text/lexicon/regions.js` (north/central/south, trùng tên vùng của `clans.genealogy_policy`); nhóm đo "Phương ngữ" 19 câu (`scripts/chatbot-e2e/casesDialect.js`):
+cờ tắt 10/18 → 18/19, cờ bật 11/18 → 19/19. Các nhóm khác giữ nguyên. Cách gọi noPlain không còn là đích thêm dấu khi trùng từ khác ("me" vẫn là mẹ); "bỏ, bò, bó, ủ, ồn, ổn, mê" vào KEEP_WORDS.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Từ cùng chữ khác nghĩa theo vùng ("anh hai", "cô ba", "mợ" miền Trung): sinh hai cách đọc, hỏi lại một lần rồi nhớ theo tài khoản (dùng bộ nhớ L10). Chưa làm. | M |
+| Gộp `regionalKinshipProfile.js` và phần vùng miền của `typingNormalizer.js` về `text/lexicon/regions.js`. Chưa làm. | M |
+| Cờ tắt: "O tôi là ai?" chưa hiểu (parser cũ). Hết khi bật CHATBOT_ACCENT_FIRST (L14). | S |
+| Lỗi chung, không riêng phương ngữ: "Bố/Ba **của** tôi sinh năm nào?" trả lời quan hệ thay vì ngày sinh ("Bố tôi sinh năm nào?" thì đúng). | S |
+| Thêm ả, eng (Nghệ Tĩnh), anh hai/chị hai (Nam) khi bộ dữ liệu đo có anh chị ruột của người hỏi. | S |
+
 ## Kết quả đợt 01/12/2026
 
 | Mốc trên main | Phần đã gộp |
