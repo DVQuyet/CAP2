@@ -28,6 +28,7 @@ import { useLanguage } from "../../../i18n/LanguageContext";
 import { formatDateTimeVN, formatDateVN, isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
+import { asArray, isAssignableMember } from "../model/taskMembers.js";
 import "./TaskManagementPage.css";
 
 // Số sự kiện mỗi lần tải ở danh sách manager/admin; "Tải thêm" lấy trang cũ hơn.
@@ -39,10 +40,6 @@ const STATUS_LABELS = {
   completed: "eventsTasks.status.completed",
 };
 
-function asArray(value) {
-  return Array.isArray(value) ? value : [];
-}
-
 function fullName(item) {
   return (
     item?.member_name ||
@@ -51,38 +48,6 @@ function fullName(item) {
     item?.account_email ||
     item?.email ||
     "eventsTasks.placeholders.noName"
-  );
-}
-
-function isLivingMember(member) {
-  if (!member) return false;
-
-  const livingValue = member.is_living ?? member.isLiving ?? member.living;
-  if (livingValue !== undefined && livingValue !== null && livingValue !== "") {
-    const normalized = String(livingValue).trim().toLowerCase();
-    if (["0", "false", "dead", "deceased", "lost", "mất", "da mat", "đã mất"].includes(normalized)) {
-      return false;
-    }
-  }
-
-  if (member.death_date || member.deathDate || member.date_of_death) {
-    return false;
-  }
-
-  const statusText = String(member.life_status || member.lifeStatus || member.member_status || "").trim().toLowerCase();
-  if (statusText && ["dead", "deceased", "lost", "mất", "da mat", "đã mất"].includes(statusText)) {
-    return false;
-  }
-
-  return true;
-}
-
-function isAssignableMember(member) {
-  return (
-    Number(member?.account_id) > 0 &&
-    Number(member?.role_id) === 3 &&
-    (member?.status || member?.account_status || "active") === "active" &&
-    isLivingMember(member)
   );
 }
 
