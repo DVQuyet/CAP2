@@ -1,0 +1,118 @@
+// Đại từ trong hội thoại nối tiếp (L13): "ông ấy", "bà ấy", "cụ ấy", "anh ấy", "chị ấy", "người đó", "của họ"...
+// Mẫu viết có dấu qua text/pattern: câu có dấu khớp mức 1-2 nên "ba ấy" (cha) khác "bà ấy", "cô ấy" khác "cố ấy";
+// câu không dấu ("ba ay", "co ay") khớp mức 3 và mang mọi cách đọc, người được nhắc chỉ cần hợp một cách đọc.
+// Người vừa nhắc không hợp giới tính / đời với đại từ thì trả { clarify } để hỏi lại, không đoán. Hàm thuần.
+const { pattern } = require('./text/pattern');
+
+const MALE = 1;
+const FEMALE = 2;
+const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
+const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
+
+// { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
+const PRONOUNS = [
+    { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
+    { source: `(?:anh|chú|cậu|bác trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
+    { source: `ba ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'ba (cha)' },
+    { source: `bà ${DEMONSTRATIVE}`, gender: 'female', label: 'bà' },
+    { source: `(?:chị|cô|dì|thím|mợ|bác gái) ${SHORT_DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
+    { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
+    { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
+    { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
+    // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
+    { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
+].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) }));
+
+// { text, start, end, gender, readings } hoặc null. readings: mọi cách đọc khớp cùng chỗ (câu không dấu có thể nhiều).
+function findPronoun(message) {
+    const text = String(message || '').normalize('NFC');
+    let best = null;
+    const readings = [];
+    for (const entry of PRONOUNS) {
+        const found = entry.matcher.match(text);
+        if (!found) continue;
+        if (!best || found.start < best.start) {
+            best = found;
+            readings.length = 0;
+        }
+        if (found.start === best.start && found.end === best.end) readings.push(entry);
+    }
+    if (!best) return null;
+    return { text: text.slice(best.start, best.end), start: best.start, end: best.end, gender: readings[0].gender, readings };
+}
+
+function genderFits(profile, gender) {
+    if (!gender || !profile) return true;
+    const value = Number(profile.gender);
+    if (!value) return true;
+    return gender === 'male' ? value === MALE : value === FEMALE;
+}
+
+function generationFits(profile, elder, self) {
+    if (!elder) return true;
+    const own = Number(profile?.generation);
+    const mine = Number(self?.generation);
+    if (!own || !mine) return true;
+    return mine - own >= elder;
+}
+
+function fits(profile, readings, self) {
+    return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
+}
+
+function rememberedPeople(memory) {
+    const list = [];
+    if (memory?.lastSubject?.id) list.push(memory.lastSubject);
+    for (const person of memory?.lastAnswerPeople || []) if (person?.id) list.push(person);
+    return list;
+}
+
+// Người được đại từ nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước.
+// gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
+function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
+    const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
+    for (const candidate of rememberedPeople(memory)) {
+        const profile = lookup(candidate.id) || candidate;
+        if (fits(profile, readings, options.self)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };
+    }
+    return null;
+}
+
+function describe(profile, candidate) {
+    const name = candidate.name || profile?.display_name || `#${candidate.id}`;
+    const hints = [];
+    if (Number(profile?.gender) === MALE) hints.push('nam');
+    if (Number(profile?.gender) === FEMALE) hints.push('nữ');
+    if (profile?.generation) hints.push(`đời ${profile.generation}`);
+    return { label: name, hint: hints.join(', ') || null, id: Number(candidate.id) };
+}
+
+// "Vợ của ông ấy là ai?" -> { message: "Vợ của Đinh Văn Lâm là ai?", person }.
+// null: không có đại từ hoặc chưa nhớ ai. { clarify }: có người đã nhắc nhưng không ai hợp với đại từ.
+function rewritePronoun(message, memory, lookup = () => null, options = {}) {
+    const pronoun = findPronoun(message);
+    if (!pronoun) return null;
+    const remembered = rememberedPeople(memory);
+    if (!remembered.length) return null;
+    const self = options.self || (options.selfId ? lookup(options.selfId) : null);
+    const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self });
+    const text = String(message).normalize('NFC');
+    if (person?.name) {
+        return { message: `${text.slice(0, pronoun.start)}${person.name}${text.slice(pronoun.end)}`, person };
+    }
+    // Chỉ nhắc người đã có trong câu trả lời trước (không lộ thêm ai); không có lựa chọn bấm vì chưa có hỏi lại chờ.
+    const first = describe(lookup(remembered[0].id), remembered[0]);
+    return {
+        clarify: {
+            pending: { intent: 'follow_up_relationship_query' },
+            clarification: {
+                kind: 'pronoun_mismatch',
+                question: `Bạn nói “${pronoun.text}” nhưng người vừa nhắc là ${first.label}${first.hint ? ` (${first.hint})` : ''}, không hợp cách gọi này. Bạn muốn hỏi về ai? Bạn hãy nêu tên người đó.`,
+                options: [],
+                pronoun: pronoun.text,
+            },
+        },
+    };
+}
+
+module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, PRONOUNS };

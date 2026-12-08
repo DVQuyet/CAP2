@@ -25,7 +25,7 @@ jobs:
       # E6: file mới tối đa 400 dòng; file cũ trong scripts/file-size-allowlist.json chỉ được giảm.
       - run: node scripts/check-file-size.js
       # Trợ lý AI: chấm câu trả lời trên dòng họ mẫu (DB giả, không gọi Groq). Nâng --min sau mỗi đợt sửa.
-      - run: node scripts/chatbot-e2e-check.js --min 199 --min-conversation 7
+      - run: node scripts/chatbot-e2e-check.js --min 199 --min-conversation 17
       # Tiếng Việt có dấu: cặp chỉ khác dấu, tên trùng khi bỏ dấu, dấu rời, sai thanh, sót dấu, không dấu mơ hồ, quyền hạn.
       - run: >-
           node scripts/chatbot-e2e-check.js --suite accent --min 96
@@ -38,7 +38,7 @@ jobs:
         env:
           CHATBOT_ACCENT_FIRST: '1'
         run: |
-          node scripts/chatbot-e2e-check.js --min 199 --min-conversation 7
+          node scripts/chatbot-e2e-check.js --min 199 --min-conversation 17
           node scripts/chatbot-e2e-check.js --suite accent --min 109 --min-group "Chuỗi quan hệ=13"
 
   frontend:

@@ -524,7 +524,7 @@ const CONVERSATION = [
     ['Thế còn Đinh Văn Bình?', /1940/],
     // Trùng tên: hỏi lại, rồi trả lời bằng số thứ tự.
     ['Con của Đinh Văn Hùng là ai?', /người nào/],
-    ['1', /Đinh Văn Quyết/],
+    ['1', /Đinh Văn Quyết/], ...require('./chatbot-e2e/conversationAccent'),
 ];
 
 // ---- Bộ đo có LLM thật (--llm) ----

@@ -4,17 +4,8 @@
 //   - đang hỏi lại vì trùng tên: hiểu "1", "người thứ hai", "sinh 1965", tên người.
 // Mọi hàm ở đây là hàm thuần để dễ kiểm thử.
 
-const MALE = 1;
-const FEMALE = 2;
-
-// [mẫu (có dấu và không dấu), giới tính người được nhắc: 'male' | 'female' | null]
-const PRONOUNS = [
-    ['(?:ông|ong)\\s+(?:ấy|ay|đó|do|này|nay|kia)', 'male'],
-    ['(?:anh|chú|chu|cậu|cau|bác trai|bac trai)\\s+(?:ấy|ay|đó|do)', 'male'],
-    ['(?:bà|ba)\\s+(?:ấy|ay|đó|do|này|nay|kia)', 'female'],
-    ['(?:chị|chi|cô|co|dì|di|thím|thim|mợ|mo|bác gái|bac gai)\\s+(?:ấy|ay|đó|do)', 'female'],
-    ['(?:cụ|cu|bác|bac|em|người|nguoi)\\s+(?:ấy|ay|đó|do|này|nay)', null],
-];
+const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
+const { pattern } = require('./text/pattern');
 
 const SELECTION_ORDINALS = new Map([
     ['dau tien', 1], ['thu nhat', 1], ['nhat', 1], ['thu hai', 2], ['hai', 2], ['thu ba', 3], ['ba', 3],
@@ -30,62 +21,23 @@ function stripDiacritics(value) {
         .toLowerCase();
 }
 
-function pronounRegex(pattern) {
-    return new RegExp(`(^|\\s)(${pattern})(?=\\s|$|[?.,!])`, 'i');
-}
-
-// Tìm đại từ trong câu: { text, gender } hoặc null.
-function findPronoun(message) {
-    const text = String(message || '').normalize('NFC');
-    for (const [pattern, gender] of PRONOUNS) {
-        const match = text.match(pronounRegex(pattern));
-        if (match) return { text: match[2], gender };
-    }
-    return null;
-}
-
-function genderMatches(person, gender) {
-    if (!gender || !person) return true;
-    const value = Number(person.gender);
-    if (!value) return true;
-    return gender === 'male' ? value === MALE : value === FEMALE;
-}
-
-// Người được "ông ấy/bà ấy" nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước (đúng giới tính).
-// lookup(id) trả hồ sơ có giới tính (vd từ đồ thị gia phả).
-function resolvePronounPerson(memory, gender, lookup = () => null) {
-    const candidates = [];
-    if (memory?.lastSubject?.id) candidates.push(memory.lastSubject);
-    for (const person of memory?.lastAnswerPeople || []) candidates.push(person);
-    for (const candidate of candidates) {
-        const profile = lookup(candidate.id) || candidate;
-        if (genderMatches(profile, gender)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };
-    }
-    return null;
-}
-
-// "Vợ của ông ấy là ai?" -> "Vợ của Đinh Văn Lâm là ai?"
-function rewritePronoun(message, memory, lookup) {
-    const pronoun = findPronoun(message);
-    if (!pronoun) return null;
-    const person = resolvePronounPerson(memory, pronoun.gender, lookup);
-    if (!person?.name) return null;
-    const rewritten = String(message).normalize('NFC').replace(pronounRegex(pronoun.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), (all, lead) => `${lead}${person.name}`);
-    return { message: rewritten, person };
-}
-
-const ELLIPSIS_PREFIX = /^(?:thế còn|the con|vậy còn|vay con|còn)\s+(.+?)(?:\s+(?:thì sao|thi sao|thì thế nào|thi the nao|thì|thi|nữa|nua))?\s*[?.!]*$/i;
-const ELLIPSIS_SUFFIX = /^(.+?)\s+(?:thì sao|thi sao|thì thế nào|thi the nao)\s*[?.!]*$/i;
+// Mẫu viết có dấu (text/pattern): câu có dấu khớp mức 1-2, câu không dấu khớp mức 3.
+const ELLIPSIS_PREFIX = pattern('^(?:thế còn|vậy còn|còn) (?<rest>.+?)(?: (?:thì sao|thì thế nào|thì|nữa))?\\s*[?.!]*$');
+const ELLIPSIS_SUFFIX = pattern('^(?<rest>.+?) (?:thì sao|thì thế nào)\\s*[?.!]*$');
+// "Vậy con của ông ấy là ai?": từ nối đứng đầu câu hỏi đầy đủ ("thế hệ", "thế nào" không phải từ nối).
+const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|giới|nào|kỷ|mà)\\b),? (?<rest>.+)$');
+const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
+const HAS_OF = pattern('\\bcủa\\b');
+const BARE_KIN = pattern('^{kin}$');
+const LEADING_KIN = pattern('^{kin} của ');
 
 // "Thế còn Đinh Văn Bình?" -> phần còn lại ("Đinh Văn Bình"); null nếu không phải câu lược.
 function detectEllipsis(message) {
     const text = String(message || '').normalize('NFC').trim();
-    const match = text.match(ELLIPSIS_PREFIX) || text.match(ELLIPSIS_SUFFIX);
+    const match = ELLIPSIS_PREFIX.match(text) || ELLIPSIS_SUFFIX.match(text);
     if (!match) return null;
-    const rest = match[1].trim();
-    if (!rest || rest.split(/\s+/).length > 8) return null;
-    // Đã là câu hỏi đầy đủ ("còn sống không") thì không coi là câu lược.
-    if (/\b(la ai|ten gi|khong|bao nhieu|may|nam nao|ngay nao|o dau|song)\b/.test(stripDiacritics(rest))) return null;
+    const rest = match.groups.rest.trim();
+    if (!rest || rest.split(/\s+/).length > 8 || FULL_QUESTION.match(rest)) return null; // "còn sống không" là câu đầy đủ
     return rest;
 }
 
@@ -95,15 +47,29 @@ function replaceInsensitive(text, search, replacement) {
     return `${text.slice(0, index)}${replacement}${text.slice(index + search.length)}`;
 }
 
+// "Còn vợ thì sao?": sau "Con của Đinh Văn Lâm là ai?" -> "vợ của Đinh Văn Lâm là ai?";
+// sau "Đinh Văn Lâm sinh năm nào?" -> "vợ của Đinh Văn Lâm là ai?"; sau "Ông nội tôi là ai?" để thay như thường.
+function rewriteBareKin(rest, memory) {
+    const question = memory?.lastQuestion;
+    const previous = question ? LEADING_KIN.match(question) : null;
+    if (previous) return `${rest}${question.slice(previous.spans.kin.end)}`;
+    const focus = memory?.lastFocusText;
+    return question && focus && !BARE_KIN.match(focus) ? `${rest} của ${focus} là ai?` : null;
+}
+
 // Câu lược -> câu đầy đủ. memory.lastQuestion: câu trước (đã thay đại từ); memory.lastFocusText: tên/xưng hô trong câu đó.
 function rewriteEllipsis(message, memory) {
     const rest = detectEllipsis(message);
-    if (!rest) return null;
-    // "Còn con của ông ấy?": phần còn lại tự là một câu hỏi quan hệ.
-    if (/(^|\s)(của|cua)(\s|$)/i.test(rest)) return { message: `${rest} là ai?`, kind: 'relation' };
-    if (!memory?.lastQuestion || !memory?.lastFocusText) return null;
-    const replaced = replaceInsensitive(memory.lastQuestion, memory.lastFocusText, rest);
-    return replaced ? { message: replaced, kind: 'substitute' } : null;
+    if (!rest) {
+        const connective = CONNECTIVE.match(String(message || '').normalize('NFC').trim());
+        return connective && FULL_QUESTION.match(connective.groups.rest) ? { message: connective.groups.rest, kind: 'connective' } : null;
+    }
+    if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
+    const kin = BARE_KIN.match(rest) ? rewriteBareKin(rest, memory) : null;
+    if (kin) return { message: kin, kind: 'relation' };
+    const replaced = memory?.lastQuestion && memory?.lastFocusText ? replaceInsensitive(memory.lastQuestion, memory.lastFocusText, rest) : null;
+    if (replaced) return { message: replaced, kind: 'substitute' };
+    return BARE_KIN.match(rest) && memory?.lastSubject?.name ? { message: `${rest} của ${memory.lastSubject.name} là ai?`, kind: 'relation' } : null;
 }
 
 // Chọn ứng viên khi đang hỏi lại: số thứ tự, "người thứ hai", năm sinh, hoặc tên/mô tả. Trả id hoặc null.
