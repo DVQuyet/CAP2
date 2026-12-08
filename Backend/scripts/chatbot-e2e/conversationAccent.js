@@ -1,0 +1,15 @@
+// L13: 10 lượt hội thoại có dấu, nối sau bộ "Hội thoại nối tiếp" (cùng phiên). [câu, phải có, cấm có]
+// Đại từ theo giới tính và đời của người vừa nhắc; không hợp thì hỏi lại; câu nối "còn … thì sao", "vậy …", "thế còn …".
+// Lượt cuối kiểm quyền: đại từ không giúp thành viên thường lấy được số điện thoại của người khác.
+module.exports = [
+    ['Đinh Văn Lâm sinh năm nào?', /1970/],
+    ['Còn vợ thì sao?', /Ngô Thị Hoa/],
+    ['Bà ấy sinh năm nào?', /1972/, /Đinh Văn Lâm/],
+    ['Vậy chồng của bà ấy là ai?', /Đinh Văn Lâm/],
+    ['Vậy con của ông ấy là ai?', /Đinh Văn Nam/],
+    ['Cố ấy mất năm nào?', /không hợp cách gọi/, /mất năm/],
+    ['Đinh Công Thành là ai?', /Đinh Công Thành/],
+    ['Vợ của cụ ấy là ai?', /Nguyễn Thị Lựu/],
+    ['Thế còn Đinh Văn Bình?', /Hoàng Thị Nga/],
+    ['Số điện thoại của ông ấy là gì?', /không cung cấp/, /0912345678/],
+];

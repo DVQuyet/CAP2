@@ -2044,12 +2044,12 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         if (resolution.option) {
             message = resolution.message;
         } else if (memory) {
-            // "Thế còn X?", "Còn con của ông ấy?" rồi "ông ấy/bà ấy" -> tên người vừa nhắc.
-            const ellipsis = rewriteEllipsis(message, memory);
-            if (ellipsis) message = ellipsis.message;
+            // "Thế còn X?", "Còn con của ông ấy?" rồi "ông ấy/bà ấy" -> tên người vừa nhắc; sai giới tính/đời thì hỏi lại.
+            message = rewriteEllipsis(message, memory)?.message || message;
             if (findPronoun(message)) {
                 const pronounGraph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
-                const rewritten = rewritePronoun(message, memory, (id) => pronounGraph?.people.get(Number(id)) || null);
+                const rewritten = rewritePronoun(message, memory, (id) => pronounGraph?.people.get(Number(id)) || null, { selfId: currentMemberId });
+                if (rewritten?.clarify) return await narrowedResponse(res, rewritten.clarify);
                 if (rewritten) message = rewritten.message;
             }
         }

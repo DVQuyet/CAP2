@@ -3,22 +3,11 @@ const {
     parseRelationshipTerms,
     relationshipTermToEdges,
 } = require('./relationshipQueryParser');
+const { findPronoun } = require('./conversationPronouns');
 
-const COREFERENCE_TERMS = [
-    'nguoi do',
-    'nguoi nay',
-    'nguoi ay',
-    'ong ay',
-    'ba ay',
-    'anh ay',
-    'chi ay',
-    'bac ay',
-    'chu ay',
-    'co ay',
-    'cau ay',
-    'di ay',
-    'em ay',
-];
+// Dạng bỏ dấu của các đại từ (giữ để tương thích); việc nhận đại từ làm ở conversationPronouns.
+const COREFERENCE_TERMS = ['nguoi do', 'nguoi nay', 'nguoi ay', 'ong ay', 'ba ay', 'anh ay', 'chi ay', 'bac ay', 'chu ay',
+    'co ay', 'cau ay', 'di ay', 'em ay', 'cu ay', 'ho'];
 
 function stripQuestionIntent(text) {
     return String(text || '')
@@ -46,10 +35,12 @@ function parseRelationshipPrefix(prefix) {
     };
 }
 
-function findCoreferenceTerm(text) {
-    return COREFERENCE_TERMS
-        .sort((a, b) => b.length - a.length)
-        .find((term) => new RegExp(`(^|\\s)${term}(\\s|$)`).test(text));
+// Có đại từ hay không: xét trên câu gốc bằng mẫu có dấu (conversationPronouns: "bà ấy" khác "ba ấy", "họ Đinh" không phải đại từ).
+// Sau đó lấy dạng tương ứng trong câu đã chuẩn hóa cho parser quan hệ cũ (không bỏ dấu thêm ở đây).
+function findCoreferenceTerm(text, normalizedText) {
+    if (!findPronoun(text)) return null;
+    return [...COREFERENCE_TERMS].sort((a, b) => b.length - a.length)
+        .find((term) => new RegExp(`(^|\\s)${term}(\\s|$)`).test(normalizedText)) || null;
 }
 
 function parseFollowUpExpression(normalizedText, coreferenceTerm) {
@@ -66,7 +57,7 @@ function parseFollowUpExpression(normalizedText, coreferenceTerm) {
 
 function resolveCoreference(text, memory, context = {}) {
     const normalizedText = normalizeRelationshipQuery(text);
-    const coreferenceTerm = findCoreferenceTerm(normalizedText);
+    const coreferenceTerm = findCoreferenceTerm(text, normalizedText);
     if (!coreferenceTerm) {
         return {
             resolved: false,
