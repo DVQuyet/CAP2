@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buttonLikeProps, rowLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { getAdminClanTasks, getAdminClans, getAdminMembers } from "../../../api/adminService";
 import {
   assignTaskAPI,
   bulkAssignTasksAPI,
@@ -10,12 +9,10 @@ import {
   deleteAssignedTaskAPI,
   deleteManagerEventAPI,
   getManagerEventsAPI,
-  getMembers,
-  getTasksAPI,
   updateAssignedTaskAPI,
   updateManagerEventAPI,
 } from "../../../api/managerService";
-import { getMemberTasks, getMemberEvents, updateMemberTaskStatus } from "../../../api/memberService";
+import { getMemberEvents, updateMemberTaskStatus } from "../../../api/memberService";
 import { generateEventFormAI } from "../../../api/aiServerService";
 import { getSocket } from "../../../services/socket";
 import { appendPage, nextCursorOf } from "../../../shared/utils/pagination";
@@ -28,11 +25,12 @@ import { useLanguage } from "../../../i18n/LanguageContext";
 import { formatDateTimeVN, formatDateVN, isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
-import { asArray, isAssignableMember } from "../model/taskMembers.js";
+import { asArray } from "../model/taskMembers.js";
+import { EMPTY_TASK_PAGE, EVENTS_PAGE_SIZE, loadTaskPageData } from "../model/taskPageData.js";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import "./TaskManagementPage.css";
 
 // Số sự kiện mỗi lần tải ở danh sách manager/admin; "Tải thêm" lấy trang cũ hơn.
-const EVENTS_PAGE_SIZE = 30;
 
 const STATUS_LABELS = {
   assigned: "eventsTasks.status.assigned",
@@ -205,29 +203,30 @@ export default function TaskManagementPage({ role = "member" }) {
   const navigate = useNavigate();
   const recognitionRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [clans, setClans] = useState([]);
-  const [clan, setClan] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [tasks, setTasks] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [eventsNextBeforeId, setEventsNextBeforeId] = useState(null);
   const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingTaskId, setSavingTaskId] = useState(null);
+  const loadPage = useCallback(
+    () => loadTaskPageData({ isAdmin: role === "admin", isMember: role === "member", clanId }),
+    [role, clanId],
+  );
+  const { data: pageData, loading, error: loadError, reload: loadData, setData: setPageData } = useAsyncData(loadPage, {
+    initialData: EMPTY_TASK_PAGE,
+  });
+  const { clans, clan, members, tasks, events, eventsNextBeforeId } = pageData;
+  const [handledTaskLink, setHandledTaskLink] = useState(null);
+  const [formEvent, setFormEvent] = useState(null);
+  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
   const [message, setMessageState] = useState("");
   const [error, setErrorState] = useState("");
-  const [loadError, setLoadError] = useState(null);
-  // Đếm số lần báo để cùng một thông báo lặp lại (vd. gửi form trống hai lần) vẫn hiện toast.
-  const [messageStamp, setMessageStamp] = useState(0);
-  const [errorStamp, setErrorStamp] = useState(0);
+  // Mỗi lần báo đều hiện toast, kể cả khi lặp lại cùng một thông báo (vd. gửi form trống hai lần).
   const setMessage = useCallback((value) => {
     setMessageState(value);
-    if (value) setMessageStamp((count) => count + 1);
+    if (value) setToast({ show: true, message: value, type: "success" });
   }, []);
   const setError = useCallback((value) => {
     setErrorState(value);
-    if (value) setErrorStamp((count) => count + 1);
+    if (value) setToast({ show: true, message: value, type: "error" });
   }, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEventId, setSelectedEventId] = useState("");
@@ -251,7 +250,6 @@ export default function TaskManagementPage({ role = "member" }) {
   const [voiceListening, setVoiceListening] = useState(false);
 
   // Premium Toast & Confirm Modal State
-  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
   const [confirmDelete, setConfirmDelete] = useState({ show: false, eventId: null });
 
   // Tự động tắt toast sau 3.5 giây
@@ -264,17 +262,6 @@ export default function TaskManagementPage({ role = "member" }) {
     }
   }, [toast.show]);
 
-  useEffect(() => {
-    if (error) {
-      setToast({ show: true, message: error, type: "error" });
-    }
-  }, [error, errorStamp]);
-
-  useEffect(() => {
-    if (message) {
-      setToast({ show: true, message: message, type: "success" });
-    }
-  }, [message, messageStamp]);
 
 
   const handleAiTaskCountChange = (event) => {
@@ -431,69 +418,6 @@ recognition.onerror = (event) => {
     return archivedEvents.filter((event) => `${event.title || ""} ${event.description || ""} ${event.clan_name || ""}`.toLowerCase().includes(q));
   }, [archivedEvents, archiveSearch]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadError(null);
-    try {
-      if (isAdmin && !clanId) {
-        const data = await getAdminClans();
-        setClans(asArray(data.clans));
-        setTasks([]);
-        setEvents([]);
-        setEventsNextBeforeId(null);
-        setMembers([]);
-        setClan(null);
-        return;
-      }
-
-      if (isMember) {
-        const [taskData, eventData] = await Promise.all([getMemberTasks(), getMemberEvents({ limit: EVENTS_PAGE_SIZE })]);
-        setTasks(asArray(taskData.tasks));
-        setEvents(asArray(eventData.events));
-        setEventsNextBeforeId(nextCursorOf(eventData));
-        setMembers([]);
-        setClan(null);
-        return;
-      }
-
-      if (isAdmin && clanId) {
-        const [taskData, memberData, eventData] = await Promise.all([
-          getAdminClanTasks(clanId),
-          getAdminMembers(),
-          getManagerEventsAPI({ clan_id: clanId, limit: EVENTS_PAGE_SIZE }),
-        ]);
-        setClan(taskData.clan || null);
-        setTasks(asArray(taskData.tasks));
-        setEvents(asArray(eventData.events));
-        setEventsNextBeforeId(nextCursorOf(eventData));
-        setMembers(
-          asArray(memberData.members).filter(
-            (member) =>
-              Number(member.clan_id) === Number(clanId) &&
-              isAssignableMember(member)
-          )
-        );
-        return;
-      }
-
-      const [taskRows, memberRows, eventData] = await Promise.all([getTasksAPI(), getMembers(), getManagerEventsAPI({ limit: EVENTS_PAGE_SIZE })]);
-      setTasks(asArray(taskRows));
-      setEvents(asArray(eventData.events));
-      setEventsNextBeforeId(nextCursorOf(eventData));
-      setMembers(
-        asArray(memberRows).filter(
-          (member) => isAssignableMember(member)
-        )
-      );
-      setClan(null);
-    } catch (err) {
-      setLoadError(err || new Error("load failed"));
-    } finally {
-      setLoading(false);
-    }
-  }, [clanId, isAdmin, isMember, setError]);
-
   // "Tải thêm" danh sách sự kiện (manager/admin): lấy trang cũ hơn theo con trỏ.
   const loadMoreEvents = useCallback(async () => {
     if (!eventsNextBeforeId || loadingMoreEvents) return;
@@ -506,31 +430,31 @@ recognition.onerror = (event) => {
           limit: EVENTS_PAGE_SIZE,
           beforeId: eventsNextBeforeId,
         });
-      setEvents((current) => appendPage(current, asArray(eventData.events)));
-      setEventsNextBeforeId(nextCursorOf(eventData));
+      setPageData((page) => ({
+        ...page,
+        events: appendPage(page.events, asArray(eventData.events)),
+        eventsNextBeforeId: nextCursorOf(eventData),
+      }));
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
       setLoadingMoreEvents(false);
     }
-  }, [eventsNextBeforeId, loadingMoreEvents, isMember, isAdmin, clanId, setError, t]);
+  }, [eventsNextBeforeId, loadingMoreEvents, isMember, isAdmin, clanId, setError, setPageData, t]);
 
+  // Mở từ liên kết ?taskId=: chọn sự kiện của nhiệm vụ lúc render, effect chỉ xoá tham số khỏi URL.
+  const linkedTaskId = isMember ? searchParams.get("taskId") : null;
+  const linkedTask = linkedTaskId ? tasks.find((t) => String(t.task_id || t.id) === String(linkedTaskId)) : null;
+  const linkedEventReady = Boolean(linkedTask?.event_id);
+  if (linkedEventReady && handledTaskLink !== linkedTaskId) {
+    setHandledTaskLink(linkedTaskId);
+    setSelectedEventId(linkedTask.event_id);
+  }
   useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    if (!isMember) return;
-    const taskId = searchParams.get("taskId");
-    if (!taskId || !tasks.length) return;
-
-    const task = tasks.find((t) => String(t.task_id || t.id) === String(taskId));
-    if (task && task.event_id) {
-      setSelectedEventId(task.event_id);
-      searchParams.delete("taskId");
-      setSearchParams(searchParams, { replace: true });
-    }
-  }, [searchParams, isMember, tasks, setSearchParams]);
+    if (!linkedEventReady) return;
+    searchParams.delete("taskId");
+    setSearchParams(searchParams, { replace: true });
+  }, [linkedEventReady, searchParams, setSearchParams]);
 
   useEffect(() => {
   let timer = null;
@@ -586,26 +510,22 @@ recognition.onerror = (event) => {
   };
 }, [loadData, isMember, isManager, isAdmin]);
 
-  useEffect(() => {
-    if (!canAssign || !selectedEventId) return;
-    const stillExists = events.some((event) => String(event.id) === String(selectedEventId));
-    if (!stillExists) setSelectedEventId("");
-  }, [canAssign, events, selectedEventId]);
+  // Sự kiện đang chọn không còn trong danh sách thì bỏ chọn (chỉnh state lúc render).
+  if (canAssign && selectedEventId && !events.some((event) => String(event.id) === String(selectedEventId))) {
+    setSelectedEventId("");
+  }
 
-  useEffect(() => {
-    if (!selectedEvent) {
-      setEditEventForm({ title: "", start_date: "", end_date: "", description: "" });
-      setForm((prev) => ({ ...prev, event_id: "" }));
-      return;
-    }
+  // Đổi sự kiện đang chọn thì nạp lại form sửa sự kiện và event_id của form giao việc.
+  if (selectedEvent !== formEvent) {
+    setFormEvent(selectedEvent);
     setEditEventForm({
-      title: selectedEvent.title || "",
-      start_date: toDateInput(getEventStartDate(selectedEvent)),
-      end_date: toDateInput(getEventEndDate(selectedEvent)),
-      description: selectedEvent.description || "",
+      title: selectedEvent?.title || "",
+      start_date: selectedEvent ? toDateInput(getEventStartDate(selectedEvent)) : "",
+      end_date: selectedEvent ? toDateInput(getEventEndDate(selectedEvent)) : "",
+      description: selectedEvent?.description || "",
     });
-    setForm((prev) => ({ ...prev, event_id: String(selectedEvent.id) }));
-  }, [selectedEvent]);
+    setForm((prev) => ({ ...prev, event_id: selectedEvent ? String(selectedEvent.id) : "" }));
+  }
 
   const submitTask = async (event) => {
     event.preventDefault();
@@ -640,7 +560,7 @@ recognition.onerror = (event) => {
       setMessage(t("eventsTasks.messages.taskAssigned", { count: result.assigned_count || memberIds.length }));
       setForm({ event_id: String(selectedEventId), member_ids: [], title: "", description: "", due_date: "" });
       setShowAssignTaskModal(false);
-      await loadData();
+      loadData();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -683,7 +603,7 @@ recognition.onerror = (event) => {
       }
       setEventForm({ title: "", start_date: "", end_date: "", description: "" });
       setShowCreateForm(false);
-      await loadData();
+      loadData();
       if (createdEventId) {
         setSelectedEventId(createdEventId);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -724,7 +644,7 @@ recognition.onerror = (event) => {
       });
       setMessage(t("eventsTasks.messages.eventUpdated"));
       setShowEditEventModal(false);
-      await loadData();
+      loadData();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -744,7 +664,7 @@ recognition.onerror = (event) => {
     try {
       await updateMemberTaskStatus(taskId, status);
       setMessage(status === "completed" ? t("eventsTasks.messages.completedSuccess") : t("eventsTasks.messages.statusUpdated"));
-      await loadData();
+      loadData();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -970,7 +890,7 @@ const submitSingleAiTaskSuggestion = async (task) => {
       prev.filter((item) => item.id !== task.id)
     );
 
-    await loadData();
+    loadData();
   } catch (err) {
     setError(friendlyErrorMessage(err, t));
   } finally {
@@ -1005,7 +925,7 @@ const updateAssignedTask = async (task, draft) => {
       ...(isAdmin && clanId ? { clan_id: Number(clanId) } : {}),
     });
     setMessage(result?.message || t("eventsTasks.messages.taskUpdated"));
-    await loadData();
+    loadData();
     return true;
   } catch (err) {
     setError(friendlyErrorMessage(err, t));
@@ -1033,7 +953,7 @@ const deleteAssignedTask = async (task) => {
       ...(isAdmin && clanId ? { clan_id: Number(clanId) } : {}),
     });
     setMessage(result?.message || t("eventsTasks.messages.taskDeleted"));
-    await loadData();
+    loadData();
   } catch (err) {
     setError(friendlyErrorMessage(err, t));
   } finally {
