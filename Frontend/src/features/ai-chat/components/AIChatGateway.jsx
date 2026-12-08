@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api/chatbotService";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import ChatWindow from "./ChatWindow";
 import "./AIChat.css";
 
@@ -10,50 +11,28 @@ const AIChatGateway = () => {
   const launcherRef = useRef(null);
   const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
-  const [context, setContext] = useState(null);
-  const [contextLoading, setContextLoading] = useState(false);
-  const [contextError, setContextError] = useState("");
-  const [people, setPeople] = useState([]);
-  const [peopleLoading, setPeopleLoading] = useState(false);
   const user = useMemo(() => getStoredUser() || {}, []);
+  const fallbackAccountId = user.account_id || user.id || null;
 
-  useEffect(() => {
-    if (!open) return undefined;
-    let cancelled = false;
-    setContextLoading(true);
-    setContextError("");
-    getMeContext()
-      .then(async (data) => {
-        if (cancelled) return;
-        const nextContext = {
-          accountId: data.accountId || user.account_id || user.id || null,
-          clanId: data.clanId || null,
-          clanName: data.clanName || "",
-          currentMemberId: data.currentMemberId || null,
-          currentMemberName: data.currentMemberName || "",
-          needsPersonSelection: Boolean(data.needsPersonSelection),
-        };
-        setContext(nextContext);
-        if (nextContext.clanId && !nextContext.currentMemberId) {
-          setPeopleLoading(true);
-          try {
-            const peopleData = await getMeContextPeople({ limit: 120 });
-            if (!cancelled) setPeople(peopleData.people || []);
-          } finally {
-            if (!cancelled) setPeopleLoading(false);
-          }
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) setContextError(error?.message || t("aiChat.contextError"));
-      })
-      .finally(() => {
-        if (!cancelled) setContextLoading(false);
-      });
-    return () => {
-      cancelled = true;
+  const loadContext = useCallback(async () => {
+    const data = await getMeContext();
+    const context = {
+      accountId: data.accountId || fallbackAccountId,
+      clanId: data.clanId || null,
+      clanName: data.clanName || "",
+      currentMemberId: data.currentMemberId || null,
+      currentMemberName: data.currentMemberName || "",
+      needsPersonSelection: Boolean(data.needsPersonSelection),
     };
-  }, [open, user.account_id, user.id, t]);
+    if (!context.clanId || context.currentMemberId) return { context, people: [] };
+    const peopleData = await getMeContextPeople({ limit: 120 });
+    return { context, people: peopleData.people || [] };
+  }, [fallbackAccountId]);
+
+  const { data, loading: contextLoading, error, setData } = useAsyncData(loadContext, { enabled: open });
+  const context = data?.context ?? null;
+  const people = data?.people ?? [];
+  const contextError = error ? error.message || t("aiChat.contextError") : "";
 
   // Đóng cửa sổ (Esc / nút đóng): trả focus về nút mở.
   useEffect(() => {
@@ -63,18 +42,24 @@ const AIChatGateway = () => {
 
   const handleBindPerson = async (person) => {
     if (!person?.id || !context?.clanId) return;
-    const data = await setCurrentPerson({
+    const bound = await setCurrentPerson({
       personId: person.id,
       clanId: context.clanId,
     });
-    setContext((prev) => ({
-      ...(prev || {}),
-      accountId: data.accountId || prev?.accountId || user.account_id || user.id || null,
-      clanId: data.clanId || prev?.clanId || null,
-      currentMemberId: data.currentMemberId || person.id,
-      currentMemberName: data.currentMemberName || person.name,
-      needsPersonSelection: false,
-    }));
+    setData((current) => {
+      const prev = current?.context;
+      return {
+        people: current?.people ?? [],
+        context: {
+          ...(prev || {}),
+          accountId: bound.accountId || prev?.accountId || fallbackAccountId,
+          clanId: bound.clanId || prev?.clanId || null,
+          currentMemberId: bound.currentMemberId || person.id,
+          currentMemberName: bound.currentMemberName || person.name,
+          needsPersonSelection: false,
+        },
+      };
+    });
   };
 
   return (
@@ -85,7 +70,7 @@ const AIChatGateway = () => {
           contextLoading={contextLoading}
           contextError={contextError}
           people={people}
-          peopleLoading={peopleLoading}
+          peopleLoading={contextLoading}
           onBindPerson={handleBindPerson}
           onClose={() => setOpen(false)}
         />

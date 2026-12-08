@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../services/api";
 import { getStoredUser, persistAuthSession } from "../utils/auth";
@@ -7,6 +7,8 @@ import "./ProfileDrawer.css";
 import { notify } from "../utils/toast";
 import { friendlyErrorMessage } from "../utils/friendlyError";
 import { passwordPolicyMessage } from "../utils/passwordPolicy";
+import { buildDrawerForms } from "../utils/profileDrawerForms.js";
+import useAsyncData from "../hooks/useAsyncData.js";
 
 const buildName = (profile) =>
   profile?.display_name ||
@@ -49,7 +51,6 @@ export default function ProfileDrawer({
   const { t } = useTranslation();
   const drawerTitle = title || t("common.editProfile");
   const drawerRoleLabel = roleLabel || t("layout.familyMember");
-  const [loading, setLoading] = useState(false);
   const [savingBasic, setSavingBasic] = useState(false);
   const [savingContent, setSavingContent] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -58,21 +59,8 @@ export default function ProfileDrawer({
   const [profile, setProfile] = useState({});
   const [avatarFile, setAvatarFile] = useState(null);
 
-  const [basicForm, setBasicForm] = useState({
-    display_name: "",
-    email: "",
-    surname: "",
-    middle_name: "",
-    first_name: "",
-    hometown: "",
-    generation: "",
-  });
-
-  const [contentForm, setContentForm] = useState({
-    avatar_url: "",
-    avatar_media_id: null,
-    bio: "",
-  });
+  const [basicForm, setBasicForm] = useState(() => buildDrawerForms().basicForm);
+  const [contentForm, setContentForm] = useState(() => buildDrawerForms().contentForm);
 
   const [passwordForm, setPasswordForm] = useState({
     current_password: "",
@@ -278,62 +266,53 @@ export default function ProfileDrawer({
     }
   };
 
-  const loadProfile = async () => {
-    setLoading(true);
-    setMessage("");
-
-    try {
-      // Endpoint nhẹ chỉ trả hồ sơ; dashboard tải cả cây gia phả nên chậm. Máy chủ cũ chưa có thì dùng dashboard.
-      let data;
-      try {
-        data = await apiRequest("/api/member/profile");
-      } catch (profileError) {
-        if (profileError?.status !== 404) throw profileError;
-        data = await apiRequest("/api/member/dashboard");
-      }
-      const nextProfile = data.profile || {};
-
-      setProfile(nextProfile);
-
-      setBasicForm({
-        display_name:
-          nextProfile.display_name ||
-          [nextProfile.surname, nextProfile.middle_name, nextProfile.first_name].filter(Boolean).join(" ").trim() ||
-          "",
-        email: nextProfile.email || "",
-        surname: nextProfile.surname || "",
-        middle_name: nextProfile.middle_name || "",
-        first_name: nextProfile.first_name || "",
-        hometown: nextProfile.hometown || "",
-        generation: nextProfile.generation ?? "",
-      });
-
-      setContentForm({
-        avatar_url:
-          nextProfile.pending_avatar_url !== null && nextProfile.pending_avatar_url !== undefined
-            ? nextProfile.pending_avatar_url || ""
-            : nextProfile.avatar_url || "",
-        avatar_media_id:
-          nextProfile.pending_avatar_media_id !== null && nextProfile.pending_avatar_media_id !== undefined
-            ? nextProfile.pending_avatar_media_id || null
-            : nextProfile.avatar_media_id || null,
-        bio:
-          nextProfile.pending_bio !== null && nextProfile.pending_bio !== undefined
-            ? nextProfile.pending_bio || ""
-            : nextProfile.bio || "",
-      });
-
-      syncStoredUser(nextProfile, setCurrentUser);
-    } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const setCurrentUserRef = useRef(setCurrentUser);
   useEffect(() => {
-    if (open) loadProfile();
-  }, [open]);
+    setCurrentUserRef.current = setCurrentUser;
+  });
+
+  const loadProfileData = useCallback(async () => {
+    // Endpoint nhẹ chỉ trả hồ sơ; dashboard tải cả cây gia phả nên chậm. Máy chủ cũ chưa có thì dùng dashboard.
+    let data;
+    try {
+      data = await apiRequest("/api/member/profile");
+    } catch (profileError) {
+      if (profileError?.status !== 404) throw profileError;
+      data = await apiRequest("/api/member/dashboard");
+    }
+    const nextProfile = data.profile || {};
+    syncStoredUser(nextProfile, setCurrentUserRef.current);
+    return nextProfile;
+  }, []);
+
+  const { data: loadedProfile, loading, error: loadError, reload: loadProfile } = useAsyncData(loadProfileData, {
+    enabled: open,
+  });
+  const [formsSource, setFormsSource] = useState(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  // Chỉnh state lúc render: mở lại thì tải lại; đóng thì bỏ ảnh đang sửa; có dữ liệu mới thì nạp lại form.
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setMessage("");
+      loadProfile();
+    } else {
+      setAvatarFile(null);
+      setAvatarPreview("");
+      setAvatarZoom(1);
+      setAvatarPosition({ x: 50, y: 50 });
+      setAvatarEditorOpen(false);
+    }
+  }
+  if (loadedProfile && loadedProfile !== formsSource) {
+    const forms = buildDrawerForms(loadedProfile);
+    setFormsSource(loadedProfile);
+    setProfile(loadedProfile);
+    setBasicForm(forms.basicForm);
+    setContentForm(forms.contentForm);
+  }
+  const shownMessage = message || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
   useEffect(() => {
     if (!open) return undefined;
@@ -346,21 +325,13 @@ export default function ProfileDrawer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  useEffect(() => {
-    if (open) return undefined;
-
-    if (avatarPreview && avatarPreview.startsWith("blob:")) {
-      URL.revokeObjectURL(avatarPreview);
-    }
-
-    setAvatarFile(null);
-    setAvatarPreview("");
-    setAvatarZoom(1);
-    setAvatarPosition({ x: 50, y: 50 });
-    setAvatarEditorOpen(false);
-
-    return undefined;
-  }, [open]);
+  // Ảnh blob không còn hiển thị (đổi ảnh hoặc đóng drawer) thì giải phóng.
+  useEffect(
+    () => () => {
+      if (avatarPreview.startsWith("blob:")) URL.revokeObjectURL(avatarPreview);
+    },
+    [avatarPreview],
+  );
 
   if (!open) return null;
 
@@ -443,7 +414,7 @@ export default function ProfileDrawer({
       setProfile((prev) => ({ ...prev, ...(data.profile || {}) }));
       setMessage(t("shared.profile.basicSaved"));
 
-      await loadProfile();
+      loadProfile();
     } catch (error) {
       setMessage(friendlyErrorMessage(error, t));
     } finally {
@@ -536,7 +507,7 @@ export default function ProfileDrawer({
 
       setMessage(t("shared.profile.contentSubmitted"));
 
-      await loadProfile();
+      loadProfile();
     } catch (error) {
       console.error("Lỗi gửi cập nhật profile:", error);
       setMessage(friendlyErrorMessage(error, t));
@@ -619,7 +590,7 @@ export default function ProfileDrawer({
           </button>
         </div>
 
-        {message && <div className="profile-drawer-message">{message}</div>}
+        {shownMessage && <div className="profile-drawer-message">{shownMessage}</div>}
 
         <section className="profile-drawer-card">
           <div className="profile-drawer-card-title">

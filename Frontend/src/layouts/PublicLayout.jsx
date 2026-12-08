@@ -10,7 +10,7 @@ import { getCurrentUser, logout } from "../shared/utils/auth";
 export default function UserLayout() {
   const { t } = useTranslation();
   const [authMode, setAuthMode] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,14 +36,10 @@ export default function UserLayout() {
   }, [navigate, location.pathname]);
 
   useEffect(() => {
+    // If user is already logged in and hits the landing page ("/"), redirect them
+    if (location.pathname !== "/") return;
     const user = getCurrentUser();
-    if (user) {
-      setCurrentUser(user);
-      // If user is already logged in and hits the landing page ("/"), redirect them
-      if (location.pathname === "/") {
-        handleRedirection(user);
-      }
-    }
+    if (user) handleRedirection(user);
   }, [location.pathname, handleRedirection]);
 
   const isLoggedIn = !!currentUser;

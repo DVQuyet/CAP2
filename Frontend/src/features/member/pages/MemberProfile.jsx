@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   changeMemberPassword,
@@ -13,6 +13,11 @@ import "./MemberDashboard.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import BiographyDraftDialog from "../../../shared/components/BiographyDraftDialog";
+import useAsyncData from "../../../shared/hooks/useAsyncData.js";
+import { buildProfileForms } from "../model/profileForms.js";
+
+const EMPTY_PROFILE = {};
+const EMPTY_LIST = [];
 
 function personName(person, t) {
   return (
@@ -49,69 +54,31 @@ function updateStoredUser(profile) {
 
 export default function MemberProfile() {
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
   const [savingBasic, setSavingBasic] = useState(false);
   const [savingRelations, setSavingRelations] = useState(false);
   const [savingContent, setSavingContent] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [profile, setProfile] = useState({});
-  const [treeMembers, setTreeMembers] = useState([]);
-  const [basicForm, setBasicForm] = useState({
-    surname: "",
-    middle_name: "",
-    first_name: "",
-    email: "",
-    hometown: "",
-    generation: "",
-  });
-  const [contentForm, setContentForm] = useState({ bio: "", avatar_url: "", avatar_media_id: null });
+  const { data, loading, error: loadError, reload: loadProfile } = useAsyncData(getMemberDashboard);
+  const profile = data?.profile || EMPTY_PROFILE;
+  const treeMembers = data?.treeMembers || EMPTY_LIST;
+  const [formsSource, setFormsSource] = useState(null);
+  const [basicForm, setBasicForm] = useState(() => buildProfileForms().basicForm);
+  const [contentForm, setContentForm] = useState(() => buildProfileForms().contentForm);
   const [biographyOpen, setBiographyOpen] = useState(false);
-  const [relationForm, setRelationForm] = useState({ spouse_id: "", children_ids: [] });
+  const [relationForm, setRelationForm] = useState(() => buildProfileForms().relationForm);
   const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
 
-  const loadProfile = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await getMemberDashboard();
-      const nextProfile = response.profile || {};
-      setProfile(nextProfile);
-      setTreeMembers(response.treeMembers || []);
-      setBasicForm({
-        surname: nextProfile.surname || "",
-        middle_name: nextProfile.middle_name || "",
-        first_name: nextProfile.first_name || "",
-        email: nextProfile.email || "",
-        hometown: nextProfile.hometown || "",
-        generation: nextProfile.generation ?? "",
-      });
-      setContentForm({
-        bio: nextProfile.pending_bio != null ? nextProfile.pending_bio || "" : nextProfile.bio || "",
-        avatar_url:
-          nextProfile.pending_avatar_url != null
-            ? resolveImageUrl({ mediaId: nextProfile.pending_avatar_media_id, avatar_url: nextProfile.pending_avatar_url || "" })
-            : resolveImageUrl({ mediaId: nextProfile.avatar_media_id, avatar_url: nextProfile.avatar_url || "" }),
-        avatar_media_id:
-          nextProfile.pending_avatar_media_id != null
-            ? nextProfile.pending_avatar_media_id || null
-            : nextProfile.avatar_media_id || null,
-      });
-      setRelationForm({
-        spouse_id: nextProfile.spouse_id ?? "",
-        children_ids: Array.isArray(nextProfile.children_ids) ? nextProfile.children_ids.map(Number) : [],
-      });
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+  // Mỗi lần tải xong thì nạp lại form từ dữ liệu mới (chỉnh state lúc render, không dùng effect).
+  if (data && data !== formsSource) {
+    const forms = buildProfileForms(data.profile || {});
+    setFormsSource(data);
+    setBasicForm(forms.basicForm);
+    setContentForm(forms.contentForm);
+    setRelationForm(forms.relationForm);
+  }
+  const shownError = error || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
   const relationCandidates = useMemo(() => {
     return treeMembers.filter((member) => Number(member.id) !== Number(profile.person_id));
@@ -150,7 +117,7 @@ export default function MemberProfile() {
       });
       updateStoredUser(response.profile || {});
       setNotice(t("member.profile.messages.basicSuccess"));
-      await loadProfile();
+      loadProfile();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -170,7 +137,7 @@ export default function MemberProfile() {
         avatar_media_id: contentForm.avatar_media_id || null,
       });
       setNotice(t("member.profile.messages.proposeSuccess"));
-      await loadProfile();
+      loadProfile();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -191,7 +158,7 @@ export default function MemberProfile() {
       });
       updateStoredUser(response.profile || {});
       setNotice(t("member.profile.messages.relationsSuccess"));
-      await loadProfile();
+      loadProfile();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -235,7 +202,7 @@ export default function MemberProfile() {
 
   return (
     <div className="member-portal-page">
-      {(error || notice) && <div className={`member-alert ${error ? "is-error" : "is-success"}`}>{error || notice}</div>}
+      {(shownError || notice) && <div className={`member-alert ${shownError ? "is-error" : "is-success"}`}>{shownError || notice}</div>}
 
       <section className="member-hero-panel">
         <div>
