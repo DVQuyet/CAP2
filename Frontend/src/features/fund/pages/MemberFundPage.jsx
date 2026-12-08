@@ -1,25 +1,33 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import { buttonLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { resolveImageUrl } from "../../../shared/utils/media";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import "./FundDesign.css";
 import { notify } from "../../../shared/utils/toast";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 
+const EMPTY_FUND = { campaigns: [], transactions: [] };
+
+async function fetchMemberFund() {
+  const campData = await apiRequest("/api/member/fund/campaigns");
+  const txData = await apiRequest("/api/member/fund/transactions");
+  return { campaigns: campData.campaigns, transactions: txData.transactions };
+}
+
 export default function MemberFundPage() {
   const { t } = useTranslation();
-  const [campaigns, setCampaigns] = useState([]);
-  const [transactions, setTransactions] = useState([]);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
 
+  const { data: fundData, loading, error: loadError, reload: loadData } = useAsyncData(fetchMemberFund, {
+    initialData: EMPTY_FUND,
+  });
+  const { campaigns, transactions } = fundData;
   // Filter main ledger for members
-  
   const mainLedgerTransactions = transactions.filter(tx => {
     if (tx.status !== 'approved') return false;
     if (tx.type === 'expense') return true;
@@ -53,25 +61,6 @@ export default function MemberFundPage() {
       ? t("fund.member.contributionUnits.malesOnly")
       : t("fund.member.contributionUnits.adultsAll");
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const campData = await apiRequest("/api/member/fund/campaigns");
-      setCampaigns(campData.campaigns);
-      const txData = await apiRequest("/api/member/fund/transactions");
-      setTransactions(txData.transactions);
-    } catch (error) {
-      console.error("Error loading member fund data:", error);
-      setLoadError(error || new Error("load failed"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   const openPayModal = async (campaign) => {
     try {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   createMember,
   getMemberDetail,
@@ -16,8 +16,10 @@ import { Trans } from "react-i18next";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import "./manager.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 
+const fetchMemberRows = () => getMembers().then((rows) => (Array.isArray(rows) ? rows : []));
 const shouldSuppressInlineRelationError = (error) => Boolean(error?.__centeredNoticeShown);
 
 const emptyCreateForm = {
@@ -119,7 +121,9 @@ export default function AccountPage() {
   const { t } = useLanguage();
   const currentUser = getStoredUser();
 
-  const [members, setMembers] = useState([]);
+  const { data: members, loading, error: loadError, reload: loadMembers } = useAsyncData(fetchMemberRows, {
+    initialData: [],
+  });
   const [createForm, setCreateForm] = useState(emptyCreateForm);
   const [createOpen, setCreateOpen] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
@@ -137,7 +141,6 @@ export default function AccountPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [generationFilter, setGenerationFilter] = useState("");
 
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [relationLoading, setRelationLoading] = useState(false);
@@ -145,7 +148,8 @@ export default function AccountPage() {
   const [relationMessage, setRelationMessage] = useState("");
 
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
+  const error = actionError || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
   const isAdmin = Number(currentUser?.role_id) === 1;
   const canAssignManager = isAdmin || Number(currentUser?.role_id) === 2;
@@ -175,24 +179,6 @@ export default function AccountPage() {
     if (status === "no_account" || !status) return t("manager.accounts.status.noAccount");
     return status || t("manager.accounts.form.genderUnknown");
   };
-
-  const loadMembers = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const memberRows = await getMembers();
-      setMembers(Array.isArray(memberRows) ? memberRows : []);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadMembers();
-  }, [loadMembers]);
 
   const generationOptions = useMemo(() => {
     return [...new Set(members.map((m) => m.generation).filter(Boolean))]

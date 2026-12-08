@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import {
   getDashboardData,
   getMembers,
@@ -10,28 +10,55 @@ import LoadingState from "../../../shared/components/LoadingState";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { Trans } from "react-i18next";
 import { useLanguage } from "../../../i18n/LanguageContext";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
 
 // Biểu đồ (recharts ~118KB gzip) tải riêng để số liệu hiện trước.
 const ManagerDashboardCharts = lazy(() => import("../components/ManagerDashboardCharts"));
 
+const EMPTY_DASHBOARD = {
+  stats: { total_members: 0, total_managers: 0, total_pending: 0 },
+  pendingUsers: [],
+  pendingPosts: [],
+  pendingProfiles: [],
+  tasks: [],
+  members: [],
+  fundOverview: null,
+  fundTransactions: [],
+  families: [],
+};
+
+async function fetchManagerDashboard() {
+  const [data, memberData, fundData, transactionData, treeData] = await Promise.all([
+    getDashboardData(),
+    getMembers().catch(() => ({ members: [] })),
+    getFundOverviewAPI().catch(() => null),
+    getFundTransactionsAPI().catch(() => ({ transactions: [] })),
+    getManagerTree().catch(() => ({ treeMembers: [], families: [] })),
+  ]);
+  const loadedMembers = Array.isArray(memberData) ? memberData : memberData?.members || [];
+  const treeMembers = Array.isArray(treeData?.treeMembers) ? treeData.treeMembers : [];
+  return {
+    stats: data.stats || {},
+    pendingUsers: data.pendingUsers || [],
+    pendingPosts: data.pendingPosts || [],
+    pendingProfiles: data.pendingProfiles || [],
+    tasks: data.tasks || [],
+    members: treeMembers.length > 0 ? treeMembers : loadedMembers,
+    fundOverview: fundData?.overview || fundData || null,
+    fundTransactions: transactionData?.transactions || [],
+    families: treeData?.families || [],
+  };
+}
+
 export default function ManagerDashboard() {
   const { t } = useLanguage();
   const currentUser = getStoredUser();
-  const [stats, setStats] = useState({ total_members: 0, total_managers: 0, total_pending: 0 });
-
-  const [pendingUsers, setPendingUsers] = useState([]);
-  const [pendingPosts, setPendingPosts] = useState([]);
-  const [pendingProfiles, setPendingProfiles] = useState([]);
-  const [tasks, setTasks] = useState([]);
-
-  const [members, setMembers] = useState([]);
-  const [fundOverview, setFundOverview] = useState(null);
-  const [fundTransactions, setFundTransactions] = useState([]);
-  const [families, setFamilies] = useState([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: dashboard, loading, error, reload: loadDashboard } = useAsyncData(fetchManagerDashboard, {
+    initialData: EMPTY_DASHBOARD,
+  });
+  const { stats, pendingUsers, pendingPosts, pendingProfiles, tasks, members, fundOverview, fundTransactions, families } =
+    dashboard;
 
   const formatMoney = (value) =>
     new Intl.NumberFormat("vi-VN", {
@@ -39,49 +66,6 @@ export default function ManagerDashboard() {
       currency: "VND",
       maximumFractionDigits: 0,
     }).format(Number(value || 0));
-
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const [data, memberData, fundData, transactionData, treeData] =
-        await Promise.all([
-          getDashboardData(),
-          getMembers().catch(() => ({ members: [] })),
-          getFundOverviewAPI().catch(() => null),
-          getFundTransactionsAPI().catch(() => ({ transactions: [] })),
-          getManagerTree().catch(() => ({ treeMembers: [], families: [] })),
-        ]);
-
-      setStats(data.stats || {});
-      setPendingUsers(data.pendingUsers || []);
-      setPendingPosts(data.pendingPosts || []);
-      setPendingProfiles(data.pendingProfiles || []);
-      setTasks(data.tasks || []);
-
-      const loadedMembers = Array.isArray(memberData)
-        ? memberData
-        : memberData?.members || [];
-
-      const treeMembers = Array.isArray(treeData?.treeMembers)
-        ? treeData.treeMembers
-        : [];
-
-      setMembers(treeMembers.length > 0 ? treeMembers : loadedMembers);
-      setFundOverview(fundData?.overview || fundData || null);
-      setFundTransactions(transactionData?.transactions || []);
-      setFamilies(treeData?.families || []);
-    } catch (err) {
-      setError(err || new Error("load failed"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
 
   const activeTasks = useMemo(
     () => tasks.filter((task) => task.status !== "completed").length,

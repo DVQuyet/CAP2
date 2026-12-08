@@ -16,6 +16,7 @@ import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
 
 const emptyClanForm = {
@@ -29,18 +30,21 @@ const emptyClanForm = {
     manager_first_name: "",
 };
 
+const EMPTY_TREE_VIEW = { clan: null, people: [], families: [], children: [], layoutSettings: { line_routes: {}, card_sizes: {} } };
+
 export default function GenealogyManagement() {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const { requestClose, backdropProps } = useDismissable();
     // Ảnh chụp form lúc mở modal để biết người dùng đã sửa chưa.
     const [initialForm, setInitialForm] = useState("");
-    const [clans, setClans] = useState([]);
-    const [selectedClanId, setSelectedClanId] = useState(null);
-    const [treeData, setTreeData] = useState({ people: [], families: [], children: [] });
-    const [clanInfo, setClanInfo] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [treeLoading, setTreeLoading] = useState(false);
+    const loadClans = useCallback(() => getAdminClans().then((res) => res.clans || []), []);
+    const { data: clans, loading, error: clansError, reload: reloadClans } = useAsyncData(loadClans, { initialData: [] });
+    const [chosenClanId, setSelectedClanId] = useState(null);
+    // Clan đang chọn bị xoá (hoặc chưa chọn) thì lấy clan đầu tiên.
+    const selectedClanId = loading || clans.some((clan) => clan.id === chosenClanId)
+        ? chosenClanId
+        : clans[0]?.id || null;
     const [searchTerm, setSearchTerm] = useState("");
     const [modalMode, setModalMode] = useState(null);
     const [clanForm, setClanForm] = useState(emptyClanForm);
@@ -49,55 +53,32 @@ export default function GenealogyManagement() {
     const [saving, setSaving] = useState(false);
     const treeReloadTimerRef = useRef(null);
 
-    const fetchClans = useCallback(async (preferredClanId = null) => {
-        setLoading(true);
-        try {
-            const res = await getAdminClans();
-            const nextClans = res.clans || [];
-            setClans(nextClans);
-            const currentStillExists = nextClans.some(clan => clan.id === selectedClanId);
-            const nextSelectedId = preferredClanId || (currentStillExists ? selectedClanId : nextClans[0]?.id || null);
-            setSelectedClanId(nextSelectedId);
-            if (!nextSelectedId) {
-                setClanInfo(null);
-                setTreeData({ people: [], families: [], children: [], layoutSettings: { line_routes: {}, card_sizes: {} } });
-            }
-        } catch (err) {
-            console.error(err);
-            notify(friendlyErrorMessage(err, t));
-        } finally {
-            setLoading(false);
-        }
-    }, [selectedClanId, t]);
+    const fetchClans = useCallback((preferredClanId = null) => {
+        if (preferredClanId) setSelectedClanId(preferredClanId);
+        reloadClans();
+    }, [reloadClans]);
 
     useEffect(() => {
-        fetchClans();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+        if (clansError) notify(friendlyErrorMessage(clansError, t));
+    }, [clansError, t]);
 
-    const fetchTree = useCallback(async () => {
-        if (!selectedClanId) return;
-        setTreeLoading(true);
+    const loadTree = useCallback(async () => {
+        if (!selectedClanId) return EMPTY_TREE_VIEW;
         try {
             const res = await getAdminClanTree(selectedClanId);
-            setTreeData({
+            return {
+                clan: res.clan,
                 people: res.treeMembers || [],
                 families: res.families || [],
                 children: res.children || [],
-                layoutSettings: res.layoutSettings || { line_routes: {}, card_sizes: {} }
-            });
-            setClanInfo(res.clan);
-        } catch (err) {
-            console.error(err);
-            setClanInfo(null);
-            setTreeData({ people: [], families: [], children: [], layoutSettings: { line_routes: {}, card_sizes: {} } });
-        } finally {
-            setTreeLoading(false);
+                layoutSettings: res.layoutSettings || EMPTY_TREE_VIEW.layoutSettings,
+            };
+        } catch {
+            return EMPTY_TREE_VIEW;
         }
     }, [selectedClanId]);
-
-    useEffect(() => {
-        fetchTree();
-    }, [fetchTree]);
+    const { data: treeData, loading: treeLoading, reload: fetchTree } = useAsyncData(loadTree, { initialData: EMPTY_TREE_VIEW });
+    const clanInfo = treeData.clan;
 
     const scheduleReloadTree = useCallback(() => {
         if (treeReloadTimerRef.current) {

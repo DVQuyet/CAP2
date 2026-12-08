@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getGeneralPosts, getMySubmissions } from "../../../api/memberService";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import "./MemberDashboard.css";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 
 function formatDate(value, t) {
@@ -22,35 +22,29 @@ function postSummary(post, t) {
   return post?.description || post?.content || post?.image_url || t("posts.card.imagePost");
 }
 
+const EMPTY_SUBMISSIONS = { posts: [], profile: {} };
+const EMPTY_DATA = { posts: [], submissions: EMPTY_SUBMISSIONS, loadError: null };
+
+// Bài chung lỗi thì để trống; bài của tôi lỗi thì báo lỗi nhưng vẫn giữ bài chung.
+async function loadSubmissionData() {
+  const [postResult, submissionResult] = await Promise.allSettled([getGeneralPosts(), getMySubmissions()]);
+  const posts = postResult.status === "fulfilled" ? postResult.value.posts || [] : [];
+  if (submissionResult.status === "rejected") {
+    return { posts, submissions: EMPTY_SUBMISSIONS, loadError: submissionResult.reason || new Error("load failed") };
+  }
+  const submissions = {
+    posts: submissionResult.value.posts || [],
+    profile: submissionResult.value.profile || {},
+  };
+  return { posts, submissions, loadError: null };
+}
+
 export default function MemberSubmissions() {
   const { t } = useTranslation();
-  const [posts, setPosts] = useState([]);
-  const [submissions, setSubmissions] = useState({ posts: [], profile: {} });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [postResult, submissionResult] = await Promise.allSettled([getGeneralPosts(), getMySubmissions()]);
-      setPosts(postResult.status === "fulfilled" ? postResult.value.posts || [] : []);
-
-      if (submissionResult.status === "rejected") throw submissionResult.reason;
-      setSubmissions({
-        posts: submissionResult.value.posts || [],
-        profile: submissionResult.value.profile || {},
-      });
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const { data, loading, error: requestError } = useAsyncData(loadSubmissionData, { initialData: EMPTY_DATA });
+  const { posts, submissions } = data;
+  const loadError = requestError || data.loadError;
+  const error = loadError ? friendlyErrorMessage(loadError, t) : "";
 
   const profileStatus = submissions.profile?.moderation_status;
   const profileSubmissionVisible = Boolean(

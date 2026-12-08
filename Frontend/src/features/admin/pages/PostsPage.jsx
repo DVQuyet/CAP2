@@ -7,19 +7,29 @@ import { formatDate } from "../../../shared/utils/dateFormat";
 import { resolveImageUrl } from "../../../shared/utils/media";
 import "./PostsPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
 
 export default function PostsPage() {
     const { t, i18n } = useTranslation();
     const { clanId } = useParams();
     const navigate = useNavigate();
-    const [clans, setClans] = useState([]);
-    const [posts, setPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const loadClans = useCallback(() => getAdminClans().then((res) => res.clans || []), []);
+    const loadPosts = useCallback(() => getAdminPostsByClan(clanId).then((res) => res.posts || []), [clanId]);
+    const clansQuery = useAsyncData(loadClans, { initialData: [] });
+    const postsQuery = useAsyncData(loadPosts, { initialData: [], enabled: Boolean(clanId) });
+    const clans = clansQuery.data;
+    const posts = postsQuery.data;
+    const setPosts = postsQuery.setData;
+    const loading = clanId ? postsQuery.loading : clansQuery.loading;
+    const loadError = clansQuery.error || postsQuery.error;
+    const error = loadError ? friendlyErrorMessage(loadError, t) : "";
 
-    // Cấu hình phân trang
-    const [currentPage, setCurrentPage] = useState(1);
+    // Cấu hình phân trang; về trang 1 khi đổi clan.
+    const [pageState, setPageState] = useState({ clanId, page: 1 });
+    const currentPage = pageState.clanId === clanId ? pageState.page : 1;
+    const setCurrentPage = (next) =>
+        setPageState({ clanId, page: typeof next === "function" ? next(currentPage) : next });
     const postsPerPage = 10;
 
     // Premium Custom Feedback State (Toast & Confirm Modal)
@@ -36,44 +46,9 @@ export default function PostsPage() {
         }
     }, [toast.show]);
 
-    const fetchClans = useCallback(async () => {
-        try {
-            const res = await getAdminClans();
-            setClans(res.clans || []);
-        } catch (err) {
-            setError(friendlyErrorMessage(err, t));
-        } finally {
-            if (!clanId) setLoading(false);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clanId]);
-
-    const fetchPosts = useCallback(async () => {
-        setLoading(true);
-        try {
-            const res = await getAdminPostsByClan(clanId);
-            setPosts(res.posts || []);
-            setCurrentPage(1); // Reset về trang 1 khi đổi clan
-        } catch (err) {
-            setError(friendlyErrorMessage(err, t));
-        } finally {
-            setLoading(false);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clanId]);
-
-    useEffect(() => {
-        fetchClans();
-    }, [fetchClans]);
-
-    useEffect(() => {
-        if (clanId) fetchPosts();
-    }, [clanId, fetchPosts]);
-
     const retryLoad = () => {
-        setError("");
-        fetchClans();
-        if (clanId) fetchPosts();
+        clansQuery.reload();
+        if (clanId) postsQuery.reload();
     };
 
     const handleUpdateStatus = async (postId, newStatus) => {
