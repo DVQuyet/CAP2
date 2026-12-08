@@ -209,9 +209,9 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
     const kinship = entity
         ? await resolveKinshipReference({ clanId, currentMemberId, names: nameAlternatives })
         : null;
+    if (kinship?.expression?.clarification) return { ...kinship.expression.clarification, intent: parsed.intent }; // "ba toi" = cha/bà: hỏi lại
     if (kinship) {
-        if (kinship.status === 'resolved') rows = [kinship.person];
-        else if (kinship.status === 'ambiguous') rows = kinship.candidates;
+        rows = kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' ? kinship.candidates : []);
     } else if (entity) {
         // Thử mọi cách viết tên ("Ông Bình" và "Bình").
         const resolved = await memberSearch.resolvePerson({ clanId, names: nameAlternatives, limit: 3 });

@@ -14,8 +14,10 @@ test('thứ bậc sau xưng hô được giữ lại thay vì bỏ hẳn', () =>
     assert.deepEqual({ kin: thim.kin, kind: thim.kind, n: thim.n, south: thim.south }, { kin: 'thím', kind: 'num', n: 2, south: false });
 });
 
-test('từ Nam Bộ (tía, má, dượng, mợ, anh/chị hai) chọn cách đếm Nam Bộ', () => {
+test('từ Nam Bộ (tía, má, dượng, mợ) chọn cách đếm Nam Bộ; "anh/chị hai" đứng riêng thì theo vùng (L12)', () => {
     assert.equal(normalizeTypingDetailed('anh hai của tía tui là ai').kinOrder.south, true);
+    assert.equal(normalizeTypingDetailed('anh hai của tôi là ai').kinOrder.south, false);
+    assert.equal(normalizeTypingDetailed('chị hai của tôi tên gì').kinOrder.south, false);
     assert.equal(normalizeTypingDetailed('dượng ba tên gì').kinOrder.south, true);
     assert.equal(normalizeTypingDetailed('mợ hai là ai trong họ mình').kinOrder.south, true);
     assert.equal(normalizeTypingDetailed('cô ba của tôi là ai').kinOrder.south, false);

@@ -6,7 +6,7 @@
 // Quy ước (thứ hạng đếm trong CẢ nhóm anh chị em của cha/mẹ, kể cả chính cha/mẹ, theo ngày sinh rồi "con thứ"):
 //   - "cả/trưởng" = lớn nhất, "út" = nhỏ nhất, luôn đúng ở mọi vùng.
 //   - Số: Nam Bộ "hai" = thứ 1, "ba" = thứ 2, "tư" = thứ 3...; Bắc Bộ "hai" = thứ 2, "ba" = thứ 3...
-//   - Dùng cách đếm Nam Bộ khi câu có từ Nam Bộ (tía, má, dượng, mợ, anh hai, chị hai). Ngược lại mơ hồ:
+//   - Dùng cách đếm Nam Bộ khi câu có từ Nam Bộ (tía, má, dượng, mợ); "anh/chị hai" thì theo vùng như mọi số. Ngược lại mơ hồ:
 //     nếu dữ liệu chỉ cho đúng một cách hiểu có người thì trả lời, còn hai cách đều có người khác nhau thì hỏi lại.
 //   - "thím/mợ/dượng X": tìm chú/cậu/cô/dì theo thứ bậc rồi lấy vợ/chồng của người đó.
 const { AsyncLocalStorage } = require('node:async_hooks');
