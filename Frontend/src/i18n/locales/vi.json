@@ -70,15 +70,10 @@
     "currentPlan": "gói hiện tại",
     "loading": "Đang tải...",
     "routeError": {
-
       "title": "Trang này gặp sự cố",
-
       "hint": "Có lỗi khi hiển thị nội dung. Bạn có thể thử lại hoặc quay về trang chủ.",
-
       "home": "Về trang chủ"
-
     },
-
     "states": {
       "loading": "Đang tải dữ liệu...",
       "retry": "Thử lại",
@@ -3096,6 +3091,27 @@
       "addChildHint": "Tạo hồ sơ con mới và nối vào gia đình hiện tại nếu có.",
       "info": "Thông tin",
       "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có."
+    },
+    "apiErrors": {
+      "loadEditKeys": "Không thể lấy danh sách temporary edit key",
+      "createEditKey": "Không thể tạo temporary edit key",
+      "archiveMember": "Không thể lưu trữ thành viên",
+      "loadArchive": "Không thể lấy kho lưu trữ thành viên",
+      "purgeArchive": "Không thể xóa vĩnh viễn bản ghi lưu trữ",
+      "purgeAllArchive": "Không thể xóa tất cả bản ghi lưu trữ",
+      "restoreMember": "Không thể phục hồi thành viên",
+      "precheckRelation": "Không thể kiểm tra trước quan hệ",
+      "audit": "Không thể kiểm tra gia phả",
+      "updateGeneration": "Không thể cập nhật đời",
+      "loadPolicy": "Không thể đọc cài đặt gia phả",
+      "savePolicy": "Không thể lưu cài đặt gia phả",
+      "loadOverrides": "Không thể đọc lịch sử xác nhận",
+      "createPerson": "Tạo người trong gia phả thất bại",
+      "linkRelation": "Liên kết quan hệ thất bại",
+      "updatePerson": "Không thể cập nhật người trong gia phả",
+      "saveLayout": "Không thể lưu bố cục cây",
+      "deletePerson": "Không thể xóa người khỏi gia phả",
+      "exportGedcom": "Không thể xuất file GEDCOM"
     }
   },
   "calendar": {

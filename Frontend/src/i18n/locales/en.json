@@ -70,15 +70,10 @@
     "currentPlan": "current plan",
     "loading": "Loading...",
     "routeError": {
-
       "title": "This page ran into a problem",
-
       "hint": "Something went wrong while showing this content. You can try again or go back home.",
-
       "home": "Back to home"
-
     },
-
     "states": {
       "loading": "Loading data...",
       "retry": "Try again",
@@ -3096,6 +3091,27 @@
       "addChildHint": "Create a new child profile and attach it to the current family, if any.",
       "info": "Details",
       "infoHint": "Edit personal details or link an existing spouse, child or parent."
+    },
+    "apiErrors": {
+      "loadEditKeys": "Could not load temporary edit keys",
+      "createEditKey": "Could not create a temporary edit key",
+      "archiveMember": "Could not archive the member",
+      "loadArchive": "Could not load the member archive",
+      "purgeArchive": "Could not permanently delete the archived record",
+      "purgeAllArchive": "Could not delete all archived records",
+      "restoreMember": "Could not restore the member",
+      "precheckRelation": "Could not pre-check the relationship",
+      "audit": "Could not audit the family tree",
+      "updateGeneration": "Could not update the generation",
+      "loadPolicy": "Could not load family tree settings",
+      "savePolicy": "Could not save family tree settings",
+      "loadOverrides": "Could not load the confirmation history",
+      "createPerson": "Could not add the person to the family tree",
+      "linkRelation": "Could not link the relationship",
+      "updatePerson": "Could not update the person in the family tree",
+      "saveLayout": "Could not save the tree layout",
+      "deletePerson": "Could not remove the person from the family tree",
+      "exportGedcom": "Could not export the GEDCOM file"
     }
   },
   "calendar": {

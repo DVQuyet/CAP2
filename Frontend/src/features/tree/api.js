@@ -1,14 +1,16 @@
 // Chuyển nguyên văn từ api/managerService.js (E7.3); dùng chung hàm request của managerService.
+import i18n from "../../i18n/i18n";
 import { buildApiUrl } from "../../services/api";
 import { getTreeEditKeyHeader } from "../../services/treeEditSession";
 import { MANAGER_BASE_URL, managerRequest, managerRequestWithConfirmation } from "../../api/managerService";
 
+const apiError = (key) => i18n.t(`tree.apiErrors.${key}`); // dịch theo ngôn ngữ lúc gọi
 export { getManagerTree, updateManagerClanInfo } from "../../api/managerService";
 export { commitGedcomImport, previewGedcomImport } from "./gedcomImportApi";
 
 export const getActiveTreeEditKeysAPI = (clanId) => {
   const query = clanId ? `?clan_id=${encodeURIComponent(clanId)}` : "";
-  return managerRequest(`/tree-edit-keys${query}`, {}, "Không thể lấy danh sách temporary edit key");
+  return managerRequest(`/tree-edit-keys${query}`, {}, apiError("loadEditKeys"));
 };
 
 export const createTreeEditKeyAPI = (memberAccountIds) => {
@@ -33,7 +35,7 @@ export const createTreeEditKeyAPI = (memberAccountIds) => {
           : { member_account_ids: uniqueIds }
       ),
     },
-    "Không thể tạo temporary edit key"
+    apiError("createEditKey")
   );
 };
 
@@ -44,11 +46,11 @@ export const archiveMemberAPI = (accountId, reason) =>
       method: "POST",
       body: JSON.stringify({ reason }),
     },
-    "Không thể lưu trữ thành viên"
+    apiError("archiveMember")
   );
 
 export const getArchivedMembersAPI = () =>
-  managerRequest("/members-archive", {}, "Không thể lấy kho lưu trữ thành viên");
+  managerRequest("/members-archive", {}, apiError("loadArchive"));
 
 export const deleteArchivedMemberAPI = (archiveId) =>
   managerRequest(
@@ -56,7 +58,7 @@ export const deleteArchivedMemberAPI = (archiveId) =>
     {
       method: "DELETE",
     },
-    "Không thể xóa vĩnh viễn bản ghi lưu trữ"
+    apiError("purgeArchive")
   );
 
 export const deleteAllArchivedMembersAPI = () =>
@@ -65,7 +67,7 @@ export const deleteAllArchivedMembersAPI = () =>
     {
       method: "DELETE",
     },
-    "Không thể xóa tất cả bản ghi lưu trữ"
+    apiError("purgeAllArchive")
   );
 
 export const restoreArchivedMemberAPI = (archiveId) =>
@@ -74,7 +76,7 @@ export const restoreArchivedMemberAPI = (archiveId) =>
     {
       method: "POST",
     },
-    "Không thể phục hồi thành viên"
+    apiError("restoreMember")
   );
 
 // Xem trước thay đổi quan hệ: lỗi, cảnh báo, thông báo và các thay đổi đời (không ghi gì).
@@ -86,33 +88,33 @@ export const previewRelationsAPI = (data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Không thể kiểm tra trước quan hệ"
+    apiError("precheckRelation")
   );
 
 const clanQuery = (clanId) => (clanId ? `?clan_id=${encodeURIComponent(clanId)}` : "");
 
 export const auditFamilyTreeAPI = (clanId) =>
-  managerRequest(`/tree/audit${clanQuery(clanId)}`, { method: "GET" }, "Không thể kiểm tra gia phả");
+  managerRequest(`/tree/audit${clanQuery(clanId)}`, { method: "GET" }, apiError("audit"));
 
 export const recomputeGenerationsAPI = (clanId) =>
   managerRequest(
     `/tree/recompute-generations${clanQuery(clanId)}`,
     { method: "POST", body: JSON.stringify({ clan_id: clanId }) },
-    "Không thể cập nhật đời"
+    apiError("updateGeneration")
   );
 
 export const getGenealogyPolicyAPI = (clanId) =>
-  managerRequest(`/tree/genealogy-policy${clanQuery(clanId)}`, { method: "GET" }, "Không thể đọc cài đặt gia phả");
+  managerRequest(`/tree/genealogy-policy${clanQuery(clanId)}`, { method: "GET" }, apiError("loadPolicy"));
 
 export const updateGenealogyPolicyAPI = (clanId, policy) =>
   managerRequest(
     `/tree/genealogy-policy${clanQuery(clanId)}`,
     { method: "PUT", body: JSON.stringify({ clan_id: clanId, policy }) },
-    "Không thể lưu cài đặt gia phả"
+    apiError("savePolicy")
   );
 
 export const listRelationOverridesAPI = (clanId) =>
-  managerRequest(`/tree/relation-overrides${clanQuery(clanId)}`, { method: "GET" }, "Không thể đọc lịch sử xác nhận");
+  managerRequest(`/tree/relation-overrides${clanQuery(clanId)}`, { method: "GET" }, apiError("loadOverrides"));
 
 export const createPersonAPI = (data) =>
   managerRequestWithConfirmation(
@@ -122,7 +124,7 @@ export const createPersonAPI = (data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Tạo người trong gia phả thất bại"
+    apiError("createPerson")
   );
 
 export const linkRelationsAPI = (data) =>
@@ -133,7 +135,7 @@ export const linkRelationsAPI = (data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Liên kết quan hệ thất bại"
+    apiError("linkRelation")
   );
 
 export const updatePersonAPI = (personId, data) =>
@@ -144,7 +146,7 @@ export const updatePersonAPI = (personId, data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Không thể cập nhật người trong gia phả"
+    apiError("updatePerson")
   );
 
 export const saveTreeLayoutAPI = (people = [], clanId, options = {}) =>
@@ -163,7 +165,7 @@ export const saveTreeLayoutAPI = (people = [], clanId, options = {}) =>
         tree_style: options.treeStyle || options.tree_style,
       }),
     },
-    "Không thể lưu bố cục cây"
+    apiError("saveLayout")
   );
 
 export const saveTreeLayoutBatchAPI = (data = {}) =>
@@ -184,7 +186,7 @@ export const deletePersonAPI = (personId) =>
       method: "DELETE",
       headers: getTreeEditKeyHeader(),
     },
-    "Không thể xóa người khỏi gia phả"
+    apiError("deletePerson")
   );
 
 // Tải file GEDCOM 5.5.1 của dòng họ (chỉ xuất). Trả { blob, filename } để trang tự lưu.
@@ -195,7 +197,7 @@ export const downloadTreeGedcom = async () => {
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(data.message || "Không thể xuất file GEDCOM"), { status: response.status });
+    throw Object.assign(new Error(data.message || apiError("exportGedcom")), { status: response.status });
   }
   const disposition = response.headers.get("Content-Disposition") || "";
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
