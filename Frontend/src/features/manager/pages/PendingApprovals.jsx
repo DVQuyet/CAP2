@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { mediaUrlFromId } from "../../../shared/utils/media";
 import {
@@ -12,6 +12,7 @@ import {
   rejectProfileUpdateAPI,
   rejectUserAPI,
 } from "../../../api/managerService";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { onSocketEvent } from "../../../services/socket";
 import { avatarInitial, formatDate, fullName } from "../utils/managerData";
 import "./PendingApprovals.css";
@@ -82,42 +83,35 @@ function MediaPreview({ url, type = "", t }) {
   );
 }
 
+const EMPTY_PENDING = { pendingUsers: [], pendingPosts: [], pendingProfiles: [], pendingMemories: [] };
+
+async function fetchPending() {
+  const data = await getPendingReviewData();
+  return {
+    pendingUsers: data.pendingUsers || [],
+    pendingPosts: data.pendingPosts || [],
+    pendingProfiles: data.pendingProfiles || [],
+    pendingMemories: data.pendingMemories || [],
+  };
+}
+
 export default function PendingApprovals() {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("users");
-  const [pendingUsers, setPendingUsers] = useState([]);
-  const [pendingPosts, setPendingPosts] = useState([]);
-  const [pendingProfiles, setPendingProfiles] = useState([]);
-  const [pendingMemories, setPendingMemories] = useState([]);
+  const { data: pending, loading, error: loadError, reload: loadPending } = useAsyncData(fetchPending, {
+    initialData: EMPTY_PENDING,
+  });
+  const { pendingUsers, pendingPosts, pendingProfiles, pendingMemories } = pending;
 
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState("");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
+  const error = actionError || (loadError ? friendlyErrorMessage(loadError, t) : "");
   const [previewProfile, setPreviewProfile] = useState(null);
 
-  const loadPending = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const data = await getPendingReviewData();
-
-      setPendingUsers(data.pendingUsers || []);
-      setPendingPosts(data.pendingPosts || []);
-      setPendingProfiles(data.pendingProfiles || []);
-      setPendingMemories(data.pendingMemories || []);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
 
 useEffect(() => {
-  loadPending();
-
   const cleanupPendingChanged = onSocketEvent(
     "pending_approval_changed",
     () => {
