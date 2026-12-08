@@ -4,92 +4,19 @@ import { useTranslation } from "react-i18next";
 import { apiRequest, buildApiUrl } from "../../../services/api";
 import { resolveImageUrl } from "../../../shared/utils/media";
 import DateInput from "../../../shared/components/DateInput";
-import { formatDateVN, vietnamDateToIso, pad2 } from "../../../shared/utils/dateFormat";
+import { formatDateVN } from "../../../shared/utils/dateFormat";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import "./FundDesign.css";
 import FundAnalytics from "../components/FundAnalytics";
 import { notify } from "../../../shared/utils/toast";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-
-const getCurrentUserFromStorage = () => {
-  const keys = ["user", "currentUser", "account", "authUser", "profile"];
-
-  for (const key of keys) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-
-      const parsed = JSON.parse(raw);
-
-      if (parsed?.user) return parsed.user;
-      if (parsed?.account) return parsed.account;
-
-      return parsed;
-    } catch (error) {
-      // Bỏ qua key không phải JSON
-    }
-  }
-
-  return null;
-};
-
-function findMemberArray(data) {
-  if (Array.isArray(data)) return data;
-
-  if (!data || typeof data !== "object") return [];
-
-  const directKeys = [
-    "members",
-    "people",
-    "persons",
-    "users",
-    "data",
-    "rows",
-    "result",
-    "items",
-    "list"
-  ];
-
-  for (const key of directKeys) {
-    if (Array.isArray(data[key])) return data[key];
-  }
-
-  for (const key of directKeys) {
-    if (data[key] && typeof data[key] === "object") {
-      const nested = findMemberArray(data[key]);
-      if (nested.length) return nested;
-    }
-  }
-
-  for (const value of Object.values(data)) {
-    if (Array.isArray(value)) {
-      const looksLikeMembers = value.some((item) => {
-        if (!item || typeof item !== "object") return false;
-
-        return (
-          item.id ||
-          item.person_id ||
-          item.people_id ||
-          item.member_id ||
-          item.display_name ||
-          item.full_name ||
-          item.name ||
-          item.person_name
-        );
-      });
-
-      if (looksLikeMembers) return value;
-    }
-
-    if (value && typeof value === "object") {
-      const nested = findMemberArray(value);
-      if (nested.length) return nested;
-    }
-  }
-
-  return [];
-}
+import {
+  buildApprovePayload, buildCampaignPayload, buildCampaignUpdates, buildExpensePayload, campaignYears,
+  filterCampaigns, findManagerPersonId, formatCurrency, formatMoneyInput, getCurrentUserFromStorage,
+  initialApprovalData, initialCampaignForm, initialGeneralTx, moneyToNumber, normalizeMembers as normalizeMembersRaw,
+  summarizeFund, translateCategory as translateCategoryRaw, translateMethod as translateMethodRaw
+} from "../model/fundLogic.js";
 
 export default function ClanFundPage() {
   const { t } = useTranslation();
@@ -109,107 +36,21 @@ export default function ClanFundPage() {
   const [filterYear, setFilterYear] = useState(new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState("");
 
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    target_goal: 0,
-    year: new Date().getFullYear(),
-    amount_per_member: "",
-    deadline: "",
-    contribution_unit_definition: "males_only",
-    bank_name: "",
-    bank_account: "",
-    bank_owner: "",
-    qr_code_media_id: null
-  });
+  const [formData, setFormData] = useState(initialCampaignForm);
 
   const currentUser = getCurrentUserFromStorage();
 
-  const formatMoneyInput = (value) => {
-    const digits = String(value ?? "").replace(/\D/g, "");
-    if (!digits) return "";
-    return new Intl.NumberFormat("en-US").format(Number(digits));
-  };
+  const normalizeMembers = useCallback((rawData) => normalizeMembersRaw(rawData, t), [t]);
 
-  const moneyToNumber = (value) => Number(String(value ?? "").replace(/,/g, "")) || 0;
+  const getManagerPersonId = () => findManagerPersonId(currentUser, members);
 
-  const normalizeMembers = useCallback((rawData) => {
-    const rawMembers = findMemberArray(rawData);
+  const translateCategory = (cat) => translateCategoryRaw(cat, t);
 
-    return rawMembers
-      .map((m) => {
-        const id =
-          m.person_id ??
-          m.people_id ??
-          m.member_id ??
-          m.id ??
-          m.account_person_id;
-
-        return {
-          ...m,
-          id,
-          display_name:
-            m.display_name ||
-            m.full_name ||
-            m.name ||
-            m.person_name ||
-            m.member_name ||
-            m.username ||
-            m.email ||
-            (id ? t("fund.placeholders.memberId", { id }) : t("fund.placeholders.member"))
-        };
-      })
-      .filter((m) => m.id);
-  }, [t]);
-
-  const getManagerPersonId = () => {
-    return (
-      currentUser?.person_id ||
-      currentUser?.person?.id ||
-      members.find((m) => String(m.account_id) === String(currentUser?.id))?.id ||
-      ""
-    );
-  };
-
-  const initialGeneralTx = () => ({
-    type: "expense",
-    amount: "",
-    note: "",
-    purpose_note: "",
-    method: "Tiền mặt",
-    date: `${pad2(new Date().getDate())}/${pad2(new Date().getMonth() + 1)}/${new Date().getFullYear()}`,
-    category: "Khác",
-    person_id: "",
-    recipient_person_id: "",
-    paid_to_manager: false,
-    campaign_id: ""
-  });
-
-  const translateCategory = (cat) => {
-    if (cat === "Khác") return t("common.other");
-    if (cat === "Sự kiện") return t("common.event");
-    if (cat === "Khuyến học") return t("fund.modal.cashExpense.categories.study");
-    if (cat === "Thăm hỏi") return t("fund.modal.cashExpense.categories.visit");
-    if (cat === "Vận hành") return t("fund.modal.cashExpense.categories.ops");
-    return cat;
-  };
-
-  const translateMethod = (m) => {
-    if (m === "Tiền mặt") return t("fund.methods.cash");
-    if (m === "Chuyển khoản") return t("fund.methods.transfer");
-    return m;
-  };
+  const translateMethod = (m) => translateMethodRaw(m, t);
 
   const [generalTx, setGeneralTx] = useState(initialGeneralTx);
 
-  const [approvalData, setApprovalData] = useState({
-    transaction_id: null,
-    status: "approved",
-    manager_note: "",
-    evidence_media_id: null,
-    person_name: "",
-    amount: 0
-  });
+  const [approvalData, setApprovalData] = useState(initialApprovalData);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -357,12 +198,7 @@ export default function ClanFundPage() {
     try {
       await apiRequest("/api/manager/fund/campaigns", {
         method: "POST",
-        body: JSON.stringify({
-          ...formData,
-          amount_per_member: moneyToNumber(formData.amount_per_member),
-          target_goal: moneyToNumber(formData.target_goal),
-          deadline: vietnamDateToIso(formData.deadline) || null
-        })
+        body: JSON.stringify(buildCampaignPayload(formData))
       });
 
       setShowCampaignModal(false);
@@ -376,11 +212,7 @@ export default function ClanFundPage() {
 
   const handleUpdateCampaign = async (campaignId, updates) => {
     try {
-      const cleanUpdates = { ...updates };
-
-      if (cleanUpdates.amount_per_member !== undefined) {
-        cleanUpdates.amount_per_member = moneyToNumber(cleanUpdates.amount_per_member);
-      }
+      const cleanUpdates = buildCampaignUpdates(updates);
 
       await apiRequest(`/api/manager/fund/campaigns/${campaignId}`, {
         method: "PATCH",
@@ -405,11 +237,7 @@ export default function ClanFundPage() {
     try {
       await apiRequest("/api/manager/fund/approve", {
         method: "POST",
-        body: JSON.stringify({
-          transaction_id: approvalData.transaction_id,
-          status: approvalData.status,
-          manager_note: approvalData.manager_note
-        })
+        body: JSON.stringify(buildApprovePayload(approvalData))
       });
 
       setShowApprovalModal(false);
@@ -434,17 +262,7 @@ export default function ClanFundPage() {
     try {
       await apiRequest("/api/manager/fund/expense", {
         method: "POST",
-        body: JSON.stringify({
-          ...generalTx,
-          amount: moneyToNumber(generalTx.amount),
-          note: generalTx.note,
-          recipient_note: generalTx.purpose_note,
-          date: vietnamDateToIso(generalTx.date) || null,
-          person_id: null,
-          recipient_person_id: generalTx.recipient_person_id || null,
-          paid_to_manager: generalTx.paid_to_manager,
-          campaign_id: generalTx.campaign_id || null
-        })
+        body: JSON.stringify(buildExpensePayload(generalTx))
       });
 
       setShowGeneralForm(false);
@@ -467,45 +285,13 @@ export default function ClanFundPage() {
     }
   };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND"
-    }).format(amount || 0);
-  };
+  const {
+    totalIncome, totalExpense, currentBalance, pendingTransactions, mainLedgerTransactions, activeCampaignCount
+  } = summarizeFund(transactions, campaigns);
 
-  const totalIncome = transactions
-    .filter((tx) => tx.type === "income" && tx.status === "approved")
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const filteredCampaigns = filterCampaigns(campaigns, filterYear, filterMonth);
 
-  const totalExpense = transactions
-    .filter((tx) => tx.type === "expense" && tx.status === "approved")
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-
-  const currentBalance = totalIncome - totalExpense;
-
-  const pendingTransactions = transactions.filter(tx => tx.status === 'pending');
-  
-  // Nhật ký chính: Ẩn các khoản thu từ đợt thu và đóng góp tự nguyện
-  // Chỉ hiện: 
-  // 1. Tất cả các khoản CHI (Expense) cho dù có thuộc đợt thu hay không
-  // 2. Các khoản THU (Income) KHÔNG thuộc đợt thu và KHÔNG phải đóng góp tự nguyện (thu ngoài)
-  const mainLedgerTransactions = transactions.filter(tx => tx.status === 'approved');
-
-  const activeCampaignCount = campaigns.filter((c) => c.status === "open").length;
-
-  const filteredCampaigns = campaigns.filter((c) => {
-    const matchYear = !filterYear || String(c.year) === String(filterYear);
-    let matchMonth = true;
-    if (filterMonth) {
-      // Extract month from deadline if available
-      const month = c.deadline ? new Date(c.deadline).getMonth() + 1 : null;
-      matchMonth = String(month) === String(filterMonth);
-    }
-    return matchYear && matchMonth;
-  });
-
-  const years = [...new Set(campaigns.map(c => c.year)), new Date().getFullYear()].sort((a, b) => b - a);
+  const years = campaignYears(campaigns);
 
   return (
     <div className="fund-container glass-bg">
