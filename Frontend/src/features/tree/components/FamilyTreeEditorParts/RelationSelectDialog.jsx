@@ -24,29 +24,28 @@ export default function RelationSelectDialog({
 }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
-  const [preview, setPreview] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewState, setPreviewState] = useState(null); // { key, result }: kết quả gắn với lần kiểm tra
   const peopleById = useMemo(() => new Map((people || []).map((person) => [Number(person.id), person])), [people]);
   const optionsKey = JSON.stringify(relationOptions || {});
+  const needsUnion = relation === "child" && !relationOptions?.unionKey;
+  const previewKey = value && requestPreview && !needsUnion ? `${relation}|${value}|${optionsKey}` : null;
+  const preview = previewKey && previewState?.key === previewKey ? previewState.result : null;
+  const previewLoading = Boolean(previewKey) && previewState?.key !== previewKey;
 
   // Kiểm tra trước trên máy chủ mỗi khi đổi người hoặc tùy chọn (không ghi gì).
   useEffect(() => {
     let cancelled = false;
-    setPreview(null);
-    const needsUnion = relation === "child" && !relationOptions?.unionKey;
-    if (!value || !requestPreview || needsUnion) return undefined;
-    setPreviewLoading(true);
+    if (!previewKey) return undefined;
     const timer = setTimeout(() => {
       requestPreview(value, relationOptions)
-        .then((result) => { if (!cancelled) setPreview(result); })
-        .catch(() => { if (!cancelled) setPreview(null); })
-        .finally(() => { if (!cancelled) setPreviewLoading(false); });
+        .then((result) => { if (!cancelled) setPreviewState({ key: previewKey, result }); })
+        .catch(() => { if (!cancelled) setPreviewState({ key: previewKey, result: null }); });
     }, 250);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [value, optionsKey, relation, requestPreview]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewKey, requestPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const linkedIds = relationLinkedIds(relation, selectedPerson, families, childRows);
   const candidates = relationCandidates(relation, selectedPerson, people, linkedIds, families);

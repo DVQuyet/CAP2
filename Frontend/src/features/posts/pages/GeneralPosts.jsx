@@ -442,7 +442,7 @@ export default function GeneralPosts() {
     } finally {
       setCommentsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
   let timer = null;

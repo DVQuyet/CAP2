@@ -23,7 +23,7 @@ export default function GenealogySection() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [error, setError] = useState("");
   const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(false);
-  const [selectedMemberAccountIds, setSelectedMemberAccountIds] = useState([]);
+  const [rawSelectedAccountIds, setSelectedMemberAccountIds] = useState([]);
   const [memberSearch, setMemberSearch] = useState("");
   const [keySaving, setKeySaving] = useState(false);
   const [keyError, setKeyError] = useState("");
@@ -181,11 +181,11 @@ export default function GenealogySection() {
     );
   }, [editableMembers, memberSearch, formatPersonName]);
 
-  useEffect(() => {
-    setSelectedMemberAccountIds((current) =>
-      current.filter((accountId) => editableMembers.some((person) => Number(person.account_id) === Number(accountId))),
-    );
-  }, [editableMembers]);
+  // Chỉ giữ người còn sửa được (tính lúc render, không đồng bộ bằng effect).
+  const selectedMemberAccountIds = useMemo(
+    () => rawSelectedAccountIds.filter((accountId) => editableMembers.some((person) => Number(person.account_id) === Number(accountId))),
+    [rawSelectedAccountIds, editableMembers],
+  );
 
   const selectedCount = selectedMemberAccountIds.length;
 

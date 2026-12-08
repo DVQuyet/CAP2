@@ -15,6 +15,7 @@ import "./MembersPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import ErrorState from "../../../shared/components/ErrorState";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { accountName, accountMatchesSearch } from "../utils/accountSearch";
 
 const emptyForm = {
@@ -119,19 +120,17 @@ const Pagination = ({ currentPage, totalItems, itemsPerPage, onPageChange, t }) 
   );
 };
 
+const EMPTY_LISTS = { accounts: [], clans: [] };
+
 export default function MembersPage() {
   const { t, i18n } = useTranslation();
   const { requestClose, backdropProps } = useDismissable();
   // Ảnh chụp form lúc mở modal để biết người dùng đã sửa chưa.
   const [initialForm, setInitialForm] = useState("");
-  const [accounts, setAccounts] = useState([]);
-  const [clans, setClans] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [clanSearchTerm, setClanSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("all");
   const [selectedClan, setSelectedClan] = useState(null);
-  const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -151,24 +150,13 @@ export default function MembersPage() {
     }
   }, [toast.show]);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [aRes, cRes] = await Promise.all([getAdminAccounts(), getAdminClans()]);
-      setAccounts(aRes.accounts || []);
-      setClans(cRes.clans || []);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loadAll = useCallback(async () => {
+    const [aRes, cRes] = await Promise.all([getAdminAccounts(), getAdminClans()]);
+    return { accounts: aRes.accounts || [], clans: cRes.clans || [] };
   }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data: lists, loading, error: loadError, reload: fetchData } = useAsyncData(loadAll, { initialData: EMPTY_LISTS });
+  const { accounts, clans } = lists;
+  const error = loadError ? friendlyErrorMessage(loadError, t) : "";
 
   const isAdminAccount = (account) => Number(account.role_id) === 1;
 
@@ -302,7 +290,7 @@ export default function MembersPage() {
       setToast({ show: true, message: form.account_id ? t("admin.accounts.messages.updated") : t("admin.accounts.messages.created"), type: "success" });
       setShowModal(false);
       setForm(emptyForm);
-      await fetchData();
+      fetchData();
     } catch (err) {
       setToast({ show: true, message: friendlyErrorMessage(err, t), type: "error" });
     } finally {
@@ -321,7 +309,7 @@ export default function MembersPage() {
     try {
       await deleteAdminAccount(account.account_id);
       setToast({ show: true, message: t("admin.accounts.messages.deleted"), type: "success" });
-      await fetchData();
+      fetchData();
     } catch (err) {
       setToast({ show: true, message: friendlyErrorMessage(err, t), type: "error" });
     }
