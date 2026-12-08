@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { createInvitation, listInvitations } from "../../../api/invitationService";
 import { getStoredUser } from "../../../shared/utils/auth";
 import "../../auth/pages/invite.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -27,36 +28,28 @@ function roleLabel(role, t) {
   return role;
 }
 
+const fetchInvitationList = () => listInvitations().then((data) => data.invitations || []);
+
 export default function InvitationPage() {
   const { t, i18n } = useTranslation();
   const currentUser = getStoredUser();
   const isAdmin = Number(currentUser?.role_id) === 1 || currentUser?.role_name === "admin";
   const [form, setForm] = useState(initialForm);
   const [clans, setClans] = useState([]);
-  const [invitations, setInvitations] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [inviteLink, setInviteLink] = useState("");
-  const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const {
+    data: invitations,
+    loading,
+    error: listError,
+    reload: loadInvitations,
+  } = useAsyncData(fetchInvitationList, { initialData: [] });
+  const listErrorText = listError ? friendlyErrorMessage(listError, t) : "";
   const sortedInvitations = useMemo(() => invitations || [], [invitations]);
 
-  const loadInvitations = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listInvitations();
-      setInvitations(data.invitations || []);
-    } catch (loadError) {
-      setError(friendlyErrorMessage(loadError, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    loadInvitations();
-  }, [loadInvitations]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -139,7 +132,7 @@ export default function InvitationPage() {
           <h3>{t("invitation.createTitle")}</h3>
 
           {message ? <div className="invite-alert is-success">{message}</div> : null}
-          {error ? <div className="invite-alert is-error">{error}</div> : null}
+          {error || listErrorText ? <div className="invite-alert is-error">{error || listErrorText}</div> : null}
           {inviteLink ? (
             <label>
               {t("invitation.testLink")}
