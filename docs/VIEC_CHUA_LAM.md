@@ -591,3 +591,12 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 ## P3.4 tiếp – useAsyncData (nhánh d0812-eslint)
 - Hook `Frontend/src/shared/hooks/useAsyncData.js` (+ máy trạng thái thuần `shared/utils/asyncData.js`, test `tests/asyncData.test.js`). ESLint Frontend 72 → 59 cảnh báo.
 - Còn set-state-in-effect chưa chuyển: MemberProfile, MemberDashboard (tải nền silent + socket), ProfileDrawer, TimeCapsulePage, TaskManagementPage, VietnamCalendarPage, BillingPage, AIChatGateway, PublicLayout (trang có form khởi tạo từ dữ liệu tải về cần mẫu "chỉnh state lúc render"). Chưa QA trên trình duyệt.
+
+## Bàn giao đợt 08/12
+
+- **main local = 7aa9d1c** (chưa push). Đã gộp: `d0212b-gop2` (nhập GEDCOM xem trước + ghi DB một giao dịch + giao diện năm bước, PDF sổ gia phả bằng pdfkit, tách `fundLogic.js`, sửa MembersPage, test logic FamilyTreeEditor) → `d0812-e74` (cache tài khoản và bộ nhớ hội thoại qua `platform/cache.js`) → `d0812-l12` (phương ngữ ba miền, `lexicon/regions.js`, nhóm đo "Phương ngữ") → `d0812-eslint` (hook `shared/hooks/useAsyncData.js`, 13 cảnh báo bớt).
+- **Số đo trên main:** Backend test xanh (523 trước khi gộp L12 + 4 test L12); e2e chính đạt 200/200 + 7/7; accent 166/178 cờ tắt, 178/178 cờ bật; FE lint 0 lỗi/59 cảnh báo, test 254/254, build OK; gốc `npm test`, `npm run lint` xanh.
+- **Cần `npm ci` ở Backend** sau khi kéo main (phụ thuộc mới `pdfkit`). Migration mới `2026_12_02_gedcom_imports.sql` chưa chạy trên MySQL.
+- **Chưa thử trên trình duyệt:** luồng nhập GEDCOM, nút Tải PDF, các trang đổi sang `useAsyncData` (đổi hành vi nhỏ: tải lại sau lưu không chờ xong; lỗi tải giữ dữ liệu cũ; GenealogyManagement tự chọn clan đầu khi clan đang chọn bị xóa). Chưa chụp ảnh cây 390x844/1280x800 sau gedcom-ui.
+- **Bỏ:** ba worktree `.claude/worktrees/agent-a8f4…`, `agent-ae69…` (tách nhầm từ commit cũ `1c75790`), không gộp.
+- **Việc tiếp theo:** L12 phần hỏi lại + nhớ theo tài khoản cho từ khác nghĩa theo vùng; lỗi chung "Bố của tôi sinh năm nào?" trả quan hệ thay vì ngày sinh (S); P3.4 các trang còn lại (MemberProfile, TimeCapsulePage, TaskManagementPage…); P2.1 i18n phần còn lại; cache `relationshipEngine` sang platform (M).
