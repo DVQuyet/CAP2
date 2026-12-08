@@ -6,6 +6,17 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)
+
+Đã làm: hai chuỗi lỗi còn lại của `api/managerService.js` qua `tree.apiErrors.requestFailed/relationSaveCancelled`. ESLint 0 lỗi / 34 → 21 cảnh báo (ArchivedMembersDialog, ClanFundPage, MembersPage sang `useAsyncData`; RelationSelectDialog, ManagerGenealogy tính lúc render; deps ở FamilyTreeEditor, GeneralPosts; bỏ hàm chết ở TimeCapsulePage). Frontend 254 test, build OK.
+
+| Việc còn mở (21 cảnh báo) | Công sức |
+| --- | --- |
+| `FamilyTreeEditor.jsx` 15 cảnh báo (setState trong effect 381/481/602/611/694/1535, useMemo không inline 455, Date.now lúc render 459, preserve-manual-memoization 1281/1690/2422, deps 1530 `confirm/people`): để lại vì file ~4.000 dòng, sửa dễ đổi hành vi kéo/lưu bố cục. Thêm `people` vào deps 1530 sinh cảnh báo mới ở 1321. | M |
+| `FamilyTreeEditor.jsx` 1940/1947/1964: `clearFamilyTreeLocalStorage` khai báo cuối file (dòng ~2162); cần commit di chuyển riêng lên trên component. | S |
+| `GenealogyAuditDialog` 55: reset tab/thông báo khi mở + `loadAudit`; sửa theo kiểu tính lúc render làm file dài thêm, nên tách loader sang `useAsyncData`. | S |
+| `ManagerGenealogy` 93/162, `UserFamilyTree` 75/176: loader đặt nhiều state (cây, layout, clan, khóa sửa); chuyển sang `useAsyncData` cần gom state. | M |
+
 ## Đợt 08/12/2026 (b) – L12 từ khác nghĩa theo vùng, lỗi "Bố của tôi sinh năm nào?" (nhánh `d0812b-chat`)
 
 Đã làm: "Bố/Ba/Mẹ/Ông nội **của** tôi sinh năm nào / quê ở đâu" trả lời trường thông tin (`intents/selfOf.js`; trước đây `parsePersonInfo` bỏ câu khi tên còn chữ "của").
