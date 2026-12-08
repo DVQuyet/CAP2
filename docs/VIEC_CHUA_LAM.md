@@ -6,6 +6,23 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 08/12/2026 (c) – L13 ngữ cảnh hội thoại có dấu (nhánh `d0812c-l13`)
+
+Đã làm: đại từ viết bằng mẫu có dấu ở `conversationPronouns.js` (ông/bà/cụ/cố/anh/chị/cô/ba ấy, người đó, "của họ"); câu có dấu phân biệt "bà ấy"/"ba ấy", "cô ấy"/"cố ấy";
+xét giới tính và đời (cố ấy: hơn người hỏi ≥ 3 đời, cụ ấy: ≥ 2), không hợp thì hỏi lại (`PRONOUN_MISMATCH`). Câu nối qua `pattern` trong `conversationFlowService.js` ("còn vợ thì sao", "vậy …", "thế còn …").
+`coreferenceResolver.js` nhận đại từ qua mẫu có dấu ("họ Đinh" không còn là đại từ). 10 lượt đo ở `scripts/chatbot-e2e/conversationAccent.js`.
+Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật); accent 178/190 cờ tắt, 190/190 cờ bật, Quyền hạn 6/6 (không đổi). Backend 534 → 540 test.
+**Ngưỡng mới:** `--min-conversation 17` (ci.yml đã nâng); Lead cập nhật dòng kiểm tra trong `CLAUDE.md`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước: "Vợ của X" → "bà ấy" → "con của ông ấy" bị hỏi lại vì X đã rơi khỏi bộ nhớ. Cân nhắc giữ thêm vài người gần nhất. | M |
+| Hỏi lại vì đại từ không hợp chưa có chip chọn người (chưa lưu trạng thái hỏi lại chờ cho loại này); người dùng phải gõ tên. | S |
+| "Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai, chưa ghép "vợ của X sinh năm nào" (parser chưa hiểu câu ghép). | S |
+| Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"; vẫn đi parser cũ, nên đo thêm khi bật cờ ở L14. | S |
+| "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
+| `selectCandidate` trong `conversationFlowService.js` còn bỏ dấu (mã cũ), chuyển sang `nameMatch` ở L14. | S |
+
 ## Đợt 08/12/2026 (b) – L12 từ khác nghĩa theo vùng, lỗi "Bố của tôi sinh năm nào?" (nhánh `d0812b-chat`)
 
 Đã làm: "Bố/Ba/Mẹ/Ông nội **của** tôi sinh năm nào / quê ở đâu" trả lời trường thông tin (`intents/selfOf.js`; trước đây `parsePersonInfo` bỏ câu khi tên còn chữ "của").
