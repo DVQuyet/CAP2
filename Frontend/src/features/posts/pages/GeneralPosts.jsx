@@ -13,6 +13,7 @@ import {
 import ImageUpload from "../../../shared/components/ImageUpload";
 import LoadingState from "../../../shared/components/LoadingState";
 import EmptyState from "../../../shared/components/EmptyState";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
@@ -363,17 +364,29 @@ function PostDetailModal({
   );
 }
 
+const EMPTY_FEED = { posts: [], nextBeforeId: null };
+const nextCursor = (data) => (data.has_more ? data.next_before_id || null : null);
+const fetchFeed = () => getGeneralPosts().then((data) => ({ posts: data.posts || [], nextBeforeId: nextCursor(data) }));
+
 export default function GeneralPosts() {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [posts, setPosts] = useState([]);
-  const [nextBeforeId, setNextBeforeId] = useState(null);
+  const { data: feed, loading, error: loadError, reload: loadPosts, setData: setFeed } = useAsyncData(fetchFeed, {
+    initialData: EMPTY_FEED,
+  });
+  const { posts, nextBeforeId } = feed;
+  const setPosts = useCallback((update) => setFeed((cur) => ({ ...cur, posts: update(cur.posts) })), [setFeed]);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  // ?compose=1 mở form đăng bài (chỉnh state lúc render thay cho effect).
+  const composeRequested = searchParams.get("compose") === "1";
+  const [composeSeen, setComposeSeen] = useState(false);
+  if (composeRequested !== composeSeen) {
+    setComposeSeen(composeRequested);
+    if (composeRequested) setShowAddModal(true);
+  }
   const [form, setForm] = useState(emptyPostForm);
   const [formError, setFormError] = useState("");
   const [formNotice, setFormNotice] = useState("");
@@ -400,38 +413,22 @@ export default function GeneralPosts() {
     [posts, selectedPost],
   );
 
-  const loadPosts = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadError(null);
-    try {
-      const data = await getGeneralPosts();
-      setPosts(data.posts || []);
-      setNextBeforeId(data.has_more ? data.next_before_id || null : null);
-    } catch (err) {
-      setLoadError(err || new Error("load failed"));
-      setPosts([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const loadMorePosts = useCallback(async () => {
     if (!nextBeforeId || loadingMore) return;
     setLoadingMore(true);
     try {
       const data = await getGeneralPosts({ beforeId: nextBeforeId });
-      setPosts((current) => {
-        const known = new Set(current.map((post) => post.id));
-        return [...current, ...(data.posts || []).filter((post) => !known.has(post.id))];
+      setFeed((current) => {
+        const known = new Set(current.posts.map((post) => post.id));
+        const more = (data.posts || []).filter((post) => !known.has(post.id));
+        return { posts: [...current.posts, ...more], nextBeforeId: nextCursor(data) };
       });
-      setNextBeforeId(data.has_more ? data.next_before_id || null : null);
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
       setLoadingMore(false);
     }
-  }, [nextBeforeId, loadingMore, t]);
+  }, [nextBeforeId, loadingMore, setFeed, t]);
 
   const loadComments = useCallback(async (postId) => {
     setCommentsLoading(true);
@@ -447,9 +444,6 @@ export default function GeneralPosts() {
     }
   }, []);
 
-  useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
   useEffect(() => {
   let timer = null;
   let cleanup = null;
@@ -496,12 +490,6 @@ export default function GeneralPosts() {
     }
   };
 }, [loadPosts, loadComments, selectedPost?.id]);
-
-  useEffect(() => {
-    if (searchParams.get("compose") === "1") {
-      setShowAddModal(true);
-    }
-  }, [searchParams]);
 
   const updatePost = (postId, updates) => {
     setPosts((current) => current.map((post) => (post.id === postId ? { ...post, ...updates } : post)));
