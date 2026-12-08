@@ -618,3 +618,10 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - Đã chuyển: AIChatGateway, PublicLayout, MemberProfile, MemberDashboard, ProfileDrawer, TimeCapsulePage, VietnamCalendarPage, BillingPage, TaskManagementPage. ESLint 59 → 34 cảnh báo.
 - **Chưa thử trên trình duyệt** các trang trên. Đổi hành vi nhỏ: tải lại sau lưu không chờ xong; tải lại không xoá thông báo lỗi/thành công của thao tác trước (ProfileDrawer, VietnamCalendarPage trước đây xoá ngay thông báo thành công); MemberDashboard tải nền lỗi khi đã có dữ liệu chỉ báo dòng lỗi nhẹ (như cũ) còn lỗi lần đầu hiện ErrorState; AIChatGateway không tải lại ngữ cảnh khi đổi ngôn ngữ; PublicLayout đọc người dùng một lần lúc khởi tạo.
 - Còn: 'startAudioRecording' không dùng ở TimeCapsulePage; các cảnh báo còn lại ngoài danh sách đợt này.
+
+## Bàn giao đợt 08/12 (lượt 2)
+
+- **main local = 35915f2** (chưa push). Gộp thêm: `d0812b-i18n` (19 thông báo lỗi `features/tree/api.js` qua i18n, khóa `tree.apiErrors.*`), `d0812b-chat` (sửa "<cách gọi> của tôi" ở `intents/selfOf.js`; L12 nghĩa theo vùng: `regionalSenses.js`, `regionalChoice.js`, `clanRegionRepository.js`, hỏi lại rồi nhớ theo tài khoản), `d0812b-eslint` (9 trang còn lại sang `useAsyncData`).
+- **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 7/7; accent 178/190 cờ tắt, 190/190 cờ bật; FE lint 0 lỗi/34 cảnh báo, test 254/254, build OK; gốc test và lint xanh.
+- **Ghi chú:** cache `relationshipEngine`, `tableColumnsCache`, `tableExistenceCache` đã ở `platform/cache.js` từ `d09e97c` (danh sách "còn sót" ở lượt 1 lấy từ worktree tách nhầm commit cũ, không đúng). P2.1: `.jsx` không còn chuỗi giao diện viết cứng; còn `api/managerService.js` ("Yêu cầu API thất bại", "Đã hủy lưu quan hệ sau cảnh báo vi phạm."). `tree/api.js` dịch tại chỗ (dài thêm 2 dòng) thay vì trả mã lỗi cho UI dịch.
+- **Chưa thử trên trình duyệt:** 9 trang P3.4 đợt 2 (đổi nhỏ: tải lại sau lưu không chờ; thông báo thành công không bị xóa khi tải lại; đổi ngôn ngữ không tải lại dữ liệu ở AIChatGateway, MemberProfile).
