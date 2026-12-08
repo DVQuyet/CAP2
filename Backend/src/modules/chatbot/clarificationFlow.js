@@ -8,11 +8,10 @@ const {
     clearPendingClarification,
     rememberClarificationChoice,
     recallClarificationChoices,
-    getAccountPreference,
     setAccountPreference,
 } = require('./conversationMemoryService');
 
-const KIN_ORDER_PREFERENCE = 'kin_order_interp';
+const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice } = require('./regionalChoice');
 
 // Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
 function personOption(candidate, hint = null) {
@@ -101,7 +100,7 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
     if (!option) return { pending, option: null, message };
 
     if (pending.kind === 'ambiguous_term') {
-        if (pending.termsKey && option.term) rememberClarificationChoice(turn.memorySessionId, pending.termsKey, option.term);
+        if (pending.termsKey && option.term) await rememberTermChoice(turn, pending.termsKey, option.term);
         return { pending, option, message: option.message || pending.message || message };
     }
     const asked = pending.message || message;
@@ -135,11 +134,8 @@ function rememberedTerm(sessionId, terms) {
     return term && terms.includes(term) ? term : null;
 }
 
-// Cách hiểu "chú năm" đã lưu theo tài khoản: 'south' | 'north' | null.
-async function preferredKinOrderInterp(accountId) {
-    const value = await getAccountPreference(accountId, KIN_ORDER_PREFERENCE);
-    return value === 'south' || value === 'north' ? value : null;
-}
+// Cách hiểu "chú năm": theo vùng dòng họ ghi rõ trong genealogy_policy, rồi lựa chọn đã lưu theo tài khoản. 'south' | 'north' | null.
+const preferredKinOrderInterp = (accountId, clanId = null) => regionalKinOrderInterp(clanId, accountId);
 
 module.exports = {
     personOption,
@@ -151,4 +147,5 @@ module.exports = {
     rememberedTerm,
     termsKey,
     preferredKinOrderInterp,
+    regionalTermChoice,
 };

@@ -6,6 +6,8 @@ const FATHER = /Trần Văn Hùng/;
 const MOTHER = /Phạm Thị Hòa/;
 const NOT_PARENT = /Nguyễn Thị Hoa|Vũ Thị Sáu|Trần Văn Hưng/;
 const ASK_AGAIN = /Bạn muốn hỏi/;
+const INTENTS = 'Ý định có dấu';
+const RELATION_ANSWER = /là cha của bạn|là mẹ của bạn|là ông nội của bạn|bạn →/;
 
 module.exports = [
     // Miền Nam
@@ -28,7 +30,20 @@ module.exports = [
     [DIALECT, 'U tôi là ai?', MOTHER, 'Bắc: u = mẹ', NOT_PARENT],
     [DIALECT, 'Bầm tôi là ai?', MOTHER, 'Bắc: bầm = mẹ', NOT_PARENT],
     [DIALECT, 'Thầy u tôi là ai?', /Trần Văn Hùng[\s\S]*Phạm Thị Hòa/, 'Bắc: thầy u = cha mẹ', NOT_PARENT],
-    [DIALECT, 'Mợ tôi tên gì?', /Lý Thị Mơ/, 'mợ = vợ của cậu', ASK_AGAIN],
+    // Từ khác nghĩa theo vùng (regionalSenses.js): dòng họ ghi rõ vùng thì theo vùng, chưa rõ thì hỏi lại một lần rồi nhớ.
+    [DIALECT, 'Mợ tôi tên gì?', /Lý Thị Mơ/, 'dòng họ miền Nam: mợ = vợ của cậu', ASK_AGAIN, 'accentSouth'],
+    [DIALECT, 'Mợ tôi tên gì?', /"mợ" \(Lý Thị Mơ\) hay "mẹ" \(Phạm Thị Hòa\)/, 'chưa rõ vùng: hỏi lại', /mợ của bạn là/, 'accent', 'mo-hoi-lai'],
+    [DIALECT, '1', /mợ của bạn là: Lý Thị Mơ/, 'chọn 1 -> trả lời câu gốc', ASK_AGAIN, 'accent', 'mo-hoi-lai'],
+    [DIALECT, 'Mợ tôi là ai?', /Lý Thị Mơ/, 'đã chọn: không hỏi lại', ASK_AGAIN, 'accent', 'mo-hoi-lai'],
+    [DIALECT, 'Mợ tôi tên gì?', ASK_AGAIN, 'miền Bắc dùng cả hai nghĩa: hỏi lại', /mợ của bạn là/, 'accentNorth'],
+    [DIALECT, 'Mợ ba tôi là ai?', /Lý Thị Mơ/, 'có thứ bậc: chỉ là vợ của cậu', ASK_AGAIN],
+    [DIALECT, 'chú năm tên gì', /chú năm của bạn là: Lê Văn Sơn/, 'dòng họ miền Nam: năm = con thứ 4', /Cách gọi|Út/, 'leSouth'],
+    [DIALECT, 'chú năm tên gì', /chú năm của bạn là: Lê Văn Út/, 'dòng họ miền Bắc: năm = con thứ 5', /Cách gọi|Sơn/, 'leNorth'],
+    [DIALECT, 'chú năm tên gì', /Cách gọi "chú năm" khác nhau theo vùng/, 'miền Trung dùng cả hai cách đếm: hỏi lại', /chú năm của bạn là/, 'leCentral'],
     // Không dấu nhiều cách hiểu: phải hỏi lại, không đoán.
-    [DIALECT, 'ba toi la ai', ASK_AGAIN, 'ba/bà: hỏi lại', /^(?![\s\S]*Bạn muốn hỏi)/],
+    [DIALECT, 'ba toi la ai', ASK_AGAIN, 'ba/bà: hỏi lại', /^(?![\s\S]*Bạn muốn hỏi)/],    // "X của tôi" + trường thông tin: hỏi năm sinh/quê, không trả lời quan hệ (giống "Bố tôi sinh năm nào?").
+    [INTENTS, 'Bố của tôi sinh năm nào?', /Trần Văn Hùng sinh ngày 06\/06\/1958/, 'có "của"', RELATION_ANSWER],
+    [INTENTS, 'Ba của tôi sinh năm nào?', /Trần Văn Hùng sinh ngày 06\/06\/1958/, 'có "của"', RELATION_ANSWER],
+    [INTENTS, 'Mẹ của tôi quê ở đâu?', /Quê quán của Phạm Thị Hòa/, 'có "của"', RELATION_ANSWER],
+    [INTENTS, 'Ông nội của tôi sinh năm nào?', /Trần Văn Hưng sinh ngày 03\/03\/1930/, 'có "của"', RELATION_ANSWER],
 ];
