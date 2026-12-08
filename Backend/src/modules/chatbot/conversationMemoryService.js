@@ -1,10 +1,12 @@
 const { defaultRepository } = require('./clarificationRepository');
+const { createCache } = require('../../platform/cache');
 
 const { matchesPending } = require('./pendingPayload');
 const MEMORY_TTL_MS = Number(process.env.CHATBOT_MEMORY_TTL_MS || 30 * 60 * 1000);
 const MAX_MEMORY_SESSIONS = Number(process.env.CHATBOT_MEMORY_MAX_SESSIONS || 1000);
 const MAX_RECENT_ENTITIES = Number(process.env.CHATBOT_MEMORY_MAX_RECENT_ENTITIES || 20);
-const memoryStore = new Map();
+// Vùng cache theo phiên; ghi lại một phiên thì xóa rồi thêm để mục cập nhật cũ nhất bị bỏ trước khi đầy.
+const memoryStore = createCache('chatbot.conversationMemory', { max: MAX_MEMORY_SESSIONS, ttlMs: MEMORY_TTL_MS });
 let repository = defaultRepository;
 
 // Chỉ dùng cho test: thay repository bằng DB giả.
@@ -52,17 +54,7 @@ function isExpired(memory) {
 }
 
 function pruneMemoryStore() {
-    const current = now();
-    for (const [key, memory] of memoryStore.entries()) {
-        if (Number(memory?.expiresAt || 0) <= current) memoryStore.delete(key);
-    }
-
-    if (memoryStore.size <= MAX_MEMORY_SESSIONS) return;
-    const overflow = memoryStore.size - MAX_MEMORY_SESSIONS;
-    const oldest = [...memoryStore.entries()]
-        .sort((a, b) => Date.parse(a[1]?.updatedAt || 0) - Date.parse(b[1]?.updatedAt || 0))
-        .slice(0, overflow);
-    for (const [key] of oldest) memoryStore.delete(key);
+    memoryStore.prune();
 }
 
 function normalizeMember(value) {
@@ -148,6 +140,7 @@ function updateConversationMemory(sessionId, patch = {}) {
         updatedAt: new Date().toISOString(),
         expiresAt: now() + MEMORY_TTL_MS,
     };
+    memoryStore.delete(key);
     memoryStore.set(key, next);
     return next;
 }
@@ -160,9 +153,7 @@ function clearConversationMemory(sessionId) {
 // Xóa mọi phiên nhớ của một tài khoản trong một dòng họ (khóa dạng "user:clan:session").
 function clearUserConversationMemory(userId, clanId) {
     const prefix = `${normalizePart(userId)}:${normalizePart(clanId, 'no-clan')}:`;
-    for (const key of [...memoryStore.keys()]) {
-        if (key.startsWith(prefix)) memoryStore.delete(key);
-    }
+    memoryStore.deleteWhere((key) => key.startsWith(prefix));
 }
 
 // ---- Câu hỏi lại đang chờ: lưu DB (sống qua khởi động lại), bộ nhớ tiến trình chỉ là dự phòng khi chưa có bảng ----
