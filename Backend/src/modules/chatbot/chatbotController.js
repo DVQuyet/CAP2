@@ -27,9 +27,9 @@ const { withTreeFields, fallbackFlag } = require('./chatbotResponseMeta');
 const { createChatbotMetadataFilter, filterHistoryRows } = require('./chatbotHistoryMetadata');
 const { saveFeedback, ensureChatbotHiddenSchema } = require('./chatbotFeedbackService');
 const { describePersonBrief, capitalizeFirst, formatDateVN, dateParts } = require('./chatbotFormat');
+const { anniversaryOf, nextAnniversarySolar, anniversaryAnswerFor } = require('./anniversaryDates');
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
 const { findPronoun, rewritePronoun, rewriteEllipsis, findFocusText } = require('./conversationFlowService');
-const { anniversaryOf, nextAnniversarySolar } = require('./anniversaryDates');
 
 const normalizeName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
@@ -1029,15 +1029,6 @@ async function handleClanFounders({ clanId, parsed }) {
     };
 }
 
-function anniversaryAnswerFor(person) {
-    const name = relationshipEngine.personName(person);
-    if (Number(person.is_living) === 1) return `${name} còn sống nên chưa có ngày giỗ.`;
-    const anniversary = anniversaryOf(person);
-    if (!anniversary) return `Gia phả chưa ghi ngày mất hoặc ngày giỗ của ${name}.`;
-    const next = nextAnniversarySolar(anniversary);
-    return `Ngày giỗ của ${name} là ngày ${anniversary.day}/${anniversary.month} âm lịch${next ? `; lần tới rơi vào ${formatDateVN(next)} dương lịch` : ''}.`;
-}
-
 async function findEventsByKeyword({ clanId, accountId, keyword }) {
     const like = `%${keyword}%`;
     const clanEvents = await queryOptional(
@@ -1100,7 +1091,7 @@ async function handlePersonAnniversary({ res, clanId, currentMemberId, accountId
     return {
         success: true,
         intent: parsed.intent,
-        answer: people.map(anniversaryAnswerFor).join(' '),
+        answer: people.map((person) => anniversaryAnswerFor(person, { countdown: entities.countdown })).join(' '),
         confidence: parsed.confidence || 0.84,
         people: people.map((person) => ({ id: person.id, name: relationshipEngine.personName(person) })),
     };

@@ -4,6 +4,7 @@
 // Handler chỉ trả lời bằng dữ liệu đọc từ DB của đúng dòng họ và không vượt quyền người hỏi (CLAUDE.md).
 const { handleCustomsKnowledge } = require('./customs/customsHandler');
 const { handlePlanEvent } = require('./eventPlanHandler');
+const { handleNamedDescendants } = require('./namedDescendantsHandler');
 
 const HANDLERS = {
     customs_knowledge: handleCustomsKnowledge, // kiến thức lễ, giỗ, cách gọi họ hàng: kho soạn sẵn, ngoài kho nhờ LLM phong tục
@@ -11,6 +12,7 @@ const HANDLERS = {
     reverse_relationship: (ctx) => require('./reverseRelationshipHandler').handleReverseRelationship(ctx), // X gọi tôi là gì
     kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
     family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
+    named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
 };
 
 const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);

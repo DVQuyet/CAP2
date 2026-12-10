@@ -152,7 +152,7 @@ const DATASETS = {
     dinh: { clanId: CLAN_ID, me: ME, people, families, children, clan },
     le: require('./chatbot-e2e/datasetLe')(datasetHelpers),
     accent: require('./chatbot-e2e/datasetAccent')(datasetHelpers),
-}; Object.assign(DATASETS, require('./chatbot-e2e/regionVariants')(DATASETS));
+}; Object.assign(DATASETS, require('./chatbot-e2e/regionVariants')(DATASETS, datasetHelpers));
 let currentDataset = DATASETS.dinh;
 function useDataset(name) {
     currentDataset = DATASETS[name] || DATASETS.dinh;

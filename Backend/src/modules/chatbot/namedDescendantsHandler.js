@@ -1,0 +1,84 @@
+// Trả lời "Chắt của cụ Đinh Công Thành gồm những ai?" (intent named_descendants, parser intents/namedDescendants.js).
+// Tìm người theo tên trong đúng dòng họ (memberSearch: thành viên thường không thấy người bị ẩn), trùng tên thì hỏi lại
+// rồi nhớ lựa chọn; đi xuống theo resolveKinshipChain như câu "<quan hệ> của <tên>" khi cờ CHATBOT_ACCENT_FIRST bật.
+// Chỉ trả tên người, không trả thông tin liên hệ.
+const relationshipEngine = require('./relationshipEngine');
+const memberSearch = require('./memberSearchService');
+const { pickRelationshipReading } = require('./relationshipParsing');
+const { describePersonBrief } = require('./chatbotFormat');
+const { normalizeAccented } = require('./text/vietnameseText');
+
+const INTENT = 'relationship_expression';
+const nameOf = (person) => relationshipEngine.personName(person);
+const listNames = (people) => people.map(nameOf).filter(Boolean).join(', ');
+
+// Người gốc: người đã chọn ở lượt hỏi lại (turn.forced) hoặc kết quả tìm theo tên.
+async function findBase({ clanId, personName, turn }) {
+    const forced = turn?.forced;
+    if (forced?.personId && (!forced.subject || normalizeAccented(forced.subject) === normalizeAccented(personName))) {
+        turn.forced = null;
+        const chosen = await relationshipEngine.getPerson(forced.personId, { clanId });
+        if (chosen) return { status: 'resolved', person: chosen, candidates: [chosen] };
+    }
+    return memberSearch.resolvePerson({ clanId, names: [personName] });
+}
+
+async function askWhichPerson({ clanId, personName, label, candidates }) {
+    const graph = await relationshipEngine.loadClanGraph(clanId);
+    const described = candidates.map((person) => describePersonBrief(graph.people.get(Number(person.id)) || person, graph, nameOf));
+    return {
+        success: true,
+        intent: INTENT,
+        answer: `Có ${candidates.length} người tên "${personName}" trong gia phả: ${described.map((item, index) => `${index + 1}. ${item}`).join('; ')}. Bạn muốn hỏi ${label} của người nào? (bấm chọn hoặc trả lời số thứ tự)`,
+        subject: personName,
+        candidates: candidates.map((person, index) => ({ id: person.id, name: nameOf(person), generation: person.generation || null, description: described[index] })),
+        confidence: 0.5,
+        needsClarification: true,
+        persistChoice: true,
+        people: candidates.map((person) => ({ id: person.id, name: nameOf(person) })),
+    };
+}
+
+async function handleNamedDescendants({ clanId, parsed, turn }) {
+    const { personName, terms, chain, readings } = parsed.entities || {};
+    const firstLabel = String((terms || []).join(' của '));
+    const search = await findBase({ clanId, personName, turn });
+    if (search.status === 'ambiguous') return askWhichPerson({ clanId, personName, label: firstLabel, candidates: search.candidates });
+    if (!search.person) {
+        return {
+            success: true,
+            intent: INTENT,
+            answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy thành viên khớp với "${personName}".`,
+            confidence: 0.5,
+            people: [],
+        };
+    }
+
+    const base = search.person;
+    const baseName = nameOf(base);
+    const ast = await pickRelationshipReading({ terms, chain, readings }, { clanId, currentMemberId: base.id, owner: baseName });
+    if (ast.clarification) return ast.clarification;
+    const label = ast.terms.join(' của ');
+    const found = await relationshipEngine.resolveKinshipChain(base.id, ast.terms.slice().reverse(), { clanId });
+    const people = found.ok ? found.last.map((item) => item.person || item) : [];
+    if (!people.length) {
+        return {
+            success: true,
+            intent: INTENT,
+            answer: `Theo dữ liệu gia phả hiện tại, chưa có thông tin ${label} của ${baseName}.`,
+            confidence: 0.6,
+            sourcePerson: { id: base.id, name: baseName },
+            people: [],
+        };
+    }
+    return {
+        success: true,
+        intent: INTENT,
+        answer: `Theo dữ liệu gia phả hiện tại, ${label} của ${baseName} ${people.length > 1 ? 'gồm' : 'là'}: ${listNames(people)}.`,
+        confidence: parsed.confidence || 0.8,
+        sourcePerson: { id: base.id, name: baseName },
+        people: people.map((person) => ({ id: person.id, name: nameOf(person) })),
+    };
+}
+
+module.exports = { handleNamedDescendants };

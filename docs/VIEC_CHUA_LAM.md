@@ -14,6 +14,23 @@ Còn mở:
 - "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
 - Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất (thuộc nhóm 2 mục C, lên kế hoạch sự kiện). **M**
 - Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
+
+## L15b – dâu rể theo chuỗi, chắt của người có tên, giỗ còn bao nhiêu ngày (nhánh worktree `agent-a5571f697f8c4c6b1`)
+
+Đã làm: "Em dâu của bố tôi", "Em rể của mẹ tôi" (`intents/inLawChain.js` -> relationship_expression, graph trả lời);
+"Chắt của cụ Đinh Công Thành gồm những ai?" khi cờ tắt (`intents/namedDescendants.js` + `namedDescendantsHandler.js`);
+"Giỗ ông nội còn bao nhiêu ngày nữa?", "bao giờ đến giỗ bà nội" (`intents/anniversaryCountdown.js`, đếm ngày ở `anniversaryDates.js`).
+Dữ liệu đo `inLaws` (biến thể họ Trần, clan 415). Nhóm "Câu quan hệ mới" thêm 33 câu (`casesL15b.js`), 58/58 ở cả hai cờ sau khi gộp L15a;
+Sau khi gộp main a5b3abf: accent cờ tắt 278/289 → 312/322 (thêm "Chắt của Trần Văn Cả là ai?" ở nhóm Chuỗi quan hệ), cờ bật 289/289 → 322/322, Quyền hạn 12/12;
+e2e chính 200/200, hội thoại 21/21; npm test 618; chatbotController 2538 → 2529 dòng.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| "Em dâu của bố tôi" liệt kê cả vợ của em vợ của bố (mợ của người hỏi, nhãn ghi rõ "mợ của bạn"), "em rể của mẹ" cả chồng của em chồng: luật `co_sibling_in_law` gắn nhãn "chị/em dâu" và `matchKinshipLabel` nhận nhãn chưa rõ. Cần nhóm quyết có chỉ giữ dâu rể ruột không (đổi chung cho cờ bật). | S |
+| "Cháu của ông X" gồm cả cháu gọi bằng ông (con của anh chị em) lẫn cháu nội ngoại; "chắt của Đinh Văn Hùng" ra chắt họ. Đúng theo nhãn đồ thị, chưa có cách hỏi riêng "cháu nội của X" khi cờ tắt ngoài đường cũ. | S |
+| "chắt nội/chắt ngoại", "chút", "chít" chưa có cạnh trong `lexicon/kinshipEdges.js`. | S |
+| "em re cua ma toi la ai" (không dấu, "ma" nhiều cách đọc) còn unknown; "tên chi" (Trung) chưa là đuôi câu của parser quan hệ. | S |
+
 ## Mục C nhóm 2 – lên kế hoạch sự kiện (`plan_event`, nhánh worktree `agent-ac3ac6b0847c30707`)
 
 Đã làm: "Lên kế hoạch giỗ ông nội", "Lập kế hoạch họp họ cuối năm", "chuẩn bị giỗ <họ tên>", "kế hoạch mừng thọ/tảo mộ/giỗ tổ"
