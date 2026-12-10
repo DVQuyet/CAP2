@@ -1,20 +1,11 @@
-const {
-    normalizeRelationshipQuery,
-    parseRelationshipTerms,
-    relationshipTermToEdges,
-} = require('./relationshipQueryParser');
+const { parseRelationshipExpression, questionMode } = require('./text/relationshipParser');
+const { toNFC } = require('./text/vietnameseText');
+const { pattern } = require('./text/pattern');
 const { findPronoun } = require('./conversationPronouns');
 
-// Dạng bỏ dấu của các đại từ (giữ để tương thích); việc nhận đại từ làm ở conversationPronouns.
-const COREFERENCE_TERMS = ['nguoi do', 'nguoi nay', 'nguoi ay', 'ong ay', 'ba ay', 'anh ay', 'chi ay', 'bac ay', 'chu ay',
-    'co ay', 'cau ay', 'di ay', 'em ay', 'cu ay', 'ho'];
-
-function stripQuestionIntent(text) {
-    return String(text || '')
-        .replace(/^(ai la|cho toi hoi|toi hoi|xin hoi|hoi)\s+/g, '')
-        .replace(/\s+(la ai|ten gi|gom ai|la nhung ai|khong)$/g, '')
-        .trim();
-}
+// Câu có đại từ ("vợ của bác ấy", "người đó có con không") đọc trên chữ có dấu: thay đại từ bằng "tôi" rồi dùng
+// parser quan hệ có dấu (text/relationshipParser); người gốc của chuỗi quan hệ là người được nhắc trước đó.
+const HAS_RELATION = pattern('^ có (?<rest>.+?)(?: không)?\\s*[?.!]*$');
 
 function personById(id, peopleById) {
     if (!id || !peopleById) return null;
@@ -22,43 +13,26 @@ function personById(id, peopleById) {
     return peopleById[id] || peopleById[String(id)] || null;
 }
 
-function flattenTermsToChain(terms = []) {
-    return terms.flatMap((term) => relationshipTermToEdges(term) || []);
+// Câu không dấu có nhiều cách đọc ("ba" là cha hay bà) thì không đoán: trả null để luồng thường hỏi lại.
+function chainOf(expressionText) {
+    const parsed = parseRelationshipExpression(expressionText);
+    if (parsed.needsClarification || parsed.readings || !parsed.chain?.length) return null;
+    return { terms: parsed.terms, chain: parsed.chain };
 }
 
-function parseRelationshipPrefix(prefix) {
-    const parsed = parseRelationshipTerms(prefix);
-    if (!parsed.ok || !parsed.terms.length) return null;
-    return {
-        terms: parsed.terms,
-        chain: flattenTermsToChain(parsed.terms),
-    };
-}
-
-// Có đại từ hay không: xét trên câu gốc bằng mẫu có dấu (conversationPronouns: "bà ấy" khác "ba ấy", "họ Đinh" không phải đại từ).
-// Sau đó lấy dạng tương ứng trong câu đã chuẩn hóa cho parser quan hệ cũ (không bỏ dấu thêm ở đây).
-function findCoreferenceTerm(text, normalizedText) {
-    if (!findPronoun(text)) return null;
-    return [...COREFERENCE_TERMS].sort((a, b) => b.length - a.length)
-        .find((term) => new RegExp(`(^|\\s)${term}(\\s|$)`).test(normalizedText)) || null;
-}
-
-function parseFollowUpExpression(normalizedText, coreferenceTerm) {
-    const text = stripQuestionIntent(normalizedText);
-    const escaped = coreferenceTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const beforeReference = text.match(new RegExp(`^(.+?)\\s+cua\\s+${escaped}(?:\\s|$)`));
-    if (beforeReference) return parseRelationshipPrefix(beforeReference[1]);
-
-    const hasRelation = text.match(new RegExp(`^${escaped}\\s+co\\s+(.+?)(?:\\s|$)`));
-    if (hasRelation) return parseRelationshipPrefix(hasRelation[1]);
-
-    return null;
+function parseFollowUpExpression(text, pronoun) {
+    const before = text.slice(0, pronoun.start);
+    const after = text.slice(pronoun.end);
+    const plain = questionMode(text) === 'plain'; // câu không dấu: chữ chèn vào cũng không dấu để giữ kiểu câu
+    if (before.trim()) return chainOf(`${before}${plain ? 'toi' : 'tôi'}${after}`);
+    const hasRelation = HAS_RELATION.match(after);
+    return hasRelation ? chainOf(`${hasRelation.groups.rest} ${plain ? 'cua toi' : 'của tôi'}`) : null;
 }
 
 function resolveCoreference(text, memory, context = {}) {
-    const normalizedText = normalizeRelationshipQuery(text);
-    const coreferenceTerm = findCoreferenceTerm(text, normalizedText);
-    if (!coreferenceTerm) {
+    const normalizedText = toNFC(String(text || '')).trim();
+    const pronoun = findPronoun(normalizedText);
+    if (!pronoun) {
         return {
             resolved: false,
             needsClarification: false,
@@ -93,11 +67,11 @@ function resolveCoreference(text, memory, context = {}) {
         };
     }
 
-    const expression = parseFollowUpExpression(normalizedText, coreferenceTerm);
+    const expression = parseFollowUpExpression(normalizedText, pronoun);
     if (!expression?.chain?.length) {
         return {
             resolved: true,
-            resolvedText: normalizedText.replace(coreferenceTerm, memory.lastMentionedPersonName || memory?.currentFocusMember?.name || String(referencedPersonId)),
+            resolvedText: `${normalizedText.slice(0, pronoun.start)}${memory.lastMentionedPersonName || memory?.currentFocusMember?.name || String(referencedPersonId)}${normalizedText.slice(pronoun.end)}`,
             referencedPersonId,
             reason: 'last_mentioned_person',
         };
@@ -116,6 +90,5 @@ function resolveCoreference(text, memory, context = {}) {
 }
 
 module.exports = {
-    COREFERENCE_TERMS,
     resolveCoreference,
 };
