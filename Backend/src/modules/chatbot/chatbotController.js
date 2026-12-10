@@ -154,6 +154,7 @@ const {
 const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
 const { buildClarification } = require('./clarificationService');
+const { hasExtraIntent, handleExtraIntent } = require('./intentRegistry');
 const { resolvePendingClarification, persistPendingFromPayload, settleTurnPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, regionalReadingNote, termsKey } = require('./clarificationFlow');
 const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
@@ -2169,6 +2170,8 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             responsePayload = { ...namedRelationshipPayload, planner };
         } else if (eventDraftPayload) {
             responsePayload = { ...eventDraftPayload, planner };
+        } else if (hasExtraIntent(parsed.intent)) { // ý định mới đăng ký ở intentRegistry.js
+            responsePayload = await handleExtraIntent(parsed.intent, { res, clanId, currentMemberId, accountId, message, parsed, context: chatbotContext, planner, turn, memory: memory || conversationMemory });
         } else if (parsed.intent === 'find_relationship') {
             responsePayload = await handleFindRelationship({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'compare_relationship') {
@@ -2209,16 +2212,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             responsePayload = await handleClanInfoIntent({ parsed, context: chatbotContext, planner });
         } else if (parsed.intent === 'self_identity') {
             responsePayload = await handleSelfIdentity({ clanId, currentMemberId, parsed });
-        } else if (parsed.intent === 'relationship_expression' && parsed.ast?.steps?.length) {
-            responsePayload = await handlePlannedRelationshipExpression({
-                clanId,
-                currentMemberId,
-                message,
-                parsed,
-                memory: memory || conversationMemory,
-                planner,
-            });
-        } else if (parsed.intent === 'relationship_query' && parsed.ast?.steps?.length) {
+        } else if ((parsed.intent === 'relationship_expression' || parsed.intent === 'relationship_query') && parsed.ast?.steps?.length) {
             responsePayload = await handlePlannedRelationshipExpression({
                 clanId,
                 currentMemberId,
