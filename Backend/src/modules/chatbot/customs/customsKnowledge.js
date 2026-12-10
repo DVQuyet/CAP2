@@ -21,33 +21,36 @@ const KIN_FRAMES = new Set(['prepare', 'how']);
 
 const DEFAULT_NOTE = 'Phong tục mỗi vùng miền, mỗi dòng họ và gia đình có thể khác; nên hỏi thêm các bậc cao niên trong họ.';
 
-function topicSource(entry, withKin) {
-    const names = [...entry.topics].sort((a, b) => b.length - a.length).join('|');
-    return `^${LEAD}(?:${names})${withKin ? KIN_TRAIL : ''}${TRAIL}$`;
+const alternation = (topics) => [...new Set(topics)].sort((a, b) => b.length - a.length).join('|');
+
+// Mỗi kiểu câu một mẫu gộp mọi tên gọi (câu không khớp chỉ tốn một lần so); khớp rồi mới tìm mục theo tên đã bắt.
+function frameMatcher(frame) {
+    const entries = ENTRIES.filter((entry) => frame === 'any' || entry.frames.includes(frame));
+    const names = alternation(entries.flatMap((entry) => entry.topics));
+    return { entries, topic: words(`^${LEAD}(?<name>${names})${KIN_FRAMES.has(frame) ? KIN_TRAIL : ''}${TRAIL}$`) };
 }
 
-const MATCHERS = ENTRIES.map((entry) => ({
-    entry,
-    plain: words(topicSource(entry, false)),
-    kin: words(topicSource(entry, true)),
-    questions: (entry.questions || []).map((source) => words(source)),
-}));
+const FRAME_MATCHERS = Object.fromEntries(['define', 'prepare', 'how', 'when', 'any'].map((frame) => [frame, frameMatcher(frame)]));
+const NAME_MATCHERS = ENTRIES.map((entry) => ({ entry, name: words(`^(?:${alternation(entry.topics)})$`) }));
+const QUESTION_MATCHERS = ENTRIES.filter((entry) => entry.questions).map((entry) => ({ entry, questions: entry.questions.map((source) => words(source)) }));
 
 // frame: 'define' | 'prepare' | 'how' | 'when' | 'any'. Trả mảng mục (0 hoặc 1 phần tử).
 function findEntries(topic, frame) {
     const text = String(topic || '').trim();
-    if (!text) return [];
-    for (const { entry, plain, kin } of MATCHERS) {
-        if (frame !== 'any' && !entry.frames.includes(frame)) continue;
-        const matcher = KIN_FRAMES.has(frame) ? kin : plain;
-        if (matcher.test(text)) return [entry];
-    }
-    return [];
+    const matcher = FRAME_MATCHERS[frame];
+    const found = text && matcher ? matcher.topic.match(text) : null;
+    if (!found) return [];
+    const hit = NAME_MATCHERS.find(({ entry, name }) => matcher.entries.includes(entry) && name.test(found.groups.name));
+    return hit ? [hit.entry] : [];
 }
 
 // Câu trọn vẹn riêng của một mục ("Họ hàng mấy đời thì được lấy nhau?").
+// Mẫu câu riêng hiện chỉ có ở mục để tang và mục kết hôn trong họ: câu không có các chữ này thì khỏi so.
+const QUESTION_GATE = words('\\b(?:đời|tang|trở)\\b');
+
 function findByQuestion(text) {
-    const found = MATCHERS.find(({ questions }) => questions.some((question) => question.test(text)));
+    if (!QUESTION_GATE.test(text)) return [];
+    const found = QUESTION_MATCHERS.find(({ questions }) => questions.some((question) => question.test(text)));
     return found ? [found.entry] : [];
 }
 

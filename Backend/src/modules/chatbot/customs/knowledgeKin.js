@@ -8,7 +8,7 @@ const LINEAGE = [
         frames: ['define'],
         answer: 'Trưởng họ (tộc trưởng) là người đứng đầu dòng họ về việc thờ cúng và giữ nề nếp: thường là con trai trưởng nối đời của ngành trưởng, '
             + 'lo hương khói ở nhà thờ họ, giữ gia phả, chủ trì giỗ tổ và các buổi họp họ.',
-        note: 'Nhiều họ ngày nay có thêm ban liên lạc hoặc hội đồng gia tộc lo việc chung; có nơi chọn trưởng họ theo vai vế, tuổi tác hoặc do họ bầu.',
+        note: 'Nhiều họ ngày nay có thêm ban liên lạc hoặc hội đồng gia tộc lo việc chung; cách chọn trưởng họ (theo ngành trưởng, vai vế, tuổi tác hay do họ bầu) khác nhau theo vùng và từng dòng họ.',
     },
     {
         id: 'truong_chi',
@@ -81,7 +81,7 @@ const LINEAGE = [
         frames: ['define'],
         answer: 'Trong gia phả, mỗi đời (thế hệ) là một bậc cha – con. Thường đời thứ nhất là thủy tổ (người lập họ hoặc người đầu tiên đến lập nghiệp), '
             + 'con của thủy tổ là đời thứ hai, cháu là đời thứ ba... Những người cùng đời là cùng vai vế, dù tuổi có thể chênh nhau nhiều.',
-        note: 'Mỗi dòng họ có thể đếm đời từ một cụ tổ khác nhau (thủy tổ, tổ chi), nên "đời thứ mấy" chỉ so được trong cùng một cuốn gia phả.',
+        note: 'Mỗi dòng họ có thể đếm đời từ một cụ tổ khác nhau (thủy tổ, tổ chi), nên "đời thứ mấy" chỉ so được trong cùng một cuốn gia phả; cách đếm và ghi đời cũng khác nhau theo vùng.',
     },
 ];
 
