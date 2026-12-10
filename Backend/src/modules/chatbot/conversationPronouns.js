@@ -8,6 +8,7 @@ const MALE = 1;
 const FEMALE = 2;
 const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
+const MAX_OPTIONS = 5;
 
 // { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
 const PRONOUNS = [
@@ -101,19 +102,38 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     if (person?.name) {
         return { message: `${text.slice(0, pronoun.start)}${person.name}${text.slice(pronoun.end)}`, person };
     }
-    // Chỉ nhắc người đã có trong câu trả lời trước (không lộ thêm ai); không có lựa chọn bấm vì chưa có hỏi lại chờ.
-    const first = describe(lookup(remembered[0].id), remembered[0]);
+    // Chip chọn người: chỉ những người đã có trong bộ nhớ hội thoại (không lộ thêm ai). Câu chờ giữ câu gốc và chỗ đại từ
+    // để lượt sau chọn "1" / bấm chip thì hỏi lại câu gốc với tên người đã chọn (clarificationFlow.resolvePendingClarification).
+    const choices = uniqueById(remembered).slice(0, MAX_OPTIONS).map((candidate) => describe(lookup(candidate.id), candidate));
+    const first = choices[0];
     return {
         clarify: {
-            pending: { intent: 'follow_up_relationship_query' },
+            persist: true,
+            pending: {
+                kind: 'ambiguous_person', intent: 'follow_up_relationship_query', subject: null, message: text,
+                options: choices, candidates: [], pronoun: { text: pronoun.text, start: pronoun.start, end: pronoun.end },
+            },
             clarification: {
                 kind: 'pronoun_mismatch',
-                question: `Bạn nói “${pronoun.text}” nhưng người vừa nhắc là ${first.label}${first.hint ? ` (${first.hint})` : ''}, không hợp cách gọi này. Bạn muốn hỏi về ai? Bạn hãy nêu tên người đó.`,
-                options: [],
+                question: `Bạn nói “${pronoun.text}” nhưng người vừa nhắc là ${first.label}${first.hint ? ` (${first.hint})` : ''}, không hợp cách gọi này. Bạn muốn hỏi về ai? (bấm chọn, trả lời số thứ tự hoặc nêu tên)`,
+                options: choices.map(({ id, label, hint }) => ({ id, label, hint })),
                 pronoun: pronoun.text,
             },
         },
     };
 }
 
-module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, PRONOUNS };
+function uniqueById(people) {
+    const seen = new Set();
+    return people.filter((person) => !seen.has(Number(person.id)) && seen.add(Number(person.id)));
+}
+
+// Câu gốc có đại từ -> thay đại từ bằng tên người đã chọn ở câu hỏi lại. Chỗ đại từ không còn khớp thì tìm lại.
+function replacePronounWith(message, pronoun, name) {
+    const text = String(message || '').normalize('NFC');
+    const at = pronoun && text.slice(pronoun.start, pronoun.end) === pronoun.text ? pronoun : findPronoun(text);
+    if (!at || !name) return text;
+    return `${text.slice(0, at.start)}${name}${text.slice(at.end)}`;
+}
+
+module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS };

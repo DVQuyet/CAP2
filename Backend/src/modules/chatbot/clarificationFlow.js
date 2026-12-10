@@ -12,6 +12,7 @@ const {
 } = require('./conversationMemoryService');
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
+const { replacePronounWith } = require('./conversationPronouns');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
 // Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
@@ -121,8 +122,11 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
         Object.assign(kinOrderContext, { order: pending.kinOrder, interp: 'both', pinnedId: Number(option.id) });
         if (option.interps?.length === 1) await setAccountPreference(turn.accountId, KIN_ORDER_PREFERENCE, option.interps[0]);
     } else {
-        turn.forced = { personId: Number(option.id), subject: pending.subject || null };
-        rememberClarificationChoice(turn.memorySessionId, subjectKey('ambiguous_person', pending.subject), { personId: Number(option.id), subject: pending.subject });
+        // Đại từ không hợp ("cố ấy"): hỏi lại câu gốc với tên người đã chọn, ghim đúng người đó (trùng tên vẫn đúng).
+        const subject = pending.pronoun ? option.label : pending.subject || null;
+        turn.forced = { personId: Number(option.id), subject };
+        rememberClarificationChoice(turn.memorySessionId, subjectKey('ambiguous_person', subject), { personId: Number(option.id), subject });
+        if (pending.pronoun) return { pending, option, message: replacePronounWith(asked, pending.pronoun, option.label) };
     }
     return { pending, option, message: asked };
 }

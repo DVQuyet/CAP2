@@ -135,7 +135,13 @@ function createClarificationResponses({ storeTurnAnswer }) {
         return res.status(200).json(body);
     }
 
-    async function narrowedResponse(res, { pending, clarification }) {
+    // Hỏi lại đã có lựa chọn. persist: lưu câu chờ ở lượt này (vd đại từ không hợp: chọn "1" ở lượt sau trả lời câu gốc).
+    async function narrowedResponse(res, { pending, clarification, persist = false }) {
+        const turn = res?.locals?.chatbotTurn;
+        if (persist && turn && pending?.options?.length) {
+            turn.pending = pending;
+            await savePendingClarification(turn, pending);
+        }
         const lines = clarification.options.map(({ label, hint }, index) =>
             `${index + 1}. ${label}${hint ? ` (${hint})` : ''}`);
         const body = withTreeFields({
