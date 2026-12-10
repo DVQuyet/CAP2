@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
-import {
-  auditFamilyTreeAPI,
-  getGenealogyPolicyAPI,
-  listRelationOverridesAPI,
-  recomputeGenerationsAPI,
-  updateGenealogyPolicyAPI,
-} from "../../api";
+import { recomputeGenerationsAPI, updateGenealogyPolicyAPI } from "../../api";
+import useGenealogyAuditData from "../../hooks/useGenealogyAuditData.js";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 
@@ -23,43 +18,20 @@ const NUMBER_FIELDS = [
 ];
 
 // Kiểm tra toàn cây (lỗi, quan hệ trái luật đã/ chưa xác nhận, cảnh báo, đời lệch), lịch sử xác nhận và cài đặt quy tắc.
-export default function GenealogyAuditDialog({ open, clanId, people = [], canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
+// Thân hộp thoại gắn lại mỗi lần mở: tab về "issues", xoá thông báo, tải lại dữ liệu.
+export default function GenealogyAuditDialog(props) {
+  return props.open ? <GenealogyAuditDialogBody {...props} /> : null;
+}
+
+function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
   const { t } = useLanguage();
   const confirm = useConfirm();
   const [tab, setTab] = useState("issues");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [audit, setAudit] = useState(null);
-  const [overrides, setOverrides] = useState([]);
-  const [policy, setPolicy] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const { audit, loading, error: loadError, reloadAudit, overrides, policy, setPolicy } = useGenealogyAuditData(clanId, onAudit);
+  const error = loadError ? friendlyErrorMessage(loadError, t) : "";
   const peopleById = useMemo(() => new Map(people.map((person) => [Number(person.id), person])), [people]);
-
-  const loadAudit = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await auditFamilyTreeAPI(clanId);
-      setAudit(result);
-      onAudit?.(result);
-    } catch (loadError) {
-      setError(friendlyErrorMessage(loadError, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [clanId, onAudit, t]);
-
-  useEffect(() => {
-    if (!open) return;
-    setTab("issues");
-    setMessage("");
-    loadAudit();
-    listRelationOverridesAPI(clanId).then((result) => setOverrides(result?.overrides || [])).catch(() => setOverrides([]));
-    getGenealogyPolicyAPI(clanId).then((result) => setPolicy(result?.policy || null)).catch(() => setPolicy(null));
-  }, [open, clanId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (!open) return null;
 
   const issues = (audit?.issues || []).slice().sort((a, b) =>
     SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || Number(a.confirmed) - Number(b.confirmed));
@@ -74,7 +46,7 @@ export default function GenealogyAuditDialog({ open, clanId, people = [], canMan
       const result = await recomputeGenerationsAPI(clanId);
       setMessage(result?.message || t("tree.audit.fixGenerationsDone"));
       await onChanged?.();
-      await loadAudit();
+      reloadAudit();
     } catch (fixError) {
       setMessage(friendlyErrorMessage(fixError, t));
     } finally {
@@ -89,7 +61,7 @@ export default function GenealogyAuditDialog({ open, clanId, people = [], canMan
       const result = await updateGenealogyPolicyAPI(clanId, policy);
       setPolicy(result?.policy || policy);
       setMessage(result?.message || t("tree.audit.policySaved"));
-      await loadAudit();
+      reloadAudit();
       await onChanged?.();
     } catch (saveError) {
       setMessage(friendlyErrorMessage(saveError, t));
@@ -253,7 +225,7 @@ export default function GenealogyAuditDialog({ open, clanId, people = [], canMan
             </button>
           ) : null}
           {tab === "issues" ? (
-            <button type="button" className="fte-ghostButton" disabled={loading} onClick={loadAudit}>
+            <button type="button" className="fte-ghostButton" disabled={loading} onClick={reloadAudit}>
               <span className="material-symbols-outlined">refresh</span>
               {t("tree.audit.rerun")}
             </button>
