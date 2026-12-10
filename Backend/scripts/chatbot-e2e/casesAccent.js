@@ -189,6 +189,6 @@ const rows = [
     [ACCESS, 'Địa chỉ của chồng Đỗ Thị Hóa ở đâu?', /không cung cấp địa chỉ/, 'hỏi qua người thân', CONTACT],
 ];
 
-module.exports = rows.concat(require('./casesTypos'), require('./casesDialect'), require('./casesPlan')).map(([group, question, expected, note, forbidden, dataset, session], index) => (
+module.exports = rows.concat(require('./casesTypos'), require('./casesDialect'), require('./casesPlan'), require('./casesL15a')).map(([group, question, expected, note, forbidden, dataset, session], index) => (
     [group, question, expected, note, forbidden, dataset || 'accent', session || `accent-${index}`]
 ));

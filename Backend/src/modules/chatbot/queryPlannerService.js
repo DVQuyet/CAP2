@@ -77,7 +77,7 @@ async function planQuery({
     if (
         rulePlan.intent
         && rulePlan.intent !== 'unknown'
-        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent))
+        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent) || rulePlan.graphOnly)
     ) {
         return {
             plan: rulePlan,

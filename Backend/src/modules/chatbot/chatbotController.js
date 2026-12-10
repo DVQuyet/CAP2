@@ -2144,7 +2144,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         } else if (eventDraftPayload) {
             responsePayload = { ...eventDraftPayload, planner };
         } else if (hasExtraIntent(parsed.intent)) { // ý định mới đăng ký ở intentRegistry.js
-            responsePayload = await handleExtraIntent(parsed.intent, { res, clanId, currentMemberId, accountId, message, parsed, context: chatbotContext, planner, turn, memory: memory || conversationMemory });
+            responsePayload = await handleExtraIntent(parsed.intent, { res, resolveNamedPerson, clanId, currentMemberId, accountId, message, parsed, context: chatbotContext, planner, turn, memory: memory || conversationMemory });
         } else if (parsed.intent === 'find_relationship') {
             responsePayload = await handleFindRelationship({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'compare_relationship') {
