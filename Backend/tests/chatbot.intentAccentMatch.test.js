@@ -43,7 +43,7 @@ test('accentMatch: vị trí nhóm bắt tính trên câu gốc, giữ dấu và
 test('intentParserService: cờ CHATBOT_ACCENT_FIRST đọc mỗi lần gọi, hai chế độ đều trả ý định', () => {
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             assert.equal(intentParser.parse('Gia phả có bao nhiêu người?').intent, 'stats_count');
             assert.equal(intentParser.parse('').intent, 'unknown');

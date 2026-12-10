@@ -16,7 +16,7 @@ function stubEngine(t, byKeys) {
     t.mock.method(relationshipEngine, 'loadClanGraph', async () => ({ people: new Map([[2, FATHER], [3, GRANDMA]]) }));
 }
 
-for (const flag of ['', '1']) {
+for (const flag of ['0', '1']) {
     test(`"ba toi" ở nhánh thông tin người: hỏi lại khi cha và bà đều có người (cờ ${flag || 'tắt'})`, async (t) => {
         const previous = process.env.CHATBOT_ACCENT_FIRST;
         process.env.CHATBOT_ACCENT_FIRST = flag;
@@ -30,7 +30,7 @@ for (const flag of ['', '1']) {
 
 test('"ba toi" chỉ một cách đọc có người (cờ tắt): không hỏi lại', async (t) => {
     const previous = process.env.CHATBOT_ACCENT_FIRST;
-    process.env.CHATBOT_ACCENT_FIRST = '';
+    process.env.CHATBOT_ACCENT_FIRST = '0';
     t.after(() => { process.env.CHATBOT_ACCENT_FIRST = previous ?? ''; });
     stubEngine(t, { cha: [FATHER] });
     const result = await resolveKinshipReference({ clanId: 1, currentMemberId: 1, names: ['ba toi'] });

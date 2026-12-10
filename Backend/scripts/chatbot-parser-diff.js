@@ -13,7 +13,7 @@ const ROW = /^([✔✘])? ?\[([^\]]*)\] (.*)\n {4}→ (.*)$/gmu;
 function run(args, accentFirst) {
     const result = spawnSync(process.execPath, [CHECK, ...args], {
         encoding: 'utf8',
-        env: { ...process.env, CHATBOT_ACCENT_FIRST: accentFirst ? '1' : '' },
+        env: { ...process.env, CHATBOT_ACCENT_FIRST: accentFirst ? '1' : '0' },
         maxBuffer: 64 * 1024 * 1024,
     });
     if (result.error) throw result.error;

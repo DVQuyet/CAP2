@@ -29,7 +29,7 @@ test('cờ tắt hay bật, câu chắt của người có tên đều có ý đ
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     const queryPlanner = require('../src/modules/chatbot/queryPlannerService');
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             assert.equal(intentParser.parse('chắt của cụ Thành').intent, 'named_descendants', `cờ "${flag}"`);
             const planned = await queryPlanner.planQuery({ message: 'chắt của cụ Thành', forceAI: true });

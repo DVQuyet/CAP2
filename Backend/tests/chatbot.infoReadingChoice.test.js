@@ -47,7 +47,7 @@ function stubChain(t, byKeys) {
 for (const [name, key, expected] of [['bà tôi', 'bà', [3, 4]], ['cố tôi', 'cụ', [9]]]) {
     test(`cờ tắt: "${name}" đọc theo bảng từ xưng hô (${key})`, async (t) => {
         const previous = process.env.CHATBOT_ACCENT_FIRST;
-        process.env.CHATBOT_ACCENT_FIRST = '';
+        process.env.CHATBOT_ACCENT_FIRST = '0';
         t.after(() => { process.env.CHATBOT_ACCENT_FIRST = previous ?? ''; });
         stubChain(t, {
             cha: [{ id: 2, display_name: 'Cha' }],

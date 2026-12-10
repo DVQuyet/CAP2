@@ -36,7 +36,7 @@ test('parser: không nhận câu hỏi phong tục, câu tra ngày, câu không 
 test('intentParserService: plan_event ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST', () => {
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             assert.equal(intentParser.parse('Lên kế hoạch giỗ ông nội').intent, 'plan_event');
             assert.equal(intentParser.parse('Lập kế hoạch họp họ cuối năm').intent, 'plan_event');

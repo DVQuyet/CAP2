@@ -26,7 +26,7 @@ test('không bắt nhầm', () => {
 test('cả hai chế độ cờ đều hiểu câu dâu rể theo chuỗi', () => {
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             assert.equal(intentParser.parse('Em dâu của bố tôi là ai?').intent, 'relationship_expression', `cờ "${flag}"`);
             assert.equal(intentParser.parse('Anh rể tôi là ai?').intent, 'find_by_kinship', `cờ "${flag}"`);

@@ -57,7 +57,7 @@ test('không cướp câu dữ liệu dòng họ hay câu cách gọi', () => {
 test('intentParserService: customs_knowledge ở cả hai chế độ cờ, câu ngày giỗ vẫn là person_anniversary', () => {
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             assert.strictEqual(intentParser.parse('Giỗ đầu là gì?').intent, 'customs_knowledge', `cờ="${flag}"`);
             assert.strictEqual(intentParser.parse('Trưởng họ là gì?').intent, 'customs_knowledge', `cờ="${flag}"`);

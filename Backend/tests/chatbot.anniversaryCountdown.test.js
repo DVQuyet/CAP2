@@ -32,7 +32,7 @@ test('không bắt nhầm', () => {
 test('cả hai chế độ cờ đều đưa câu đếm ngày vào handler ngày giỗ', () => {
     const saved = process.env.CHATBOT_ACCENT_FIRST;
     try {
-        for (const flag of ['', '1']) {
+        for (const flag of ['0', '1']) {
             process.env.CHATBOT_ACCENT_FIRST = flag;
             const parsed = intentParser.parse('Còn mấy ngày nữa đến giỗ cụ Thành?');
             assert.equal(parsed.intent, 'person_anniversary', `cờ "${flag}"`);

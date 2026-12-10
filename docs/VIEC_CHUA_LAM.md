@@ -17,7 +17,7 @@ Số đo trên main: Backend 562 → 618 test; bộ chính 200/200 + hội tho�
 cờ bật 219/219 → 322/322; Quyền hạn 8/8 → 12/12; nhóm mới: Lên kế hoạch 16/16, Câu quan hệ mới 58/58, Phong tục 25/25.
 check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh báo).
 
-**L14 chờ người dùng duyệt:** `node scripts/chatbot-parser-diff.js` cho 13/440 câu khác nhau. 11 câu sai → đúng; "Mạ tôi là ai?" chỉ đổi
+**L14 bước 1 xong (người dùng duyệt 10/12, nhánh `d1012c-l14`):** cờ `CHATBOT_ACCENT_FIRST` bật mặc định (`0/false/off` để quay về bản cũ); CI chặn bộ accent ở `--min 322` + `Chuỗi quan hệ=13`, `Quyền hạn=12`; bản cũ chạy không chặn. Còn L14 bước 2 (xóa `relationshipQueryParser.js`, `intents/legacy/`, cờ, `chatbot-parser-diff.js` – commit riêng), bước 4 (CI cấm `normalize('NFD')`/`stripDiacritics(` ngoài `text/vietnameseText.js`), bước 5 (CLAUDE.md). Danh sách đã duyệt: `node scripts/chatbot-parser-diff.js` cho 13/440 câu khác nhau. 11 câu sai → đúng; "Mạ tôi là ai?" chỉ đổi
 intent (cùng người); "con của cô ruột tôi…" mất chữ "ruột" trong câu "chưa tìm thấy" (chữ rơi ở đường find_relationship, không ở nhãn
 của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tác).
 

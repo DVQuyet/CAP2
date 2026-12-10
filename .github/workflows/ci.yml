@@ -28,18 +28,19 @@ jobs:
       - run: node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
       # Tiếng Việt có dấu: cặp chỉ khác dấu, tên trùng khi bỏ dấu, dấu rời, sai thanh, sót dấu, không dấu mơ hồ, quyền hạn.
       - run: >-
-          node scripts/chatbot-e2e-check.js --suite accent --min 96
+          node scripts/chatbot-e2e-check.js --suite accent --min 322
           --min-group "Cặp chỉ khác dấu=20" --min-group "Tên trùng khi bỏ dấu=15"
-          --min-group "Dấu rời và kiểu đặt dấu=10" --min-group "Không dấu mơ hồ=15" --min-group "Quyền hạn=6"
-      # L6: cùng hai bộ đo với parser quan hệ đọc chữ có dấu (CHATBOT_ACCENT_FIRST=1). Chỉ in số, chưa chặn,
-      # cho tới khi danh sách khác biệt (scripts/chatbot-parser-diff.js) được duyệt và cờ bật mặc định (L14).
-      - name: Bộ đo với CHATBOT_ACCENT_FIRST=1 (chưa chặn)
+          --min-group "Dấu rời và kiểu đặt dấu=10" --min-group "Không dấu mơ hồ=15" --min-group "Quyền hạn=12"
+          --min-group "Chuỗi quan hệ=13"
+      # L14: parser đọc chữ có dấu bật mặc định. Bản cũ bỏ dấu (CHATBOT_ACCENT_FIRST=0) chỉ in số, không chặn,
+      # cho tới khi xóa bản cũ (L14 bước 2).
+      - name: Bộ đo với parser cũ CHATBOT_ACCENT_FIRST=0 (không chặn)
         continue-on-error: true
         env:
-          CHATBOT_ACCENT_FIRST: '1'
+          CHATBOT_ACCENT_FIRST: '0'
         run: |
           node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
-          node scripts/chatbot-e2e-check.js --suite accent --min 109 --min-group "Chuỗi quan hệ=13"
+          node scripts/chatbot-e2e-check.js --suite accent --min 96
 
   frontend:
     runs-on: ubuntu-latest

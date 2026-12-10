@@ -17,7 +17,7 @@ function withFlag(flag, fn) {
 }
 
 const parseAccent = (message) => withFlag('1', () => intentParser.parse(message));
-const parseLegacy = (message) => withFlag('', () => intentParser.parse(message));
+const parseLegacy = (message) => withFlag('0', () => intentParser.parse(message));
 
 // [câu, ý định, kiểm tra thêm trên kết quả]
 const SAME_INTENT = [

@@ -16,7 +16,7 @@ function withFlag(flag, fn) {
     }
 }
 
-const bothModes = (message) => ['', '1'].map((flag) => withFlag(flag, () => intentParser.parse(message)));
+const bothModes = (message) => ['0', '1'].map((flag) => withFlag(flag, () => intentParser.parse(message)));
 
 // [câu, ý định, kiểm tra thêm]
 const CASES = [

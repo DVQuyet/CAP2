@@ -22,7 +22,7 @@ Không dùng dịch vụ trả phí.
 - Không bỏ dấu trước khi phân tích câu. Dùng chatbot/text/vietnameseText (toNFC, ba mức so khớp), text/lexicon,
   text/repair (sửa sai thanh, sót dấu), text/nameMatch (chấm tên theo dấu), text/pattern (mẫu câu viết có dấu).
   Parser cũ còn bỏ dấu, không thêm chỗ bỏ dấu mới. Parser quan hệ gọi qua relationshipParsing.js
-  (cờ CHATBOT_ACCENT_FIRST chọn text/relationshipParser; mặc định tắt tới bước L14).
+  (cờ CHATBOT_ACCENT_FIRST bật mặc định từ L14; đặt 0 để quay về parser cũ cho tới khi xóa bản cũ).
 - Từ mới thêm vào text/lexicon bằng chữ có dấu; không viết tay dạng không dấu (bảng không dấu và bảng mơ hồ tự sinh).
 - Câu không dấu mà nhiều cách hiểu thì hỏi lại, không đoán.
 - LLM chỉ lập kế hoạch hoặc trả lời kiến thức phong tục; quan hệ họ hàng do graph trả lời.
@@ -57,7 +57,7 @@ Không dùng dịch vụ trả phí.
 
 ## Kiểm tra trước khi xong
 - Backend: cd Backend && npm test && node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
-  && node scripts/chatbot-e2e-check.js --suite accent --min 96
+  && node scripts/chatbot-e2e-check.js --suite accent --min 322
 - Frontend: cd Frontend && npm run lint && npm test && npm run build
 - Cả hai: npm test và npm run lint ở gốc repo.
 - Đổi giao diện cây: chụp ảnh 390x844 và 1280x800 trên dev/tree-preview.html bằng Frontend/dev/tree-shots.sh, so với docs/anh/.
