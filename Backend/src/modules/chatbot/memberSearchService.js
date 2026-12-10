@@ -3,6 +3,7 @@ const relationshipEngine = require('./relationshipEngine');
 const { createCache } = require('../../platform/cache');
 
 const { applyAccentScore } = require('./text/nameMatch');
+const { toNFC, stripAll } = require('./text/vietnameseText');
 
 const { personName } = relationshipEngine;
 
@@ -10,14 +11,11 @@ const fullNameOf = (row) => [row.surname, row.middle_name, row.first_name].filte
 
 const tableExistenceCache = createCache('chatbot.memberSearch.tableExists', { max: 200 });
 
-function normalizeText(value) {
-    return String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/\u0111/g, 'd')
-        .replace(/\u0110/g, 'D')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
+// Khóa so khớp mức 3 (không dấu, chữ thường, bỏ dấu câu) để tìm cả tên gõ không dấu; bỏ dấu qua stripAll của
+// text/vietnameseText (nơi duy nhất được bỏ dấu). Điểm theo dấu do applyAccentScore (text/nameMatch) chấm sau:
+// gõ "Hòa" thì Hòa thắng Hoa, Hóa; câu không dấu thì ngang nhau và nơi gọi hỏi lại.
+function plainKey(value) {
+    return stripAll(toNFC(value || ''))
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s]/gu, ' ')
         .replace(/\s+/g, ' ')
@@ -52,11 +50,11 @@ async function tableExists(tableName) {
 }
 
 function scorePerson(row, queryText, aliases = []) {
-    const normalizedQuery = normalizeText(queryText);
+    const normalizedQuery = plainKey(queryText);
     const displayName = personName(row);
-    const normalizedName = normalizeText(displayName);
-    const fullName = normalizeText([row.surname, row.middle_name, row.first_name].filter(Boolean).join(' '));
-    const normalizedAliases = aliases.map(normalizeText).filter(Boolean);
+    const normalizedName = plainKey(displayName);
+    const fullName = plainKey([row.surname, row.middle_name, row.first_name].filter(Boolean).join(' '));
+    const normalizedAliases = aliases.map(plainKey).filter(Boolean);
 
     if (!normalizedQuery) return 0;
     if (normalizedName === normalizedQuery || fullName === normalizedQuery || normalizedAliases.includes(normalizedQuery)) return 1;
@@ -77,8 +75,8 @@ function scorePerson(row, queryText, aliases = []) {
 }
 
 function levenshtein(a, b) {
-    const left = normalizeText(a);
-    const right = normalizeText(b);
+    const left = plainKey(a);
+    const right = plainKey(b);
     if (!left) return right.length;
     if (!right) return left.length;
     const dp = Array.from({ length: left.length + 1 }, () => Array(right.length + 1).fill(0));
@@ -100,7 +98,7 @@ function levenshtein(a, b) {
 function fuzzyScore(row, queryText) {
     const name = personName(row);
     const distance = levenshtein(queryText, name);
-    const maxLength = Math.max(normalizeText(queryText).length, normalizeText(name).length, 1);
+    const maxLength = Math.max(plainKey(queryText).length, plainKey(name).length, 1);
     const similarity = 1 - distance / maxLength;
     return similarity >= 0.72 ? similarity * 0.78 : 0;
 }
@@ -123,14 +121,14 @@ function mergeCandidate(map, row) {
 }
 
 function findPersonByName(query, persons = []) {
-    const normalizedQuery = normalizeText(query);
+    const normalizedQuery = plainKey(query);
     if (!normalizedQuery || !Array.isArray(persons)) return [];
 
     const rows = persons
         .map((person) => {
             const displayName = personName(person);
-            const normalizedName = normalizeText(displayName);
-            const fullName = normalizeText([person.surname, person.middle_name, person.first_name].filter(Boolean).join(' '));
+            const normalizedName = plainKey(displayName);
+            const fullName = plainKey([person.surname, person.middle_name, person.first_name].filter(Boolean).join(' '));
             const haystack = [normalizedName, fullName].filter(Boolean).join(' ');
             const tokens = normalizedQuery.split(' ').filter((token) => token.length > 1);
             const tokenMatches = tokens.filter((token) => haystack.includes(token)).length;
@@ -161,7 +159,7 @@ function findPersonByName(query, persons = []) {
 
 async function searchPeopleByName({ clanId, name, limit = 10 }) {
     const cleanedName = cleanHumanName(name);
-    const normalizedName = normalizeText(cleanedName || name);
+    const normalizedName = plainKey(cleanedName || name);
     if (!clanId || !normalizedName) return [];
 
     const like = `%${cleanedName || name}%`;
@@ -282,7 +280,7 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
 }
 
 module.exports = {
-    normalizeText,
+    plainKey,
     cleanHumanName,
     findPersonByName,
     searchPeopleByName,

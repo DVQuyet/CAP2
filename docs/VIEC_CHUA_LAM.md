@@ -20,8 +20,8 @@ check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh b
 **L14 bước 4 xong (nhánh `d1012c-l14-guard`):** `scripts/check-accent-strip.js` (CI, sau check-file-size) đếm dòng bỏ dấu
 (`normalize('NFD')`, `normalizeText(`, `stripDiacritics(`, khoảng U+0300–U+036F) trong `src/modules/chatbot` ngoài
 `text/vietnameseText.js`; chỗ cũ ở `scripts/accent-strip-allowlist.json` chỉ được giảm (`--update`). Ba bản `hasTone` giống hệt
-nhau đã gom về `vietnameseText` (commit chỉ di chuyển). Còn 28 dòng ở 7 file: `memberSearchService.js` 13 (tìm tên bỏ dấu,
-thay bằng `text/nameMatch` là đổi hành vi – M), `answerGroundingService.js` 5, `chatbotController.js` 4, `dataIntentHandlers.js` 2,
+nhau đã gom về `vietnameseText` (commit chỉ di chuyển). Còn 15 dòng ở 6 file (`memberSearchService.js` đã gỡ ở nhánh `d1012c-member-search`: khóa so khớp mức 3 `plainKey` đi qua
+`vietnameseText.stripAll`, test so với hàm cũ trên 17 kiểu tên, kết quả tìm người không đổi): `answerGroundingService.js` 5, `chatbotController.js` 4, `dataIntentHandlers.js` 2,
 `vietnameseKinshipRules.js` 2, `kinshipTermService.js` 1, `typingNormalizer.js` 1 – gỡ dần, mỗi lần chạy `--update`.
 L14 bước 5 (CLAUDE.md) đã làm cùng bước 2 và 4.
 
