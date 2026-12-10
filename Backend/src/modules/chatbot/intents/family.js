@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): con ruột/nuôi, con, vợ chồng, cha mẹ của một người.
-// Bản cũ (bỏ dấu) ở legacy/family.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // Tên người cắt theo vị trí trên câu gốc nên giữ nguyên dấu. "còn" khác "con", "bà" khác "ba" khi câu có dấu.
 const { sentenceMode } = require('../text/vietnameseText');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');

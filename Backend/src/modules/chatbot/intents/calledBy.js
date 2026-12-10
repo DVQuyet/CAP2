@@ -1,7 +1,7 @@
 // "X gọi tôi là gì?", "Ông nội gọi tôi là gì?", "tran van hung goi toi la gi", "Chú Nam kêu tôi bằng gì?" (L15):
 // người X xưng hô với người hỏi thế nào (chiều ngược của "X là gì của tôi"). Và "toi goi tran van nam la gi" không dấu:
 // bản có dấu đã do parseCallTermQuestion hiểu, câu không dấu đi cùng handler find_relationship sẵn có.
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu.
+// Đọc chữ có dấu (accentMatch), không bỏ dấu.
 // graphOnly: quan hệ họ hàng do đồ thị trả lời, bộ lập kế hoạch không chuyển câu sang LLM.
 const { splitKinshipTerms } = require('../kinshipTermService');
 const { sentenceMode } = require('../text/vietnameseText');

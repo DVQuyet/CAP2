@@ -1,7 +1,7 @@
 // "Tôi có họ hàng gì với X không?", "Tôi với X có họ hàng không?", "X có phải bà con của tôi không?" (L15):
 // hỏi CÓ/KHÔNG về quan hệ họ hàng; handler tìm đường ngắn nhất trên đồ thị gia phả.
 // "Tôi và X có họ hàng gì không", "A với B có họ với nhau không" giữ cho parseCompareRelationship như trước.
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu.
+// Đọc chữ có dấu (accentMatch), không bỏ dấu.
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, isSelf } = require('./accentMatch');
 

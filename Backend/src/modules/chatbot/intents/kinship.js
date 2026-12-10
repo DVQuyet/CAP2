@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): so hai người, cách gọi, quan hệ với người hỏi, người thân gần nhất.
-// Bản cũ (bỏ dấu) ở legacy/kinship.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // parseKinshipLookup ở kinshipLookup.js (dùng chung cho hai chế độ).
 const { sentenceMode } = require('../text/vietnameseText');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');

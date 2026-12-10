@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): ngày giỗ một người, sự kiện sắp tới, tra sự kiện, kỷ niệm.
-// Bản cũ (bỏ dấu) ở legacy/events.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // Tên người và từ khóa sự kiện cắt theo vị trí trên câu gốc nên giữ nguyên dấu.
 const { splitKinshipTerms } = require('../kinshipTermService');
 const { toNFC } = require('../text/vietnameseText');

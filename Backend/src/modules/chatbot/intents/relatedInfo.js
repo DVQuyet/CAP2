@@ -1,6 +1,6 @@
 // Thông tin của người thân của một người khác: "Vợ của Đinh Văn Lâm sinh năm nào?", "Con trai của Đinh Văn Lâm
 // quê ở đâu?", "vo cua dinh van lam sinh nam nao"; và chuỗi xưng hô của chính người hỏi: "Vợ của ông nội tôi sinh năm nào?".
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu.
+// Đọc chữ có dấu (accentMatch), không bỏ dấu.
 // Trả { intent: 'person_info', subtype, entities, relationOf? }: relationOf.keys là chuỗi xưng hô đi từ người chủ
 // ("con trai của vợ của X" -> ['vợ', 'con trai']). Handler thông tin người (dataIntentHandlers) tra và che liên hệ như cũ.
 const { splitKinshipTerms } = require('../kinshipTermService');

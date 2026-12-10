@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): đếm con cháu, xếp hạng tuổi và đời, thống kê, cùng đời, tổ tiên, đời thứ mấy.
-// Bản cũ (bỏ dấu) ở legacy/stats.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // "năm" (năm sinh) và "nam" (giới tính), "chi" (chi họ) và "chị" khác nhau khi câu có dấu.
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, cutTail, isSelf } = require('./accentMatch');

@@ -1,13 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const legacy = require('../src/modules/chatbot/relationshipQueryParser');
 const accent = require('../src/modules/chatbot/text/relationshipParser');
 const { resolveRelationshipExpression } = require('../src/modules/chatbot/relationshipExpressionResolver');
 const { plainTermToKey } = require('../src/modules/chatbot/kinshipTermService');
 const { runWithQuestion, restoreAccents } = require('../src/modules/chatbot/text/nameMatch');
 
-// Câu mà hai parser phải cho cùng chuỗi cạnh (parser cũ là mốc).
+// Chuỗi cạnh tính từ người hỏi (trước đây so với parser cũ, đã xóa ở L14).
 const SHARED = [
     ['ông ngoại của tôi', ['mother', 'father']],
     ['ông ngoại của vợ tôi', ['spouse', 'mother', 'father']],
@@ -21,7 +20,7 @@ const SHARED = [
     ['anh họ của tôi tên gì', ['parent', 'older_sibling', 'son']],
 ];
 
-for (const [name, parser] of [['parser cũ', legacy], ['parser có dấu', accent]]) {
+for (const [name, parser] of [['parser có dấu', accent]]) {
     test(`${name}: chuỗi quan hệ tính từ người hỏi`, () => {
         for (const [sentence, chain] of SHARED) {
             const ast = parser.parseRelationshipExpression(sentence);
@@ -48,7 +47,7 @@ for (const [name, parser] of [['parser cũ', legacy], ['parser có dấu', accen
     });
 }
 
-test('parser có dấu: bà khác ba, cố khác cô (parser cũ lẫn cả hai cặp)', () => {
+test('parser có dấu: bà khác ba, cố khác cô', () => {
     const terms = (sentence) => accent.parseRelationshipExpression(sentence).terms;
     assert.deepEqual(terms('Mẹ của bà tôi là ai?'), ['mẹ', 'bà']);
     assert.deepEqual(terms('Mẹ của ba tôi là ai?'), ['mẹ', 'cha']);
@@ -57,10 +56,6 @@ test('parser có dấu: bà khác ba, cố khác cô (parser cũ lẫn cả hai 
     assert.deepEqual(terms(('Con của cố tôi').normalize('NFD')), ['con', 'cụ'], 'dấu rời');
     assert.deepEqual(accent.parseRelationshipExpression('Mẹ của bà tôi').chain, ['parent', 'mother', 'mother']);
     assert.equal(accent.parseRelationshipExpression('Mẹ của bà tôi').readings, undefined, 'câu có dấu chỉ có một cách đọc');
-
-    // Mốc hiện trạng: parser cũ đổi "bà" thành "cha", "cố" thành "cô".
-    assert.deepEqual(legacy.parseRelationshipExpression('Mẹ của bà tôi là ai?').chain, ['father', 'mother']);
-    assert.deepEqual(legacy.parseRelationshipExpression('Con của cố tôi').chain, ['father', 'sister', 'child']);
 
     assert.deepEqual(accent.parseNamedRelationshipExpression('Bà của Trần Văn Khôi là ai?').terms, ['bà']);
     assert.deepEqual(accent.parseNamedRelationshipExpression('Ba của Trần Văn Khôi là ai?').terms, ['cha']);

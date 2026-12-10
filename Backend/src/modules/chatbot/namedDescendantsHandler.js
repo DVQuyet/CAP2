@@ -1,6 +1,6 @@
 // Trả lời "Chắt của cụ Đinh Công Thành gồm những ai?" (intent named_descendants, parser intents/namedDescendants.js).
 // Tìm người theo tên trong đúng dòng họ (memberSearch: thành viên thường không thấy người bị ẩn), trùng tên thì hỏi lại
-// rồi nhớ lựa chọn; đi xuống theo resolveKinshipChain như câu "<quan hệ> của <tên>" khi cờ CHATBOT_ACCENT_FIRST bật.
+// rồi nhớ lựa chọn; đi xuống theo resolveKinshipChain như câu "<quan hệ> của <tên>".
 // Chỉ trả tên người, không trả thông tin liên hệ.
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');

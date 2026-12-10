@@ -56,7 +56,7 @@ function splitKinshipTerms(fragment) {
     return { terms, rest, accented };
 }
 
-// Từ xưng hô không dấu (kết quả relationshipQueryParser: "em trai", "ong noi", "cha") -> key có dấu, hoặc null.
+// Từ xưng hô không dấu ("em trai", "ong noi", "cha") -> key có dấu, hoặc null.
 function plainTermToKey(term) {
     // Parser mới (text/relationshipParser.js) đã trả sẵn key có dấu.
     if (lexicon.getKinshipTerm(term)) return term;

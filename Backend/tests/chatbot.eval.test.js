@@ -63,7 +63,7 @@ require.cache[require.resolve(enginePath)] = {
 };
 
 const intentParser = require('../src/modules/chatbot/intentParserService');
-const { parseRelationshipExpression } = require('../src/modules/chatbot/relationshipQueryParser');
+const { parseRelationshipExpression } = require('../src/modules/chatbot/text/relationshipParser');
 const { resolveKinshipReference } = require('../src/modules/chatbot/kinshipReferenceService');
 
 // Câu hỏi xưng hô -> những người đúng trong gia phả mẫu ([] = không có ai).

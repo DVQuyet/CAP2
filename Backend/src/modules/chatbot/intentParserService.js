@@ -1,26 +1,7 @@
 // Phân loại ý định câu hỏi bằng luật. Các parser nằm ở intents/; file này chỉ giữ thứ tự gọi.
-// Cờ CHATBOT_ACCENT_FIRST bật: dùng parser đọc chữ có dấu ở intents/*.js (bước L8); tắt: bản cũ ở intents/legacy/.
-// Nhóm nào chưa chuyển thì bản mới chính là bản cũ.
-const { accentFirst } = require('./accentFirstFlag');
+// Mọi parser đọc chữ có dấu (bước L8; bản cũ bỏ dấu đã xóa ở L14).
 const { stripQuestionNoise } = require('./intents/shared');
 
-const LEGACY_GROUPS = [
-    require('./intents/legacy/identity'),
-    require('./intents/legacy/events'),
-    require('./intents/legacy/family'),
-    require('./intents/legacy/kinship'),
-    require('./intents/legacy/stats'),
-    require('./intents/legacy/person'),
-    require('./intents/relatedInfo'),
-    require('./intents/customs'),
-    require('./intents/planEvent'),
-    require('./intents/calledBy'),
-    require('./intents/kinshipCheck'),
-    require('./intents/familySide'),
-    require('./intents/inLawChain'),
-    require('./intents/namedDescendants'),
-    require('./intents/anniversaryCountdown'),
-];
 const ACCENT_GROUPS = [
     require('./intents/identity'),
     require('./intents/events'),
@@ -87,7 +68,6 @@ function inOrder(groups) {
     });
 }
 
-const LEGACY_PARSERS = inOrder(LEGACY_GROUPS);
 const ACCENT_PARSERS = inOrder(ACCENT_GROUPS);
 
 function parse(message) {
@@ -96,8 +76,7 @@ function parse(message) {
         return { intent: 'unknown', confidence: 0, entities: {} };
     }
 
-    const parsers = accentFirst() ? ACCENT_PARSERS : LEGACY_PARSERS;
-    for (const parser of parsers) {
+    for (const parser of ACCENT_PARSERS) {
         const result = parser(normalizedMessage);
         if (result) return result;
     }

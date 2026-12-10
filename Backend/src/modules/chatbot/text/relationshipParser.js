@@ -1,4 +1,4 @@
-// Parser biểu thức quan hệ làm trên chữ CÓ dấu (thay relationshipQueryParser.js khi bật CHATBOT_ACCENT_FIRST).
+// Parser biểu thức quan hệ làm trên chữ CÓ dấu (thay relationshipQueryParser.js cũ, đã xóa ở L14).
 //   "mẹ của bà tôi"      -> terms ['mẹ', 'bà']   (bà, không phải ba)
 //   "mẹ của ba tôi"      -> terms ['mẹ', 'cha']  (ba trong câu có dấu là cha)
 //   "me cua ba toi"      -> hai cách đọc: ['mẹ', 'cha'] và ['mẹ', 'bà']; nơi gọi tra gia phả rồi trả lời hoặc hỏi lại

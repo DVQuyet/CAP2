@@ -32,15 +32,6 @@ jobs:
           --min-group "Cặp chỉ khác dấu=20" --min-group "Tên trùng khi bỏ dấu=15"
           --min-group "Dấu rời và kiểu đặt dấu=10" --min-group "Không dấu mơ hồ=15" --min-group "Quyền hạn=12"
           --min-group "Chuỗi quan hệ=13"
-      # L14: parser đọc chữ có dấu bật mặc định. Bản cũ bỏ dấu (CHATBOT_ACCENT_FIRST=0) chỉ in số, không chặn,
-      # cho tới khi xóa bản cũ (L14 bước 2).
-      - name: Bộ đo với parser cũ CHATBOT_ACCENT_FIRST=0 (không chặn)
-        continue-on-error: true
-        env:
-          CHATBOT_ACCENT_FIRST: '0'
-        run: |
-          node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
-          node scripts/chatbot-e2e-check.js --suite accent --min 96
 
   frontend:
     runs-on: ubuntu-latest

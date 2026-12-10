@@ -1,9 +1,6 @@
 const assert = require('assert');
-const {
-    normalizeRelationshipQuery,
-    relationshipTermToEdges,
-    parseRelationshipExpression,
-} = require('../src/modules/chatbot/relationshipQueryParser');
+// Parser biểu thức quan hệ có dấu (text/relationshipParser) + bộ giải quan hệ. Trước L14 test này chạy trên parser cũ.
+const { parseRelationshipExpression, parseNamedRelationshipExpression } = require('../src/modules/chatbot/text/relationshipParser');
 const { resolveRelationshipExpression } = require('../src/modules/chatbot/relationshipExpressionResolver');
 
 function assertChain(text, expectedChain) {
@@ -12,9 +9,6 @@ function assertChain(text, expectedChain) {
     assert.deepStrictEqual(ast.chain, expectedChain);
     assert.strictEqual(ast.base, 'me');
 }
-
-assert.strictEqual(normalizeRelationshipQuery('  Ông ngoại của VỢ tôi? '), 'ong ngoai cua vo toi');
-assert.deepStrictEqual(relationshipTermToEdges('ông ngoại'), ['mother', 'father']);
 
 assertChain('ông ngoại của tôi', ['mother', 'father']);
 assertChain('ông ngoại của vợ tôi', ['spouse', 'mother', 'father']);
@@ -74,7 +68,6 @@ assert.strictEqual(noMatchResult.ok, false);
 assert.strictEqual(noMatchResult.reason, 'no_matching_person');
 
 // "<quan hệ> của <tên người>": hỏi về người khác theo tên (trước đây chỉ hiểu khi gốc là "tôi").
-const { parseNamedRelationshipExpression } = require('../src/modules/chatbot/relationshipQueryParser');
 const namedFather = parseNamedRelationshipExpression('Cha của Đinh Viết Lâm?');
 assert.strictEqual(namedFather.personName, 'Đinh Viết Lâm');
 assert.deepStrictEqual(namedFather.chain, ['father']);

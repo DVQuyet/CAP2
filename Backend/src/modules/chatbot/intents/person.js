@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): một người có trong gia phả không, thông tin một người.
-// Bản cũ (bỏ dấu) ở legacy/person.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // Tên người cắt theo vị trí trên câu gốc nên giữ nguyên dấu ("Hòa" không thành "hoa").
 // "nam" không dấu đứng sau "sinh/mất" vẫn nhận là "năm" (sinh nam nào): "sinh nam" không phải cách nói khác.
 const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');

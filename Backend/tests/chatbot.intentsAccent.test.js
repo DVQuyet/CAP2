@@ -17,7 +17,6 @@ function withFlag(flag, fn) {
 }
 
 const parseAccent = (message) => withFlag('1', () => intentParser.parse(message));
-const parseLegacy = (message) => withFlag('0', () => intentParser.parse(message));
 
 // [câu, ý định, kiểm tra thêm trên kết quả]
 const SAME_INTENT = [
@@ -102,40 +101,31 @@ test('L8: câu có dấu, sai thanh, thiếu dấu và không dấu ra cùng ý 
         const accent = parseAccent(message);
         if (intent) assert.equal(accent.intent, intent, message);
         if (check) assert.ok(check(accent), `${message}: ${JSON.stringify(accent)}`);
-        assert.equal(accent.intent, parseLegacy(message).intent, `${message}: bản mới khác ý định bản cũ`);
     }
 });
 
-test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm khi bật cờ', () => {
-    // "thơ" (không thanh) khác "thờ": bản cũ bỏ dấu nên nhận là nhà thờ.
-    assert.equal(parseLegacy('Nhà thơ họ ở đâu').intent, 'clan_info');
+test('L8: chữ khác dấu mang nghĩa khác không bị nhận nhầm', () => {
+    // "thơ" (không thanh) khác "thờ" (bản cũ bỏ dấu, đã xóa ở L14, nhận là nhà thờ).
     assert.notEqual(parseAccent('Nhà thơ họ ở đâu').intent, 'clan_info');
     // "giờ" không phải "giỗ"; "lẻ" không phải "lễ".
-    assert.equal(parseLegacy('thêm lịch họp chi lúc 7 giờ tối').entities.kind, 'death_anniversary');
     assert.notEqual(parseAccent('thêm lịch họp chi lúc 7 giờ tối').entities.kind, 'death_anniversary');
-    assert.equal(parseLegacy('Tuần sau có ngày lẻ nào').intent, 'events_upcoming');
     assert.equal(parseAccent('Tuần sau có ngày lẻ nào').intent, 'unknown');
     // "chị" không phải "chi" (chi họ).
-    assert.equal(parseLegacy('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
     assert.notEqual(parseAccent('Dòng họ có bao nhiêu chị').entities.metric, 'branch_count');
     // "bà" không phải "ba" (cha); "còn" không phải "con".
-    assert.equal(parseLegacy('Ai là bà của Đinh Văn Bình').intent, 'find_parents');
     assert.notEqual(parseAccent('Ai là bà của Đinh Văn Bình').intent, 'find_parents');
-    assert.equal(parseLegacy('Đinh Văn Bình có còn sống không').intent, 'list_children');
     assert.notEqual(parseAccent('Đinh Văn Bình có còn sống không').intent, 'list_children');
     // "bà già" (mẹ) không phải cha.
     assert.equal(parseAccent('Bà già của Đinh Văn Bình là ai').entities.parentType, 'mother');
     // Câu không dấu "ba cua X la ai" (cha hay bà) để parser quan hệ hỏi lại, không đoán.
     assert.notEqual(parseAccent('ba cua dinh van binh la ai').intent, 'find_parents');
     // Tên người giữ dấu: "Hòa" không bị đọc thành "hoa".
-    assert.equal(parseLegacy('Trong gia phả có ai tên Hòa không').entities.rawName, 'hoa');
     assert.equal(parseAccent('Trong gia phả có ai tên Hòa không').entities.rawName, 'hòa');
     // Đuôi hỏi gõ sai thanh / thiếu dấu không dính vào tên.
     assert.deepEqual(parseAccent('Sđt cũa chu Nam').entities, ['chu Nam', 'Nam']);
 });
 
 test('L8: sai thanh vẫn hiểu khi gọi thẳng parser (không qua normalizeTyping)', () => {
-    assert.equal(parseLegacy('Giổ ông nội ngày nào').intent, 'unknown');
     const accent = parseAccent('Giổ ông nội ngày nào');
     assert.equal(accent.intent, 'person_anniversary');
     assert.equal(accent.entities.kinshipTerm, 'ông nội');

@@ -6,7 +6,7 @@ const path = require('path');
 
 const chatbot = path.join(__dirname, '..', 'src', 'modules', 'chatbot');
 const intentParser = require(path.join(chatbot, 'intentParserService'));
-const relationshipParser = require(path.join(chatbot, 'relationshipQueryParser'));
+const relationshipParser = require(path.join(chatbot, 'text', 'relationshipParser'));
 const { parseEventCommand } = require(path.join(chatbot, 'eventCommandService'));
 
 const QUESTIONS = {

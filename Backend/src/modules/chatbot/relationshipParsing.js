@@ -1,17 +1,9 @@
-// Cửa vào chung cho parser biểu thức quan hệ.
-//   CHATBOT_ACCENT_FIRST=1  -> text/relationshipParser.js (đọc chữ có dấu, câu không dấu trả nhiều cách đọc)
-//   mặc định                -> relationshipQueryParser.js (bỏ dấu cả câu) cho tới khi danh sách khác biệt được duyệt (L14)
+// Cửa vào chung cho parser biểu thức quan hệ: text/relationshipParser.js (đọc chữ có dấu, câu không dấu trả nhiều
+// cách đọc). Parser cũ bỏ dấu đã xóa ở L14.
 // pickRelationshipReading chọn cách đọc của câu không dấu bằng dữ liệu gia phả: các cách đọc ra cùng người thì
 // trả lời, ra người khác nhau thì hỏi lại; không đoán.
 const relationshipEngine = require('./relationshipEngine');
-const legacyParser = require('./relationshipQueryParser');
-const accentParser = require('./text/relationshipParser');
-
-const { accentFirst } = require('./accentFirstFlag');
-const parser = () => (accentFirst() ? accentParser : legacyParser);
-
-const parseRelationshipExpression = (text) => parser().parseRelationshipExpression(text);
-const parseNamedRelationshipExpression = (text) => parser().parseNamedRelationshipExpression(text);
+const { parseRelationshipExpression, parseNamedRelationshipExpression } = require('./text/relationshipParser');
 
 const capitalizeFirst = (text) => text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1);
 const idsKey = (people) => people.map((item) => Number(item.id)).sort((a, b) => a - b).join(',');
@@ -56,7 +48,6 @@ async function pickRelationshipReading(ast, { clanId, currentMemberId, owner = n
 }
 
 module.exports = {
-    accentFirst,
     parseRelationshipExpression,
     parseNamedRelationshipExpression,
     pickRelationshipReading,

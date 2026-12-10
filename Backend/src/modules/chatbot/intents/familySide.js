@@ -1,6 +1,6 @@
 // "Bên ngoại tôi có những ai?", "Bên nội tôi gồm những ai?", "họ nội của tôi", "ben ngoai toi co nhung ai",
 // "Đằng nội tui có mấy người?" (L15): liệt kê họ hàng theo nhánh cha (nội) hoặc mẹ (ngoại) của người hỏi.
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu.
+// Đọc chữ có dấu (accentMatch), không bỏ dấu.
 // Chỉ nhận khi câu nói về chính người hỏi (có "tôi/mình" hoặc không nêu ai); "bên ngoại của Trần Văn A" để sau.
 const { stripQuestionNoise } = require('./shared');
 const { words } = require('./accentMatch');

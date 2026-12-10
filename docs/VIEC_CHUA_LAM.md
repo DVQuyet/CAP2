@@ -17,6 +17,15 @@ Số đo trên main: Backend 562 → 618 test; bộ chính 200/200 + hội tho�
 cờ bật 219/219 → 322/322; Quyền hạn 8/8 → 12/12; nhóm mới: Lên kế hoạch 16/16, Câu quan hệ mới 58/58, Phong tục 25/25.
 check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh báo).
 
+**L14 bước 2 xong (người dùng duyệt 10/12, nhánh `d1012c-l14-cleanup`):** đã xóa `relationshipQueryParser.js`, `intents/legacy/`,
+`accentFirstFlag.js` (cờ `CHATBOT_ACCENT_FIRST`), `scripts/chatbot-parser-diff.js`, bước CI chạy parser cũ. Trước đó hai commit riêng:
+`coreferenceResolver.js` đọc đại từ bằng parser có dấu (câu không dấu nhiều cách đọc thì thay tên để hỏi lại), và chuyển nguyên văn
+`parseKinshipLookup` sang `intents/kinshipLookup.js`. `tests/chatbot.relationshipParser.test.js` chuyển sang parser có dấu.
+Số đo: npm test 616 (bỏ 2 test chạy riêng parser cũ), bộ chính 200/200 + 21/21, accent 322/322, Quyền hạn 12/12.
+Còn mở: ~10 file test vẫn đặt `process.env.CHATBOT_ACCENT_FIRST` trong vòng `['0', '1']` (nay không còn tác dụng, chạy hai lần
+cùng kết quả) – dọn khi chạm tới các file đó (S). L14 bước 4 (CI cấm `normalize('NFD')`/`stripDiacritics(` ngoài
+`text/vietnameseText.js`; còn chỗ bỏ dấu ở `memberSearchService.normalizeText`, `chatbotController.normalizeName`) – M.
+
 **L14 bước 1 xong (người dùng duyệt 10/12, nhánh `d1012c-l14`):** cờ `CHATBOT_ACCENT_FIRST` bật mặc định (`0/false/off` để quay về bản cũ); CI chặn bộ accent ở `--min 322` + `Chuỗi quan hệ=13`, `Quyền hạn=12`; bản cũ chạy không chặn. Còn L14 bước 2 (xóa `relationshipQueryParser.js`, `intents/legacy/`, cờ, `chatbot-parser-diff.js` – commit riêng), bước 4 (CI cấm `normalize('NFD')`/`stripDiacritics(` ngoài `text/vietnameseText.js`), bước 5 (CLAUDE.md). Danh sách đã duyệt: `node scripts/chatbot-parser-diff.js` cho 13/440 câu khác nhau. 11 câu sai → đúng; "Mạ tôi là ai?" chỉ đổi
 intent (cùng người); "con của cô ruột tôi…" mất chữ "ruột" trong câu "chưa tìm thấy" (chữ rơi ở đường find_relationship, không ở nhãn
 của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tác).

@@ -1,6 +1,6 @@
 // Chuỗi xưng hô của người hỏi có dâu/rể (L15): "Em dâu của bố tôi là ai?", "Em rể của mẹ tôi là ai?",
-// "chị dâu của bố tôi", "em dau cua bo toi la ai". Đọc bằng parser có dấu (text/relationshipParser), dùng ở cả hai chế độ
-// cờ CHATBOT_ACCENT_FIRST; không bỏ dấu. Trả kế hoạch relationship_expression cùng dạng kế hoạch "rule_expression" của
+// "chị dâu của bố tôi", "em dau cua bo toi la ai". Đọc bằng parser có dấu (text/relationshipParser),
+// không bỏ dấu. Trả kế hoạch relationship_expression cùng dạng kế hoạch "rule_expression" của
 // queryPlannerService, để handler sẵn có (handlePlannedRelationshipExpression) tra đồ thị theo resolveKinshipChain:
 // câu không dấu nhiều cách đọc thì tra gia phả rồi trả lời hoặc hỏi lại như mọi chuỗi quan hệ khác.
 // Câu một từ ("Anh rể tôi là ai?") đã do parseKinshipLookup hiểu, file này chỉ nhận chuỗi từ hai cách gọi.

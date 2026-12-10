@@ -1,5 +1,4 @@
 // Parser ý định đọc chữ có dấu (bước L8): người hỏi là ai, thông tin và lịch sử dòng họ, chào hỏi.
-// Bản cũ (bỏ dấu) ở legacy/identity.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
 // Mẫu viết một lần bằng chữ có dấu; câu không dấu và câu thiếu dấu vài chữ do accentMatch xử lý.
 const { stripQuestionNoise } = require('./shared');
 const { words } = require('./accentMatch');

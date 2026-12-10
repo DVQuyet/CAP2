@@ -1,6 +1,6 @@
 // Lên kế hoạch sự kiện (mục C, nhóm 2): "Lên kế hoạch giỗ ông nội", "Lập kế hoạch họp họ cuối năm",
 // "chuẩn bị giỗ Trần Văn Hưng", "kế hoạch mừng thọ bà nội", "len ke hoach gio ong noi".
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu. Người (who) cắt trên câu
+// Đọc chữ có dấu (accentMatch), không bỏ dấu. Người (who) cắt trên câu
 // gốc nên giữ nguyên dấu; tìm người và hỏi lại khi mơ hồ do handler (eventPlanHandler.js) làm bằng luồng sẵn có.
 // Trả { intent: 'plan_event', entities: { kind, who, label } }.
 const { toNFC } = require('../text/vietnameseText');

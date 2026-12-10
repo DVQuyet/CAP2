@@ -1,7 +1,7 @@
 // Con cháu theo độ sâu của một người có tên (L15): "Chắt của cụ Đinh Công Thành gồm những ai?",
 // "Cháu của ông Đinh Văn Hòa là những ai?", "chắt của cụ Thành", "chat cua cu dinh cong thanh gom nhung ai".
-// Đọc bằng parser có dấu (text/relationshipParser.parseNamedRelationshipExpression), dùng ở cả hai chế độ cờ
-// CHATBOT_ACCENT_FIRST; không bỏ dấu. Chỉ nhận chuỗi đi xuống (con, cháu, chắt...). Khi cờ bật, bước
+// Đọc bằng parser có dấu (text/relationshipParser.parseNamedRelationshipExpression), 
+// không bỏ dấu. Chỉ nhận chuỗi đi xuống (con, cháu, chắt...). Bước
 // "quan hệ của người có tên" trong controller đã trả lời trước nên parser này chỉ là đường dự phòng.
 // Trả { intent: 'named_descendants', entities: { personName, terms, chain, readings? } }; handler: namedDescendantsHandler.js.
 const { parseNamedRelationshipExpression } = require('../text/relationshipParser');

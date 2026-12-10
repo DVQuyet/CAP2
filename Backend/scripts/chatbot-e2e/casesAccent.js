@@ -120,8 +120,7 @@ const rows = [
     [PLAIN, 'cu toi la ai', /Trần Văn Cả[\s\S]*Lê Thị Lễ/, '', ASK_AGAIN],
     [PLAIN, 'tran van nam sinh nam nao', /Trần Văn Nam sinh ngày 09\/09\/1963/, 'họ tên đầy đủ chỉ khớp một người', /Trần Thị Năm|Trần Văn Cả|khớp/],
 
-    // ---- Chuỗi quan hệ ("<xưng hô> của <người>"): parser cũ bỏ dấu cả câu nên bà -> ba -> cha, cố -> cô.
-    // Nhóm này đạt với parser có dấu (text/relationshipParser.js, mặc định từ L14); CHATBOT_ACCENT_FIRST=0 thì sai là dự kiến.
+    // ---- Chuỗi quan hệ ("<xưng hô> của <người>"): parser cũ (đã xóa ở L14) bỏ dấu cả câu nên bà -> ba -> cha, cố -> cô.
     [CHAINS, 'Bà của Trần Văn Khôi là ai?', /Nguyễn Thị Hoa/, 'bà, không phải ba (cha)', /Trần Văn Nam/],
     [CHAINS, 'Ba của Trần Văn Khôi là ai?', /Trần Văn Nam/, 'ba trong câu có dấu = cha', /Nguyễn Thị Hoa/],
     [CHAINS, 'Cố của Trần Văn Khôi là ai?', /Trần Văn Cả[\s\S]*Lê Thị Lễ/, 'cố = cụ', /Trần Thị Út/],
@@ -165,7 +164,7 @@ const rows = [
     [INTENTS, 'Phạm Thị Hòa còn sống không?', /Phạm Thị Hòa còn sống/],
     [INTENTS, 'Ông nội tôi sinh ngảy nào?', /Trần Văn Hưng sinh ngày 03\/03\/1930/, 'sai thanh'],
     [INTENTS, 'Tìm Trần Văn Khôi', /Trần Văn Khôi có trong gia phả/],
-    // Bản cũ bỏ dấu tên nên "Hòa" thành "hoa" và trả Nguyễn Thị Hoa; chỉ đạt với parser có dấu (mặc định từ L14).
+    // Bản cũ (đã xóa ở L14) bỏ dấu tên nên "Hòa" thành "hoa" và trả Nguyễn Thị Hoa.
     [INTENTS, 'Trong gia phả có ai tên Hòa không?', /Phạm Thị Hòa có trong gia phả/, 'tên giữ dấu', /Nguyễn Thị Hoa/],
 
     // Thông tin người thân của người khác: "<cách gọi> của <họ tên> + trường thông tin" (intents/relatedInfo.js).

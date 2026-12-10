@@ -1,6 +1,6 @@
 // Còn bao nhiêu ngày đến giỗ một người (L15): "Giỗ ông nội còn bao nhiêu ngày nữa?", "Còn mấy ngày nữa đến giỗ cụ Thành?",
 // "bao giờ đến giỗ bà nội", "Chừng nào tới đám giỗ ông nội?", "gio ong noi con may ngay nua".
-// Đọc chữ có dấu (accentMatch), dùng ở cả hai chế độ cờ CHATBOT_ACCENT_FIRST; không bỏ dấu. Người được hỏi tìm như câu
+// Đọc chữ có dấu (accentMatch), không bỏ dấu. Người được hỏi tìm như câu
 // "Ngày giỗ của X là ngày nào?" (parsePersonAnniversary bản có dấu): trả intent person_anniversary kèm entities.countdown,
 // handler ngày giỗ sẵn có đổi ngày âm sang dương lần tới và đếm số ngày (anniversaryDates.js).
 const { toNFC, sentenceMode } = require('../text/vietnameseText');

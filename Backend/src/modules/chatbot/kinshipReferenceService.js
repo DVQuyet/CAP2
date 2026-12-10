@@ -1,33 +1,11 @@
 const relationshipEngine = require('./relationshipEngine');
-const { parseRelationshipExpression, pickRelationshipReading, accentFirst } = require('./relationshipParsing');
+const { parseRelationshipExpression, pickRelationshipReading } = require('./relationshipParsing');
 const { restoreAccents } = require('./text/nameMatch');
 const { resolveRelationshipExpression } = require('./relationshipExpressionResolver');
 const { plainTermToKey, splitKinshipTerms } = require('./kinshipTermService');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 
 const SELF_WORDS = new Set(['tôi', 'toi', 'mình', 'minh', 'tui', 'tớ']);
-
-// Parser cũ (cờ CHATBOT_ACCENT_FIRST tắt) đọc thẳng "ba toi" thành cha. Bảng từ xưng hô đã biết "ba" không dấu là
-// cha hoặc bà: thêm các cách đọc đó để pickRelationshipReading tra dữ liệu và hỏi lại khi ra người khác nhau.
-// Chỉ dùng kết quả splitKinshipTerms, không bỏ dấu thêm.
-function withPlainReadings(expression, name) {
-    if (accentFirst() || expression.readings) return expression;
-    const split = splitKinshipTerms(name);
-    if (split.accented || split.terms.length !== 1 || split.terms[0].keys.length < 2) return expression;
-    if (!split.rest.every((word) => SELF_WORDS.has(word))) return expression;
-    return { ...expression, readings: split.terms[0].keys.map((key) => ({ terms: [key], label: key })) };
-}
-
-// Cờ tắt: parser cũ bỏ dấu nên "bà tôi" đọc thành cha, "cố tôi" thành cô. Câu có dấu mà bảng từ xưng hô đọc ra
-// cách gọi khác thì tin bảng từ (cùng kết quả với khi cờ bật). Chỉ xét cụm "<cách gọi> tôi".
-function legacyMisread(expression, name) {
-    if (accentFirst() || expression.needsClarification || expression.readings) return false;
-    const split = splitKinshipTerms(name);
-    if (!split.accented || !split.terms.length || split.terms.some((term) => term.keys.length !== 1)) return false;
-    if (!split.rest.length || !split.rest.every((word) => SELF_WORDS.has(word))) return false;
-    const legacy = (expression.terms || []).map(plainTermToKey);
-    return legacy.join('|') !== split.terms.map((term) => term.keys[0]).join('|');
-}
 
 // Nhận diện cụm xưng hô ("ông nội tôi", "cậu của tôi", "con trai của chị gái mẹ tôi")
 // trong vị trí tên người và tra theo đồ thị gia phả, thay vì tìm người có tên như vậy.
@@ -43,7 +21,7 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
         .sort((a, b) => b.length - a.length);
 
     for (const name of candidates) {
-        let expression = withPlainReadings(parseRelationshipExpression(accentFirst() ? restoreAccents(name) : name), name);
+        let expression = parseRelationshipExpression(restoreAccents(name));
         // Cụm không dấu nhiều cách đọc ("ba toi" = cha / bà): các cách đọc ra người khác nhau thì trả mọi người để hỏi lại.
         const chosen = expression.readings && chosenTerm ? chosenTerm(expression.readings.map((item) => item.label)) : null;
         const reading = chosen && expression.readings.find((item) => item.label === chosen);
@@ -54,7 +32,7 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
         }
         // Xưng hô ngoài bảng quan hệ cơ bản ("cụ bà tôi", "dượng tôi", "thím tôi"): tách bằng bảng từ xưng hô.
         let spoken = null;
-        if (expression.needsClarification || legacyMisread(expression, name)) {
+        if (expression.needsClarification) {
             const split = splitKinshipTerms(name);
             const selfOnly = split.rest.length > 0 && split.rest.every((word) => SELF_WORDS.has(word));
             if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) continue;

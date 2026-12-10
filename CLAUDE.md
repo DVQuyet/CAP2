@@ -21,8 +21,8 @@ Không dùng dịch vụ trả phí.
 ## Tiếng Việt trong chatbot
 - Không bỏ dấu trước khi phân tích câu. Dùng chatbot/text/vietnameseText (toNFC, ba mức so khớp), text/lexicon,
   text/repair (sửa sai thanh, sót dấu), text/nameMatch (chấm tên theo dấu), text/pattern (mẫu câu viết có dấu).
-  Parser cũ còn bỏ dấu, không thêm chỗ bỏ dấu mới. Parser quan hệ gọi qua relationshipParsing.js
-  (cờ CHATBOT_ACCENT_FIRST bật mặc định từ L14; đặt 0 để quay về parser cũ cho tới khi xóa bản cũ).
+  Không thêm chỗ bỏ dấu mới. Parser quan hệ gọi qua relationshipParsing.js (text/relationshipParser;
+  parser cũ bỏ dấu và cờ CHATBOT_ACCENT_FIRST đã xóa ở L14).
 - Từ mới thêm vào text/lexicon bằng chữ có dấu; không viết tay dạng không dấu (bảng không dấu và bảng mơ hồ tự sinh).
 - Câu không dấu mà nhiều cách hiểu thì hỏi lại, không đoán.
 - LLM chỉ lập kế hoạch hoặc trả lời kiến thức phong tục; quan hệ họ hàng do graph trả lời.
