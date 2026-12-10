@@ -3,10 +3,9 @@
 //   "Ông noi tôi là ai?"     -> "Ông nội tôi là ai?"        (sót dấu một chữ)
 // Chỉ sửa khi có đúng MỘT từ hiểu được ứng với chữ đã gõ. Tên người (chữ viết hoa giữa câu) không bao giờ bị sửa.
 // Câu không dấu hoàn toàn giữ nguyên: ở đó mỗi chữ có nhiều cách hiểu và phải tra gia phả rồi mới quyết định.
-const { toNFC, tokenize, sentenceMode } = require('../vietnameseText');
+const { toNFC, tokenize, sentenceMode, hasTone } = require('../vietnameseText');
 const lexicon = require('./index');
 
-const hasTone = (word) => /[̣̀́̃̉]/.test(word.normalize('NFD'));
 
 // Chữ mang dấu nhưng không phải từ hiểu được: tìm từ hiểu được chỉ khác ở thanh.
 function fixWrongTone(token) {

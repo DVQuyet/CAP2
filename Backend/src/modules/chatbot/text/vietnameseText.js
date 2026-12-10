@@ -79,8 +79,13 @@ function matchLevel(a, b) {
     return stripAll(left) === stripAll(right) ? 3 : 0;
 }
 
+// Chữ có thanh (huyền, sắc, ngã, hỏi, nặng) hay không; dấu mũ/râu không tính. Chuyển nguyên văn từ pattern.js,
+// accentMatch.js, repairAccents.js (ba bản giống hệt nhau).
+const hasTone = (word) => /[̣̀́̃̉]/.test(word.normalize('NFD'));
+
 module.exports = {
     toNFC,
+    hasTone,
     stripTone,
     stripAll,
     normalizeAccented,

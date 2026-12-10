@@ -12,7 +12,7 @@
 // Cách làm: mỗi từ không dấu thuộc loại cuối được viết lại bằng chữ toàn khổ (ｎｏｉ), mẫu chấp nhận dạng toàn khổ
 // của dạng không dấu ở từng từ. Mỗi ký tự đổi thành đúng một ký tự nên vị trí khớp dùng lại được trên câu gốc.
 const { pattern } = require('../text/pattern');
-const { toNFC, stripTone, stripAll, sentenceMode } = require('../text/vietnameseText');
+const { toNFC, stripTone, stripAll, sentenceMode, hasTone } = require('../text/vietnameseText');
 const lexicon = require('../text/lexicon');
 
 // Cùng cách tách mảnh với text/pattern.js, chạy lại trên mẫu đã dịch ở mức 1.
@@ -20,7 +20,6 @@ const PIECE = /\\[pP]\{[^}]*\}|\\k<[^>]*>|\\.|\(\?<?[=!]|\(\?<[^>]*>|\{\d+(?:,\d
 const WORD_IN_TEXT = /[\p{L}\p{M}]+/gu;
 const MIXED_CONFIDENCE = 0.85;
 
-const hasTone = (word) => /[̣̀́̃̉]/.test(word.normalize('NFD'));
 const toneBlind = (word) => (hasTone(word) ? stripTone(word).toUpperCase() : word);
 const wide = (word) => word.replace(/[a-z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0xFEE0));
 const literalPlain = (word) => lexicon.isKnownWord(word) || lexicon.isKeepPlainWord(word);

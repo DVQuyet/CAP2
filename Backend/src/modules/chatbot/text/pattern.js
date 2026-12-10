@@ -14,7 +14,7 @@
 //
 // Mức 2 chỉ bỏ qua LOẠI thanh, không bỏ qua việc có thanh hay không: "lả" khớp "là", còn "ba" không khớp "bà".
 // Mỗi mức đổi từng ký tự thành đúng một ký tự nên vị trí khớp dùng lại được trên câu gốc.
-const { toNFC, stripTone, stripAll, sentenceMode } = require('./vietnameseText');
+const { toNFC, stripTone, stripAll, sentenceMode, hasTone } = require('./vietnameseText');
 const { getGroup } = require('./lexicon/groups');
 
 const LETTER = '[\\p{L}\\p{M}\\p{N}]';
@@ -24,7 +24,6 @@ const PIECE = /\\[pP]\{[^}]*\}|\\k<[^>]*>|\\.|\(\?<?[=!]|\(\?<[^>]*>|\{\d+(?:,\d
 const WORD_IN_TEXT = /[\p{L}\p{M}]+/gu;
 const CONFIDENCE = { 1: 1, 2: 0.9, 3: 0.8 };
 
-const hasTone = (word) => /[̣̀́̃̉]/.test(word.normalize('NFD'));
 // Từ mang thanh -> dạng bỏ thanh VIẾT HOA; từ không thanh giữ nguyên. Câu đem khớp luôn là chữ thường,
 // nên "BA" (bà, bá, bả...) không bao giờ trùng "ba".
 const toneBlind = (word) => (hasTone(word) ? stripTone(word).toUpperCase() : word);
