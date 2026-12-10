@@ -40,4 +40,9 @@ export default defineConfig([
       'react-hooks/use-memo': 'warn',
     },
   },
+  {
+    // Test, script dev và cấu hình Vite chạy trên Node (process, Buffer).
+    files: ['tests/**/*.js', 'dev/**/*.{js,mjs}', 'vite.config.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
 ])
