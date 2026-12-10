@@ -29,6 +29,7 @@ const DETERMINISTIC_RULE_INTENTS = new Set([
     'person_info',
     'self_identity',
     'stats_count',
+    'customs_knowledge',
     'plan_event',
 ]);
 

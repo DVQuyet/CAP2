@@ -6,13 +6,23 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Mục C nhóm 1 – kho kiến thức phong tục `customs_knowledge` (nhánh worktree `agent-a94e808d81efe7452`)
+
+Đã làm: kho 32 mục soạn sẵn (`Backend/src/modules/chatbot/customs/`), parser `intents/customs.js` (đứng thứ hai trong ORDER, chỉ nhận câu định nghĩa/kiến thức khớp trọn chủ đề trong kho), handler đăng ký ở `intentRegistry.js`; câu lễ tục ngoài kho nhờ LLM qua `platform/ai.js` (lời nhắc phong tục riêng, cache `chatbot.customsLlm`, bỏ câu có họ tên người). Bộ đo nhóm "Phong tục" 24/24 ở cả hai chế độ cờ.
+Còn mở:
+- Người trong nhóm (hoặc người am hiểu phong tục) đọc soát nội dung 32 mục, nhất là để tang (ngũ phục), cải táng, đích tôn; điều luật đã dẫn: Luật HN&GĐ 2014 Điều 3 khoản 18, Điều 5; BLDS 2015 Điều 645. **S**
+- "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
+- Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất (thuộc nhóm 2 mục C, lên kế hoạch sự kiện). **M**
+- Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
+
 ## L15b – dâu rể theo chuỗi, chắt của người có tên, giỗ còn bao nhiêu ngày (nhánh worktree `agent-a5571f697f8c4c6b1`)
 
 Đã làm: "Em dâu của bố tôi", "Em rể của mẹ tôi" (`intents/inLawChain.js` -> relationship_expression, graph trả lời);
 "Chắt của cụ Đinh Công Thành gồm những ai?" khi cờ tắt (`intents/namedDescendants.js` + `namedDescendantsHandler.js`);
 "Giỗ ông nội còn bao nhiêu ngày nữa?", "bao giờ đến giỗ bà nội" (`intents/anniversaryCountdown.js`, đếm ngày ở `anniversaryDates.js`).
 Dữ liệu đo `inLaws` (biến thể họ Trần, clan 415). Nhóm "Câu quan hệ mới" thêm 33 câu (`casesL15b.js`), 58/58 ở cả hai cờ sau khi gộp L15a;
-accent cờ tắt 287/297, cờ bật 297/297, Quyền hạn 12/12; e2e chính 200/200, hội thoại 21/21; chatbotController 2565 → 2529 dòng.
+Sau khi gộp main a5b3abf: accent cờ tắt 278/289 → 312/322 (thêm "Chắt của Trần Văn Cả là ai?" ở nhóm Chuỗi quan hệ), cờ bật 289/289 → 322/322, Quyền hạn 12/12;
+e2e chính 200/200, hội thoại 21/21; npm test 618; chatbotController 2538 → 2529 dòng.
 
 | Việc còn mở | Công sức |
 | --- | --- |

@@ -12,6 +12,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/stats'),
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
+    require('./intents/customs'),
     require('./intents/planEvent'),
     require('./intents/calledBy'),
     require('./intents/kinshipCheck'),
@@ -28,6 +29,7 @@ const ACCENT_GROUPS = [
     require('./intents/stats'),
     require('./intents/person'),
     require('./intents/relatedInfo'),
+    require('./intents/customs'),
     require('./intents/planEvent'),
     require('./intents/calledBy'),
     require('./intents/kinshipCheck'),
@@ -41,6 +43,7 @@ const ACCENT_GROUPS = [
 const ORDER = [
     'parsePlanEvent', // chỉ nhận câu mở đầu bằng "lên/lập kế hoạch", "chuẩn bị"
     'parseSelfIdentity',
+    'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats
     'parseClanInfo',
     'parsePersonAnniversary',
     'parseAnniversaryCountdown',
