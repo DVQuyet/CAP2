@@ -11,7 +11,7 @@
         "src/modules/billing/billing.controller.js": 569,
         "src/modules/calendar/calendar.controller.js": 1126,
         "src/modules/chatbot/chatbotController.js": 2571,
-        "src/modules/chatbot/dataIntentHandlers.js": 643,
+        "src/modules/chatbot/dataIntentHandlers.js": 641,
         "src/modules/chatbot/relationshipEngine.js": 791,
         "src/modules/fund/fund.controller.js": 1056,
         "src/modules/genealogy/core/kinshipGraph.js": 434,

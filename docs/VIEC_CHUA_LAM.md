@@ -6,6 +6,33 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 10/12/2026 – chatbot hỏi lại/người thân/bộ nhớ, ESLint 21 → 14 (nhánh `d1012-chat`, `d1012-fe`; subagent `d1012-be`, `d1012-fe-loader`, `d1012-q8`)
+
+Đã làm (đã gộp vào main local, chưa push):
+- `d1012-chat`: "ba toi sinh nam nao" hỏi lại cha/bà dạng cách gọi có câu chờ (`infoReadingChoice.js`), chọn "cha"/"2" trả lời câu gốc, nhớ trong hội thoại.
+  Lỗi có sẵn khi cờ tắt: "Bà tôi sinh năm nào?" trả năm sinh của cha, "Cố tôi…" trả của cô (parser cũ bỏ dấu) → tin bảng từ xưng hô (`legacyMisread`).
+  Thứ bậc chỉ một cách đếm có người nói rõ cách đếm (`kinOrderReadingNote`, gắn qua `settleTurnPayload`).
+  Câu mới "<cách gọi> của <họ tên> + trường thông tin" (`intents/relatedInfo.js`, `relatedInfoTarget.js`): trước đây "Vợ Đinh Văn Lâm quê ở đâu?" trả quê của ông Lâm.
+  "Còn vợ thì sao?" giữ phần hỏi của câu trước. Bộ nhớ hội thoại giữ `earlierPeople` (6 người, chỉ trong RAM). `--min-conversation` 17 → 20 (ci.yml, CLAUDE.md).
+- `d1012-be`: chip chọn người khi đại từ không hợp (chỉ người đã có trong bộ nhớ), `selectCandidate` so khớp có dấu, câu đo "chị hai" (`datasetLeSisters.js`).
+- `d1012-fe`: `npm run lint` quét cả tests/, dev/, vite.config.js (0 lỗi); dời hai hàm localStorage của FamilyTreeEditor (chỉ di chuyển).
+  `d1012-fe-loader`: GenealogyAuditDialog (thân gắn lại mỗi lần mở, `hooks/useGenealogyAuditData.js`), ManagerGenealogy, UserFamilyTree tải qua `useAsyncData`.
+  `d1012-q8`: Q8-2/Q8-3 đã sửa từ trước (`a97273a`, `4f42b76`, `3bbeb5b`); bỏ prop `role` thừa ở route kỷ niệm, thêm test, PHAN_QUYEN.md cập nhật.
+
+Số đo trên main: Backend 540 → 562 test; e2e chính 200/200 + hội thoại 17/17 → 21/21 (cả hai cờ); accent cờ tắt 185/196 → 208/219, cờ bật 196/196 → 219/219, Quyền hạn 6/6 → 8/8;
+check-file-size xanh (đã `--update`); Frontend lint 0 lỗi, 21 → 14 cảnh báo, test 254 → 256, build OK.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Câu người thân chỉ nhận người chủ là họ tên từ hai chữ: "Vợ của bác Bình sinh năm nào?", "Vợ của ông ấy sinh năm nào?" (đại từ đứng sau "của") chưa đi nhánh mới. | S |
+| `earlierPeople` không dựng lại từ lịch sử khi khởi động lại (chỉ lượt gần nhất như cũ). | S |
+| Chưa đo lượt chọn "1"/"2" sau câu hỏi lại "chị hai": lựa chọn Nam/Bắc lưu theo tài khoản làm lệch các câu đo sau cùng tài khoản; cần tài khoản riêng cho câu đo. | S |
+| `UserFamilyTree.jsx` còn 1 cảnh báo set-state-in-effect (khôi phục khóa sửa tạm); sửa cần đổi luồng quyền/hết hạn. FamilyTreeEditor.jsx còn 13 cảnh báo. | M |
+| Chưa thử trên trình duyệt: GenealogyAuditDialog (mở lại thì lịch sử/quy tắc trống tới khi tải xong), ManagerGenealogy, UserFamilyTree (đổi ngôn ngữ không tải lại cây); bốn tình huống Q8 ở mục Q-8. | S |
+| Cờ tắt còn trượt "Chồng của bà tôi là ai?", nhóm Chuỗi quan hệ 4/13 (parser cũ); hết khi bật cờ ở L14 (chờ người dùng duyệt). | – |
+
+**Bàn giao:** main local chưa push. Worktree của subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn). Chặn như cũ: L14, R6, P1 chờ người dùng quyết.
+
 ## Đợt 08/12/2026 (c) – L12 phần còn lại: "mợ" nói rõ cách hiểu, "ba toi" ở nhánh thông tin, "anh/chị hai" theo vùng (nhánh `d0812c-vung`)
 
 Đã làm: "mợ" chưa rõ vùng mà chỉ một nghĩa có người thì vẫn trả lời (luật L10) nhưng mở đầu "Tôi hiểu "mợ" là mẹ…; gia phả chưa ghi nhận mợ theo nghĩa vợ của cậu" (`regionalReadingNote`). Chọn nói rõ thay vì hỏi lại: chỉ còn một lựa chọn có người nên hỏi lại không thêm thông tin, nhất quán với thứ bậc một cách hiểu; không lưu theo tài khoản vì người dùng chưa chọn.
@@ -14,9 +41,9 @@ Bộ accent: cờ tắt 178/190 → 185/196 (Phương ngữ 26/27 → 32/33, Chu
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Thứ bậc chỉ một cách hiểu có người (vd "anh ba" ở họ Lê chưa rõ vùng ra Hưng theo cách đếm Nam) vẫn trả lời không kèm câu nói rõ cách hiểu như "mợ". | S |
-| Câu hỏi lại "ba toi sinh nam nao" chưa lưu pending: chọn "1"/"cha" ở lượt sau chưa trả lời lại câu ngày sinh; gợi ý nhanh là "Cha của tôi là ai?". | S |
-| ~~"chị hai" chưa có câu đo hai cách hiểu~~ Xong ở `worktree-agent-a644c19530313cb70`: biến thể `leSisters` (bản sao họ Lê, người hỏi Lê Thị Na, chị ruột Lan thứ 1, Liên thứ 2) + bản Nam/Bắc; 3 câu đo Phương ngữ. Chưa đo lượt chọn "1"/"2" sau câu hỏi lại vì lựa chọn lưu theo tài khoản sẽ ảnh hưởng các câu đo sau cùng tài khoản. | S |
+| ~~Thứ bậc chỉ một cách hiểu có người (vd "anh ba" ở họ Lê chưa rõ vùng ra Hưng theo cách đếm Nam) vẫn trả lời không kèm câu nói rõ cách hiểu như "mợ".~~ Xong ở `d1012-chat`. | S |
+| ~~Câu hỏi lại "ba toi sinh nam nao" chưa lưu pending~~ Xong ở `d1012-chat`. | S |
+| ~~"chị hai" chưa có câu đo hai cách hiểu~~ Xong ở `d1012-be` (nhánh worktree của subagent): biến thể `leSisters` (bản sao họ Lê, người hỏi Lê Thị Na, chị ruột Lan thứ 1, Liên thứ 2) + bản Nam/Bắc; 3 câu đo Phương ngữ. Chưa đo lượt chọn "1"/"2" sau câu hỏi lại vì lựa chọn lưu theo tài khoản sẽ ảnh hưởng các câu đo sau cùng tài khoản. | S |
 ## Đợt 08/12/2026 (c) – L13 ngữ cảnh hội thoại có dấu (nhánh `d0812c-l13`)
 
 Đã làm: đại từ viết bằng mẫu có dấu ở `conversationPronouns.js` (ông/bà/cụ/cố/anh/chị/cô/ba ấy, người đó, "của họ"); câu có dấu phân biệt "bà ấy"/"ba ấy", "cô ấy"/"cố ấy";
@@ -27,12 +54,12 @@ Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước: "Vợ của X" → "bà ấy" → "con của ông ấy" bị hỏi lại vì X đã rơi khỏi bộ nhớ. Cân nhắc giữ thêm vài người gần nhất. | M |
-| ~~Hỏi lại vì đại từ không hợp chưa có chip chọn người~~ Xong ở `worktree-agent-a644c19530313cb70`: chip là người trong bộ nhớ hội thoại (tối đa 5), câu chờ `ambiguous_person` có `pronoun`; chọn "1"/chip/tên thì hỏi lại câu gốc với tên đã chọn và ghim người (`turn.forced`). | S |
-| "Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai, chưa ghép "vợ của X sinh năm nào" (parser chưa hiểu câu ghép). | S |
+| ~~Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước~~ Xong ở `d1012-chat` (`earlierPeople`). | M |
+| ~~Hỏi lại vì đại từ không hợp chưa có chip chọn người~~ Xong ở `d1012-be` (nhánh worktree của subagent): chip là người trong bộ nhớ hội thoại (tối đa 5), câu chờ `ambiguous_person` có `pronoun`; chọn "1"/chip/tên thì hỏi lại câu gốc với tên đã chọn và ghim người (`turn.forced`). | S |
+| ~~"Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai~~ Xong ở `d1012-chat`. | S |
 | Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"; vẫn đi parser cũ, nên đo thêm khi bật cờ ở L14. | S |
 | "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
-| ~~`selectCandidate` còn bỏ dấu~~ Xong ở `worktree-agent-a644c19530313cb70`: đi qua `chooseOption` (so khớp ba mức của `text/vietnameseText`); `stripDiacritics` đã xóa khỏi `conversationFlowService.js`. | S |
+| ~~`selectCandidate` còn bỏ dấu~~ Xong ở `d1012-be` (nhánh worktree của subagent): đi qua `chooseOption` (so khớp ba mức của `text/vietnameseText`); `stripDiacritics` đã xóa khỏi `conversationFlowService.js`. | S |
 ## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)
 
 Đã làm: hai chuỗi lỗi còn lại của `api/managerService.js` qua `tree.apiErrors.requestFailed/relationSaveCancelled`. ESLint 0 lỗi / 34 → 21 cảnh báo (ArchivedMembersDialog, ClanFundPage, MembersPage sang `useAsyncData`; RelationSelectDialog, ManagerGenealogy tính lúc render; deps ở FamilyTreeEditor, GeneralPosts; bỏ hàm chết ở TimeCapsulePage). Frontend 254 test, build OK.
@@ -40,7 +67,7 @@ Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật
 | Việc còn mở (21 cảnh báo) | Công sức |
 | --- | --- |
 | `FamilyTreeEditor.jsx` 15 cảnh báo (setState trong effect 381/481/602/611/694/1535, useMemo không inline 455, Date.now lúc render 459, preserve-manual-memoization 1281/1690/2422, deps 1530 `confirm/people`): để lại vì file ~4.000 dòng, sửa dễ đổi hành vi kéo/lưu bố cục. Thêm `people` vào deps 1530 sinh cảnh báo mới ở 1321. | M |
-| `FamilyTreeEditor.jsx` 1940/1947/1964: `clearFamilyTreeLocalStorage` khai báo cuối file (dòng ~2162); cần commit di chuyển riêng lên trên component. | S |
+| ~~`FamilyTreeEditor.jsx` 1940/1947/1964: `clearFamilyTreeLocalStorage` khai báo sau chỗ dùng~~ Xong ở `d1012-fe` (commit chỉ di chuyển). | S |
 | `GenealogyAuditDialog` 55: reset tab/thông báo khi mở + `loadAudit`; sửa theo kiểu tính lúc render làm file dài thêm, nên tách loader sang `useAsyncData`. | S |
 | `ManagerGenealogy` 93/162, `UserFamilyTree` 75/176: loader đặt nhiều state (cây, layout, clan, khóa sửa); chuyển sang `useAsyncData` cần gom state. | M |
 
@@ -670,4 +697,4 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 17/17; accent 185/196 cờ tắt, 196/196 cờ bật; check-file-size xanh; FE lint 0 lỗi/21 cảnh báo, test, build xanh.
 - **Ghi nhận quy ước:** commit L13 `9bb3b37` vừa chuyển phần đại từ sang file mới vừa đổi hành vi (viết lại, không tách được rõ).
 - **Chưa thử trên trình duyệt:** ArchivedMembersDialog, ClanFundPage, MembersPage, RelationSelectDialog, ManagerGenealogy (đổi cách tải/chọn).
-- `npx eslint .` ở Frontend còn 8 lỗi có sẵn trong tests/ và vite.config.js (ngoài `npm run lint`). **S**
+- ~~`npx eslint .` ở Frontend còn 8 lỗi có sẵn trong tests/ và vite.config.js~~ Xong ở `d1012-fe`; `npm run lint` giờ quét cả thư mục. **S**
