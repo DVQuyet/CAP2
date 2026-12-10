@@ -343,6 +343,19 @@ const normalizeAiDraftRelationships = (relationships = [], members = []) => {
   });
 };
 
+const listFamilyTreeLocalStorageKeys = () => {
+  if (typeof window === "undefined") return [];
+  return Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index))
+    .filter((key) => key && key.startsWith("family-tree-"));
+};
+
+const clearFamilyTreeLocalStorage = () => {
+  if (typeof window === "undefined") return [];
+  const keys = listFamilyTreeLocalStorageKeys();
+  keys.forEach((key) => window.localStorage.removeItem(key));
+  return keys;
+};
+
 export default function FamilyTreeEditor({
   clan,
   people: initialPeople = [],
@@ -2151,19 +2164,6 @@ const openCreateDialogFromQuickRelation = (relation) => {
   });
 
   setQuickCreateDialog(null);
-};
-
-const listFamilyTreeLocalStorageKeys = () => {
-  if (typeof window === "undefined") return [];
-  return Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index))
-    .filter((key) => key && key.startsWith("family-tree-"));
-};
-
-const clearFamilyTreeLocalStorage = () => {
-  if (typeof window === "undefined") return [];
-  const keys = listFamilyTreeLocalStorageKeys();
-  keys.forEach((key) => window.localStorage.removeItem(key));
-  return keys;
 };
 
 const openCreateDialogForPerson = (person, relation) => {
