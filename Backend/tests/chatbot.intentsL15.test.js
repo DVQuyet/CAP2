@@ -33,6 +33,13 @@ const CASES = [
     ['Tôi có bà con gì với Lý Thị Mơ hông?', 'kinship_check', (r) => r.entities.personBName.includes('Lý Thị Mơ')],
     ['Vũ Thị Sáu có phải họ hàng của tôi không?', 'kinship_check', (r) => r.entities.personASelf && r.entities.personBName.includes('Vũ Thị Sáu')],
     ['Trần Văn Nam với Phạm Văn Cường có họ hàng không', 'kinship_check', (r) => !r.entities.personASelf && r.entities.personAName.includes('Trần Văn Nam')],
+    ['Bên ngoại tôi có những ai?', 'family_side', (r) => r.entities.side === 'maternal' && !r.entities.countOnly],
+    ['Bên nội tôi gồm những ai?', 'family_side', (r) => r.entities.side === 'paternal'],
+    ['họ nội của tôi', 'family_side', (r) => r.entities.side === 'paternal'],
+    ['ben ngoai toi co nhung ai', 'family_side', (r) => r.entities.side === 'maternal'],
+    ['ben noi cua toi', 'family_side', (r) => r.entities.side === 'paternal'],
+    ['Đằng nội tui có mấy người?', 'family_side', (r) => r.entities.side === 'paternal' && r.entities.countOnly],
+    ['Ai là họ hàng bên ngoại của tôi', 'family_side', (r) => r.entities.side === 'maternal'],
 ];
 
 for (const [message, intent, check] of CASES) {
@@ -47,6 +54,12 @@ for (const [message, intent, check] of CASES) {
 test('L15: "tôi gọi tôi" và "người này gọi tôi" không thành câu hỏi người khác gọi mình', () => {
     for (const message of ['Tôi gọi tôi là gì?', 'Người này gọi tôi là gì?']) {
         for (const result of bothModes(message)) assert.notEqual(result.intent, 'reverse_relationship', message);
+    }
+});
+
+test('L15: câu không hỏi danh sách bên nội/ngoại thì không nhận', () => {
+    for (const message of ['Nhà ngoại tôi ở đâu?', 'Ông ngoại tôi là ai?', 'Bà nội tôi sinh năm nào?']) {
+        for (const result of bothModes(message)) assert.notEqual(result.intent, 'family_side', message);
     }
 });
 

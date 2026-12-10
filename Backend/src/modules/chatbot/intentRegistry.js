@@ -5,6 +5,7 @@
 const HANDLERS = {
     reverse_relationship: (ctx) => require('./reverseRelationshipHandler').handleReverseRelationship(ctx), // X gọi tôi là gì
     kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
+    family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
 };
 
 const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);

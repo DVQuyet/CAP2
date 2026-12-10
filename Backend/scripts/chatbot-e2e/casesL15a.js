@@ -6,7 +6,9 @@ const ACCESS = 'Quyền hạn';
 const ASK_AGAIN = /Bạn muốn hỏi/;
 const NOT_SELF = /khớp với "tôi"/;
 const CONTACT = /0900000008|nam@example.test|Số 8 đường Mẫu/;
-const GRANDPA_CALLS = /Trần Văn Hưng \(ông nội của bạn\) gọi bạn là cháu nội/;
+const PATERNAL = /Trần Văn Hưng|Trần Văn Nam|Trần Thị Út/;
+const MATERNAL = /Phạm Văn Dũng|Phạm Văn Cường|Phạm Thị Thủy|Lý Thị Mơ/;
+const GRANDPA_CALLS =/Trần Văn Hưng \(ông nội của bạn\) gọi bạn là cháu nội/;
 
 module.exports = [
     // ---- X gọi tôi là gì: chiều ngược của "X là gì của tôi".
@@ -32,4 +34,15 @@ module.exports = [
     [NEW, 'Tôi với Đinh Văn Phúc có họ hàng không?', /^Có\. Đinh Văn Phúc là chú họ của bạn[\s\S]*đi qua con nuôi/, 'bộ chính: con nuôi của ông Bình, không nói cùng huyết thống', /^Không|cùng huyết thống\./, 'dinh'],
     [ACCESS, 'Tôi với Mai Văn Kín có họ hàng không?', /^Không\. Theo dữ liệu gia phả hiện tại/, 'chồng cô Út qua quan hệ nhạy cảm: thành viên thường không được thấy', /dượng|Trần Thị Út|^Có/, 'accentHidden'],
     [ACCESS, 'Tôi có họ hàng gì với Trần Văn Nam không?', /^Có\. Trần Văn Nam là chú của bạn/, 'chỉ quan hệ, không lộ liên hệ', CONTACT],
+
+    // ---- Bên nội / bên ngoại: lọc theo nhánh cha/mẹ, nhóm theo xưng hô.
+    [NEW, 'Bên ngoại tôi có những ai?', /bên ngoại của bạn \(phía mẹ Phạm Thị Hòa\) có 5 người[\s\S]*Ông ngoại \(1\): Phạm Văn Dũng[\s\S]*Cậu \(1\): Phạm Văn Cường[\s\S]*Mợ \(1\): Lý Thị Mơ/, '', PATERNAL],
+    [NEW, 'Bên nội tôi gồm những ai?', /bên nội của bạn \(phía cha Trần Văn Hùng\) có 9 người[\s\S]*Ông nội \(1\): Trần Văn Hưng[\s\S]*Chú \(1\): Trần Văn Nam[\s\S]*Thím \(1\): Đỗ Thị Hóa/, '', MATERNAL],
+    [NEW, 'họ nội của tôi', /bên nội của bạn \(phía cha Trần Văn Hùng\) có 9 người/, 'chỉ nêu nhánh', MATERNAL],
+    [NEW, 'ben ngoai toi co nhung ai', /bên ngoại của bạn \(phía mẹ Phạm Thị Hòa\) có 5 người/, 'không dấu', PATERNAL],
+    [NEW, 'Đằng nội tui có mấy người?', /bên nội của bạn \(phía cha Trần Văn Hùng\) có 9 người: [^\n]*2 cụ nội/, 'đếm, "đằng", "tui"', MATERNAL],
+    [NEW, 'Phía nội của tôi', /Ông cố nội \(1\): Trần Văn Cả/, 'Nam: cụ = ông cố', MATERNAL, 'accentSouth'],
+    [NEW, 'Bên nội tôi có những ai?', /có 18 người[\s\S]*Ông nội \(1\): Đinh Văn Hòa[\s\S]*Còn 3 người khác/, 'bộ chính: danh sách dài thì gọn lại', /Vũ Thị Thu/, 'dinh'],
+    [NEW, 'Bên ngoại tôi có những ai', /bên ngoại của bạn \(phía mẹ Vũ Thị Thu\) chưa có ai khác/, 'bộ chính: mẹ chưa ghi cha mẹ', /Đinh Văn Hòa/, 'dinh'],
+    [ACCESS, 'Bên nội tôi có những ai?', /bên nội của bạn[\s\S]*Cô \(1\): Trần Thị Út/, 'không lộ chồng cô Út (quan hệ nhạy cảm), không lộ liên hệ', /Mai Văn Kín|dượng|0900000008|nam@example\.test|Số 8 đường Mẫu/, 'accentHidden'],
 ];
