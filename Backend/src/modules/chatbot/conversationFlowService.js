@@ -6,20 +6,7 @@
 
 const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
 const { pattern } = require('./text/pattern');
-
-const SELECTION_ORDINALS = new Map([
-    ['dau tien', 1], ['thu nhat', 1], ['nhat', 1], ['thu hai', 2], ['hai', 2], ['thu ba', 3], ['ba', 3],
-    ['thu tu', 4], ['tu', 4], ['thu nam', 5], ['nam', 5],
-]);
-
-function stripDiacritics(value) {
-    return String(value || '')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .toLowerCase();
-}
+const { chooseOption } = require('./clarificationService');
 
 // Mẫu viết có dấu (text/pattern): câu có dấu khớp mức 1-2, câu không dấu khớp mức 3.
 const ELLIPSIS_PREFIX = pattern('^(?:thế còn|vậy còn|còn) (?<rest>.+?)(?: (?:thì sao|thì thế nào|thì|nữa))?\\s*[?.!]*$');
@@ -75,28 +62,17 @@ function rewriteEllipsis(message, memory) {
 }
 
 // Chọn ứng viên khi đang hỏi lại: số thứ tự, "người thứ hai", năm sinh, hoặc tên/mô tả. Trả id hoặc null.
+// So khớp có dấu qua chooseOption (text/vietnameseText, ba mức): "Hóa" khác "Hòa", câu không dấu vẫn chọn được
+// khi chỉ một người khớp; nhiều người khớp như nhau thì null (không đoán).
 function selectCandidate(message, candidates = []) {
-    if (!candidates.length) return null;
-    const text = stripDiacritics(message).replace(/[?.,!:]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!text || text.split(' ').length > 10) return null;
-    const cleaned = text.replace(/^(chon|toi chon|nguoi|la|so)\s+/g, '').replace(/^(nguoi|so)\s+/, '').trim();
-    const number = cleaned.match(/^(\d{1,2})$/);
-    if (number) return candidates[Number(number[1]) - 1]?.id || null;
-    if (SELECTION_ORDINALS.has(cleaned)) return candidates[SELECTION_ORDINALS.get(cleaned) - 1]?.id || null;
-    const year = text.match(/\b(1[5-9]\d{2}|20\d{2})\b/);
-    if (year) {
-        const byYear = candidates.filter((item) => String(item.description || item.birthYear || '').includes(year[1]) || Number(item.birthYear) === Number(year[1]));
-        if (byYear.length === 1) return byYear[0].id;
-    }
-    // Theo từ khóa trong mô tả ("con bà Lê Thị Cúc" -> lê, thị, cúc), bỏ các từ đệm.
-    const STOP_WORDS = new Set(['con', 'ba', 'ong', 'cua', 'nguoi', 'chon', 'toi', 'la', 'va', 'cu', 'anh', 'chi', 'em', 'co', 'chu', 'bac', 'sinh', 'doi', 'nam', 'cai']);
-    const tokens = text.split(' ').filter((token) => token.length > 1 && !STOP_WORDS.has(token));
-    if (!tokens.length) return null;
-    const byText = candidates.filter((item) => {
-        const description = stripDiacritics(item.description || item.name || '');
-        return tokens.every((token) => new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`).test(description));
-    });
-    return byText.length === 1 ? byText[0].id : null;
+    const options = candidates.map((item) => ({
+        id: item.id,
+        label: item.name || '',
+        hint: item.birthYear ? String(item.birthYear) : null,
+        detail: item.description || null,
+    }));
+    const picked = chooseOption(message, options);
+    return picked.status === 'chosen' ? picked.option.id : null;
 }
 
 // Chữ trong câu dùng để chỉ người được hỏi (để câu lược thay đúng chỗ).
