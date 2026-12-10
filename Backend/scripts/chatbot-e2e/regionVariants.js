@@ -11,11 +11,13 @@ function withRegion(base, region, clanId) {
 }
 
 const buildLeSisters = require('./datasetLeSisters');
+const buildInLaws = require('./datasetInLaws');
 
-module.exports = function regionVariants(datasets) {
+module.exports = function regionVariants(datasets, helpers) {
     const leSisters = buildLeSisters(datasets.le, 414); // "chị hai" của Lê Thị Na (hai chị ruột)
     return {
         leSisters,
+        inLaws: buildInLaws(datasets.accent, 415, helpers), // dâu rể (L15)
         leSistersSouth: withRegion(leSisters, 'south', 514),
         leSistersNorth: withRegion(leSisters, 'north', 614),
         accentSouth: withRegion(datasets.accent, 'south', 115),
