@@ -64,10 +64,11 @@ function rememberedPeople(memory) {
     const list = [];
     if (memory?.lastSubject?.id) list.push(memory.lastSubject);
     for (const person of memory?.lastAnswerPeople || []) if (person?.id) list.push(person);
+    for (const person of memory?.earlierPeople || []) if (person?.id) list.push(person); // lượt cũ hơn: chỉ khi lượt gần nhất không ai hợp
     return list;
 }
 
-// Người được đại từ nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước.
+// Người được đại từ nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước, rồi người ở các lượt cũ hơn.
 // gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];

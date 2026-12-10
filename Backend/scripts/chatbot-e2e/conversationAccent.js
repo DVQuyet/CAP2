@@ -1,4 +1,4 @@
-// L13: 10 lượt hội thoại có dấu, nối sau bộ "Hội thoại nối tiếp" (cùng phiên). [câu, phải có, cấm có]
+// L13: 13 lượt hội thoại có dấu, nối sau bộ "Hội thoại nối tiếp" (cùng phiên). [câu, phải có, cấm có]
 // Đại từ theo giới tính và đời của người vừa nhắc; không hợp thì hỏi lại; câu nối "còn … thì sao", "vậy …", "thế còn …".
 // Lượt cuối kiểm quyền: đại từ không giúp thành viên thường lấy được số điện thoại của người khác.
 module.exports = [
@@ -12,4 +12,8 @@ module.exports = [
     ['Vợ của cụ ấy là ai?', /Nguyễn Thị Lựu/],
     ['Thế còn Đinh Văn Bình?', /Hoàng Thị Nga/],
     ['Số điện thoại của ông ấy là gì?', /không cung cấp/, /0912345678/],
+    // Bộ nhớ giữ người ở các lượt cũ hơn: "ông ấy" là ông Lâm dù lượt vừa rồi chỉ nhắc bà Hoa.
+    ['Vợ của Đinh Văn Lâm là ai?', /Ngô Thị Hoa/],
+    ['Bà ấy sinh năm nào?', /1972/],
+    ['Con của ông ấy là ai?', /Đinh Văn Nam/, /không hợp cách gọi/],
 ];
