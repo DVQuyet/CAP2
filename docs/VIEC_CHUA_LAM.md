@@ -6,6 +6,32 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Đợt 10/12/2026 (b) – AI: mục C và L15 (nhánh `d1012b-registry`, subagent `d1012b-plan`, `d1012b-l15a`, `d1012b-customs`, `d1012b-l15b`)
+
+Đã làm (đã gộp vào main local `49324e0`, chưa push): `intentRegistry.js` để ý định mới không làm `chatbotController.js` dài thêm
+(controller 2571 → 2529 dòng); `plan_event` (mục C nhóm 2), `customs_knowledge` (nhóm 1), L15 đủ sáu loại câu:
+"X gọi tôi là gì", "có họ hàng với X không", "bên nội/ngoại", dâu rể theo chuỗi, chắt/cháu của người có tên, giỗ còn bao nhiêu ngày.
+Chi tiết từng phần ở ba mục ngay dưới.
+
+Số đo trên main: Backend 562 → 618 test; bộ chính 200/200 + hội thoại 21/21 (cả hai cờ); accent cờ tắt 208/219 → 312/322,
+cờ bật 219/219 → 322/322; Quyền hạn 8/8 → 12/12; nhóm mới: Lên kế hoạch 16/16, Câu quan hệ mới 58/58, Phong tục 25/25.
+check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh báo).
+
+**L14 chờ người dùng duyệt:** `node scripts/chatbot-parser-diff.js` cho 13/440 câu khác nhau. 11 câu sai → đúng; "Mạ tôi là ai?" chỉ đổi
+intent (cùng người); "con của cô ruột tôi…" mất chữ "ruột" trong câu "chưa tìm thấy" (chữ rơi ở đường find_relationship, không ở nhãn
+của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tác).
+
+| Việc còn mở (từ L15a – `d1012b-l15a`) | Công sức |
+| --- | --- |
+| Nhãn chiều ngược của `describeKinship` (genealogy/core/kinshipNaming.js) lệch một đời: người hỏi là "chắt" của bà cô, "chắt vợ" của ông dượng (đúng: cháu, cháu vợ). Câu "Ngược lại" của kinship_check và câu so sánh hai người cùng in nhãn này. | M |
+| Hai người thông gia (Trần Văn Nam – Phạm Văn Cường) bị gọi "anh họ"; chưa có câu đo "A với B có họ hàng không" khi cả hai không phải người hỏi. | M |
+| `typingNormalizer` đổi "là chi" thành "là chị": "X gọi tôi là chi?" (miền Trung) chưa hiểu. | S |
+| Lexicon thiếu "mệ nội", "ôn nội"; "chu nam goi toi la gi" không dấu đọc thành "chú năm". | S |
+| "Bên ngoại của Trần Văn A" (người khác người hỏi) chưa làm. | S |
+
+**Bàn giao:** main local `49324e0`, chưa push. Worktree subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn).
+Chặn: L14, R6, P1 chờ người dùng quyết. Nội dung 32 mục phong tục cần người am hiểu đọc soát.
+
 ## Mục C nhóm 1 – kho kiến thức phong tục `customs_knowledge` (nhánh worktree `agent-a94e808d81efe7452`)
 
 Đã làm: kho 32 mục soạn sẵn (`Backend/src/modules/chatbot/customs/`), parser `intents/customs.js` (đứng thứ hai trong ORDER, chỉ nhận câu định nghĩa/kiến thức khớp trọn chủ đề trong kho), handler đăng ký ở `intentRegistry.js`; câu lễ tục ngoài kho nhờ LLM qua `platform/ai.js` (lời nhắc phong tục riêng, cache `chatbot.customsLlm`, bỏ câu có họ tên người). Bộ đo nhóm "Phong tục" 24/24 ở cả hai chế độ cờ.
