@@ -56,7 +56,7 @@ Không dùng dịch vụ trả phí.
 - Đưa dump có dữ liệu thật vào repo.
 
 ## Kiểm tra trước khi xong
-- Backend: cd Backend && npm test && node scripts/chatbot-e2e-check.js --min 199 --min-conversation 17
+- Backend: cd Backend && npm test && node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
   && node scripts/chatbot-e2e-check.js --suite accent --min 96
 - Frontend: cd Frontend && npm run lint && npm test && npm run build
 - Cả hai: npm test và npm run lint ở gốc repo.

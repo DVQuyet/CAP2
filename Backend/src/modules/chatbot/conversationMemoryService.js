@@ -93,6 +93,23 @@ function getConversationMemory(sessionId) {
     return memory;
 }
 
+const MAX_EARLIER_PEOPLE = 6;
+
+// Người nhắc ở các lượt trước lượt vừa rồi (mới nhất trước, tối đa 6), để "ông ấy" vẫn hiểu khi người đó không có
+// trong lượt gần nhất ("Vợ của X là ai?" -> "Bà ấy sinh năm nào?" -> "Con của ông ấy?"). Chỉ đổi khi lượt mới ghi người.
+function earlierPeopleAfter(current, patch) {
+    if (!('lastSubject' in patch) && !('lastAnswerPeople' in patch)) return current.earlierPeople || [];
+    const seen = new Set([patch.lastSubject, ...(patch.lastAnswerPeople || [])].map((person) => Number(person?.id)).filter(Boolean));
+    const list = [];
+    for (const person of [current.lastSubject, ...(current.lastAnswerPeople || []), ...(current.earlierPeople || [])]) {
+        const id = Number(person?.id);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        list.push({ id, name: person.name || null });
+    }
+    return list.slice(0, MAX_EARLIER_PEOPLE);
+}
+
 function updateConversationMemory(sessionId, patch = {}) {
     const key = memoryKey(sessionId);
     pruneMemoryStore();
@@ -125,6 +142,7 @@ function updateConversationMemory(sessionId, patch = {}) {
         ...patch,
         mentionedMembers,
         recentEntities,
+        earlierPeople: earlierPeopleAfter(current, patch),
         currentFocusMember: focusMember || patch.currentFocusMember || current.currentFocusMember || null,
         lastRelationQuery: patch.lastRelationQuery || (patch.lastRelationshipPath ? {
             relationshipLabel: patch.lastRelationshipLabel || null,

@@ -18,10 +18,22 @@ function withPlainReadings(expression, name) {
     return { ...expression, readings: split.terms[0].keys.map((key) => ({ terms: [key], label: key })) };
 }
 
+// Cờ tắt: parser cũ bỏ dấu nên "bà tôi" đọc thành cha, "cố tôi" thành cô. Câu có dấu mà bảng từ xưng hô đọc ra
+// cách gọi khác thì tin bảng từ (cùng kết quả với khi cờ bật). Chỉ xét cụm "<cách gọi> tôi".
+function legacyMisread(expression, name) {
+    if (accentFirst() || expression.needsClarification || expression.readings) return false;
+    const split = splitKinshipTerms(name);
+    if (!split.accented || !split.terms.length || split.terms.some((term) => term.keys.length !== 1)) return false;
+    if (!split.rest.length || !split.rest.every((word) => SELF_WORDS.has(word))) return false;
+    const legacy = (expression.terms || []).map(plainTermToKey);
+    return legacy.join('|') !== split.terms.map((term) => term.keys[0]).join('|');
+}
+
 // Nhận diện cụm xưng hô ("ông nội tôi", "cậu của tôi", "con trai của chị gái mẹ tôi")
 // trong vị trí tên người và tra theo đồ thị gia phả, thay vì tìm người có tên như vậy.
 // Trả về null nếu không có cụm xưng hô nào để bước tìm theo tên xử lý tiếp.
-async function resolveKinshipReference({ clanId, currentMemberId, names = [] }) {
+// chosenTerm(terms): cách đọc đã chọn ở câu hỏi lại trước trong hội thoại ("ba toi" -> 'cha'), hoặc null.
+async function resolveKinshipReference({ clanId, currentMemberId, names = [], chosenTerm = null }) {
     const sourcePersonId = Number(currentMemberId);
     if (!Number.isFinite(sourcePersonId) || sourcePersonId <= 0) return null;
 
@@ -33,13 +45,16 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [] }) 
     for (const name of candidates) {
         let expression = withPlainReadings(parseRelationshipExpression(accentFirst() ? restoreAccents(name) : name), name);
         // Cụm không dấu nhiều cách đọc ("ba toi" = cha / bà): các cách đọc ra người khác nhau thì trả mọi người để hỏi lại.
+        const chosen = expression.readings && chosenTerm ? chosenTerm(expression.readings.map((item) => item.label)) : null;
+        const reading = chosen && expression.readings.find((item) => item.label === chosen);
+        if (reading) expression = { ...expression, ...reading, readings: undefined };
         if (expression.readings) {
             expression = await pickRelationshipReading(expression, { clanId, currentMemberId: sourcePersonId });
             if (expression.clarification) return { status: 'ambiguous', candidates: expression.candidates, label: expression.label, expression };
         }
         // Xưng hô ngoài bảng quan hệ cơ bản ("cụ bà tôi", "dượng tôi", "thím tôi"): tách bằng bảng từ xưng hô.
         let spoken = null;
-        if (expression.needsClarification) {
+        if (expression.needsClarification || legacyMisread(expression, name)) {
             const split = splitKinshipTerms(name);
             const selfOnly = split.rest.length > 0 && split.rest.every((word) => SELF_WORDS.has(word));
             if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) continue;

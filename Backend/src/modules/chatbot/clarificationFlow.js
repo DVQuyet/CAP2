@@ -11,6 +11,7 @@ const {
     setAccountPreference,
 } = require('./conversationMemoryService');
 
+const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
 // Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
@@ -70,6 +71,17 @@ async function persistPendingFromPayload(turn, payload, message) {
     }
     await savePendingClarification(turn, pending);
     return pending;
+}
+
+// Sau khi handler trả lời: lưu câu chờ của câu hỏi lại cách gọi (hoặc payload.persistChoice), và mở đầu câu trả lời bằng câu nói rõ cách đếm
+// thứ bậc ("anh ba" chỉ một cách đếm có người, đặt ở askKinOrderClarification) nếu có.
+async function settleTurnPayload(turn, payload, message) {
+    if (payload?.clarification?.kind === 'ambiguous_term' || payload?.persistChoice) await persistPendingFromPayload(turn, payload, message);
+    if (payload) delete payload.persistChoice;
+    const note = getKinOrderContext()?.readingNote;
+    if (note && typeof payload?.answer === 'string' && !payload.needsClarification && !payload.answer.startsWith(note)) {
+        payload.answer = `${note} ${payload.answer}`;
+    }
 }
 
 async function narrowPending(turn, pending, options, message) {
@@ -142,6 +154,7 @@ module.exports = {
     buildPending,
     pendingFromPayload,
     persistPendingFromPayload,
+    settleTurnPayload,
     resolvePendingClarification,
     rememberedPersonFor,
     rememberedTerm,

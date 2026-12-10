@@ -7,6 +7,7 @@ const { personOption, buildPending, preferredKinOrderInterp } = require('./clari
 const { withTreeFields } = require('./chatbotResponseMeta');
 const { describePersonBrief, birthYearOf } = require('./chatbotFormat');
 const { getKinOrderContext, filterByKinOrder, anchorsOfMatches } = require('./kinshipBirthOrder');
+const { kinOrderReadingNote } = require('./text/lexicon/regionalSenses');
 
 function createClarificationResponses({ storeTurnAnswer }) {
     async function ambiguityResponse(res, intent, candidates, subject = null, clanId = null) {
@@ -74,6 +75,7 @@ function createClarificationResponses({ storeTurnAnswer }) {
             // Chỉ một cách hiểu có người: dùng cách đó. Không cách nào có người: để luồng thường báo "chưa thấy".
             if (south.length) ctx.interp = 'south';
             else if (north.length) ctx.interp = 'north';
+            ctx.readingNote = kinOrderReadingNote(order, ctx.interp); // nói rõ cách đếm ở đầu câu trả lời
             return null;
         }
         const southIds = new Set(south.map((item) => Number(item.person.id)));

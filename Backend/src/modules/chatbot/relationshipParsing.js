@@ -40,6 +40,7 @@ async function pickRelationshipReading(ast, { clanId, currentMemberId, owner = n
         ...ast,
         label: withPeople.map((item) => item.reading.label).join(' / '),
         candidates,
+        choices: withPeople.map((item) => ({ term: item.reading.label, names: item.people.map((person) => person.name) })),
         clarification: {
             success: true,
             intent: 'relationship_expression',

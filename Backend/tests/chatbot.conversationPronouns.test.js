@@ -62,7 +62,8 @@ test('đại từ không hợp người vừa nhắc thì hỏi lại, không đ
 test('câu nối: "còn vợ thì sao", "vậy …", "thế còn …"', () => {
     const afterName = { lastSubject: { id: 14, name: 'Đinh Văn Lâm' }, lastQuestion: 'Đinh Văn Lâm sinh năm nào?', lastFocusText: 'Đinh Văn Lâm' };
     const afterRelation = { ...afterName, lastQuestion: 'Con của Đinh Văn Lâm là ai?' };
-    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterName).message, 'vợ của Đinh Văn Lâm là ai?');
+    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterName).message, 'vợ của Đinh Văn Lâm sinh năm nào?', 'giữ phần hỏi của câu trước');
+    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', { ...afterName, lastQuestion: 'Đinh Văn Lâm là ai?' }).message, 'vợ của Đinh Văn Lâm là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterRelation).message, 'vợ của Đinh Văn Lâm là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Vậy con của ông ấy là ai?', afterName).message, 'con của ông ấy là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Thế còn Đinh Văn Bình?', afterRelation).message, 'Con của Đinh Văn Bình là ai?');
@@ -76,4 +77,17 @@ test('coreferenceResolver nhận đại từ qua mẫu có dấu', () => {
     const context = { peopleById: people };
     assert.strictEqual(resolveCoreference('Con của ông ấy là ai?', memory, context).resolved, true);
     assert.strictEqual(resolveCoreference('Họ Đinh có bao nhiêu người?', memory, context).reason, 'no_coreference_term');
+});
+
+test('bộ nhớ giữ người ở lượt cũ hơn: "ông ấy" vẫn là ông Lâm sau một lượt chỉ nhắc bà Hoa', () => {
+    const { updateConversationMemory, getConversationMemory } = require('../src/modules/chatbot/conversationMemoryService');
+    const session = `pronoun-earlier-${Date.now()}`;
+    updateConversationMemory(session, { lastSubject: { id: 14, name: 'Đinh Văn Lâm' }, lastAnswerPeople: [{ id: 20, name: 'Ngô Thị Hoa' }] });
+    updateConversationMemory(session, { lastSubject: { id: 20, name: 'Ngô Thị Hoa' }, lastAnswerPeople: [{ id: 20, name: 'Ngô Thị Hoa' }] });
+    const memory = getConversationMemory(session);
+    assert.deepStrictEqual(memory.earlierPeople, [{ id: 14, name: 'Đinh Văn Lâm' }], 'không lặp người của lượt mới');
+    assert.strictEqual(rewritePronoun('Con của ông ấy là ai?', memory, lookup, self).message, 'Con của Đinh Văn Lâm là ai?');
+    assert.strictEqual(rewritePronoun('Bà ấy sinh năm nào?', memory, lookup, self).message, 'Ngô Thị Hoa sinh năm nào?', 'lượt gần nhất vẫn ưu tiên');
+    updateConversationMemory(session, { lastQuestion: 'x' });
+    assert.deepStrictEqual(getConversationMemory(session).earlierPeople, [{ id: 14, name: 'Đinh Văn Lâm' }], 'lượt không ghi người: giữ nguyên');
 });

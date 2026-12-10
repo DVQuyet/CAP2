@@ -48,13 +48,15 @@ function replaceInsensitive(text, search, replacement) {
 }
 
 // "Còn vợ thì sao?": sau "Con của Đinh Văn Lâm là ai?" -> "vợ của Đinh Văn Lâm là ai?";
-// sau "Đinh Văn Lâm sinh năm nào?" -> "vợ của Đinh Văn Lâm là ai?"; sau "Ông nội tôi là ai?" để thay như thường.
+// sau "Đinh Văn Lâm sinh năm nào?" -> "vợ của Đinh Văn Lâm sinh năm nào?" (giữ phần hỏi của câu trước);
+// sau "Ông nội tôi là ai?" để thay như thường.
 function rewriteBareKin(rest, memory) {
     const question = memory?.lastQuestion;
     const previous = question ? LEADING_KIN.match(question) : null;
     if (previous) return `${rest}${question.slice(previous.spans.kin.end)}`;
     const focus = memory?.lastFocusText;
-    return question && focus && !BARE_KIN.match(focus) ? `${rest} của ${focus} là ai?` : null;
+    if (!question || !focus || BARE_KIN.match(focus)) return null;
+    return replaceInsensitive(question, focus, `${rest} của ${focus}`) || `${rest} của ${focus} là ai?`;
 }
 
 // Câu lược -> câu đầy đủ. memory.lastQuestion: câu trước (đã thay đại từ); memory.lastFocusText: tên/xưng hô trong câu đó.

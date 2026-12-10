@@ -64,9 +64,21 @@ function regionalReadingNote(terms, chosen) {
     return `Tôi hiểu "${word}" là ${readings[chosen]}; gia phả chưa ghi nhận ${word} theo nghĩa ${readings[other]}.`;
 }
 
+// Thứ bậc bằng số ("anh ba") khi vùng chưa rõ mà chỉ một cách đếm có người: nói rõ đã đếm theo miền nào.
+// order: kết quả orderFromWord (n = thứ tự theo cách đếm miền Nam). interp: 'south' | 'north'.
+function kinOrderReadingNote(order, interp) {
+    if (order?.kind !== 'num' || (interp !== 'south' && interp !== 'north')) return null;
+    const label = `${order.kin} ${order.word}`;
+    const south = `cách đếm miền Nam (con thứ ${order.n})`;
+    const north = `cách đếm miền Bắc (con thứ ${order.n + 1})`;
+    const [used, other] = interp === 'south' ? [south, north] : [north, south];
+    return `Tôi hiểu "${label}" theo ${used}; gia phả chưa có ${label} theo ${other}.`;
+}
+
 module.exports = {
     REGIONAL_SENSES,
     regionalReadingNote,
+    kinOrderReadingNote,
     withRegionalSenses,
     regionalWordOf,
     senseForRegion,
