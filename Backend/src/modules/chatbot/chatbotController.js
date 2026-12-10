@@ -1091,7 +1091,7 @@ async function handlePersonAnniversary({ res, clanId, currentMemberId, accountId
     return {
         success: true,
         intent: parsed.intent,
-        answer: people.map(anniversaryAnswerFor).join(' '),
+        answer: people.map((person) => anniversaryAnswerFor(person, { countdown: entities.countdown })).join(' '),
         confidence: parsed.confidence || 0.84,
         people: people.map((person) => ({ id: person.id, name: relationshipEngine.personName(person) })),
     };

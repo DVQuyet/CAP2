@@ -6,6 +6,11 @@
 // Dòng họ le (người hỏi Lê Văn Tâm): em dâu của bố Phạm Thị Thơm, Đỗ Thị Mận; chị dâu của bố Trần Thị Bích.
 const NEW = 'Câu quan hệ mới';
 const NOT_FOUND = /chưa tìm thấy|chưa nắm được/;
+// Ngày giỗ: so khớp dạng câu (số ngày và ngày dương đổi theo "hôm nay"; số chính xác kiểm ở tests/chatbot.anniversaryCountdown.test.js).
+const countdown = (name, lunar) => new RegExp(`Còn \\d+ ngày nữa đến giỗ ${name}: ngày ${lunar} âm lịch, lần tới rơi vào \\d{2}/\\d{2}/\\d{4} dương lịch|Hôm nay \\(\\d{2}/\\d{2}/\\d{4}\\) là ngày giỗ của ${name}`);
+const COUNT_HOA = countdown('Đinh Văn Hòa', '13/10');
+const COUNT_THANH = countdown('Đinh Công Thành', '10/3');
+const NOT_COUNT = /chưa nắm được|Ngày giỗ trong|Gia phả hiện có/;
 const GREAT_GRANDCHILDREN = /chắt của Đinh Công Thành gồm: Đinh Văn Quyết, Đinh Thị Linh, Đinh Văn Nam/;
 const NOT_DESCENDANT = /Đinh Văn Hùng|Đinh Văn An|chưa nắm được/;
 
@@ -35,4 +40,17 @@ module.exports = [
     [NEW, 'chắt của Trần Văn Cả là những ai', /chắt của Trần Văn Cả gồm: Trần Văn Minh, Trần Văn Khôi, Trần Thị Quý/, 'họ Trần', /Trần Văn Hùng|chưa nắm được/, 'accent'],
     [NEW, 'Chắt của Đinh Văn Hùng là ai?', /Có 2 người tên "Đinh Văn Hùng"[\s\S]*chắt của người nào/, 'trùng tên: hỏi lại', /chưa có thông tin/, 'dinh', 'l15-chat-hung'],
     [NEW, '1', /chắt của Đinh Văn Hùng là: Đinh Văn An\./, 'chọn 1 (Hùng 1960): trả lời câu gốc; An là chắt họ', /Có 2 người|Đinh Văn Quyết/, 'dinh', 'l15-chat-hung'],
+
+    // Còn bao nhiêu ngày đến giỗ (intents/anniversaryCountdown.js -> handler ngày giỗ sẵn có, đổi âm sang dương lần tới).
+    [NEW, 'Giỗ ông nội còn bao nhiêu ngày nữa?', COUNT_HOA, 'ông nội = Đinh Văn Hòa, giỗ đổi từ ngày mất', NOT_COUNT, 'dinh'],
+    [NEW, 'gio ong noi con bao nhieu ngay nua', COUNT_HOA, 'không dấu', NOT_COUNT, 'dinh'],
+    [NEW, 'Giỗ ông nội tôi còn mấy bữa nữa?', COUNT_HOA, 'Nam: bữa = ngày', NOT_COUNT, 'dinh'],
+    [NEW, 'Còn mấy ngày nữa đến giỗ cụ Thành?', COUNT_THANH, 'giỗ ghi sẵn âm lịch', NOT_COUNT, 'dinh'],
+    [NEW, 'con may ngay nua den gio cu dinh cong thanh', COUNT_THANH, 'không dấu', NOT_COUNT, 'dinh'],
+    [NEW, 'Còn mấy hôm nữa tới giỗ cụ Thành?', COUNT_THANH, 'Bắc: hôm', NOT_COUNT, 'dinh'],
+    [NEW, 'bao giờ đến giỗ bà nội', /Gia phả chưa ghi ngày mất hoặc ngày giỗ của Trần Thị Lan/, 'không có dữ liệu: nói rõ', /Còn \d+ ngày|chưa nắm được/, 'dinh'],
+    [NEW, 'Giỗ bố tôi còn mấy ngày nữa?', /Đinh Văn Hùng còn sống nên chưa có ngày giỗ/, 'người còn sống', /Còn \d+ ngày/, 'dinh'],
+    [NEW, 'Chừng nào tới đám giỗ ông nội?', /Còn \d+ ngày nữa đến giỗ Trần Văn Hưng: ngày 13\/4 âm lịch/, 'Nam: chừng nào, đám giỗ; họ Trần', NOT_COUNT, 'accent'],
+    [NEW, 'Giỗ Đinh Văn Hùng còn bao nhiêu ngày nữa?', /Có 2 người khớp với "Đinh Văn Hùng"/, 'trùng tên: hỏi lại', /Còn \d+ ngày/, 'dinh', 'l15-gio-hung'],
+    [NEW, '2', /Đinh Văn Hùng còn sống nên chưa có ngày giỗ/, 'chọn 2: trả lời câu gốc', /Có 2 người/, 'dinh', 'l15-gio-hung'],
 ];

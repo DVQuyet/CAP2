@@ -31,13 +31,29 @@ function nextAnniversarySolar({ month, day }, now = new Date()) {
     return null;
 }
 
-function anniversaryAnswerFor(person) {
+// Số ngày từ hôm nay (theo ngày, giờ địa phương) đến ngày ISO "YYYY-MM-DD".
+function daysUntil(iso, now = new Date()) {
+    const [year, month, day] = String(iso).split('-').map(Number);
+    const target = Date.UTC(year, month - 1, day);
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((target - today) / 86400000);
+}
+
+// options.countdown: câu "Giỗ ông nội còn bao nhiêu ngày nữa?" (intents/anniversaryCountdown.js) -> đếm số ngày.
+// options.now: "hôm nay" (test truyền ngày cố định).
+function anniversaryAnswerFor(person, { countdown = false, now = new Date() } = {}) {
     const name = relationshipEngine.personName(person);
     if (Number(person.is_living) === 1) return `${name} còn sống nên chưa có ngày giỗ.`;
     const anniversary = anniversaryOf(person);
     if (!anniversary) return `Gia phả chưa ghi ngày mất hoặc ngày giỗ của ${name}.`;
-    const next = nextAnniversarySolar(anniversary);
-    return `Ngày giỗ của ${name} là ngày ${anniversary.day}/${anniversary.month} âm lịch${next ? `; lần tới rơi vào ${formatDateVN(next)} dương lịch` : ''}.`;
+    const next = nextAnniversarySolar(anniversary, now);
+    const lunar = `ngày ${anniversary.day}/${anniversary.month} âm lịch`;
+    if (countdown && next) {
+        const days = daysUntil(next, now);
+        if (days === 0) return `Hôm nay (${formatDateVN(next)}) là ngày giỗ của ${name} (${lunar}).`;
+        return `Còn ${days} ngày nữa đến giỗ ${name}: ${lunar}, lần tới rơi vào ${formatDateVN(next)} dương lịch.`;
+    }
+    return `Ngày giỗ của ${name} là ${lunar}${next ? `; lần tới rơi vào ${formatDateVN(next)} dương lịch` : ''}.`;
 }
 
-module.exports = { parseLunarMonthDay, anniversaryOf, nextAnniversarySolar, anniversaryAnswerFor };
+module.exports = { parseLunarMonthDay, anniversaryOf, nextAnniversarySolar, daysUntil, anniversaryAnswerFor };
