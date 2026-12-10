@@ -12,6 +12,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/stats'),
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
+    require('./intents/calledBy'),
 ];
 const ACCENT_GROUPS = [
     require('./intents/identity'),
@@ -21,6 +22,7 @@ const ACCENT_GROUPS = [
     require('./intents/stats'),
     require('./intents/person'),
     require('./intents/relatedInfo'),
+    require('./intents/calledBy'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
@@ -32,6 +34,7 @@ const ORDER = [
     'parseClanHistory',
     'parsePersonExists',
     'parseRelatedPersonInfo',
+    'parseCalledByQuestion',
     'parseCompareRelationship',
     'parseCallTermQuestion',
     'parseKinshipCallTerm',
