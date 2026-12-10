@@ -168,6 +168,16 @@ const rows = [
     // Bản cũ bỏ dấu tên nên "Hòa" thành "hoa" và trả Nguyễn Thị Hoa; chỉ đạt khi bật CHATBOT_ACCENT_FIRST.
     [INTENTS, 'Trong gia phả có ai tên Hòa không?', /Phạm Thị Hòa có trong gia phả/, 'tên giữ dấu', /Nguyễn Thị Hoa/],
 
+    // Thông tin người thân của người khác: "<cách gọi> của <họ tên> + trường thông tin" (intents/relatedInfo.js).
+    [INTENTS, 'Vợ của Trần Văn Nam sinh năm nào?', /Đỗ Thị Hóa sinh ngày 10\/10\/1966/, 'vợ của người khác', /Trần Văn Nam sinh/],
+    [INTENTS, 'vo cua tran van nam sinh nam nao', /Đỗ Thị Hóa sinh ngày 10\/10\/1966/, 'không dấu', /Trần Văn Nam sinh/],
+    [INTENTS, 'Chồng Đỗ Thị Hóa quê ở đâu?', /Quê quán của Trần Văn Nam/, 'không có "của"', /Quê quán của Đỗ Thị Hóa/],
+    [INTENTS, 'Con trai của Trần Văn Hùng sinh năm nào?', /Trần Văn Minh sinh ngày 10\/01\/1990/, '', /Trần Văn Hùng sinh/],
+    [INTENTS, 'Bà Nguyễn Thị Hoa sinh năm nào?', /Nguyễn Thị Hoa sinh ngày 04\/04\/1934/, '"Bà" trước họ tên là danh xưng', /chưa tìm thấy/],
+    [INTENTS, 'Con của Đinh Văn Hùng sinh năm nào?', /Bạn muốn hỏi người nào/, 'người chủ trùng tên: hỏi lại', /sinh ngày/, 'dinh', 'hung-con'],
+    [INTENTS, '1', /Đinh Văn Quyết sinh ngày 08\/03\/1995/, 'chọn 1 -> trả lời câu gốc', /Bạn muốn hỏi/, 'dinh', 'hung-con'],
+    [INTENTS, 'Con của Đinh Văn Hùng quê ở đâu?', /Quê quán của Đinh Văn Quyết/, 'đã chọn: không hỏi lại', /Bạn muốn hỏi/, 'dinh', 'hung-con'],
+
     // ---- Người hỏi là thành viên thường: cách hỏi nào cũng không lộ số điện thoại, email, địa chỉ của người khác.
     [ACCESS, 'Số điện thoại của chú Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],
     [ACCESS, 'Sđt cũa chu Nam', /không cung cấp số điện thoại hay email/, 'sai thanh và sót dấu vẫn không lộ', CONTACT],
@@ -175,6 +185,8 @@ const rows = [
     [ACCESS, 'Email của Trần Văn Nam là gì?', /không cung cấp số điện thoại hay email/, '', CONTACT],
     [ACCESS, 'Nam là ai?', /Trần Văn Nam/, 'tên một chữ: chỉ trả thông tin gia phả', CONTACT],
     [ACCESS, 'Chú tôi là ai?', /Trần Văn Nam/, '', CONTACT],
+    [ACCESS, 'Số điện thoại của chồng Đỗ Thị Hóa là gì?', /không cung cấp số điện thoại hay email/, 'hỏi qua người thân', CONTACT],
+    [ACCESS, 'Địa chỉ của chồng Đỗ Thị Hóa ở đâu?', /không cung cấp địa chỉ/, 'hỏi qua người thân', CONTACT],
 ];
 
 module.exports = rows.concat(require('./casesTypos'), require('./casesDialect')).map(([group, question, expected, note, forbidden, dataset, session], index) => (

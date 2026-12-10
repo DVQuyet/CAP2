@@ -73,10 +73,11 @@ async function persistPendingFromPayload(turn, payload, message) {
     return pending;
 }
 
-// Sau khi handler trả lời: lưu câu chờ của câu hỏi lại cách gọi, và mở đầu câu trả lời bằng câu nói rõ cách đếm
+// Sau khi handler trả lời: lưu câu chờ của câu hỏi lại cách gọi (hoặc payload.persistChoice), và mở đầu câu trả lời bằng câu nói rõ cách đếm
 // thứ bậc ("anh ba" chỉ một cách đếm có người, đặt ở askKinOrderClarification) nếu có.
 async function settleTurnPayload(turn, payload, message) {
-    if (payload?.clarification?.kind === 'ambiguous_term') await persistPendingFromPayload(turn, payload, message);
+    if (payload?.clarification?.kind === 'ambiguous_term' || payload?.persistChoice) await persistPendingFromPayload(turn, payload, message);
+    if (payload) delete payload.persistChoice;
     const note = getKinOrderContext()?.readingNote;
     if (note && typeof payload?.answer === 'string' && !payload.needsClarification && !payload.answer.startsWith(note)) {
         payload.answer = `${note} ${payload.answer}`;

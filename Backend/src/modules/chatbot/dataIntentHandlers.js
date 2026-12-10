@@ -3,8 +3,7 @@
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const chatbotAI = require('./chatbotAI');
-const { resolveKinshipReference } = require('./kinshipReferenceService');
-const { readingChoicePayload, chosenTermFor } = require('./infoReadingChoice');
+const { resolveInfoTarget } = require('./relatedInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
@@ -207,8 +206,8 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
     const entity = firstEntity(parsed);
     const nameAlternatives = Array.isArray(parsed.entities) ? parsed.entities.filter(Boolean) : (entity ? [].concat(entity) : []);
     let rows = [];
-    const kinship = entity ? await resolveKinshipReference({ clanId, currentMemberId, names: nameAlternatives, chosenTerm: chosenTermFor(turn) }) : null;
-    if (kinship?.expression?.clarification) return readingChoicePayload(kinship.expression, parsed); // "ba toi" = cha/bà: hỏi lại, có câu chờ
+    const kinship = entity ? await resolveInfoTarget({ clanId, currentMemberId, names: nameAlternatives, parsed, turn }) : null;
+    if (kinship?.reply) return kinship.reply; // hỏi lại ("ba toi", người chủ trùng tên) hoặc chưa ghi người thân
     if (kinship) {
         rows = kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' ? kinship.candidates : []);
     } else if (entity) {

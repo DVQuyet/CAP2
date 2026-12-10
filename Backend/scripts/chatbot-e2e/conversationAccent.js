@@ -3,7 +3,7 @@
 // Lượt cuối kiểm quyền: đại từ không giúp thành viên thường lấy được số điện thoại của người khác.
 module.exports = [
     ['Đinh Văn Lâm sinh năm nào?', /1970/],
-    ['Còn vợ thì sao?', /Ngô Thị Hoa/],
+    ['Còn vợ thì sao?', /Ngô Thị Hoa sinh ngày 14\/02\/1972/],
     ['Bà ấy sinh năm nào?', /1972/, /Đinh Văn Lâm/],
     ['Vậy chồng của bà ấy là ai?', /Đinh Văn Lâm/],
     ['Vậy con của ông ấy là ai?', /Đinh Văn Nam/],

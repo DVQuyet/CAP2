@@ -62,7 +62,8 @@ test('đại từ không hợp người vừa nhắc thì hỏi lại, không đ
 test('câu nối: "còn vợ thì sao", "vậy …", "thế còn …"', () => {
     const afterName = { lastSubject: { id: 14, name: 'Đinh Văn Lâm' }, lastQuestion: 'Đinh Văn Lâm sinh năm nào?', lastFocusText: 'Đinh Văn Lâm' };
     const afterRelation = { ...afterName, lastQuestion: 'Con của Đinh Văn Lâm là ai?' };
-    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterName).message, 'vợ của Đinh Văn Lâm là ai?');
+    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterName).message, 'vợ của Đinh Văn Lâm sinh năm nào?', 'giữ phần hỏi của câu trước');
+    assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', { ...afterName, lastQuestion: 'Đinh Văn Lâm là ai?' }).message, 'vợ của Đinh Văn Lâm là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Còn vợ thì sao?', afterRelation).message, 'vợ của Đinh Văn Lâm là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Vậy con của ông ấy là ai?', afterName).message, 'con của ông ấy là ai?');
     assert.strictEqual(flow.rewriteEllipsis('Thế còn Đinh Văn Bình?', afterRelation).message, 'Con của Đinh Văn Bình là ai?');

@@ -116,6 +116,8 @@ function parsePersonInfo(message) {
 }
 
 module.exports = {
+    PERSON_FIELDS: FIELDS,
+    personTarget,
     parsePersonExists,
     parsePersonInfo,
 };
