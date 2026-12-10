@@ -1,0 +1,11 @@
+{
+    "files": {
+        "src/modules/chatbot/answerGroundingService.js": 5,
+        "src/modules/chatbot/chatbotController.js": 4,
+        "src/modules/chatbot/dataIntentHandlers.js": 2,
+        "src/modules/chatbot/kinshipTermService.js": 1,
+        "src/modules/chatbot/memberSearchService.js": 13,
+        "src/modules/chatbot/typingNormalizer.js": 1,
+        "src/modules/chatbot/vietnameseKinshipRules.js": 2
+    }
+}

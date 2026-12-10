@@ -17,6 +17,14 @@ Số đo trên main: Backend 562 → 618 test; bộ chính 200/200 + hội tho�
 cờ bật 219/219 → 322/322; Quyền hạn 8/8 → 12/12; nhóm mới: Lên kế hoạch 16/16, Câu quan hệ mới 58/58, Phong tục 25/25.
 check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh báo).
 
+**L14 bước 4 xong (nhánh `d1012c-l14-guard`):** `scripts/check-accent-strip.js` (CI, sau check-file-size) đếm dòng bỏ dấu
+(`normalize('NFD')`, `normalizeText(`, `stripDiacritics(`, khoảng U+0300–U+036F) trong `src/modules/chatbot` ngoài
+`text/vietnameseText.js`; chỗ cũ ở `scripts/accent-strip-allowlist.json` chỉ được giảm (`--update`). Ba bản `hasTone` giống hệt
+nhau đã gom về `vietnameseText` (commit chỉ di chuyển). Còn 28 dòng ở 7 file: `memberSearchService.js` 13 (tìm tên bỏ dấu,
+thay bằng `text/nameMatch` là đổi hành vi – M), `answerGroundingService.js` 5, `chatbotController.js` 4, `dataIntentHandlers.js` 2,
+`vietnameseKinshipRules.js` 2, `kinshipTermService.js` 1, `typingNormalizer.js` 1 – gỡ dần, mỗi lần chạy `--update`.
+L14 bước 5 (CLAUDE.md) đã làm cùng bước 2 và 4.
+
 **L14 bước 2 xong (người dùng duyệt 10/12, nhánh `d1012c-l14-cleanup`):** đã xóa `relationshipQueryParser.js`, `intents/legacy/`,
 `accentFirstFlag.js` (cờ `CHATBOT_ACCENT_FIRST`), `scripts/chatbot-parser-diff.js`, bước CI chạy parser cũ. Trước đó hai commit riêng:
 `coreferenceResolver.js` đọc đại từ bằng parser có dấu (câu không dấu nhiều cách đọc thì thay tên để hỏi lại), và chuyển nguyên văn

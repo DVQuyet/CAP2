@@ -24,6 +24,8 @@ jobs:
       - run: npm test
       # E6: file mới tối đa 400 dòng; file cũ trong scripts/file-size-allowlist.json chỉ được giảm.
       - run: node scripts/check-file-size.js
+      # L14: không thêm chỗ bỏ dấu trong src/modules/chatbot ngoài text/vietnameseText.js; chỗ cũ chỉ được giảm.
+      - run: node scripts/check-accent-strip.js
       # Trợ lý AI: chấm câu trả lời trên dòng họ mẫu (DB giả, không gọi Groq). Nâng --min sau mỗi đợt sửa.
       - run: node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
       # Tiếng Việt có dấu: cặp chỉ khác dấu, tên trùng khi bỏ dấu, dấu rời, sai thanh, sót dấu, không dấu mơ hồ, quyền hạn.
