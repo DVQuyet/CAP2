@@ -9,3 +9,11 @@ test('cờ từ API quyết định kể cả khi chưa tải hồ sơ hoặc h�
     assert.equal(check({ accountId: 4, roleId: 1 }, { can_modify: false }), false);
   }
 });
+
+test('chưa biết tài khoản, vai trò dự phòng 0 hoặc cờ không phải boolean thì ẩn nút', () => {
+  for (const check of [canModifyPost, canModifyMemory]) {
+    assert.equal(check(null, { author_id: 4, author_account_id: 4, clan_id: 5 }), false);
+    assert.equal(check(null, { can_modify: null, clan_id: 5 }), false);
+    assert.equal(check({ accountId: 4, roleId: 0, clanId: 5 }, { can_modify: 'true', clan_id: 5 }), false);
+  }
+});

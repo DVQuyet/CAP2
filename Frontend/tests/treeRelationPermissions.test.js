@@ -9,3 +9,9 @@ test("chỉ quyền sửa toàn cây mới được thêm quan hệ trên thẻ 
   assert.equal(canAddTreeRelation(false, false), false);
   assert.equal(canAddTreeRelation(undefined, true), false);
 });
+
+test("khóa sửa giới hạn (sửa được thẻ, không sửa toàn cây) không có nút thêm quan hệ", () => {
+  assert.equal(canAddTreeRelation(false, true), false);
+  assert.equal(canAddTreeRelation("true", true), false);
+  assert.equal(canAddTreeRelation(true, undefined), false);
+});

@@ -125,7 +125,7 @@ export default function AppRoutes() {
               <Route path="/user/genealogy-book" element={<GenealogyBookPage role="member" />} />
               <Route path="/user/posts" element={<GeneralPosts />} />
               <Route path="/posts/general" element={<GeneralPosts />} />
-              <Route path="/user/time-capsule" element={<TimeCapsulePage role="member" />} />
+              <Route path="/user/time-capsule" element={<TimeCapsulePage />} />
               {/* Việc được giao: backend (route.memberTasks) chỉ cho member; manager/admin dùng /manager/tasks, /dashboard/tasks. */}
               <Route element={<ProtectedRoute allowedRoles={["member"]} />}>
                 <Route path="/user/tasks" element={<TaskManagementPage role="member" />} />
@@ -152,7 +152,7 @@ export default function AppRoutes() {
               <Route path="/manager/duplicates" element={<DuplicatesPage />} />
               <Route path="/manager/tasks" element={<TaskManagementPage role="manager" />} />
               <Route path="/manager/tasks/:taskId" element={<TaskManagementPage role="manager" />} />
-              <Route path="/manager/time-capsule" element={<TimeCapsulePage role="manager" />} />
+              <Route path="/manager/time-capsule" element={<TimeCapsulePage />} />
               <Route path="/manager/posts" element={<GeneralPosts />} />
               <Route path="/manager/pending" element={<PendingApprovals />} />
               <Route path="/manager/media" element={<Navigate to="/manager/posts" replace />} />
