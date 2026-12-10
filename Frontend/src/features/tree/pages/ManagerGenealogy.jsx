@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useDismissable from "../../../shared/hooks/useDismissable";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { createTreeEditKeyAPI, getActiveTreeEditKeysAPI, getManagerTree, updateManagerClanInfo } from "../api";
@@ -12,25 +13,36 @@ import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "../../manager/pages/manager.css";
 
+const EMPTY_LAYOUT = { line_routes: {}, card_sizes: {} };
+const EMPTY_TREE = { people: [], families: [], children: [], layoutSettings: EMPTY_LAYOUT, clan: null };
+const asList = (value) => (Array.isArray(value) ? value : []);
+const byNewest = (a, b) => new Date(b.created_at || b.expires_at || 0).getTime() - new Date(a.created_at || a.expires_at || 0).getTime();
+
+// Gộp kết quả tải cây vào một object để mảng/đối tượng giữ nguyên danh tính giữa các lần render.
+async function loadManagerTree() {
+  const data = await getManagerTree();
+  return {
+    people: asList(data.treeMembers),
+    families: asList(data.families),
+    children: asList(data.children),
+    layoutSettings: data.layoutSettings || EMPTY_LAYOUT,
+    clan: data.clan || null,
+  };
+}
+
 export default function GenealogySection() {
   const { t } = useTranslation();
-  const [people, setPeople] = useState([]);
-  const [families, setFamilies] = useState([]);
-  const [children, setChildren] = useState([]);
-  const [layoutSettings, setLayoutSettings] = useState({ line_routes: {}, card_sizes: {} });
-  const [clan, setClan] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: tree, loading, error: treeError, reload: loadTree, setData: setTree } = useAsyncData(loadManagerTree, { initialData: EMPTY_TREE });
+  const { people, families, children, layoutSettings, clan } = tree;
+  const error = treeError ? friendlyErrorMessage(treeError, t) : "";
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [error, setError] = useState("");
   const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(false);
   const [rawSelectedAccountIds, setSelectedMemberAccountIds] = useState([]);
   const [memberSearch, setMemberSearch] = useState("");
   const [keySaving, setKeySaving] = useState(false);
   const [keyError, setKeyError] = useState("");
   const [generatedKeys, setGeneratedKeys] = useState([]);
-  const [activeKeys, setActiveKeys] = useState([]);
   const [keyModalOpen, setKeyModalOpen] = useState(false);
-  const [activeKeysLoading, setActiveKeysLoading] = useState(false);
   const [isClanInfoOpen, setIsClanInfoOpen] = useState(false);
   const [clanForm, setClanForm] = useState({ clan_name: "", history: "", hall_address: "" });
   const { requestClose, backdropProps } = useDismissable();
@@ -60,24 +72,6 @@ export default function GenealogySection() {
 
   const formatDateTime = (value) => (value ? formatDateTimeVN(value) : t("tree.page.keyDefaultExpiry"));
 
-  const loadTree = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await getManagerTree();
-      setPeople(Array.isArray(data.treeMembers) ? data.treeMembers : []);
-      setFamilies(Array.isArray(data.families) ? data.families : []);
-      setChildren(Array.isArray(data.children) ? data.children : []);
-      setLayoutSettings(data.layoutSettings || { line_routes: {}, card_sizes: {} });
-      setClan(data.clan || null);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-      setLayoutSettings({ line_routes: {}, card_sizes: {} });
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
   const scheduleReloadTree = useCallback(() => {
     if (treeReloadTimerRef.current) {
       window.clearTimeout(treeReloadTimerRef.current);
@@ -87,10 +81,6 @@ export default function GenealogySection() {
       treeReloadTimerRef.current = null;
       loadTree();
     }, 500);
-  }, [loadTree]);
-
-  useEffect(() => {
-    loadTree();
   }, [loadTree]);
 
   useEffect(() => {
@@ -138,29 +128,14 @@ export default function GenealogySection() {
   }
 
   const activeClanId = clan?.id;
-  const loadActiveKeys = useCallback(async () => {
-    if (!activeClanId) return;
-    setActiveKeysLoading(true);
-    try {
-      const response = await getActiveTreeEditKeysAPI(activeClanId);
-      const keys = Array.isArray(response?.keys) ? response.keys : [];
-      setActiveKeys(
-        keys.sort((a, b) => {
-          const bTime = new Date(b.created_at || b.expires_at || 0).getTime();
-          const aTime = new Date(a.created_at || a.expires_at || 0).getTime();
-          return bTime - aTime;
-        }),
-      );
-    } catch (err) {
-      setKeyError(friendlyErrorMessage(err, t));
-    } finally {
-      setActiveKeysLoading(false);
-    }
-  }, [activeClanId, t]);
-
-  useEffect(() => {
-    loadActiveKeys();
-  }, [loadActiveKeys]);
+  const fetchActiveKeys = useCallback(
+    async () => asList((await getActiveTreeEditKeysAPI(activeClanId))?.keys).sort(byNewest),
+    [activeClanId],
+  );
+  const {
+    data: activeKeys, loading: activeKeysLoading, error: activeKeysError, reload: loadActiveKeys,
+  } = useAsyncData(fetchActiveKeys, { initialData: [], enabled: Boolean(activeClanId) });
+  const keyErrorText = keyError || (activeKeysError ? friendlyErrorMessage(activeKeysError, t) : "");
 
   const editableMembers = useMemo(
     () =>
@@ -213,14 +188,10 @@ export default function GenealogySection() {
     setKeyError("");
     try {
       const response = await createTreeEditKeyAPI(selectedMemberAccountIds);
-      const keys = (Array.isArray(response?.keys) ? response.keys : response?.key ? [response] : []).sort((a, b) => {
-        const bTime = new Date(b.created_at || b.expires_at || 0).getTime();
-        const aTime = new Date(a.created_at || a.expires_at || 0).getTime();
-        return bTime - aTime;
-      });
+      const keys = (Array.isArray(response?.keys) ? response.keys : response?.key ? [response] : []).sort(byNewest);
       setGeneratedKeys(keys);
       setKeyModalOpen(true);
-      await loadActiveKeys();
+      loadActiveKeys();
     } catch (err) {
       setKeyError(friendlyErrorMessage(err, t));
     } finally {
@@ -297,9 +268,9 @@ export default function GenealogySection() {
     setClanMessage("");
     try {
       const response = await updateManagerClanInfo(clanForm);
-      setClan(response?.clan || { ...clan, ...clanForm });
+      setTree((current) => ({ ...current, clan: response?.clan || { ...current.clan, ...clanForm } }));
       setClanMessage(response?.message || t("tree.page.messages.saveClanSuccess"));
-      await loadTree();
+      loadTree();
     } catch (err) {
       setClanError(friendlyErrorMessage(err, t));
     } finally {
@@ -424,7 +395,7 @@ export default function GenealogySection() {
         </div>
       </div>
 
-      {keyError ? <div className="manager-inline-error">{keyError}</div> : null}
+      {keyErrorText ? <div className="manager-inline-error">{keyErrorText}</div> : null}
 
       <div className="tree-key-active">
         <div className="tree-key-section-head">

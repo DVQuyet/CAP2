@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getMemberDashboard, verifyTreeEditSession } from "../../../api/memberService";
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
+import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { onSocketEvent, connectSocketFromStorage } from "../../../services/socket";
 import { clearTreeEditSession, readTreeEditSession, saveTreeEditSession } from "../../../services/treeEditSession";
 import LoadingState from "../../../shared/components/LoadingState";
@@ -12,12 +13,12 @@ import "../../member/pages/MemberDashboard.css";
 
 export default function FamilyTreePage() {
   const { t } = useTranslation();
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(null);
+  // Lỗi tải lần đầu: hiện màn hình lỗi + Thử lại; tải lại nền khi đã có cây thì báo nhẹ.
+  const { data: dashboard, loading, error: loadError, reload: loadTree } = useAsyncData(getMemberDashboard);
+  const error = loadError ? friendlyErrorMessage(loadError, t) : "";
   const [isClanInfoOpen, setIsClanInfoOpen] = useState(false);
-  const [keyInput, setKeyInput] = useState("");
+  // Khóa sửa tạm đã lưu được điền sẵn; effect bên dưới chỉ xác minh lại.
+  const [keyInput, setKeyInput] = useState(() => readTreeEditSession()?.key || "");
   const [keySaving, setKeySaving] = useState(false);
   const [keyStatus, setKeyStatus] = useState("");
   const [keyError, setKeyError] = useState("");
@@ -44,22 +45,6 @@ export default function FamilyTreePage() {
 
   const [now, setNow] = useState(() => Date.now());
 
-  const loadTree = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadError(null);
-    try {
-      const response = await getMemberDashboard();
-      setDashboard(response);
-    } catch (err) {
-      // Lỗi tải lần đầu: hiện màn hình lỗi + Thử lại; tải lại nền khi đã có cây thì báo nhẹ.
-      setLoadError(err || new Error("load failed"));
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
   const scheduleReloadTree = useCallback(() => {
     if (treeReloadTimerRef.current) {
       window.clearTimeout(treeReloadTimerRef.current);
@@ -69,10 +54,6 @@ export default function FamilyTreePage() {
       treeReloadTimerRef.current = null;
       loadTree();
     }, 500);
-  }, [loadTree]);
-
-  useEffect(() => {
-    loadTree();
   }, [loadTree]);
 
   useEffect(() => {
@@ -173,7 +154,6 @@ export default function FamilyTreePage() {
   useEffect(() => {
     const session = readTreeEditSession();
     if (!session?.key) return;
-    setKeyInput(session.key);
     activateTemporaryPermission(session.key, { silent: true });
   }, [activateTemporaryPermission]);
 
