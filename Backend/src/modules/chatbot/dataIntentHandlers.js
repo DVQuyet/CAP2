@@ -1,5 +1,6 @@
 // Các intent trả lời từ dữ liệu dòng họ (thông tin người, lịch sử, ký ức, thống kê, sự kiện,
 // trò chuyện chung). Tách khỏi chatbotController để controller chỉ còn điều phối.
+const { plainLower } = require('./text/vietnameseText');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const chatbotAI = require('./chatbotAI');
@@ -95,11 +96,7 @@ async function explainResolvedIntent({ intent, message, resolvedData, context })
 
 // Chỉ gửi cho LLM những trường hồ sơ cần thiết để trả lời.
 function profileFieldsForQuestion(person, message) {
-    const text = String(message || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'd')
-        .toLowerCase();
+    const text = plainLower(message);
     const wants = (pattern) => pattern.test(text);
     const asksOverview = wants(/thong tin|gioi thieu|ke ve|la ai/);
     return {

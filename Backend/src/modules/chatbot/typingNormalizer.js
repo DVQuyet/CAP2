@@ -3,6 +3,7 @@
 //
 // Nguyên tắc: thà bỏ sót một từ đệm còn hơn làm hỏng tên người ("Nguyễn Thị Tui", "Đinh Ko", "Trần Văn Với").
 
+const { plainLower } = require('./text/vietnameseText');
 const { orderFromWord } = require('./kinshipBirthOrder');
 const { repairTypos, repairAbbreviations } = require('./text/repair');
 
@@ -44,7 +45,7 @@ const KNOWN_SHORT_WORDS = new Set([
     'anh', 'chị', 'chi', 'em', 'cha', 'mẹ', 'me', 'bố', 'bo', 'má', 'ma', 'con', 'cháu', 'chau', 'vợ', 'vo', 'chồng', 'chong',
 ]);
 
-const stripMarks = (value) => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const stripMarks = plainLower;
 
 // Câu kể chuyện dài ("nhà tôi ở bên nhánh bác hai mà lâu ngày ... không biết cụ Hòa là gì của tôi"):
 // giữ lại mệnh đề cuối có mẫu câu hỏi rõ ràng. Chỉ làm với câu từ 9 chữ trở lên và từ nối viết thường.

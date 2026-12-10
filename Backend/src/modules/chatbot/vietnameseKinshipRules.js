@@ -1,3 +1,4 @@
+const { plainLower } = require('./text/vietnameseText');
 const { compileKinshipRules } = require('./kinshipRuleEngine');
 const { VIETNAMESE_KINSHIP_RULES } = require('./vietnameseKinshipRuleSet');
 const { interpretKinshipPath } = require('./kinshipPathInterpreter');
@@ -246,12 +247,7 @@ function relationshipKeyFromPath(path = []) {
 }
 
 function normalizeVietnamese(value) {
-    return String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .toLowerCase()
+    return plainLower(value)
         .replace(/\s+/g, ' ')
         .trim();
 }

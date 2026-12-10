@@ -31,6 +31,9 @@ function stripAll(value) {
         .replace(/Đ/g, 'D');
 }
 
+// Khóa không dấu, chữ thường (mức 3) cho chỗ cần so không dấu ngoài file này: thay các bản bỏ dấu tự viết cũ.
+const plainLower = (value) => stripAll(String(value || '')).toLowerCase();
+
 // Chữ thường, NFC, bỏ dấu câu, gộp khoảng trắng; giữ dấu tiếng Việt.
 function normalizeAccented(value) {
     return toNFC(value)
@@ -88,6 +91,7 @@ module.exports = {
     hasTone,
     stripTone,
     stripAll,
+    plainLower,
     normalizeAccented,
     tokenize,
     hasVietnameseMarks,

@@ -31,7 +31,8 @@ const { anniversaryOf, nextAnniversarySolar, anniversaryAnswerFor } = require('.
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
 const { findPronoun, rewritePronoun, rewriteEllipsis, findFocusText } = require('./conversationFlowService');
 
-const normalizeName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+const { plainLower } = require('./text/vietnameseText');
+const normalizeName = (value) => plainLower(value).trim();
 
 // Lưu câu trả lời gửi thẳng qua res (hỏi lại, không tìm thấy) để lịch sử và trí nhớ không bị đứt.
 async function storeTurnAnswer(res, body) {
@@ -341,12 +342,7 @@ async function loadChatbotContext({ clanId, currentMemberId, conversationId, mes
 }
 
 function normalizeShortcutMessage(message) {
-    return String(message || '')
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
+    return plainLower(String(message || '').trim())
         .replace(/[!?.~,;:]+/g, '')
         .replace(/\s+/g, ' ');
 }
@@ -1411,7 +1407,7 @@ async function buildEventDraftPayload(message, ctx = null) {
     };
 }
 
-const stripAccents = (value) => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const stripAccents = plainLower;
 const isoOfDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 // Sửa/xóa sự kiện qua chat: chỉ dựng thẻ xác nhận ("Xác nhận"/"Hủy"); việc ghi do giao diện gọi API lịch bằng token của chính người dùng.

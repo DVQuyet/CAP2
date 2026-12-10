@@ -6,6 +6,7 @@
 //   phải xuất hiện trong dữ liệu (so sánh không phân biệt dấu/hoa thường).
 // - Số: mọi năm 4 chữ số và mọi ngày dd/mm[/yyyy] phải xuất hiện trong dữ liệu (ngày ISO yyyy-mm-dd trong dữ liệu được quy đổi).
 // Cố ý không kiểm: từ viết hoa đơn lẻ ở đầu câu (Chào, Theo, Hiện...), số lượng ("3 người con"), số tuổi.
+const { plainLower } = require('./text/vietnameseText');
 
 // Danh xưng và từ thường viết hoa trong văn bản gia phả, không phải tên riêng.
 // Cố ý không đưa vào đây các từ trùng tên riêng phổ biến (Minh, Thọ, Tâm, Nam, Trường...): bỏ sót tên bịa còn tệ hơn bác oan.
@@ -21,14 +22,7 @@ const STOP_WORDS = new Set([
     'thanh', 'vien', 'nguoi', 'tai', 'khoan', 'quan', 'admin', 'manager', 'member',
 ]);
 
-const stripDiacritics = (value) => String(value || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-
-const tokenize = (value) => stripDiacritics(value).split(/[^a-z0-9]+/).filter(Boolean);
+const tokenize = (value) => plainLower(value).split(/[^a-z0-9]+/).filter(Boolean);
 
 function flatten(value, out = []) {
     if (value === null || value === undefined) return out;
@@ -100,10 +94,10 @@ function checkGrounding(text, facts) {
             if (words.length === 1) continue;
             words = words.slice(1);
         }
-        const names = words.filter((word) => !STOP_WORDS.has(stripDiacritics(word)));
+        const names = words.filter((word) => !STOP_WORDS.has(plainLower(word)));
         if (!names.length) continue;
         const unknown = names.filter((word) => {
-            const token = stripDiacritics(word);
+            const token = plainLower(word);
             return token.length >= 2 && !known.has(token);
         });
         if (unknown.length) unknownNames.push(phrase.words.join(' '));

@@ -25,7 +25,7 @@ function normalizeAccented(value) {
 // Trả về { terms: [{ keys, text }], rest: [các từ không nhận ra] }.
 function splitKinshipTerms(fragment) {
     const accented = hasVietnameseDiacritics(fragment);
-    const text = accented ? normalizeAccented(fragment) : stripDiacritics(normalizeAccented(fragment));
+    const text = accented ? normalizeAccented(fragment) : stripAll(normalizeAccented(fragment));
     const { index, lengths } = accented ? ACCENTED_INDEX : PLAIN_INDEX;
     const tokens = text.split(' ').filter(Boolean);
     const terms = [];
