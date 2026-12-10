@@ -13,6 +13,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
     require('./intents/inLawChain'),
+    require('./intents/namedDescendants'),
 ];
 const ACCENT_GROUPS = [
     require('./intents/identity'),
@@ -23,6 +24,7 @@ const ACCENT_GROUPS = [
     require('./intents/person'),
     require('./intents/relatedInfo'),
     require('./intents/inLawChain'),
+    require('./intents/namedDescendants'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
@@ -45,6 +47,7 @@ const ORDER = [
     'parseParents',
     'parseKinshipLookup',
     'parseInLawChain',
+    'parseNamedDescendants',
     'parseAgeRanking',
     'parseGenerationRanking',
     'parseStatsCount',

@@ -2,7 +2,10 @@
 // không được dài thêm). Mỗi dòng: tên intent -> hàm handle(ctx) trả payload như các handler cũ (answer, intent, people...).
 // ctx: { res, clanId, currentMemberId, accountId, message, parsed, context, planner, turn, memory }.
 // Handler chỉ trả lời bằng dữ liệu đọc từ DB của đúng dòng họ và không vượt quyền người hỏi (CLAUDE.md).
+const { handleNamedDescendants } = require('./namedDescendantsHandler');
+
 const HANDLERS = {
+    named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
 };
 
 const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);

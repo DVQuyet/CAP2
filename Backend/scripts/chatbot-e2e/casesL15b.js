@@ -2,9 +2,12 @@
 // [nhóm, câu hỏi, đáp án phải có, ghi chú, đáp án KHÔNG được có, dòng họ, phiên].
 // Dòng họ inLaws (datasetInLaws.js, người hỏi Trần Văn Minh): anh rể Ngô Văn Bảo, chị dâu Lê Thị Ngọc, em rể Hồ Văn Tín;
 // em dâu của bố Đỗ Thị Hóa, em rể của bố Đặng Văn Toàn; em rể của mẹ Mai Văn Lực.
+// Dòng họ dinh (người hỏi Đinh Văn Quyết): chắt của cụ Đinh Công Thành = Quyết, Linh, Nam; hai người tên Đinh Văn Hùng.
 // Dòng họ le (người hỏi Lê Văn Tâm): em dâu của bố Phạm Thị Thơm, Đỗ Thị Mận; chị dâu của bố Trần Thị Bích.
 const NEW = 'Câu quan hệ mới';
 const NOT_FOUND = /chưa tìm thấy|chưa nắm được/;
+const GREAT_GRANDCHILDREN = /chắt của Đinh Công Thành gồm: Đinh Văn Quyết, Đinh Thị Linh, Đinh Văn Nam/;
+const NOT_DESCENDANT = /Đinh Văn Hùng|Đinh Văn An|chưa nắm được/;
 
 module.exports = [
     // Dâu rể theo chuỗi (intents/inLawChain.js; câu một từ do parseKinshipLookup).
@@ -22,4 +25,14 @@ module.exports = [
     [NEW, 'Em dâu của bố tôi là ai?', /Phạm Thị Thơm[\s\S]*Đỗ Thị Mận/, 'họ Lê: hai thím', /Trần Thị Bích|Võ Thị Lài/, 'le'],
     [NEW, 'Chị dâu của bố tôi là ai?', /Trần Thị Bích/, 'họ Lê: vợ của bác', /Phạm Thị Thơm/, 'le'],
     [NEW, 'Anh rể tôi là ai?', /chưa tìm thấy anh rể của bạn/, 'không có dữ liệu: nói rõ, không đoán', /Ngô Văn Bảo|Trần Văn/, 'accent'],
+
+    // Con cháu theo độ sâu của người có tên (intents/namedDescendants.js; cờ bật thì bước "quan hệ của người có tên" trả lời trước).
+    [NEW, 'Chắt của cụ Đinh Công Thành gồm những ai?', GREAT_GRANDCHILDREN, '', NOT_DESCENDANT, 'dinh'],
+    [NEW, 'chắt của cụ Thành', GREAT_GRANDCHILDREN, 'tên một chữ, có danh xưng', NOT_DESCENDANT, 'dinh'],
+    [NEW, 'chat cua cu dinh cong thanh gom nhung ai', GREAT_GRANDCHILDREN, 'không dấu', NOT_DESCENDANT, 'dinh'],
+    [NEW, 'Chắt của ông Thành là ai?', GREAT_GRANDCHILDREN, '', NOT_DESCENDANT, 'dinh'],
+    [NEW, 'Cháu của ông Đinh Văn Hòa là những ai?', /cháu của Đinh Văn Hòa gồm:[\s\S]*Đinh Văn Quyết, Đinh Thị Linh/, 'cháu nội và cháu gọi bằng ông', /Đinh Văn Nam|Đinh Văn An|chưa nắm được/, 'dinh'],
+    [NEW, 'chắt của Trần Văn Cả là những ai', /chắt của Trần Văn Cả gồm: Trần Văn Minh, Trần Văn Khôi, Trần Thị Quý/, 'họ Trần', /Trần Văn Hùng|chưa nắm được/, 'accent'],
+    [NEW, 'Chắt của Đinh Văn Hùng là ai?', /Có 2 người tên "Đinh Văn Hùng"[\s\S]*chắt của người nào/, 'trùng tên: hỏi lại', /chưa có thông tin/, 'dinh', 'l15-chat-hung'],
+    [NEW, '1', /chắt của Đinh Văn Hùng là: Đinh Văn An\./, 'chọn 1 (Hùng 1960): trả lời câu gốc; An là chắt họ', /Có 2 người|Đinh Văn Quyết/, 'dinh', 'l15-chat-hung'],
 ];
