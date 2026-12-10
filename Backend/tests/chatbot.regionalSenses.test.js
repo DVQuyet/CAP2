@@ -51,3 +51,12 @@ test('chỉ nhận vùng ghi rõ trong genealogy_policy', async () => {
     const failing = createClanRegionRepository(() => ({ query: async () => { throw Object.assign(new Error('x'), { code: 'ER_BAD_FIELD_ERROR' }); } }));
     assert.equal(await failing.explicitRegion(1), null);
 });
+
+test('thứ bậc chỉ một cách đếm có người: câu nói rõ cách đếm', () => {
+    const order = { kin: 'anh', word: 'ba', kind: 'num', n: 2, south: false };
+    assert.equal(senses.kinOrderReadingNote(order, 'south'),
+        'Tôi hiểu "anh ba" theo cách đếm miền Nam (con thứ 2); gia phả chưa có anh ba theo cách đếm miền Bắc (con thứ 3).');
+    assert.match(senses.kinOrderReadingNote(order, 'north'), /theo cách đếm miền Bắc \(con thứ 3\); gia phả chưa có anh ba theo cách đếm miền Nam \(con thứ 2\)/);
+    assert.equal(senses.kinOrderReadingNote(order, 'both'), null);
+    assert.equal(senses.kinOrderReadingNote({ kin: 'chú', word: 'út', kind: 'youngest', n: null }, 'south'), null);
+});

@@ -154,7 +154,7 @@ const {
 const { resolveCoreference } = require('./coreferenceResolver');
 const { createClarificationResponses } = require('./clarificationResponses');
 const { buildClarification } = require('./clarificationService');
-const { resolvePendingClarification, persistPendingFromPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, regionalReadingNote, termsKey } = require('./clarificationFlow');
+const { resolvePendingClarification, persistPendingFromPayload, settleTurnPayload, rememberedPersonFor, rememberedTerm, regionalTermChoice, regionalReadingNote, termsKey } = require('./clarificationFlow');
 const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
@@ -2252,7 +2252,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             };
         }
 
-        if (responsePayload?.clarification?.kind === 'ambiguous_term') await persistPendingFromPayload(turn, responsePayload, message);
+        await settleTurnPayload(turn, responsePayload, message); // câu chờ cách gọi; câu nói rõ cách đếm thứ bậc
         if (!responsePayload || res.headersSent) return;
         if (!responsePayload.planner) responsePayload.planner = planner;
         timings.totalMs = Date.now() - startedAt;
