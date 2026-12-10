@@ -3,18 +3,18 @@
 // và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
 const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
+const { pattern } = require('./text/pattern');
 
 const KINDS = ['ambiguous_person', 'ambiguous_term', 'ambiguous_birth_order'];
 const FILLER = ['chọn', 'tôi', 'là', 'và', 'người', 'số', 'thứ', 'cái', 'bà', 'ông', 'cụ', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'con', 'của', 'sinh', 'đời', 'năm'];
+const ORDER_PREFIX = pattern('^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?(?<core>.+)$');
 const ORDINALS = [['nhất', 1], ['đầu tiên', 1], ['hai', 2], ['ba', 3], ['tư', 4], ['bốn', 4], ['năm', 5]];
 
 function personName(person) {
     if (!person) return null;
     const display = String(person.display_name || person.name || '').trim();
     if (display) return display;
-    const parts = [person.surname, person.middle_name, person.first_name]
-        .map((part) => String(part || '').trim())
-        .filter(Boolean);
+    const parts = [person.surname, person.middle_name, person.first_name].map((part) => String(part || '').trim()).filter(Boolean);
     return parts.join(' ') || `Thanh vien #${person.id}`;
 }
 
@@ -92,7 +92,7 @@ function isFiller(token) {
 
 // Số thứ tự ("2", "số 2", "người thứ hai", "thứ 2", "hai").
 function pickByOrder(text, options) {
-    const core = text.replace(/^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?/u, '');
+    const core = ORDER_PREFIX.match(text)?.groups.core ?? text; // mẫu có dấu: "nguoi thu hai" cũng bỏ được phần đệm
     if (/^\d{1,2}$/.test(core)) return options[Number(core) - 1] || null;
     const ordinal = ORDINALS.find(([word]) => sameAt(core, word));
     return ordinal ? options[ordinal[1] - 1] || null : null;

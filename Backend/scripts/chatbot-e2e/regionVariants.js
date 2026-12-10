@@ -10,8 +10,14 @@ function withRegion(base, region, clanId) {
     };
 }
 
+const buildLeSisters = require('./datasetLeSisters');
+
 module.exports = function regionVariants(datasets) {
+    const leSisters = buildLeSisters(datasets.le, 414); // "chị hai" của Lê Thị Na (hai chị ruột)
     return {
+        leSisters,
+        leSistersSouth: withRegion(leSisters, 'south', 514),
+        leSistersNorth: withRegion(leSisters, 'north', 614),
         accentSouth: withRegion(datasets.accent, 'south', 115),
         accentNorth: withRegion(datasets.accent, 'north', 215),
         leSouth: withRegion(datasets.le, 'south', 114),
