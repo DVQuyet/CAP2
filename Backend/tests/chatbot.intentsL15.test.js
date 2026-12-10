@@ -27,6 +27,12 @@ const CASES = [
     ['Chú Nam kêu tôi bằng gì?', 'reverse_relationship', (r) => r.entities.personName.includes('Chú Nam')],
     ['Trần Văn Nam xưng hô với tôi thế nào?', 'reverse_relationship', (r) => r.entities.personName.includes('Trần Văn Nam')],
     ['toi goi tran van nam la gi', 'find_relationship', (r) => r.entities.targetName.includes('tran van nam') && r.entities.source === 'current_member'],
+    ['Tôi có họ hàng gì với Phạm Văn Cường không?', 'kinship_check', (r) => r.entities.personASelf && r.entities.personBName.includes('Phạm Văn Cường')],
+    ['toi co ho hang voi tran van khoi khong', 'kinship_check', (r) => r.entities.personBName.includes('tran van khoi')],
+    ['Tôi với Đỗ Thị Hóa có họ hàng không?', 'kinship_check', (r) => r.entities.personASelf && r.entities.personBName.includes('Đỗ Thị Hóa')],
+    ['Tôi có bà con gì với Lý Thị Mơ hông?', 'kinship_check', (r) => r.entities.personBName.includes('Lý Thị Mơ')],
+    ['Vũ Thị Sáu có phải họ hàng của tôi không?', 'kinship_check', (r) => r.entities.personASelf && r.entities.personBName.includes('Vũ Thị Sáu')],
+    ['Trần Văn Nam với Phạm Văn Cường có họ hàng không', 'kinship_check', (r) => !r.entities.personASelf && r.entities.personAName.includes('Trần Văn Nam')],
 ];
 
 for (const [message, intent, check] of CASES) {
@@ -47,4 +53,5 @@ test('L15: "tôi gọi tôi" và "người này gọi tôi" không thành câu h
 test('L15: câu cũ giữ nguyên ý định', () => {
     for (const result of bothModes('Tôi gọi ông Bình là gì?')) assert.equal(result.intent, 'find_relationship');
     for (const result of bothModes('Tôi và Trần Văn Khôi có họ hàng gì không')) assert.equal(result.intent, 'compare_relationship');
+    for (const result of bothModes('Trần Văn Nam với Phạm Văn Cường có họ với nhau không')) assert.equal(result.intent, 'compare_relationship');
 });

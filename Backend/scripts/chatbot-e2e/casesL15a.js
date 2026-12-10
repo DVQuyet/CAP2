@@ -21,4 +21,15 @@ module.exports = [
     [NEW, 'dinh van hoa goi toi la gi', /Đinh Văn Hòa \(ông nội của bạn\) gọi bạn là cháu nội/, 'bộ chính, không dấu', NOT_SELF, 'dinh'],
     [NEW, 'toi goi tran van nam la gi', /Trần Văn Nam là chú của bạn/, 'tôi gọi X, không dấu', NOT_SELF],
     [ACCESS, 'Trần Văn Nam xưng hô với tôi thế nào?', /Trần Văn Nam \(chú của bạn\) gọi bạn là cháu/, 'chỉ xưng hô, không lộ liên hệ', CONTACT],
+
+    // ---- Tôi có họ hàng với X không: đường ngắn nhất trên đồ thị; không có thì nói rõ.
+    [NEW, 'Tôi có họ hàng gì với Phạm Văn Cường không?', /^Có\. Phạm Văn Cường là cậu của bạn[\s\S]*cùng huyết thống/, 'bên ngoại', /^Không/],
+    [NEW, 'Tôi với Đỗ Thị Hóa có họ hàng không?', /^Có\. Đỗ Thị Hóa là thím của bạn[\s\S]*qua hôn nhân/, 'dâu: không cùng huyết thống', /^Không/],
+    [NEW, 'toi co ho hang voi tran van khoi khong', /^Có\. Trần Văn Khôi là em họ của bạn/, 'không dấu', /^Không/],
+    [NEW, 'Tôi có bà con gì với Lý Thị Mơ hông?', /^Có\. Lý Thị Mơ là mợ của bạn/, 'Nam: bà con, hông', /^Không/],
+    [NEW, 'Vũ Thị Sáu có phải họ hàng của tôi không?', /^Có\. Vũ Thị Sáu là bà ngoại của bạn/, 'người kia đứng trước', /^Không/],
+    [NEW, 'Tôi có họ hàng gì với Hồ Văn Lạ không?', /^Không\. Theo dữ liệu gia phả hiện tại, tôi không thấy quan hệ họ hàng nào giữa bạn và Hồ Văn Lạ/, 'người không nối với ai', /^Có/, 'accentHidden'],
+    [NEW, 'Tôi với Đinh Văn Phúc có họ hàng không?', /^Có\. Đinh Văn Phúc là chú họ của bạn[\s\S]*đi qua con nuôi/, 'bộ chính: con nuôi của ông Bình, không nói cùng huyết thống', /^Không|cùng huyết thống\./, 'dinh'],
+    [ACCESS, 'Tôi với Mai Văn Kín có họ hàng không?', /^Không\. Theo dữ liệu gia phả hiện tại/, 'chồng cô Út qua quan hệ nhạy cảm: thành viên thường không được thấy', /dượng|Trần Thị Út|^Có/, 'accentHidden'],
+    [ACCESS, 'Tôi có họ hàng gì với Trần Văn Nam không?', /^Có\. Trần Văn Nam là chú của bạn/, 'chỉ quan hệ, không lộ liên hệ', CONTACT],
 ];
