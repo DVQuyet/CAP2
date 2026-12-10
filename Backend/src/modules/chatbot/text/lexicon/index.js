@@ -2,7 +2,7 @@
 // đều sinh ở đây; không có dạng không dấu nào được viết tay.
 const { stripAll, stripTone } = require('../vietnameseText');
 const { KINSHIP_TERMS, EXTRA_PLAIN_READINGS } = require('./kinship');
-const { QUESTION_WORDS, KEEP_WORDS, KEEP_PLAIN_WORDS, NAME_TITLES } = require('./words');
+const { QUESTION_WORDS, KEEP_WORDS, KEEP_PLAIN_WORDS, KEEP_PLAIN_PHRASES, NAME_TITLES } = require('./words');
 
 const termByKey = new Map(KINSHIP_TERMS.map((entry) => [entry.key, entry]));
 
@@ -55,6 +55,7 @@ module.exports = {
     isKnownWord: (word) => knownWords.has(word),
     isKeepWord: (word) => keepWords.has(word),
     isKeepPlainWord: (word) => keepPlainWords.has(word),
+    isKeepPlainPhrase: (prev, word, next) => KEEP_PLAIN_PHRASES.includes(`${prev} ${word}`) || KEEP_PLAIN_PHRASES.includes(`${word} ${next}`),
     // Các từ hiểu được có cùng dạng bỏ thanh / cùng dạng không dấu với `word`.
     knownWithSameNoTone: (word) => knownByNoTone.get(stripTone(word)) || [],
     knownWithSamePlain: (word) => knownByPlain.get(stripAll(word)) || [],

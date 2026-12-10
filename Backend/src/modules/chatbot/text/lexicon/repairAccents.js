@@ -19,8 +19,8 @@ function fixWrongTone(token) {
 }
 
 // Chữ không mang dấu trong câu có dấu: thêm dấu khi chỉ có một từ hiểu được khớp.
-function fixMissingMarks(token, next) {
-    if (lexicon.isKnownWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return null;
+function fixMissingMarks(token, next, prev) {
+    if (lexicon.isKnownWord(token.lower) || lexicon.isKeepPlainWord(token.lower) || lexicon.isKeepPlainPhrase(prev?.lower, token.lower, next?.lower)) return null;
     // Đứng trước tên người ("chu Nam", "co Út"): chỉ có thể là từ gọi người.
     if (next?.capitalised) {
         const titles = lexicon.titlesWithSamePlain(token.lower);
@@ -56,7 +56,7 @@ function repairAccents(value) {
             const titles = token.hasMark ? [] : lexicon.titlesWithSamePlain(token.lower);
             fixed = titles.length === 1 ? titles[0] : null;
         } else if (!isName(token, index) && token.lower.length > 1 && !lexicon.isKnownWord(token.lower)) {
-            fixed = token.hasMark ? fixWrongTone(token) : fixMissingMarks(token, tokens[index + 1]);
+            fixed = token.hasMark ? fixWrongTone(token) : fixMissingMarks(token, tokens[index + 1], tokens[index - 1]);
         }
         result += text.slice(cursor, token.start);
         if (fixed && fixed !== token.lower) {
