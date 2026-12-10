@@ -30,6 +30,7 @@ const DETERMINISTIC_RULE_INTENTS = new Set([
     'self_identity',
     'stats_count',
     'customs_knowledge',
+    'plan_event',
 ]);
 
 function plannerMetadata(source, accepted, extra = {}) {
@@ -77,7 +78,7 @@ async function planQuery({
     if (
         rulePlan.intent
         && rulePlan.intent !== 'unknown'
-        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent))
+        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent) || rulePlan.graphOnly)
     ) {
         return {
             plan: rulePlan,

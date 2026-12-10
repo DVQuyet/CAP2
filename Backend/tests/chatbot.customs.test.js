@@ -26,6 +26,8 @@ test('kho có từ 30 mục, mỗi mục có câu trả lời và ghi chú phong
 test('câu định nghĩa / kiến thức có dấu vào đúng mục', () => {
     assert.deepStrictEqual(entryOf('Giỗ đầu là gì'), ['gio_dau']);
     assert.deepStrictEqual(entryOf('Cúng giỗ cần chuẩn bị những gì'), ['chuan_bi_gio']);
+    assert.deepStrictEqual(entryOf('Chuẩn bị giỗ cần những gì'), ['chuan_bi_gio']);
+    assert.strictEqual(parseCustomsKnowledge('Chuẩn bị giỗ ông nội'), null, 'câu lập kế hoạch để plan_event');
     assert.deepStrictEqual(entryOf('Anh em cọc chèo là gì'), ['coc_cheo']);
     assert.deepStrictEqual(entryOf('Mâm cỗ giỗ gồm những món gì'), ['mam_co_gio']);
     assert.deepStrictEqual(entryOf('Cô và dì khác nhau thế nào'), ['co_di_chu_bac']);

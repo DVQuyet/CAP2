@@ -14,6 +14,18 @@ Còn mở:
 - "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
 - Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất (thuộc nhóm 2 mục C, lên kế hoạch sự kiện). **M**
 - Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
+## Mục C nhóm 2 – lên kế hoạch sự kiện (`plan_event`, nhánh worktree `agent-ac3ac6b0847c30707`)
+
+Đã làm: "Lên kế hoạch giỗ ông nội", "Lập kế hoạch họp họ cuối năm", "chuẩn bị giỗ <họ tên>", "kế hoạch mừng thọ/tảo mộ/giỗ tổ"
+(`intents/planEvent.js`, `eventPlanHandler.js`, `eventPlanPerson.js`, `eventPlanFamily.js`, `eventPlanTimeline.js`; hàm ngày giỗ dời sang `anniversaryDates.js`).
+Câu đo nhóm "Lên kế hoạch" 16/16 ở cả hai cờ (accent cờ tắt 208/219 → 224/235, cờ bật 219/219 → 235/235); e2e chính 200/200, hội thoại 21/21.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Chưa nhờ LLM (qua `platform/ai.js`) diễn đạt lại danh sách việc; hiện chỉ có bản dựng bằng luật. Nếu làm: kiểm tên/ngày/số trong câu LLM trả về khớp bản luật (lớp chặn bịa), sai thì dùng bản luật. | M |
+| "Lên kế hoạch họp họ" chưa đọc sự kiện "Họp họ" đã có trong lịch dòng họ để lấy ngày (hàm `findEventsByKeyword` còn nằm trong chatbotController); "giỗ tổ" chỉ gợi ý chip "Giỗ tổ là ngày nào?". | S |
+| "giỗ cụ tổ/ông tổ" đi đường tìm người (hỏi lại giữa vợ chồng thủy tổ), chưa gộp vào kế hoạch giỗ tổ. | S |
+| Mâm tính 6 người/mâm (lệ miền Bắc); chưa theo vùng của dòng họ (`clanRegionRepository`). | S |
 
 ## Đợt 10/12/2026 – chatbot hỏi lại/người thân/bộ nhớ, ESLint 21 → 14 (nhánh `d1012-chat`, `d1012-fe`; subagent `d1012-be`, `d1012-fe-loader`, `d1012-q8`)
 

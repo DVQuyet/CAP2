@@ -10,6 +10,7 @@ module.exports = [
     [CUSTOMS, 'Giỗ đầu là gì?', /tròn một năm sau ngày[\s\S]*Lưu ý:/, 'kho: giỗ đầu', DATA],
     [CUSTOMS, 'gio dau la gi', /tròn một năm sau ngày/, 'không dấu khớp mức 3', DATA],
     [CUSTOMS, 'Cúng giỗ cần chuẩn bị những gì?', /Sửa lễ: hương, hoa[\s\S]*Lưu ý:/, 'kho: chuẩn bị cúng giỗ', DATA],
+    [CUSTOMS, 'Chuẩn bị giỗ cần những gì?', /Sửa lễ: hương, hoa[\s\S]*Lưu ý:/, 'plan_event nhường câu kiến thức này', /Kế hoạch giỗ/],
     [CUSTOMS, 'Anh em cọc chèo là gì?', /cùng lấy các chị em gái ruột[\s\S]*Lưu ý:/, 'trước đây bị hiểu thành tra gia phả', /chưa tìm thấy người khớp/],
     [CUSTOMS, 'anh em coc cheo la gi', /cùng lấy các chị em gái ruột/, 'không dấu', /chưa tìm thấy người khớp/],
     [CUSTOMS, 'Giỗ hết là gì?', /tròn hai năm sau ngày mất/, 'đại tường', DATA],

@@ -20,6 +20,8 @@ const FRAMES = [
     ['prepare', words('^(?<topic>.+?) (?:cần|phải|nên) (?:chuẩn bị|sắm|sắm sửa|có|làm|cúng|mua|bày) (?:những |các )?(?:gì|những gì|thứ gì|món gì|lễ vật gì|đồ gì|việc gì)$')],
     ['prepare', words('^(?<topic>.+?) (?:gồm|bao gồm|có|cúng|bày|làm) (?:những |các )?(?:gì|thứ gì|món gì|lễ vật gì|đồ gì|những gì|việc gì|món nào)$')],
     ['prepare', words('^(?:cần |nên )?(?:chuẩn bị|sắm|sắm sửa) (?:những |các )?(?:gì|thứ gì|đồ gì|lễ vật gì|món gì) (?:cho|khi|để|lúc|trong) (?<topic>.+)$')],
+    // "Chuẩn bị giỗ cần những gì?" (plan_event nhường câu này cho câu hỏi phong tục).
+    ['prepare', words('^(?:chuẩn bị|sắm sửa|sắm|sửa soạn|đồ cúng|lễ vật|đồ lễ)(?: cho)? (?<topic>.+?) (?:cần|gồm|có|phải có|nên có|cần có) (?:những |các )?(?:gì|thứ gì|đồ gì|món gì|lễ vật gì)$')],
     ['when', words('^(?<topic>.+?) (?:(?:là|vào|làm|tổ chức|cúng|diễn ra|rơi vào|đi) )?(?:khi nào|lúc nào|bao giờ|ngày nào|tháng nào|hôm nào|dịp nào)$')],
     ['when', words('^(?:khi nào|lúc nào|bao giờ|ngày nào|tháng nào) (?:thì )?(?:(?:làm|đi|cúng|tổ chức|là|có) )?(?<topic>.+)$')],
     ['how', words('^(?<topic>.+?) (?:(?:làm|tổ chức|cúng|tiến hành|thực hiện|diễn ra) )?(?:như thế nào|thế nào|ra sao)$')],
