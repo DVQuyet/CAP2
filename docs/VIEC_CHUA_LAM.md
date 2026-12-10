@@ -16,7 +16,7 @@ Bộ accent: cờ tắt 178/190 → 185/196 (Phương ngữ 26/27 → 32/33, Chu
 | --- | --- |
 | Thứ bậc chỉ một cách hiểu có người (vd "anh ba" ở họ Lê chưa rõ vùng ra Hưng theo cách đếm Nam) vẫn trả lời không kèm câu nói rõ cách hiểu như "mợ". | S |
 | Câu hỏi lại "ba toi sinh nam nao" chưa lưu pending: chọn "1"/"cha" ở lượt sau chưa trả lời lại câu ngày sinh; gợi ý nhanh là "Cha của tôi là ai?". | S |
-| "chị hai" chưa có câu đo hai cách hiểu (họ Lê chỉ thêm anh trai). | S |
+| ~~"chị hai" chưa có câu đo hai cách hiểu~~ Xong ở `worktree-agent-a644c19530313cb70`: biến thể `leSisters` (bản sao họ Lê, người hỏi Lê Thị Na, chị ruột Lan thứ 1, Liên thứ 2) + bản Nam/Bắc; 3 câu đo Phương ngữ. Chưa đo lượt chọn "1"/"2" sau câu hỏi lại vì lựa chọn lưu theo tài khoản sẽ ảnh hưởng các câu đo sau cùng tài khoản. | S |
 ## Đợt 08/12/2026 (c) – L13 ngữ cảnh hội thoại có dấu (nhánh `d0812c-l13`)
 
 Đã làm: đại từ viết bằng mẫu có dấu ở `conversationPronouns.js` (ông/bà/cụ/cố/anh/chị/cô/ba ấy, người đó, "của họ"); câu có dấu phân biệt "bà ấy"/"ba ấy", "cô ấy"/"cố ấy";
@@ -28,11 +28,11 @@ Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật
 | Việc còn mở | Công sức |
 | --- | --- |
 | Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước: "Vợ của X" → "bà ấy" → "con của ông ấy" bị hỏi lại vì X đã rơi khỏi bộ nhớ. Cân nhắc giữ thêm vài người gần nhất. | M |
-| Hỏi lại vì đại từ không hợp chưa có chip chọn người (chưa lưu trạng thái hỏi lại chờ cho loại này); người dùng phải gõ tên. | S |
+| ~~Hỏi lại vì đại từ không hợp chưa có chip chọn người~~ Xong ở `worktree-agent-a644c19530313cb70`: chip là người trong bộ nhớ hội thoại (tối đa 5), câu chờ `ambiguous_person` có `pronoun`; chọn "1"/chip/tên thì hỏi lại câu gốc với tên đã chọn và ghim người (`turn.forced`). | S |
 | "Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai, chưa ghép "vợ của X sinh năm nào" (parser chưa hiểu câu ghép). | S |
 | Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"; vẫn đi parser cũ, nên đo thêm khi bật cờ ở L14. | S |
 | "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
-| `selectCandidate` trong `conversationFlowService.js` còn bỏ dấu (mã cũ), chuyển sang `nameMatch` ở L14. | S |
+| ~~`selectCandidate` còn bỏ dấu~~ Xong ở `worktree-agent-a644c19530313cb70`: đi qua `chooseOption` (so khớp ba mức của `text/vietnameseText`); `stripDiacritics` đã xóa khỏi `conversationFlowService.js`. | S |
 ## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)
 
 Đã làm: hai chuỗi lỗi còn lại của `api/managerService.js` qua `tree.apiErrors.requestFailed/relationSaveCancelled`. ESLint 0 lỗi / 34 → 21 cảnh báo (ArchivedMembersDialog, ClanFundPage, MembersPage sang `useAsyncData`; RelationSelectDialog, ManagerGenealogy tính lúc render; deps ở FamilyTreeEditor, GeneralPosts; bỏ hàm chết ở TimeCapsulePage). Frontend 254 test, build OK.
