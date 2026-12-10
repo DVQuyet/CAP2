@@ -10,7 +10,7 @@
         "src/modules/auth/socialAuth.service.js": 456,
         "src/modules/billing/billing.controller.js": 569,
         "src/modules/calendar/calendar.controller.js": 1126,
-        "src/modules/chatbot/chatbotController.js": 2565,
+        "src/modules/chatbot/chatbotController.js": 2538,
         "src/modules/chatbot/dataIntentHandlers.js": 641,
         "src/modules/chatbot/relationshipEngine.js": 791,
         "src/modules/fund/fund.controller.js": 1056,
