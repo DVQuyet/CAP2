@@ -6,6 +6,21 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## L15b – dâu rể theo chuỗi, chắt của người có tên, giỗ còn bao nhiêu ngày (nhánh worktree `agent-a5571f697f8c4c6b1`)
+
+Đã làm: "Em dâu của bố tôi", "Em rể của mẹ tôi" (`intents/inLawChain.js` -> relationship_expression, graph trả lời);
+"Chắt của cụ Đinh Công Thành gồm những ai?" khi cờ tắt (`intents/namedDescendants.js` + `namedDescendantsHandler.js`);
+"Giỗ ông nội còn bao nhiêu ngày nữa?", "bao giờ đến giỗ bà nội" (`intents/anniversaryCountdown.js`, đếm ngày ở `anniversaryDates.js`).
+Dữ liệu đo `inLaws` (biến thể họ Trần, clan 415). Nhóm "Câu quan hệ mới" thêm 33 câu (`casesL15b.js`), 58/58 ở cả hai cờ sau khi gộp L15a;
+accent cờ tắt 287/297, cờ bật 297/297, Quyền hạn 12/12; e2e chính 200/200, hội thoại 21/21; chatbotController 2565 → 2529 dòng.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| "Em dâu của bố tôi" liệt kê cả vợ của em vợ của bố (mợ của người hỏi, nhãn ghi rõ "mợ của bạn"), "em rể của mẹ" cả chồng của em chồng: luật `co_sibling_in_law` gắn nhãn "chị/em dâu" và `matchKinshipLabel` nhận nhãn chưa rõ. Cần nhóm quyết có chỉ giữ dâu rể ruột không (đổi chung cho cờ bật). | S |
+| "Cháu của ông X" gồm cả cháu gọi bằng ông (con của anh chị em) lẫn cháu nội ngoại; "chắt của Đinh Văn Hùng" ra chắt họ. Đúng theo nhãn đồ thị, chưa có cách hỏi riêng "cháu nội của X" khi cờ tắt ngoài đường cũ. | S |
+| "chắt nội/chắt ngoại", "chút", "chít" chưa có cạnh trong `lexicon/kinshipEdges.js`. | S |
+| "em re cua ma toi la ai" (không dấu, "ma" nhiều cách đọc) còn unknown; "tên chi" (Trung) chưa là đuôi câu của parser quan hệ. | S |
+
 ## Mục C nhóm 2 – lên kế hoạch sự kiện (`plan_event`, nhánh worktree `agent-ac3ac6b0847c30707`)
 
 Đã làm: "Lên kế hoạch giỗ ông nội", "Lập kế hoạch họp họ cuối năm", "chuẩn bị giỗ <họ tên>", "kế hoạch mừng thọ/tảo mộ/giỗ tổ"
