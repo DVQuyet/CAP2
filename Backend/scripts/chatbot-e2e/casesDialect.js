@@ -41,6 +41,10 @@ module.exports = [
     [DIALECT, 'anh hai của tôi là ai', /Cách gọi "anh hai" khác nhau theo vùng/, 'chưa rõ vùng: hỏi lại', /anh hai của bạn/, 'le'],
     [DIALECT, 'anh hai của tôi là ai', /anh hai của bạn \(anh trai\) là: Lê Văn Hiếu\./, 'miền Nam: hai = con thứ 1', /Cách gọi|Hưng/, 'leSouth'],
     [DIALECT, 'anh hai của tôi là ai', /anh hai của bạn \(anh trai\) là: Lê Văn Hưng\./, 'miền Bắc: hai = con thứ 2', /Cách gọi|Hiếu/, 'leNorth'],
+    // "chị hai" (biến thể leSisters: người hỏi Lê Thị Na, chị ruột 1 Lan, 2 Liên).
+    [DIALECT, 'chị hai của tôi là ai', /Cách gọi "chị hai" khác nhau theo vùng[\s\S]*Lê Thị Lan[\s\S]*Lê Thị Liên/, 'chưa rõ vùng: hỏi lại', /chị hai của bạn/, 'leSisters'],
+    [DIALECT, 'chị hai của tôi là ai', /chị hai của bạn \(chị gái\) là: Lê Thị Lan\./, 'miền Nam: hai = con thứ 1', /Cách gọi|Liên/, 'leSistersSouth'],
+    [DIALECT, 'chị hai của tôi là ai', /chị hai của bạn \(chị gái\) là: Lê Thị Liên\./, 'miền Bắc: hai = con thứ 2', /Cách gọi|Lan/, 'leSistersNorth'],
     [DIALECT, 'anh ba của tôi là ai', /Tôi hiểu "anh ba" theo cách đếm miền Nam \(con thứ 2\)[\s\S]*Lê Văn Hưng/, 'chưa rõ vùng, chỉ cách đếm Nam có người: nói rõ', ASK_AGAIN, 'le'],
     [DIALECT, 'anh ba tôi sinh năm nào', /Tôi hiểu "anh ba"[\s\S]*Lê Văn Hưng sinh ngày/, 'nhánh thông tin người cũng nói rõ', ASK_AGAIN, 'le'],
     [DIALECT, 'anh ba của tôi là ai', /anh ba của bạn \(anh trai\) là: Lê Văn Hưng/, 'miền Nam ghi rõ: không cần nói', /Tôi hiểu/, 'leSouth'],
