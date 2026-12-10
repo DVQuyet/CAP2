@@ -12,6 +12,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/stats'),
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
+    require('./intents/customs'),
 ];
 const ACCENT_GROUPS = [
     require('./intents/identity'),
@@ -21,11 +22,14 @@ const ACCENT_GROUPS = [
     require('./intents/stats'),
     require('./intents/person'),
     require('./intents/relatedInfo'),
+    require('./intents/customs'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
 const ORDER = [
     'parseSelfIdentity',
+    'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats
+
     'parseClanInfo',
     'parsePersonAnniversary',
     'parseChildStatus',
