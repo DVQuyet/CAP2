@@ -12,6 +12,7 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/stats'),
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
+    require('./intents/planEvent'),
 ];
 const ACCENT_GROUPS = [
     require('./intents/identity'),
@@ -21,10 +22,12 @@ const ACCENT_GROUPS = [
     require('./intents/stats'),
     require('./intents/person'),
     require('./intents/relatedInfo'),
+    require('./intents/planEvent'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
 const ORDER = [
+    'parsePlanEvent', // chỉ nhận câu mở đầu bằng "lên/lập kế hoạch", "chuẩn bị"
     'parseSelfIdentity',
     'parseClanInfo',
     'parsePersonAnniversary',
