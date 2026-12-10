@@ -20,6 +20,7 @@ function parseNamedDescendants(message) {
     if (!readings.every(goesDown)) return null;
     return {
         intent: 'named_descendants',
+        graphOnly: true, // quan hệ do graph trả lời: planner không chuyển sang LLM
         confidence: named.confidence,
         entities: {
             personName: named.personName,

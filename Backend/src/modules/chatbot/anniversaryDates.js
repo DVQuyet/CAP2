@@ -1,5 +1,5 @@
-// Ngày giỗ của một người: ngày âm lịch (ghi sẵn hoặc đổi từ ngày mất) và lần giỗ tới theo dương lịch.
-// Chuyển nguyên văn từ chatbotController.js. Hàm thuần trừ phần đổi lịch dùng calendar.controller.
+// Ngày giỗ âm lịch của một người, lần giỗ sắp tới (dương lịch) và câu trả lời ngày giỗ / còn bao nhiêu ngày.
+// Chuyển nguyên văn từ chatbotController.js để handler lên kế hoạch giỗ dùng chung; đổi âm/dương qua calendar.controller như cũ.
 const relationshipEngine = require('./relationshipEngine');
 const { formatDateVN, dateParts } = require('./chatbotFormat');
 

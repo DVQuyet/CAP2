@@ -2,7 +2,6 @@ const intentParser = require('./intentParserService');
 const { planChatbotQuery } = require('./chatbotAI');
 const { validatePlannerOutput } = require('./plannerValidatorService');
 const { parseRelationshipExpression } = require('./relationshipParsing');
-const { hasExtraIntent } = require('./intentRegistry');
 const db = require('../../config/db');
 
 const DETERMINISTIC_RULE_INTENTS = new Set([
@@ -30,7 +29,7 @@ const DETERMINISTIC_RULE_INTENTS = new Set([
     'person_info',
     'self_identity',
     'stats_count',
-    'relationship_expression', // chỉ intents/inLawChain.js trả từ luật; câu quan hệ do graph trả lời, không qua LLM
+    'plan_event',
 ]);
 
 function plannerMetadata(source, accepted, extra = {}) {
@@ -78,7 +77,7 @@ async function planQuery({
     if (
         rulePlan.intent
         && rulePlan.intent !== 'unknown'
-        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent) || hasExtraIntent(rulePlan.intent))
+        && (!forceAI || DETERMINISTIC_RULE_INTENTS.has(rulePlan.intent) || rulePlan.graphOnly)
     ) {
         return {
             plan: rulePlan,

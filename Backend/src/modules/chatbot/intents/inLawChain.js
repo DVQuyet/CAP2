@@ -20,6 +20,7 @@ function parseInLawChain(message) {
     if (expression.terms.length < 2) return null;
     return {
         intent: 'relationship_expression',
+        graphOnly: true, // quan hệ do graph trả lời: planner không chuyển sang LLM
         confidence: expression.confidence,
         entities: {},
         ast: { base: 'me', steps: expression.chain },

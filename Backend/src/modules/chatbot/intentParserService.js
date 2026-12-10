@@ -12,6 +12,10 @@ const LEGACY_GROUPS = [
     require('./intents/legacy/stats'),
     require('./intents/legacy/person'),
     require('./intents/relatedInfo'),
+    require('./intents/planEvent'),
+    require('./intents/calledBy'),
+    require('./intents/kinshipCheck'),
+    require('./intents/familySide'),
     require('./intents/inLawChain'),
     require('./intents/namedDescendants'),
     require('./intents/anniversaryCountdown'),
@@ -24,6 +28,10 @@ const ACCENT_GROUPS = [
     require('./intents/stats'),
     require('./intents/person'),
     require('./intents/relatedInfo'),
+    require('./intents/planEvent'),
+    require('./intents/calledBy'),
+    require('./intents/kinshipCheck'),
+    require('./intents/familySide'),
     require('./intents/inLawChain'),
     require('./intents/namedDescendants'),
     require('./intents/anniversaryCountdown'),
@@ -31,6 +39,7 @@ const ACCENT_GROUPS = [
 
 // Thứ tự gọi; không đổi trong L8.
 const ORDER = [
+    'parsePlanEvent', // chỉ nhận câu mở đầu bằng "lên/lập kế hoạch", "chuẩn bị"
     'parseSelfIdentity',
     'parseClanInfo',
     'parsePersonAnniversary',
@@ -39,6 +48,9 @@ const ORDER = [
     'parseClanHistory',
     'parsePersonExists',
     'parseRelatedPersonInfo',
+    'parseCalledByQuestion',
+    'parseKinshipCheck',
+    'parseFamilySide',
     'parseCompareRelationship',
     'parseCallTermQuestion',
     'parseKinshipCallTerm',
