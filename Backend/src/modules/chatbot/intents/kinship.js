@@ -1,11 +1,10 @@
 // Parser ý định đọc chữ có dấu (bước L8): so hai người, cách gọi, quan hệ với người hỏi, người thân gần nhất.
 // Bản cũ (bỏ dấu) ở legacy/kinship.js; intentParserService chọn bản theo cờ CHATBOT_ACCENT_FIRST.
-// parseKinshipLookup giữ bản ở legacy/kinship.js: bản đó đã đọc chữ có dấu qua kinshipTermService (bước L5)
-// và có xử lý riêng cho "ba co" không dấu; chuyển nốt ở lượt sau.
+// parseKinshipLookup ở kinshipLookup.js (dùng chung cho hai chế độ).
 const { sentenceMode } = require('../text/vietnameseText');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, cutTail, isSelf } = require('./accentMatch');
-const { parseKinshipLookup } = require('./legacy/kinship');
+const { parseKinshipLookup } = require('./kinshipLookup');
 
 const PAIR = words(
     '^(?<left>.+?) (?:với|và) (?<right>.+?) (?:là gì của nhau|ai là anh(?: ai là em)?|ai lớn hơn|ai nhỏ hơn|có quan hệ gì'
