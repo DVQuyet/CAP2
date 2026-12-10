@@ -2228,7 +2228,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
                 planner,
             });
         } else if (parsed.intent === 'person_info') {
-            responsePayload = await handlePersonInfoIntent({ clanId, currentMemberId, message, parsed, context: chatbotContext, planner });
+            responsePayload = await handlePersonInfoIntent({ clanId, currentMemberId, message, parsed, context: chatbotContext, planner, turn });
         } else if (parsed.intent === 'person_exists') {
             responsePayload = await handlePersonExistsIntent({ clanId, parsed, planner });
         } else if (parsed.intent === 'clan_history') {
