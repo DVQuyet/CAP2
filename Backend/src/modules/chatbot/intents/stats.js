@@ -5,10 +5,13 @@ const { words, cutTail, isSelf } = require('./accentMatch');
 
 const DESCENDANTS = words('^(?:nhánh|con cháu|hậu duệ|dòng dõi) của (?<name>.+?) có (?:bao nhiêu|mấy) người(?: .*)?$');
 const BIRTH_NOTE = words(' (?:sinh|sanh|mất) (?:năm|nam) \\d{3,4}$');
+// "Cụ Thành có bao nhiêu con cháu?", "Ông Bình có mấy người hậu duệ" (trước đây unknown).
+const HAS_DESCENDANTS = words('^(?<name>.+?) có (?:bao nhiêu|mấy) (?:người )?(?:con cháu|hậu duệ)(?: tất cả| cả thảy| cả trai lẫn gái)?$');
 
 // "Nhánh của ông Bình có bao nhiêu người?", "Con cháu của X có bao nhiêu người cả trai lẫn gái?"
 function parseDescendantCount(message) {
-    const found = DESCENDANTS.match(stripQuestionNoise(message));
+    const text = stripQuestionNoise(message);
+    const found = DESCENDANTS.match(text) || HAS_DESCENDANTS.match(text);
     if (!found) return null;
     // Bỏ phần mô tả thêm sau tên: "ông bình sinh năm 1940".
     const name = cutTail(found.groups.name, BIRTH_NOTE).trim();
@@ -47,6 +50,8 @@ const SELF_HAS = words('^(?:tôi|mình|tui) có (?:mấy|bao nhiêu) ');
 const ASKS_COUNT = words('\\b(?:có bao nhiêu|bao nhiêu|mấy|số lượng|tổng số|thống kê|đếm)\\b');
 const FAMILY_SCOPE = words('\\b(?:gia phả|dòng họ|họ tộc|thành viên|người|đời|thế hệ|chi|nhánh|nam|nữ|còn sống|đã mất|qua đời)\\b');
 const GENERATION_NUMBER = words('\\b(?:đời|thế hệ)\\s*(?:thứ\\s*)?(?<generation>\\d{1,3})\\b');
+// "Trần Văn Nam bao nhiêu tuổi", "Chú Nam năm nay mấy tuổi": hỏi tuổi một người; "Nam" là tên, không phải giới tính.
+const AGE_ASK = words('\\b(?:bao nhiêu|mấy) tuổi\\b|\\bthọ (?:bao nhiêu|mấy)\\b');
 const METRICS = [
     ['deceased_count', words('\\b(?:đã mất|qua đời|đã khuất|từ trần)\\b')],
     ['living_count', words('\\b(?:còn sống|đang sống|còn tại thế)\\b')],
@@ -61,13 +66,35 @@ function statsMetric(text, generation) {
     return GENERATION_WORD.test(text) && !generation ? 'generation_count' : 'member_count';
 }
 
+// Câu về đời của một người, không phải đếm cả gia phả (trước đây trả "Gia phả hiện có N đời").
+const FROM_FOUNDER = words('^(?<name>.+?) cách (?:cụ tổ|thủy tổ|ông tổ|đời đầu) (?:bao nhiêu|mấy) (?:đời|thế hệ)$');
+const OWN_GENERATION_SIZE = words('^(?:đời|thế hệ) (?:của )?(?<name>.+?) có (?:bao nhiêu|mấy) người$');
+const GENERATION_LABEL = words('^(?:thứ )?(?:\\d+|nào)$');
+
+function personGenerationQuestion(text) {
+    const far = FROM_FOUNDER.match(text);
+    if (far) {
+        const name = far.groups.name.trim();
+        const self = isSelf(name);
+        return { intent: 'find_generation', confidence: 0.84, entities: { targetName: self ? [] : makeNameAlternatives(name), source: self ? 'current_member' : 'named_person' } };
+    }
+    const size = OWN_GENERATION_SIZE.match(text);
+    const name = size && size.groups.name.trim();
+    if (!name || GENERATION_LABEL.test(name) || CLAN_SUBJECT.test(name)) return null;
+    const self = isSelf(name);
+    return { intent: 'same_generation', confidence: 0.84, entities: { targetName: self ? [] : makeNameAlternatives(name), source: self ? 'current_member' : 'named_person' } };
+}
+
 function parseStatsCount(message) {
     const text = stripQuestionNoise(message);
+    const aboutPerson = personGenerationQuestion(text);
+    if (aboutPerson) return aboutPerson;
+    if (SAME_GENERATION.test(text)) return null; // "cùng đời với X có mấy người": parseSameGeneration
     if (BELONGS_TO_GENERATION.test(text) && HOW_MANY_WORD.test(text)) return null;
     // "Tôi đời thứ mấy" hỏi đời của một người; "Tôi có mấy anh chị em/con" là tra xưng hô.
     if (WHICH_GENERATION.test(text)) return null;
     // "X sinh năm bao nhiêu": hỏi năm sinh/mất của một người.
-    if (YEAR_OF.test(text) || SELF_HAS.test(text)) return null;
+    if (YEAR_OF.test(text) || SELF_HAS.test(text) || AGE_ASK.test(text)) return null;
     if (!ASKS_COUNT.test(text) || !FAMILY_SCOPE.test(text)) return null;
 
     const generationMatch = GENERATION_NUMBER.match(text);
@@ -83,7 +110,7 @@ function parseStatsCount(message) {
 }
 
 const AFTER_PREPOSITION = words('\\b(?:với|của) (?<rest>.+)$');
-const ASK_TAIL = words(' (?:là ai|là những ai|gồm những ai|gồm ai|là gì|tên gì)$');
+const ASK_TAIL = words(' (?:có (?:bao nhiêu|mấy) người|là ai|là những ai|gồm những ai|gồm ai|là gì|tên gì)$');
 const CLAN_SUBJECT = words('^(?:dòng họ|họ|gia phả|họ tộc|dòng tộc|cả họ|dòng họ mình|họ mình|dòng họ này|họ này|gia phả này|dòng họ tôi|họ tôi)$');
 const SELF_SUBJECT = words('^(?:tôi|mình|em|con|cháu|tui)$');
 

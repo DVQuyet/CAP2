@@ -7,7 +7,7 @@ const explanationService = require('./relationshipExplanationService');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 
 const BLOOD = new Set(['ancestor', 'descendant', 'sibling', 'cousin', 'collateral']);
-const BY_MARRIAGE = new Set(['spouse', 'spouse_of_relative', 'relative_of_spouse', 'co_in_law', 'co_parent_in_law']);
+const BY_MARRIAGE = new Set(['spouse', 'spouse_of_relative', 'relative_of_spouse', 'co_in_law', 'co_parent_in_law', 'in_law_relative']);
 const STEP = new Set(['step_parent', 'step_child', 'step_sibling']);
 
 // Đường có cạnh con nuôi/thừa tự thì không gọi là cùng huyết thống dù nhãn xưng hô không ghi "nuôi" ("chú họ").

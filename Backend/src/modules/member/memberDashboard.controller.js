@@ -98,8 +98,8 @@ exports.getDashboard = async (req, res) => {
       const visibleTree = filterTreeRelationsForVisiblePeople(scoped.families, scoped.children, scoped.people);
       families = visibleTree.familyRows.map((family) => ({
         ...family,
-        marriage_date: family.marriage_date ? String(family.marriage_date).slice(0, 10) : null,
-        ended_at: family.ended_at ? String(family.ended_at).slice(0, 10) : null,
+        marriage_date: fmtSqlDate(family.marriage_date),
+        ended_at: fmtSqlDate(family.ended_at),
       }));
       children = visibleTree.childRows;
       layoutSettings = await getTreeLayoutSettings(clanId);

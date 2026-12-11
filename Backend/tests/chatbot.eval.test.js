@@ -115,7 +115,7 @@ const INTENT_CASES = [
     ['Ngày giỗ sắp tới là khi nào?', 'events_upcoming'],
     ['Kể cho tôi kỷ niệm gia đình', 'memories_stories'],
     ['Kể chuyện xưa của dòng họ', 'memories_stories'],
-    ['Đời thứ 3 có những ai?', 'find_generation'],
+    ['Đời thứ 3 có những ai?', 'generation_members'], // trước là find_generation, trả "chưa tìm thấy thành viên khớp với 'Đời thứ 3 …'"
     ['Nguyễn Văn An là gì của tôi?', 'find_relationship'],
     ['Tôi nên gọi Nguyễn Văn Bình là gì?', 'find_relationship'],
     ['Vợ của Nguyễn Văn An là ai?', 'find_spouse'],

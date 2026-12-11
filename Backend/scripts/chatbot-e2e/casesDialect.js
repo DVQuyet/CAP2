@@ -68,4 +68,9 @@ module.exports = [
     [INTENTS, 'Bà tôi sinh năm nào?', /Nguyễn Thị Hoa sinh ngày[\s\S]*Vũ Thị Sáu sinh ngày/, 'bà, không phải ba', /Trần Văn Hùng/],
     [INTENTS, 'Cố tôi sinh năm nào?', /Trần Văn Cả sinh năm 1900/, 'cố, không phải cô', /Trần Thị Út/],
     [INTENTS, 'Ông nội của tôi sinh năm nào?', /Trần Văn Hưng sinh ngày 03\/03\/1930/, 'có "của"', RELATION_ANSWER],
+    // Miền Trung: "chi" = "gì" cuối câu hỏi (trước đây bị sửa thành "chị"); mệ nội, ôn ngoại.
+    [DIALECT, 'Trần Văn Hưng gọi tôi là chi?', /Trần Văn Hưng \(ông nội của bạn\) gọi bạn là cháu nội/, 'Trung: là chi = là gì', /chị/],
+    [DIALECT, 'Ôn nội gọi tôi là chi rứa?', /Trần Văn Hưng \(ông nội của bạn\) gọi bạn là cháu nội/, 'Trung: ôn nội, rứa', /chị/],
+    [DIALECT, 'Mệ nội tôi tên chi?', /bà nội của bạn là: Nguyễn Thị Hoa/, 'Trung: mệ nội, tên chi', /Vũ Thị Sáu|chị/],
+    [DIALECT, 'Mệ ngoại tôi sinh năm nào?', /Vũ Thị Sáu sinh ngày/, 'Trung: mệ ngoại', /Nguyễn Thị Hoa/],
 ];

@@ -1,5 +1,6 @@
 // Bảng màu và hàm phụ trợ để xuất ảnh cây giống màn hình (chủ đề màu, dải giới tính, chữ cái đầu).
-import { TREE_THEME } from "./treeDisplayConfig";
+import { initialsOf } from "./treeCardInfo.js";
+import { TREE_THEME } from "./treeDisplayConfig.js";
 
 // Bảng màu phải khớp với biến --t-* trong FamilyTreeEditor.v2.css.
 export const TREE_THEME_PALETTES = {
@@ -34,8 +35,20 @@ export function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+// Một từ dài hơn cả dòng thì cắt thành nhiều đoạn vừa dòng (như trên màn hình), không để chữ tràn khỏi thẻ.
+function breakLongWord(ctx, word, maxWidth) {
+  const parts = [""];
+  for (const char of word) {
+    const current = parts[parts.length - 1];
+    if (current && ctx.measureText(current + char).width > maxWidth) parts.push(char);
+    else parts[parts.length - 1] = current + char;
+  }
+  return parts;
+}
+
 export function wrapText(ctx, text, maxWidth, maxLines) {
-  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean)
+    .flatMap((word) => (ctx.measureText(word).width > maxWidth ? breakLongWord(ctx, word, maxWidth) : word));
   const lines = [];
   let current = "";
   words.forEach((word) => {
@@ -83,7 +96,4 @@ export function genderColor(person, palette) {
   return palette.unknown;
 }
 
-export function initialOf(name) {
-  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
-  return (words[words.length - 1] || "?").charAt(0).toUpperCase();
-}
+export const initialOf = initialsOf;

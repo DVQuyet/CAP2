@@ -14,7 +14,8 @@ const PREPARE_HEAD = words(`^${POLITE}chuẩn bị (?:cho |tổ chức )?(?:(?:n
 const KNOWLEDGE_TAIL = words('\\b(?:là gì|những gì|cần gì|gồm gì|cái gì|thế nào|ra sao|như nào)\\b');
 
 const DEATH_DAY = words('^(?:cúng )?(?:giỗ|kỵ nhật|kị nhật)(?: (?:đầu|hết|thường))?(?: (?:của|cho))?(?: (?<who>.+))?$');
-const CLAN_DAY = words('^(?:tổ|họ|tổ họ|dòng họ|tổ tiên|thủy tổ)$');
+// "giỗ cụ tổ/ông tổ" là giỗ tổ của cả họ (trước đây tìm người tên "Ông tổ" hoặc hỏi lại giữa vợ chồng thủy tổ).
+const CLAN_DAY = words('^(?:tổ|họ|tổ họ|dòng họ|tổ tiên|thủy tổ|cụ tổ|ông tổ|cụ thủy tổ|ông thủy tổ|ông bà tổ)$');
 const LONGEVITY = words('^mừng thọ(?: (?:của|cho))?(?: (?<who>.+))?$');
 // [loại, cụm có dấu dùng làm nhãn]; câu không dấu vẫn ra nhãn có dấu.
 const CLAN_EVENTS = [

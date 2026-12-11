@@ -7,7 +7,7 @@
 const relationshipEngine = require('./relationshipEngine');
 const { describeKinship } = require('../genealogy/core');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
-const { capitalizeFirst } = require('./chatbotFormat');
+const { capitalizeFirst, isoDate } = require('./chatbotFormat');
 
 const MAX_DEPTH = 8; // số bước trên đồ thị, như findPeopleByKinshipTerm
 const NAMES_PER_GROUP = 6;
@@ -33,7 +33,7 @@ function reachableFrom(graph, sourceId) {
 
 // Bên của một người với người hỏi: 'paternal' | 'maternal' | null.
 function sideOf(graph, meId, personId) {
-    const describe = (id) => describeKinship(graph.kinship, meId, id, { region: graph.region });
+    const describe = (id) => describeKinship(graph.kinship, meId, id, { region: graph.region, inLaw: false });
     const kin = describe(personId);
     if (!kin) return { kin: null, side: null };
     const blood = (rel) => (rel && rel.side && Number(rel.depthSource) >= 2 ? rel.side : null);
@@ -51,7 +51,7 @@ function collectSide(graph, meId, side) {
         if (!groups.has(key)) groups.set(key, { label: key, generation: Number(kin.relativeGeneration || 0), byMarriage: kin.category === 'spouse_of_relative', people: [] });
         groups.get(key).people.push(person);
     }
-    const byBirth = (a, b) => String(a.birth_date || '9999').localeCompare(String(b.birth_date || '9999')) || a.id - b.id;
+    const byBirth = (a, b) => (isoDate(a.birth_date) || '9999').localeCompare(isoDate(b.birth_date) || '9999') || a.id - b.id;
     return [...groups.values()]
         .map((group) => ({ ...group, people: group.people.sort(byBirth) }))
         // Đời trên trước; trong một đời, người trong họ trước dâu rể, rồi theo năm sinh người lớn nhất của nhóm.
@@ -71,13 +71,13 @@ function parentOf(graph, meId, side) {
     return edge ? graph.people.get(edge.to) || null : null;
 }
 
-function buildAnswer({ side, parent, groups, countOnly }) {
+function buildAnswer({ side, parent, groups, countOnly, ownerLabel = 'bạn' }) {
     const word = SIDE_WORD[side];
     const via = `phía ${side === 'paternal' ? 'cha' : 'mẹ'} ${relationshipEngine.personName(parent)}`;
     const total = groups.reduce((sum, group) => sum + group.people.length, 0);
-    if (!total) return `Theo dữ liệu gia phả hiện tại, bên ${word} của bạn (${via}) chưa có ai khác được ghi nhận.`;
+    if (!total) return `Theo dữ liệu gia phả hiện tại, bên ${word} của ${ownerLabel} (${via}) chưa có ai khác được ghi nhận.`;
     const summary = groups.map((group) => `${group.people.length} ${group.label}`).join(', ');
-    const head = `Theo dữ liệu gia phả, bên ${word} của bạn (${via}) có ${total} người`;
+    const head = `Theo dữ liệu gia phả, bên ${word} của ${ownerLabel} (${via}) có ${total} người`;
     if (countOnly) return `${head}: ${summary}.`;
     const lines = groups.slice(0, MAX_GROUPS).map(groupLine);
     const hidden = groups.slice(MAX_GROUPS);
@@ -87,16 +87,28 @@ function buildAnswer({ side, parent, groups, countOnly }) {
     return `${head}:\n${lines.join('\n')}${rest}`;
 }
 
-async function handleFamilySide({ clanId, currentMemberId, parsed }) {
+// Người gốc: người hỏi, hoặc người có tên ("bên ngoại của Trần Văn A"); null khi đã hỏi lại/báo không tìm thấy qua res.
+async function rootPerson({ res, resolveNamedPerson, clanId, currentMemberId, parsed }) {
+    const names = parsed.entities?.personName;
+    if (!names?.length) return { id: Number(currentMemberId), label: 'bạn' };
+    const person = await resolveNamedPerson(res, clanId, parsed.intent, names, currentMemberId);
+    return person ? { id: Number(person.id), label: relationshipEngine.personName(person) } : null;
+}
+
+async function handleFamilySide(ctx) {
+    const { clanId, currentMemberId, parsed } = ctx;
     const intent = parsed.intent;
-    if (!currentMemberId) return { success: true, intent, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
+    const named = Boolean(parsed.entities?.personName?.length);
+    if (!currentMemberId && !named) return { success: true, intent, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
     const side = parsed.entities?.side === 'maternal' ? 'maternal' : 'paternal';
+    const root = await rootPerson(ctx);
+    if (!root) return null;
     const graph = await relationshipEngine.loadClanGraph(clanId);
-    const meId = Number(currentMemberId);
+    const meId = root.id;
     const parent = graph.kinship && graph.people.has(meId) ? parentOf(graph, meId, side) : null;
     if (!parent) {
         const who = side === 'paternal' ? 'cha' : 'mẹ';
-        return { success: true, intent, answer: `Gia phả chưa ghi ${who} của bạn nên tôi chưa xác định được bên ${SIDE_WORD[side]}.`, confidence: 0.4, people: [] };
+        return { success: true, intent, answer: `Gia phả chưa ghi ${who} của ${root.label} nên tôi chưa xác định được bên ${SIDE_WORD[side]}.`, confidence: 0.4, people: [] };
     }
     const groups = collectSide(graph, meId, side);
     const people = groups.flatMap((group) => group.people).slice(0, MAX_PEOPLE_IDS)
@@ -104,11 +116,11 @@ async function handleFamilySide({ clanId, currentMemberId, parsed }) {
     return {
         success: true,
         intent,
-        answer: buildAnswer({ side, parent, groups, countOnly: Boolean(parsed.entities?.countOnly) }),
+        answer: buildAnswer({ side, parent, groups, countOnly: Boolean(parsed.entities?.countOnly), ownerLabel: root.label }),
         confidence: parsed.confidence || 0.84,
         people,
         familySide: { side, parentId: parent.id, groups: groups.map((group) => ({ label: group.label, count: group.people.length })) },
     };
 }
 
-module.exports = { handleFamilySide };
+module.exports = { handleFamilySide, collectSide, parentOf };

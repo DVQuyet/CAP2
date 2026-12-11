@@ -164,3 +164,33 @@ test('parser: "ba co toi" không dấu là mơ hồ giữa cụ và bà cô; có
     assert.strictEqual(accented.entities.kinshipTerm, 'bà cô');
     assert.strictEqual(accented.entities.ambiguousTerms, null);
 });
+
+test('miền Trung: "chi" cuối câu hỏi là "gì", không sửa thành "chị"', () => {
+    assert.strictEqual(normalizeTyping('Trần Văn Hưng gọi tôi là chi?'), 'Trần Văn Hưng gọi tôi là gì?');
+    assert.strictEqual(normalizeTyping('Ông nội kêu tôi bằng chi rứa?'), 'Ông nội kêu tôi bằng gì?');
+    assert.strictEqual(normalizeTyping('Mệ tôi tên chi'), 'Mệ tôi tên gì');
+    assert.strictEqual(normalizeTyping('ong noi goi toi la chi'), 'ong noi goi toi la chi', 'không dấu: còn có thể là "chị", để nguyên');
+    assert.match(normalizeTyping('Ông Hưng là chi trưởng không?'), /là chi\b/, '"chi trưởng" (nhánh) không đổi thành "gì" hay "chị"');
+});
+
+test('"chi" (nhánh họ) trong câu có dấu: không sửa thành "chị", không tách "trưởng" làm thứ bậc', () => {
+    assert.strictEqual(normalizeTyping('Ông Hưng thuộc chi nào?'), 'Ông Hưng thuộc chi nào?');
+    assert.strictEqual(normalizeTyping('Ông Hưng là chi trưởng không?'), 'Ông Hưng là chi trưởng không?');
+    assert.strictEqual(normalizeTyping('Chi trưởng gồm những ai?'), 'Chi trưởng gồm những ai?');
+    assert.strictEqual(normalizeTyping('Chi họ tôi là ai?'), 'Chị họ tôi là ai?', '"chi họ" vẫn hiểu là chị họ');
+});
+
+test('"ma" không dấu ngay trước "toi/tui/minh" là mẹ (má/mạ cùng nghĩa)', () => {
+    assert.strictEqual(normalizeTyping('ma toi la ai'), 'me toi la ai');
+    assert.strictEqual(normalizeTyping('em re cua ma toi la ai'), 'em re cua me toi la ai');
+    assert.strictEqual(normalizeTyping('Nguyen Thi Ma toi khong biet'), 'Nguyen Thi Ma toi khong biet', 'tên viết hoa giữ nguyên');
+});
+
+test('câu gộp và câu đếm theo cách gọi', () => {
+    assert.strictEqual(normalizeTyping('Ông nội và bà nội tôi là ai?'), 'ông bà nội tôi là ai?');
+    assert.strictEqual(normalizeTyping('Bố và mẹ tôi tên gì?'), 'Bố mẹ tôi tên gì?');
+    assert.strictEqual(normalizeTyping('Ông nội và bà ngoại tôi là ai?'), 'Ông nội và bà ngoại tôi là ai?', 'khác bên thì không gộp');
+    assert.strictEqual(normalizeTyping('Ông Hòa có bao nhiêu cháu?'), 'cháu của Ông Hòa gồm những ai?');
+    assert.strictEqual(normalizeTyping('Bố tôi có mấy anh chị em?'), 'anh chị em của Bố tôi gồm những ai?');
+    assert.strictEqual(normalizeTyping('Tôi có mấy người em?'), 'Tôi có mấy người em?', 'người hỏi: để parser xưng hô lo');
+});

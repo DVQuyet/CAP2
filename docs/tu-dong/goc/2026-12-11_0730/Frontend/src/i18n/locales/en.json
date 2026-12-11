@@ -1,0 +1,3764 @@
+{
+  "a11y": {
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page",
+    "clearSearch": "Clear search",
+    "qrCode": "QR code",
+    "evidence": "Evidence image",
+    "bill": "Receipt image",
+    "preview": "Preview image",
+    "type": "Type",
+    "time": "Time",
+    "datePrecision": "Date precision",
+    "calendarType": "Calendar type",
+    "living": "Living or deceased",
+    "status": "Status",
+    "generation": "Generation",
+    "role": "Role"
+  },
+  "ui": {
+    "close": "Close",
+    "loading": "Loading…",
+    "busy": "Working…",
+    "required": "required",
+    "toast": {
+      "region": "Notifications",
+      "dismiss": "Dismiss notification",
+      "retry": "Retry"
+    },
+    "modal": {
+      "close": "Close dialog"
+    }
+  },
+  "uiPreview": {
+    "heading": "UI components preview",
+    "note": "The preview uses the app's color tokens and simulates hover, pressed and focus states.",
+    "confirmHeading": "Confirmation dialog",
+    "dialogHelp": "Press Esc or tap outside to close. Keyboard focus stays inside the dialog.",
+    "reopen": "Reopen dialog",
+    "confirmTitle": "Delete Nguyễn Văn Hòa?",
+    "confirmMessage": "This person and their relationships will be removed from the tree. This cannot be undone.",
+    "keep": "Keep"
+  },
+  "common": {
+    "all": "All",
+    "approved": "Approved",
+    "back": "Back",
+    "cancel": "Cancel",
+    "confirm": {
+      "title": "Confirm",
+      "ok": "OK",
+      "cancel": "Cancel",
+      "discardTitle": "Discard changes?",
+      "discardMessage": "What you just entered has not been saved and will be lost.",
+      "discardOk": "Discard changes",
+      "keepEditing": "Keep editing"
+    },
+    "closeCamera": "Close camera",
+    "content": "Content",
+    "dashboard": "Dashboard",
+    "deleteFile": "Remove file",
+    "editProfile": "Edit profile",
+    "email": "Email",
+    "firstName": "First name",
+    "fullName": "Full name",
+    "gender": "Gender",
+    "hometown": "Hometown",
+    "help": "Help",
+    "currentPlan": "current plan",
+    "loading": "Loading...",
+    "routeError": {
+      "title": "This page ran into a problem",
+      "hint": "Something went wrong while showing this content. You can try again or go back home.",
+      "home": "Back to home"
+    },
+    "states": {
+      "loading": "Loading data...",
+      "retry": "Try again",
+      "coldStart": "The server is starting up, the first load can take up to 1 minute…",
+      "error": {
+        "title": "Could not load data",
+        "network": "Cannot reach the server. Please check your connection and try again.",
+        "server": "The server is busy or having trouble. Please try again in a few minutes.",
+        "forbidden": "Your session has expired or you do not have access to this content.",
+        "notFound": "The requested content was not found.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "empty": {
+        "title": "No data yet",
+        "hint": "Content will appear here once there is data."
+      }
+    },
+    "login": "Log in",
+    "logout": "Log out",
+    "pending": "Pending",
+    "active": "Active",
+    "phone": "Phone",
+    "register": "Register",
+    "rejected": "Rejected",
+    "reload": "Reload",
+    "save": "Save",
+    "submit": "Submit",
+    "submitting": "Submitting...",
+    "title": "Title",
+    "uploading": "Uploading...",
+    "uploaded": "Uploaded",
+    "selectImage": "Select image",
+    "welcome": "Welcome",
+    "other": "Other",
+    "event": "Event",
+    "year": "Year",
+    "approve": "Approve",
+    "reject": "Reject",
+    "preview": "Preview",
+    "member": "Member",
+    "noChange": "No change",
+    "birthDate": "Birth date",
+    "saveChanges": "Save changes",
+    "saving": "Saving...",
+    "operationFailed": "Operation failed",
+    "close": "Close",
+    "delete": "Delete",
+    "select": "Select",
+    "deselect": "Deselect",
+    "next": "Next",
+    "createMore": "Create more",
+    "startVoice": "Start voice input",
+    "stopVoice": "Stop voice input",
+    "speechUnsupported": "Speech recognition is not supported by this browser.",
+    "noInfo": "No information",
+    "edit": "Edit",
+    "search": "Search",
+    "address": "Address",
+    "actions": "Actions",
+    "status": {
+      "title": "Status",
+      "active": "Active",
+      "pending": "Pending",
+      "rejected": "Rejected"
+    },
+    "loadingAria": "Loading"
+  },
+  "navigation": {
+    "home": "Home",
+    "backHome": "Back to Home",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out"
+  },
+  "language": {
+    "switchTo": "Switch language: {{language}}",
+    "english": "English",
+    "vietnamese": "Vietnamese"
+  },
+  "layout": {
+    "about": "About us",
+    "features": "Features",
+    "benefits": "Benefits",
+    "news": "News",
+    "guide": "Guide",
+    "hello": "Hello, {{name}}",
+    "adminTitle": "Gia Pha Viet Administration",
+    "managerTitle": "Gia Pha Administration",
+    "member": "Member",
+    "session": "Session: {{date}}",
+    "systemAdmin": "System administrator",
+    "clanManager": "Clan manager",
+    "familyMember": "Family member",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "collapseMenu": "Collapse menu",
+    "openMenu": "Open menu",
+    "editAccount": "Edit account",
+    "memberNavigation": "Member navigation",
+    "managerNavigation": "Manager navigation",
+    "adminNavigation": "Admin navigation",
+    "manager": "Manager",
+    "admin": "Admin",
+    "guest": "Guest",
+    "brand": "Gia Pha Viet",
+    "homeAria": "Go to Gia Pha Viet homepage",
+    "userFallback": "User",
+    "footer": {
+      "tagline": "©2026 Gia Pha Viet - Preserving Vietnamese identity",
+      "contact": "Contact",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Use",
+      "faq": "FAQ",
+      "deleteData": "Delete data"
+    },
+    "accountMessages": {
+      "loadFailed": "Unable to load account information.",
+      "notLinked": "This account is not linked to a person profile yet.",
+      "invalidGeneration": "Generation must be a valid number.",
+      "updated": "Account information updated.",
+      "saveFailed": "Could not save account information.",
+      "notLinkedContent": "This account is not linked to a person profile, so photo/bio updates cannot be submitted.",
+      "contentSubmitted": "Photo and biography update request submitted.",
+      "contentSubmitFailed": "Unable to submit profile update request.",
+      "passwordChanged": "Password changed successfully.",
+      "passwordChangeFailed": "Unable to change password."
+    },
+    "adminMenu": {
+      "landing": "Homepage",
+      "overview": "Overview",
+      "genealogy": "Genealogy management",
+      "accounts": "Account management",
+      "invitations": "Invitations",
+      "posts": "Post management",
+      "events": "Event management",
+      "billing": "Subscription",
+      "calendar": "Vietnam calendar"
+    },
+    "nav": {
+      "label": "Main menu",
+      "menuButton": "Menu",
+      "overview": "Overview",
+      "genealogy": "Genealogy",
+      "familyTree": "Family tree",
+      "events": "Events",
+      "calendar": "Calendar",
+      "accounts": "Accounts",
+      "invitations": "Invitations",
+      "pending": "Approvals",
+      "billing": "Plan",
+      "posts": "Posts",
+      "news": "News",
+      "memories": "Memories",
+      "fund": "Family fund",
+      "landing": "Landing page",
+      "groups": {
+        "clans": "Clans",
+        "users": "Users",
+        "website": "Website",
+        "family": "Family",
+        "people": "People",
+        "community": "Community",
+        "money": "Fund and plan"
+      }
+    },
+    "memberTitle": "Member Portal"
+  },
+  "manager": {
+    "title": "Gia Pha Administration System",
+    "pending": {
+      "hero": {
+        "kicker": "Moderation Center",
+        "title": "Pending Approvals",
+        "description": "Review new accounts, posts, profile updates, and clan memories before they go public."
+      },
+      "tabs": {
+        "users": "New Accounts",
+        "usersShort": "Accounts",
+        "posts": "Posts",
+        "profiles": "Profiles",
+        "memories": "Memories"
+      },
+      "summary": {
+        "total": "Total Pending",
+        "users": "New Accounts",
+        "posts": "Posts",
+        "memories": "Memories"
+      },
+      "searchPlaceholder": "Search in {{category}}...",
+      "contentCount": "Showing {{count}} items in {{category}}.",
+      "pendingCount": "{{count}} pending items",
+      "loadingData": "Loading pending review data...",
+      "empty": {
+        "users": "No accounts pending approval.",
+        "posts": "No posts pending approval.",
+        "profiles": "No profile updates pending approval.",
+        "memories": "No memories pending approval."
+      },
+      "items": {
+        "newBio": "New Bio:",
+        "newPhoto": "New Photo:",
+        "noBioChange": "Bio unchanged",
+        "noPhotoChange": "Photo unchanged",
+        "base64Notice": "Photo submitted as base64. Preview mode enabled.",
+        "fileType": "File Type:",
+        "author": "Author",
+        "noContent": "[No text content]",
+        "emailPlaceholder": "No email",
+        "openAttachment": "Open attachment"
+      },
+      "actions": {
+        "approvePost": "Approve Post",
+        "approveMemory": "Approve Memory"
+      },
+      "prompts": {
+        "rejectPost": "Reason for rejecting post:",
+        "unsuitableContent": "Unsuitable content",
+        "rejectProfile": "Reason for rejecting profile update:",
+        "insufficientInfo": "Insufficient information",
+        "rejectMemory": "Reason for rejecting memory:"
+      },
+      "messages": {
+        "postRejected": "Post rejected",
+        "profileRejected": "Profile update rejected",
+        "memoryRejected": "Clan memory rejected",
+        "userApproved": "Account approved",
+        "userRejected": "Account rejected",
+        "postApproved": "Post approved",
+        "profileApproved": "Profile update approved",
+        "memoryApproved": "Memory approved"
+      },
+      "preview": {
+        "title": "Profile Update Preview",
+        "currentInfo": "Current Information",
+        "newInfo": "New Information",
+        "currentBio": "Current Bio:",
+        "noCurrentBio": "No current bio",
+        "noCurrentPhoto": "No current photo"
+      },
+      "loadingDataError": "Could not load pending items."
+    },
+    "dashboard": {
+      "welcome": "Welcome back, {{name}}!",
+      "pendingSummary": "There are <strong>{{count}}</strong> pending requests to handle today.",
+      "stats": {
+        "members": "Clan Members",
+        "pending": "Pending Review",
+        "fund": "Total Fund Balance",
+        "tasks": "Active Tasks",
+        "accounts": "Clan Accounts"
+      },
+      "messages": {
+        "loadError": "Could not load dashboard data"
+      },
+      "charts": {
+        "loading": "Loading charts...",
+        "genderTitle": "Members by Gender",
+        "genderSubtitle": "Male/female ratio in the clan",
+        "emptyGender": "No gender data yet.",
+        "familyTitle": "Families by Quarter",
+        "familySubtitle": "Each son with a spouse is counted as one family",
+        "threeMonths": "3 months",
+        "emptyFamily": "No quarterly family data yet.",
+        "financeTitle": "Income / Expense by Quarter",
+        "financeSubtitle": "Each quarter has two bars: total income and total expense",
+        "emptyFinance": "No income/expense data yet.",
+        "tasksTitle": "Task Assignments",
+        "tasksSubtitle": "Recently assigned tasks",
+        "emptyTasks": "No tasks yet.",
+        "quarterLabel": "Q{{quarter}}/{{year}}",
+        "unknownQuarter": "Unknown",
+        "peoplePercent": "{{count}} people - {{percent}}%",
+        "familyCount": "{{count}} families",
+        "quantity": "Quantity",
+        "familyCountName": "Families",
+        "income": "Income",
+        "expense": "Expense",
+        "money": {
+          "millionShort": "m",
+          "thousandShort": "k"
+        },
+        "gender": {
+          "male": "Male",
+          "female": "Female",
+          "unknown": "Not updated"
+        },
+        "taskStatus": {
+          "assigned": "Assigned",
+          "completed": "Completed",
+          "pending": "Pending",
+          "in_progress": "In progress",
+          "cancelled": "Cancelled",
+          "unknown": "Unknown"
+        }
+      },
+      "usage": {
+        "title": "Plan Limit Monitor",
+        "plan": "Current plan: {{name}}",
+        "noPlan": "No usage plan information yet",
+        "profiles": "Member profiles",
+        "accounts": "Login accounts",
+        "nearLimit": "Near limit",
+        "normal": "Within limit",
+        "unlimited": "Unlimited",
+        "remaining": "Remaining: {{value}}"
+      }
+    },
+    "accounts": {
+      "hero": {
+        "kicker": "Clan HR Management",
+        "title": "Clan Members",
+        "description": "Create, search, edit profiles and link relationships (parents, spouse, children)."
+      },
+      "summary": {
+        "total": "Total Members",
+        "male": "Male",
+        "female": "Female",
+        "living": "Living",
+        "pending": "Pending"
+      },
+      "list": {
+        "title": "Member List",
+        "showing": "Showing <strong>{{count}}</strong> / {{total}} members."
+      },
+      "actions": {
+        "addMember": "Add Member",
+        "linkRelations": "Link Relations",
+        "refresh": "Reload",
+        "refreshing": "Loading...",
+        "save": "Save Relations",
+        "saving": "Saving..."
+      },
+      "form": {
+        "createTitle": "Create Member",
+        "createDescription": "Add a new member profile, with an optional login account.",
+        "editTitle": "Edit Member",
+        "editDescription": "Update user account information and member profile.",
+        "linkTitle": "Link Relations",
+        "linkDescription": "Update parents, spouse and children.",
+        "selectMember": "Select member to link",
+        "selectMemberPrompt": "Choose a member",
+        "marriageTitle": "Family/Marriage",
+        "marriagePrompt": "Select family to add children",
+        "parentFather": "Father",
+        "parentFatherPrompt": "Not selected",
+        "parentMother": "Mother",
+        "parentMotherPrompt": "Not selected",
+        "spouse": "Spouse",
+        "spousePrompt": "Not selected",
+        "children": "Children",
+        "placeholderEmail": "Login email (optional)",
+        "placeholderPassword": "Password (optional)",
+        "placeholderSurname": "Surname",
+        "placeholderMiddleName": "Middle Name",
+        "placeholderFirstName": "First Name",
+        "placeholderGender": "Gender",
+        "placeholderGeneration": "Generation",
+        "placeholderHometown": "Hometown",
+        "placeholderBirthDate": "Birth Date",
+        "placeholderDeathDate": "Death Date",
+        "genderMale": "Male",
+        "genderFemale": "Female",
+        "genderUnknown": "Not specified",
+        "livingStatus": "Living Status",
+        "statusLiving": "Living",
+        "statusDead": "Deceased",
+        "currentRelations": "Current Relations",
+        "branch": "Branch",
+        "note": "Note",
+        "noInfo": "None"
+      },
+      "messages": {
+        "loadError": "Could not load members from database",
+        "loadRelationError": "Could not load member relations",
+        "createSuccess": "New member created successfully.",
+        "createError": "Could not create member",
+        "saveRelationSuccess": "Relations updated successfully.",
+        "saveRelationError": "Could not save relations",
+        "editSuccess": "Member profile updated.",
+        "editError": "Could not save member changes",
+        "linkPrompt": "Please select a member to link.",
+        "noRelationData": "No relation data to save.",
+        "selectFamilyPrompt": "Please select a specific family to add children.",
+        "loadRelationSuccess": "Family relations loaded.",
+        "empty": "No matching accounts."
+      },
+      "status": {
+        "noAccount": "No account yet",
+        "noAccountSuffix": " - no account yet",
+        "profileOnly": "Profile only"
+      }
+    }
+  },
+  "vnCalendar": {
+    "hero": {
+      "eyebrow": "Vietnam Calendar",
+      "title": "Solar & Lunar Calendar",
+      "description": "Track solar and lunar dates, holidays, personal events, and clan-wide schedules."
+    },
+    "lunar": "Lunar",
+    "leap": "leap",
+    "today": "Today",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "day": "Day",
+    "syncing": "Syncing calendar...",
+    "noEvents": "No events scheduled for this day.",
+    "selectedDate": "Selected Date",
+    "lunarPrefix": "lunar",
+    "addEvent": "Add Event",
+    "addPersonalEvent": "Add Personal Event",
+    "createTitle": "Create New Event",
+    "editTitle": "Edit Event",
+    "agendaTitle": "Agenda for today",
+    "viewToggleAria": "Choose view mode",
+    "originalLunarDeath": "Original lunar death date",
+    "draftAnnouncement": "Draft an announcement for this event",
+    "anniversaryLunarYear": "Lunar anniversary this year",
+    "birthdayLunarYear": "Lunar birthday this year",
+    "creator": "Created by",
+    "form": {
+      "managerHint": "Managers can choose personal or clan-wide visibility",
+      "memberHint": "Members can only create personal events",
+      "titlePlaceholder": "Event title (e.g., Anniversary, Holiday)",
+      "visibility": "Visibility",
+      "visibilityPersonal": "Personal - only you can see",
+      "visibilityGlobal": "Clan-wide - entire clan can see",
+      "visibilityHintManager": "Clan-wide events will be visible to all clan members.",
+      "visibilityHintMember": "Member accounts can only create personal events.",
+      "reminder": "Reminder",
+      "reminderOption": {
+        "0": "On the day",
+        "1": "1 day before",
+        "2": "2 days before",
+        "3": "3 days before",
+        "7": "7 days before",
+        "14": "14 days before",
+        "30": "30 days before"
+      },
+      "reminderHint": "Notifications will be sent via web and email to eligible users.",
+      "notePlaceholder": "Notes",
+      "cancel": "Cancel",
+      "save": "Save Event",
+      "update": "Update Event"
+    },
+    "types": {
+      "holiday": "Important Holiday",
+      "family": "Clan Event",
+      "study": "Study Schedule",
+      "personal": "Personal Event",
+      "birthday": "Birthday",
+      "death_anniversary": "Death Anniversary",
+      "lunar": "Lunar Holiday"
+    },
+    "labels": {
+      "weekdays": [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+      ],
+      "months": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ]
+    },
+    "messages": {
+      "noPermissionEdit": "You do not have permission to edit this event.",
+      "noPermissionDelete": "You do not have permission to delete this event.",
+      "deleteConfirm": "Delete this {{label}}?",
+      "deleteSuccess": "Event deleted.",
+      "deleteError": "Could not delete event.",
+      "saveSuccessGlobal": "Clan-wide event saved. Visible to all clan members.",
+      "saveSuccessPersonal": "Personal event saved. Visible only to you.",
+      "titleRequired": "Please enter an event name before saving.",
+      "saveError": "Could not save event.",
+      "loadError": "Could not load calendar data.",
+      "updating": "Updating calendar...",
+      "saving": "Saving event...",
+      "scopeGlobal": "Clan-wide",
+      "scopePersonal": "Personal"
+    },
+    "holidays": {
+      "solar": {
+        "newYear": "New Year's Day",
+        "womensDay": "International Women's Day",
+        "reunification": "Reunification Day",
+        "labourDay": "International Labour Day",
+        "childrensDay": "International Children's Day",
+        "nationalDay": "Vietnam National Day",
+        "vnWomensDay": "Vietnamese Women's Day",
+        "teachersDay": "Vietnamese Teachers' Day",
+        "armyDay": "Vietnam People's Army Day",
+        "christmas": "Christmas"
+      },
+      "lunar": {
+        "tet": "Lunar New Year",
+        "tet2": "Second day of Tet",
+        "tet3": "Third day of Tet",
+        "firstFullMoon": "First full moon festival",
+        "hungKings": "Hung Kings' Commemoration",
+        "buddhaBirthday": "Buddha's Birthday",
+        "vuLan": "Vu Lan Festival",
+        "midAutumn": "Mid-Autumn Festival",
+        "kitchenGods": "Kitchen Gods Day"
+      }
+    }
+  },
+  "auth": {
+    "close": "Close",
+    "sessionExpired": "Your session has expired, please sign in again",
+    "login": {
+      "title": "Welcome to Gia Pha Viet!",
+      "subtitle": "Log in to continue",
+      "submit": "Log in",
+      "submitting": "Authenticating...",
+      "emailPlaceholder": "Login email",
+      "passwordPlaceholder": "Password",
+      "noAccount": "Don't have an account?",
+      "forgotPassword": "Forgot password?",
+      "forgotTitle": "Receive a 6-digit code via registered email",
+      "missingEmail": "Enter your email.",
+      "failed": "Login failed.",
+      "missingUser": "Server response is missing account information.",
+      "or": "Or"
+    },
+    "register": {
+      "title": "Create a new account",
+      "subtitle": "Fill in the information to create a new account",
+      "submit": "Register account",
+      "submitting": "Processing...",
+      "newClanPrompt": "Want to create a new clan?",
+      "learnMore": "Learn more",
+      "surname": "Last name",
+      "middleName": "Middle name",
+      "firstName": "First name",
+      "displayName": "Full display name",
+      "male": "Male",
+      "female": "Female",
+      "unknown": "Unknown",
+      "emailPlaceholder": "Login email",
+      "passwordPlaceholder": "Password (8+ characters, letters and numbers)",
+      "hometownPlaceholder": "Hometown",
+      "clanId": "Clan ID",
+      "clanIdPlaceholder": "Enter clan ID",
+      "clanIdHelp": "Enter the ID provided by the clan manager or administrator so the account can be added to the family tree.",
+      "agreePrefix": "I agree to",
+      "terms": "Terms of Use",
+      "and": "and",
+      "privacy": "Privacy Policy",
+      "hasAccount": "Already have an account?",
+      "loginNow": "Log in now",
+      "success": "Registration successful. Please wait for approval.",
+      "failed": "Registration failed.",
+      "errors": {
+        "nameRequired": "Enter last name, first name, and display name.",
+        "emailRequired": "Enter your login email.",
+        "birthDateRequired": "Enter birth date in dd/mm/yyyy format.",
+        "hometownRequired": "Enter hometown.",
+        "clanIdInvalid": "Enter a valid clan ID.",
+        "termsRequired": "Agree to the Terms of Use and Privacy Policy."
+      }
+    },
+    "forgotPassword": {
+      "title": "Forgot password",
+      "stepEmail": "Enter your email to receive a 6-digit code",
+      "stepReset": "Enter the email code and new password",
+      "hint": "A 6-digit code is sent to the registered email. SMTP is required in Backend/.env. Check Spam if you do not see the email.",
+      "registeredEmail": "Registered email",
+      "sendCode": "Send code by email",
+      "sending": "Sending...",
+      "code": "6-digit code",
+      "newPassword": "New password (8+ characters, letters and numbers)",
+      "confirmPassword": "Re-enter new password",
+      "reset": "Reset password",
+      "resetting": "Processing...",
+      "resend": "Resend code (step 1)",
+      "backToLogin": "Back to login",
+      "processed": "Request processed.",
+      "sendFailed": "Unable to send code.",
+      "passwordMismatch": "Password confirmation does not match.",
+      "resetSuccess": "Password reset successful.",
+      "resetFailed": "Password reset failed."
+    },
+    "waiting": {
+      "title": "Waiting for approval",
+      "backToLogin": "Back to login",
+      "message": "Your account has been created. Please wait for your clan administrator to approve your access."
+    },
+    "callback": {
+      "accountDisabled": "Your account has been disabled.",
+      "socialLoginFailed": "Social sign-in was not successful.",
+      "noAccountInfo": "Could not retrieve your account information.",
+      "title": "Sign in",
+      "completing": "Completing your social sign-in...",
+      "backToLogin": "Back to sign in",
+      "verifying": "Verifying your account..."
+    },
+    "completeProfile": {
+      "nameRequired": "Please enter your full name.",
+      "genderRequired": "Please select your gender.",
+      "saveFailed": "Could not save your profile.",
+      "title": "Complete your profile",
+      "account": "Account: {{email}}",
+      "subtitle": "Enter the minimum information to get started.",
+      "generationLabel": "Family tree generation",
+      "generationValue": "Generation {{generation}}",
+      "selectGender": "Select gender",
+      "male": "Male",
+      "female": "Female",
+      "other": "Other / unknown",
+      "phone": "Phone number",
+      "bio": "Description",
+      "submit": "Finish and enter"
+    },
+    "invite": {
+      "missingToken": "The invitation link is missing its token.",
+      "invalid": "The invitation is invalid or has expired.",
+      "passwordMismatch": "The confirmation password does not match.",
+      "acceptFailed": "Could not accept the invitation.",
+      "title": "Accept invitation",
+      "subtitle": "Create a password for the account you were invited to on CAP2/Gia Pha Viet.",
+      "checking": "Checking the invitation...",
+      "email": "Invited email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "creating": "Creating account...",
+      "createPassword": "Create password"
+    }
+  },
+  "shared": {
+    "passwordPolicy": {
+      "too_short": "Password must be at least {{min}} characters.",
+      "too_long": "Password is too long (max {{max}} bytes; accented letters count as 2–3).",
+      "needs_letter_and_digit": "Password must contain both letters and numbers.",
+      "same_as_identity": "Password must not match your email or username."
+    },
+    "notification": {
+      "title": "Notifications",
+      "new": "New notification",
+      "defaultMessage": "You have a new system update.",
+      "unread": "{{count}} unread",
+      "noneNew": "No new notifications",
+      "markAllRead": "Mark all read",
+      "empty": "No notifications.",
+      "loadMore": "Load more notifications"
+    },
+    "upload": {
+      "label": "Upload image",
+      "failed": "Image upload failed",
+      "error": "Error uploading image",
+      "invalidImageVideo": "Choose a valid image or video file",
+      "invalidImage": "Choose a valid image file (.jpg, .png, .webp, ...)",
+      "avatarOnlyImage": "Avatar only supports image files.",
+      "cropFailed": "Unable to crop this image. Choose another image.",
+      "cropError": "Unable to crop image",
+      "invalidUrl": "Invalid image URL",
+      "changeAvatar": "Change avatar",
+      "changeImageVideo": "Change image/video",
+      "changeImage": "Change image",
+      "dragHint": "Drag and drop or click to choose a file",
+      "orPasteUrl": "or paste URL:",
+      "cropAvatar": "Crop avatar",
+      "cropHelp": "The area inside the circle will be the final saved image. Drag and zoom to align it.",
+      "zoom": "Zoom",
+      "cropAndUpload": "Crop and upload",
+      "saving": "Saving..."
+    },
+    "profile": {
+      "account": "Account",
+      "loadingInfo": "Loading information...",
+      "basicInfo": "Basic information",
+      "basicInfoHelp": "Save directly to the account and member profile.",
+      "displayNameHint": "Full display name (typing here will split the name automatically)",
+      "surname": "Last name",
+      "middleName": "Middle name",
+      "generation": "Generation",
+      "saveBasic": "Save basic information",
+      "photoBio": "Photo and biography",
+      "photoBioHelp": "This information is sent to the manager approval queue.",
+      "pendingUpdate": "There is a pending profile update request.",
+      "avatar": "Avatar",
+      "chooseAvatar": "Choose from device",
+      "adjustAvatar": "Adjust image frame",
+      "removeSelectedAvatar": "Remove selected image",
+      "avatarHelp": "After choosing an image, click the avatar or the Adjust image frame button to align it.",
+      "editAvatar": "Edit avatar",
+      "editAvatarHelp": "Drag the image inside the circle and adjust zoom.",
+      "apply": "Apply",
+      "bio": "Biography / introduction",
+      "bioPlaceholder": "Write a short introduction...",
+      "submitContent": "Submit photo and biography for review",
+      "changePassword": "Change password",
+      "changePasswordHelp": "The new password will be encrypted and saved in the database.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "changingPassword": "Changing...",
+      "examples": {
+        "fullName": "Example: Nguyen Van A",
+        "surname": "Example: Nguyen",
+        "middleName": "Example: Minh",
+        "firstName": "Example: Quan",
+        "hometown": "Example: Thanh Hoa",
+        "generation": "Example: 3"
+      },
+      "maxSize": "Image must not exceed 5MB.",
+      "canvasFailed": "Unable to create a canvas to process the image.",
+      "processAvatarFailed": "Unable to process the selected image.",
+      "noAvatarToApply": "No image to apply.",
+      "avatarApplied": "Image frame applied. Submit photo and biography to save.",
+      "avatarApplyFailed": "Unable to apply image edits.",
+      "loadFailed": "Unable to load personal information.",
+      "notLinked": "This account is not linked to a person profile yet.",
+      "invalidGeneration": "Generation must be a valid number.",
+      "basicSaved": "Basic information saved to the database.",
+      "basicSaveFailed": "Unable to save personal information.",
+      "notLinkedContent": "This account is not linked to a person profile, so photo/biography cannot be updated.",
+      "uploadMissingUrl": "Image upload succeeded but the server did not return a URL.",
+      "contentSubmitted": "Photo and biography update request saved for manager approval.",
+      "contentSubmitFailed": "Error submitting profile update request.",
+      "passwordRequired": "Enter current password and new password.",
+      "passwordChanged": "Password changed and saved to the database.",
+      "passwordChangeFailed": "Unable to change password.",
+      "noAvatarSelected": "No image selected",
+      "clickEditAvatar": "Click to edit image"
+    }
+  },
+  "timeCapsule": {
+    "loadMore": "Load more memories",
+    "title": "Family memories",
+    "heroDescription": "Preserve stories, photos, videos, and audio from your clan. Member memories wait for clan manager approval before being published.",
+    "defaultMemoryTitle": "Family memory",
+    "defaultAuthor": "Family member",
+    "notUpdated": "Not updated",
+    "openAttachment": "Open attachment",
+    "readerCount": "{{count}} readers",
+    "scheduledPost": "Scheduled post: {{date}}",
+    "pendingNotice": "This memory is waiting for clan manager approval before it is publicly visible.",
+    "rejectionReason": "Rejection reason: {{reason}}",
+    "status": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "pending": "Pending"
+    },
+    "visibility": {
+      "clan": "Entire clan",
+      "selected": "Selected readers",
+      "private": "Only me"
+    },
+    "errors": {
+      "loadMemories": "Unable to load family memories.",
+      "uploadMemory": "Unable to upload the memory file.",
+      "cameraUnsupported": "This browser or device does not support direct camera/microphone capture.",
+      "cameraOpen": "Unable to open the camera. Check browser camera/microphone permissions.",
+      "capturePhoto": "Unable to capture a photo from the camera.",
+      "mediaRecorderUnsupported": "This browser does not support direct audio/video recording.",
+      "recordingData": "Unable to record data from the microphone/camera. Try again.",
+      "emptyRecording": "No audio data was recorded. Check the microphone and try again.",
+      "saveRecording": "Unable to save the direct recording.",
+      "audioUnsupported": "This browser or device does not support direct audio recording.",
+      "microphoneOpen": "Unable to open the microphone. Check browser microphone permissions.",
+      "emptySubmit": "Enter content or upload a photo, video, or audio file.",
+      "selectReader": "Select at least one reader for this memory.",
+      "submitMemory": "Unable to submit the family memory.",
+      "deleteMemory": "Could not delete the memory.",
+      "updateMemory": "Could not update the memory."
+    },
+    "messages": {
+      "uploaded": "The memory file was saved to the database. You can submit the memory for review.",
+      "submitted": "Family memory submitted.",
+      "confirmDelete": "Are you sure you want to delete this memory?"
+    },
+    "postMemory": {
+      "title": "Post memory",
+      "managerNotice": "Clan manager memories are published immediately.",
+      "memberNotice": "Member memories are sent to the approval queue.",
+      "mediaBadge": "Photo • Video • Audio",
+      "titlePlaceholder": "Example: Spring gathering, family memory...",
+      "contentPlaceholder": "Share a story or message with this memory...",
+      "accessTitle": "Who can read this memory",
+      "accessDescription": "Choose who can see it after approval and the scheduled time.",
+      "readerPersonId": "Member #{{id}}",
+      "readerEmpty": "No member list is available to choose from.",
+      "scheduleLabel": "Send / publish time",
+      "scheduleHelp": "Leave blank to show it right after approval.",
+      "uploadFile": "Upload from device",
+      "uploadHelp": "Choose an existing photo, video, or audio file.",
+      "takePhoto": "Take photo",
+      "takePhotoHelp": "Open the device camera to capture directly.",
+      "recordVideo": "Record video",
+      "recordVideoHelp": "Record video directly from the camera.",
+      "recordAudio": "Record audio",
+      "stopAudio": "Stop recording",
+      "recordAudioHelp": "Only saves an audio file. Speech is not converted to text.",
+      "captureThisPhoto": "Capture this photo",
+      "stopVideo": "Stop video recording",
+      "startRecording": "Start recording",
+      "processingVideo": "Processing video...",
+      "saveVideo": "Save video",
+      "recordingAudio": "Recording audio directly from the microphone...",
+      "previewAlt": "Preview",
+      "clearForm": "Clear form",
+      "submit": "Submit memory",
+      "switchToFront": "Switch to front camera",
+      "switchToBack": "Switch to rear camera"
+    },
+    "stats": {
+      "approved": "Approved memories",
+      "pending": "Pending review",
+      "media": "Has attachments"
+    },
+    "list": {
+      "title": "Saved memories",
+      "description": "Shows approved memories and your own memories waiting for review.",
+      "loading": "Loading memories...",
+      "empty": "No memories yet."
+    },
+    "carousel": {
+      "previous": "View previous item",
+      "next": "View next item"
+    },
+    "card": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "album": {
+      "ariaLabel": "Memory album categories",
+      "image": "Photos",
+      "video": "Videos",
+      "audio": "Recordings",
+      "text": "Text",
+      "thisCategory": "this",
+      "empty": "There is no content in the {{category}} category yet."
+    },
+    "edit": {
+      "title": "Edit memory",
+      "titleField": "Title",
+      "contentField": "Content"
+    }
+  },
+  "eventsTasks": {
+    "loadMoreEvents": "Load more events",
+    "title": "Task Management",
+    "stats": {
+      "total": "total tasks",
+      "open": "open tasks",
+      "inProgressLabel": "in progress",
+      "completedLabel": "completed",
+      "totalTasks": "{{count}} total tasks",
+      "openTasks": "{{count}} open tasks",
+      "inProgress": "{{count}} in progress",
+      "completed": "{{count}} completed",
+      "totalTasksLabel": "Tasks",
+      "aiSuggestions": "{{count}} suggestions",
+      "activeEvents": "{{count}} ongoing events",
+      "endedEvents": "{{count}} ended events"
+    },
+    "member": {
+      "title": "Family events",
+      "description": "Track family events and assigned tasks."
+    },
+    "status": {
+      "assigned": "Assigned",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "ongoing": "Ongoing",
+      "ended": "Ended",
+      "upcoming": "Upcoming"
+    },
+    "admin": {
+      "title": "System Events & Tasks",
+      "description": "Monitor and manage tasks and events for all clans.",
+      "clanTasks": "Clan Tasks: {{clanName}}",
+      "eventScopeNotice": "System-wide administrative access."
+    },
+    "manager": {
+      "title": "Clan Events & Tasks",
+      "eventScopeNotice": "Coordinate tasks and events within the clan."
+    },
+    "actions": {
+      "createEvent": "Create Event",
+      "addEvent": "Add New Event",
+      "createTask": "Assign Task",
+      "deleteEvent": "Delete Event",
+      "editEvent": "Edit Event",
+      "saveEvent": "Save Event",
+      "bulkAssign": "Bulk Assign",
+      "archive": "Archive",
+      "aiGenerate": "AI Suggestions",
+      "aiGenerating": "AI Generating...",
+      "aiFillForm": "Create Event",
+      "aiCreateTitle": "Create Event with AI",
+      "viewEvent": "View Event",
+      "closeAdd": "Close Add",
+      "closeArchive": "Close Archive",
+      "closeAi": "Close AI form",
+      "selectFiltered": "Select filtered list",
+      "deleteAiTask": "Delete Suggestion",
+      "sendThisTask": "Assign This Task",
+      "eventList": "Event List",
+      "manageEvent": "Manage Event",
+      "taskActions": "Task actions"
+    },
+    "form": {
+      "eventName": "Event Name",
+      "taskName": "Task Name",
+      "description": "Description",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "descriptionShort": "Description",
+      "time": "Time",
+      "deadline": "Deadline",
+      "deadlineShort": "Due",
+      "assignee": "Assignee",
+      "title": "Title",
+      "event": "Event",
+      "manager": "Manager",
+      "assignedAt": "Assigned at",
+      "completedAt": "Completed at",
+      "deselectMember": "Deselect {{name}}"
+    },
+    "messages": {
+      "confirmDeleteEvent": "Delete event \"{{title}}\"? Assigned tasks will be kept but no longer linked to this event.",
+      "eventCreated": "New event created.",
+      "eventUpdated": "Event updated.",
+      "eventDeleted": "Event deleted.",
+      "taskAssigned": "Task assigned to {{count}} members.",
+      "statusUpdated": "Status updated.",
+      "completedSuccess": "Marked as completed.",
+      "aiFilling": "AI has filled the event form. After saving, the AI task list will appear in the event details.",
+      "selectEventFirst": "Please select an event before assigning tasks.",
+      "selectMemberFirst": "Please select at least one member.",
+      "enterTaskTitle": "Please enter task title.",
+      "enterEventTitle": "Please enter event name.",
+      "enterStartDate": "Please enter event start date.",
+      "invalidDateRange": "End date cannot be before start date.",
+      "aiSuggestionsReady": "AI has suggested tasks. You can edit and assign them to members.",
+      "taskAssignedOne": "Task \"{{title}}\" assigned successfully.",
+      "taskAssignedBulk": "Bulk assigned {{count}} tasks successfully.",
+      "taskInfoIncomplete": "Task information is incomplete.",
+      "taskNotSelected": "Please select a task to assign.",
+      "enterDescription": "Please enter a description.",
+      "enterDeadline": "Please enter a deadline.",
+      "confirmDeleteEventTitle": "Delete event?",
+      "confirmDeleteEventSubtitle": "This action cannot be undone. Related tasks may be affected.",
+      "invalidTask": "Invalid task.",
+      "taskUpdated": "Task updated and assignees notified.",
+      "taskDeleted": "Task deleted and assignees notified.",
+      "confirmDeleteTask": "Delete task \"{{title}}\"? Assignees will be notified."
+    },
+    "errors": {
+      "loadFailed": "Unable to load task data.",
+      "assignFailed": "Unable to assign task.",
+      "createEventFailed": "Unable to create event.",
+      "updateEventFailed": "Unable to update event.",
+      "updateStatusFailed": "Unable to update status.",
+      "selectEventFirst": "Please select an event first.",
+      "aiNotSupported": "AI does not support this request yet.",
+      "aiTaskNotSupported": "AI cannot suggest tasks for this request yet.",
+      "aiFailed": "Unable to create the event with AI.",
+      "aiTaskFailed": "Unable to create AI task suggestions.",
+      "speechUnsupported": "Speech recognition is not supported by this browser.",
+      "micBlocked": "Cannot access the microphone. Please check browser permissions.",
+      "noSpeechDetected": "No speech was detected.",
+      "speechConversionFailed": "Unable to convert speech to text.",
+      "speechSecureContextRequired": "Browser speech recognition requires HTTPS or localhost.",
+      "speechNetworkFailed": "The browser speech recognition service could not connect. Check the network or try HTTPS/localhost.",
+      "updateTaskFailed": "Unable to update task.",
+      "deleteTaskFailed": "Unable to delete task.",
+      "audioCapture": "Cannot access the microphone. Check your microphone device or Chrome's microphone permission.",
+      "speechNetwork": "Chrome could not reach the speech recognition service. Try localhost, another network, or turn off VPN/proxy.",
+      "speechAborted": "Speech recognition was stopped.",
+      "speechFailed": "Could not convert speech to text. Error: {{error}}"
+    },
+    "placeholders": {
+      "searchEvents": "Search events...",
+      "aiPrompt": "Suggest missing tasks for this event",
+      "aiPromptHint": "Enter AI prompt (e.g., 'Add logistics for anniversary')",
+      "selectAssignee": "Select assignee",
+      "peopleSelected": "{{count}} people selected",
+      "searchByNameId": "Search by name or ID",
+      "noMemberFound": "No members found.",
+      "comboboxHint": "Multiple members can be selected in the combobox.",
+      "assignTaskHelp": "Choose assignees and enter task details before assigning.",
+      "taskTitleExample": "Example: Prepare tables, chairs, and drinks",
+      "noTaskForYou": "No tasks assigned to you",
+      "archiveTitle": "Event Archive",
+      "archiveHelp": "Ended events are stored here.",
+      "searchArchive": "Search archive...",
+      "noArchivedFound": "No archived events found.",
+      "addEventHelp": "Initialize a new event to manage tasks.",
+      "manageEventHelp": "Track the event, generate AI suggestions, and assign work to members.",
+      "eventTitleExample": "e.g., Nguyen Family Anniversary",
+      "eventDescriptionHint": "Briefly describe the purpose or notes for this event...",
+      "aiTaskCount": "Task Count",
+      "aiMaxNotice": "Max 20 tasks",
+      "aiPending": "Pending Suggestions",
+      "aiSuggestions": "AI Suggestions",
+      "aiTasksGenerated": "AI Suggested Tasks",
+      "aiTasksHelp": "Review and edit AI suggested tasks before assigning.",
+      "aiStatsLabel": "AI Stats",
+      "aiStatus": "AI Status",
+      "requested": "Requested",
+      "generated": "Generated",
+      "selected": "Selected",
+      "infoComplete": "Complete",
+      "infoIncomplete": "Incomplete",
+      "noAiTasks": "No AI suggestions yet.",
+      "aiCreateHelp": "Describe the event so AI can draft event details and preparation tasks.",
+      "aiPromptLabel": "Request details",
+      "aiPromptCreateExample": "Example: Create a family anniversary event in August at the clan house",
+      "aiTaskCountLabel": "Number of AI task suggestions",
+      "listening": "Listening...",
+      "noTasks": "No tasks yet.",
+      "noTime": "No time set",
+      "notSet": "Not set",
+      "eventTasks": "Event Tasks",
+      "eventTasksTitle": "Assigned Tasks List",
+      "assignmentHistory": "Assignment History",
+      "noEventLinked": "No event linked",
+      "managerScopeNotice": "Manager Scope",
+      "clanList": "Clan List",
+      "clanDetail": "Clan Details",
+      "noClanFound": "No clan found.",
+      "noManager": "No manager assigned",
+      "noActiveEventFound": "No active event found.",
+      "noEventFound": "No events yet.",
+      "noDescription": "No description.",
+      "noActiveMembers": "No active members are available for assignment.",
+      "enterDescription": "Enter description...",
+      "enterEventDescription": "Enter event description...",
+      "enterTaskTitle": "Enter task title...",
+      "suggestion": "Role Suggestion",
+      "infoIncompleteHelp": "Please fill in Title, Description, Deadline, and Assignee."
+    }
+  },
+  "fund": {
+    "title": "Clan Financial Management",
+    "subtitle": "Fund Administration System",
+    "description": "Optimize cash flow, fund drives, and transparent expenditures.",
+    "stats": {
+      "balance": "Current Balance",
+      "totalIncome": "Total Income",
+      "totalExpense": "Total Expense",
+      "activeCampaigns": "Open Campaigns"
+    },
+    "actions": {
+      "importExcel": "Import Excel",
+      "approveTransactions": "Approve Transactions",
+      "yearlyReport": "Yearly Report",
+      "expenseCash": "Cash Expense",
+      "newCampaign": "New Campaign",
+      "processing": "Processing...",
+      "createRound": "Create Round",
+      "manage": "Manage",
+      "exportExcel": "Export Campaign Excel"
+    },
+    "methods": {
+      "cash": "Cash",
+      "transfer": "Transfer"
+    },
+    "member": {
+      "hero": {
+        "title": "Clan Fund",
+        "subtitle": "Help build a stronger clan through transparent contributions."
+      },
+      "sections": {
+        "obligations": "Contribution Obligations",
+        "transparency": "Income & Expense Transparency"
+      },
+      "actions": {
+        "voluntaryContribution": "Voluntary Contribution",
+        "payNow": "Contribute Now",
+        "sendReport": "Send Report",
+        "sendContribution": "Send Contribution"
+      },
+      "labels": {
+        "deadline": "Due",
+        "amountPerUnit": "Amount (1 unit)",
+        "target": "Applies to"
+      },
+      "contributionUnits": {
+        "malesOnly": "Male members",
+        "adultsAll": "Adults"
+      },
+      "ledger": {
+        "defaultNote": "Clan contribution",
+        "pending": "Pending"
+      },
+      "modal": {
+        "payTitle": "Confirm Contribution"
+      },
+      "bank": {
+        "bankName": "Bank",
+        "bankAccount": "Account No.",
+        "bankOwner": "Account owner",
+        "qrHelp": "Scan the QR code to pay quickly"
+      },
+      "cash": {
+        "title": "Cash payment",
+        "desc1": "Please pay directly to the clan manager or fund treasurer.",
+        "desc2": "After paying, send this report so the manager can confirm it in the fund ledger."
+      },
+      "form": {
+        "reportTitle": "Contribution report",
+        "contributionAmount": "Contribution amount",
+        "billImage": "Transfer proof image",
+        "billAttached": "Image attached",
+        "uploadBill": "Upload proof image",
+        "notePlaceholder": "Enter a note if needed...",
+        "contributionNote": "Contribution for"
+      },
+      "messages": {
+        "loadCampaignDetailError": "Could not load campaign details",
+        "uploadBillError": "Error uploading proof image",
+        "reportSuccess": "Report sent successfully. Please wait for clan manager confirmation.",
+        "reportError": "Error sending report",
+        "generalSuccess": "Your contribution has been recorded.",
+        "thankYou": "Thank you!"
+      }
+    },
+    "analytics": {
+      "loading": "Loading analytics data...",
+      "title": "Statistics & Analytics",
+      "yearlyGrowth": "Fund Growth by Year",
+      "expenseCategories": "Expense Categories ({{prevYear}} vs {{curYear}})",
+      "income": "Income",
+      "expense": "Expense",
+      "yearLabel": "Year {{year}}",
+      "loadError": "Could not load fund statistics. Please try again.",
+      "empty": "No approved income or expenses to analyse yet.",
+      "ai": {
+        "title": "AI summary",
+        "hint": "The system computes the approved figures for the period itself, then asks AI to write the summary. Contributor names are not included.",
+        "periodLabel": "Period",
+        "period": {
+          "month": "This month",
+          "quarter": "This quarter",
+          "year": "This year"
+        },
+        "customRange": "Pick a date range",
+        "from": "From",
+        "to": "To",
+        "run": "AI summary",
+        "loading": "Summarizing...",
+        "rangeInvalid": "Pick both a start and an end date (start must not be after end).",
+        "unavailable": "AI is not available. You can still use the charts below.",
+        "error": "Could not create the summary. Please try again.",
+        "unverified": "Some numbers do not match the fund figures: {{items}}. Check them against the figures below before using.",
+        "numbersTitle": "Figures used ({{label}})",
+        "note": "This summary is written by AI from the figures above; check it before posting or reporting.",
+        "n": {
+          "income": "Total income (entries)",
+          "expense": "Total expenses (entries)",
+          "net": "Income minus expenses",
+          "opening": "Opening balance",
+          "closing": "Closing balance",
+          "contributors": "Contributors",
+          "large": "Large transactions (from {{amount}})",
+          "largeValue": "{{income}} income, {{expense}} expense",
+          "topExpense": "Largest expense categories",
+          "topIncome": "Largest income sources"
+        }
+      }
+    },
+    "campaigns": {
+      "title": "Campaign List",
+      "allYears": "All years",
+      "allMonths": "All months",
+      "monthLabel": "Month {{month}}",
+      "spent": "Spent",
+      "balance": "Balance",
+      "noCampaignFound": "No matching campaigns found."
+    },
+    "ledger": {
+      "title": "Cash Flow Ledger",
+      "transaction": "Transaction",
+      "amount": "Amount",
+      "method": "Method",
+      "generalExpense": "General Expense",
+      "generalFund": "General Fund",
+      "noTransaction": "No transactions recorded yet.",
+      "noTransactionInCampaign": "No transactions in this campaign."
+    },
+    "placeholders": {
+      "memberId": "Member #{{id}}",
+      "member": "Member",
+      "campaignName": "e.g., Study Encouragement Fund 2026",
+      "targetGoal": "e.g., 50,000,000",
+      "amountPerMember": "50,000"
+    },
+    "messages": {
+      "exportError": "Export report failed",
+      "importSuccess": "Data imported successfully!",
+      "importError": "Excel import failed",
+      "qrUploadError": "QR code upload failed",
+      "createCampaignError": "Failed to create campaign",
+      "updateCampaignError": "Failed to update campaign",
+      "approveError": "Failed to approve transaction",
+      "expenseError": "Failed to record expense",
+      "loadCampaignDetailError": "Could not load campaign details",
+      "managerPersonIdNotFound": "Manager Person ID not found"
+    },
+    "export": {
+      "campaignFilename": "Campaign_Report_{{campaignId}}.xlsx",
+      "yearlyFilename": "Yearly_Report_{{year}}.xlsx"
+    },
+    "modal": {
+      "createCampaign": {
+        "title": "Create Campaign",
+        "subtitle": "Set up a new fund collection campaign for the clan.",
+        "goalHelp": "Leave empty to auto-calculate based on member count."
+      },
+      "ledger": {
+        "subtitle": "Transaction list and contribution status"
+      },
+      "form": {
+        "campaignName": "Campaign Name",
+        "year": "Year",
+        "targetGoal": "Target Goal",
+        "amountPerMember": "Amount per member",
+        "deadline": "Deadline",
+        "paymentInfo": "Payment Information",
+        "bankName": "Bank Name",
+        "bankAccount": "Bank Account",
+        "bankOwner": "Account Owner",
+        "qrCode": "Payment QR Code",
+        "contributionUnit": "Contribution Definition",
+        "status": "Status",
+        "currentContributionRate": "Current contribution rate",
+        "amountPerMemberLabel": "VND/unit",
+        "qrCodeLabel": "QR Code",
+        "collected": "Contributors",
+        "collectedTotal": "Total Collected",
+        "completionRate": "Completion Rate",
+        "payer": "Payer",
+        "date": "Date",
+        "amount": "Amount",
+        "action": "Action",
+        "approveNow": "Approve Now",
+        "completed": "Completed",
+        "contributionUnits": {
+          "males_only": "Males only (Traditional)",
+          "adults_all": "All adults (18+)",
+          "per_family": "Per family unit"
+        },
+        "statuses": {
+          "open": "Open (Accepting contributions)",
+          "closed": "Closed (Locked)"
+        }
+      },
+      "approval": {
+        "title": "Approve Transaction",
+        "subtitle": "Verify transfer proof and confirm",
+        "member": "Member",
+        "amount": "Amount",
+        "bill": "Proof image",
+        "note": "Manager note",
+        "notePlaceholder": "Enter note (optional)...",
+        "waitLater": "Wait later",
+        "confirm": "Confirm Approval"
+      },
+      "cashExpense": {
+        "title": "Record Expense",
+        "subtitle": "Create cash expense voucher from general fund",
+        "summaryTitle": "Cash Expense",
+        "summaryDesc": "Amount will be deducted directly from clan fund balance.",
+        "amount": "Expense amount",
+        "date": "Expense date",
+        "category": "Category",
+        "campaign": "Belongs to campaign (optional)",
+        "noCampaign": "Outside campaigns",
+        "recipientTitle": "Recipient",
+        "recipientDesc": "Select member receiving cash or manager advance.",
+        "quickManager": "Manager receive",
+        "recipient": "Select recipient",
+        "selectRecipient": "Search member...",
+        "loadingMembers": "Loading members...",
+        "noMemberData": "No member data found.",
+        "purpose": "Purpose (for voucher)",
+        "purposePlaceholder": "e.g., Purchase offerings for clan ritual...",
+        "internalNote": "Internal note",
+        "internalNotePlaceholder": "Further details about this expense...",
+        "confirm": "Record Expense",
+        "categories": {
+          "study": "Study Encouragement",
+          "visit": "Sick Visit/Funeral",
+          "ops": "Operations"
+        }
+      },
+      "transactionDetail": {
+        "title": "Transaction Detail",
+        "type": "Transaction Type",
+        "income": "Income",
+        "expense": "Expense",
+        "amount": "Amount",
+        "date": "Transaction Date",
+        "method": "Method",
+        "content": "Content",
+        "category": "Category",
+        "payer": "Payer",
+        "recipient": "Recipient",
+        "managerNote": "Manager note",
+        "recipientNote": "Recipient note",
+        "bill": "Attached document",
+        "approve": "Approve",
+        "reject": "Reject"
+      },
+      "pending": {
+        "title": "Pending Transactions",
+        "subtitle": "There are {{count}} transactions waiting for your confirmation",
+        "approve": "Approve Now",
+        "noPending": "No transactions pending approval.",
+        "income": "Income",
+        "expense": "Expense"
+      },
+      "placeholders": {
+        "campaignName": "e.g. Ancestor memorial fund 2026",
+        "targetGoal": "e.g. 50,000,000",
+        "amountPerMember": "e.g. 200,000"
+      }
+    }
+  },
+  "billingPayment": {
+    "title": "Billing & Subscription",
+    "hero": {
+      "kicker": "Clan Usage Plan",
+      "title": "Capacity Management & Upgrade",
+      "subtitle": "Track profile limits, login accounts, and upgrade plans via VietQR payment."
+    },
+    "alerts": {
+      "adminTitle": "System Administrator Mode",
+      "adminDesc": "You can select a clan tree to check or perform test upgrades.",
+      "adminSelectClan": "Select Clan Tree",
+      "payReadyTitle": "SePay / VietQR Payment Ready",
+      "payReadyDesc": "Manager accounts can upgrade clan plans via VietQR transfer.",
+      "loadingBilling": "Loading usage plan for the selected clan tree..."
+    },
+    "currentPlan": {
+      "title": "Current Plan",
+      "clanId": "Clan ID",
+      "expiresAt": "Expiration Date",
+      "unlimited": "Unlimited",
+      "records": "Clan Profiles",
+      "accounts": "Login Accounts",
+      "limitReached": "The clan has reached some limits of the current plan. Please upgrade to continue expanding."
+    },
+    "history": {
+      "title": "Upgrade History",
+      "manualProvider": "Manual",
+      "count": "{{count}} transactions",
+      "noTransactions": "No transactions yet.",
+      "unknown": "Unknown",
+      "unpaid": "Unpaid"
+    },
+    "transactionDetail": {
+      "title": "Transaction Details",
+      "orderCode": "Order Code",
+      "plan": "Plan",
+      "amount": "Amount",
+      "status": "Status",
+      "createdAt": "Created At",
+      "paidAt": "Paid At",
+      "email": "Billing Email",
+      "provider": "Provider",
+      "actions": {
+        "paid": "Paid",
+        "cancelled": "Transaction Cancelled",
+        "cannotDowngrade": "Cannot pay for a lower plan",
+        "payNow": "Pay this transaction",
+        "cancel": "Cancel Transaction"
+      }
+    },
+    "paymentDialog": {
+      "title": "SePay Payment",
+      "amount": "Amount",
+      "content": "Transfer Content",
+      "recipient": "Recipient Account",
+      "notConfigured": "Not configured",
+      "checking": "Checking...",
+      "verify": "I have paid - Verify",
+      "scanQR": "Scan code to pay",
+      "qrError": "Could not generate QR code."
+    },
+    "plans": {
+      "title": "Plan List",
+      "subtitle": "Choose a plan that fits your clan size",
+      "current": "Current",
+      "featured": "Featured",
+      "monthly": "/month",
+      "recordsUnit": "profiles in clan tree",
+      "accountsUnit": "login accounts",
+      "upgradeTest": "Test Upgrade",
+      "upgradeNow": "Upgrade Now",
+      "pending": "Pending Transaction",
+      "cannotDowngrade": "Cannot downgrade",
+      "periodsToBuy": "Number of {{unit}} to buy",
+      "total": "Total: {{amount}}"
+    },
+    "planCatalog": {
+      "free": {
+        "name": "Free",
+        "description": "Free plan for a small family tree"
+      },
+      "basic": {
+        "name": "Basic",
+        "description": "Expand the family tree up to 100 people"
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Expand the family tree up to 500 people"
+      },
+      "plus": {
+        "name": "Family Plus",
+        "description": "Large plan for active clans"
+      }
+    },
+    "statusLabel": {
+      "active": "Active",
+      "pending": "Pending",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "ended": "Ended"
+    },
+    "status": {
+      "paid": "Transaction paid, cannot repay.",
+      "pendingExpired": "Transaction older than 24 hours, system will auto-cancel.",
+      "pendingDowngrade": "Cannot pay for a lower plan while the current plan is still active.",
+      "pendingActive": "You can continue paying this transaction.",
+      "cancelled": "Transaction cancelled or expired, cannot continue payment.",
+      "ended": "Transaction ended, cannot continue payment."
+    },
+    "messages": {
+      "loading": "Loading usage plan...",
+      "loadingDesc": "System is checking clan information and payment history.",
+      "loadError": "Could not load usage plan information.",
+      "noClans": "No clan trees found to check usage plans.",
+      "unknownClan": "Could not determine manager's clan.",
+      "loadDataError": "Could not load billing data.",
+      "pendingExists": "You have a pending transaction. Please pay or cancel it before creating a new one.",
+      "downgradeError": "Cannot purchase a lower plan while the current plan is still active.",
+      "createError": "Could not create payment.",
+      "paySuccess": "Payment successful. Usage plan has been updated.",
+      "payNotConfirmed": "Payment not yet confirmed. Please check back later.",
+      "checkStatusError": "Could not check payment status.",
+      "cancelConfirm": "Are you sure you want to cancel this transaction?",
+      "cancelSuccess": "Pending transaction cancelled.",
+      "cancelError": "Could not cancel transaction.",
+      "expiredAlert": "Transaction older than 24 hours. Please reload the page to update status.",
+      "upgradeTestConfirm": "Test upgrade clan tree #{{id}} to plan {{name}}?",
+      "upgradeTestSuccess": "Test upgraded clan tree #{{id}} to plan {{name}}.",
+      "upgradeTestError": "Could not perform test upgrade.",
+      "planUpdated": "Usage plan updated successfully.",
+      "planAdded": "Usage plan added successfully.",
+      "planSaveError": "Could not save the usage plan.",
+      "replacePendingConfirm": "You have a pending payment for plan {{pending}}. Cancel the old transaction to create a new QR code for {{plan}} ({{quantity}} {{unit}})?",
+      "missingApiToken": "Payment is not confirmed because the backend has no SEPAY_API_TOKEN configured to reconcile transactions.",
+      "reconcileError": "Cannot reconcile with SePay right now. Please check the API token or the SePay webhook log."
+    },
+    "period": {
+      "year": "years",
+      "month": "months"
+    },
+    "periodPurchased": "Purchased period",
+    "periodExpires": "Expires per transaction",
+    "qrAlt": "SePay payment QR code",
+    "admin": {
+      "kicker": "Usage plan administration",
+      "title": "Add and edit plans",
+      "addPlan": "Add plan",
+      "code": "Plan code",
+      "namePlaceholder": "e.g. Basic",
+      "codePlaceholder": "e.g. BASIC",
+      "name": "Plan name",
+      "priceVnd": "Price (VND)",
+      "cycle": "Billing cycle",
+      "cycleFree": "Free",
+      "cycleMonthly": "Monthly",
+      "cycleYearly": "Yearly",
+      "personLimit": "Profile limit",
+      "accountLimit": "Account limit",
+      "description": "Description",
+      "descriptionPlaceholder": "Short description of the plan",
+      "active": "Active",
+      "hidden": "Temporarily hidden",
+      "editPlan": "Edit plan",
+      "saveChanges": "Save changes"
+    }
+  },
+  "member": {
+    "dashboard": {
+      "title": "Member Dashboard",
+      "kicker": "Member Portal",
+      "clanConnected": "You are viewing data for the {{name}} clan.",
+      "clanNotConnected": "Account not associated with any clan.",
+      "viewTree": "View Family Tree",
+      "updateProfile": "Update Profile",
+      "stats": {
+        "treeMembers": "Clan Members",
+        "generations": "Generations Recorded",
+        "openTasks": "Open Tasks",
+        "profileComplete": "Profile Completeness",
+        "unreadNotifications": "Unread Notifications",
+        "ariaLabel": "Member statistics"
+      },
+      "tasks": {
+        "title": "Assigned Tasks",
+        "subtitle": "Track and update progress for clan managers.",
+        "empty": "You have no assigned tasks.",
+        "manager": "Assigned by: {{name}}",
+        "deadline": "Deadline: {{date}}",
+        "status": {
+          "completed": "Completed",
+          "inProgress": "In Progress",
+          "assigned": "Assigned"
+        },
+        "actions": {
+          "start": "In Progress",
+          "complete": "Complete"
+        }
+      },
+      "reminders": {
+        "title": "Reminders & Events",
+        "subtitle": "Add general reminders for the clan.",
+        "placeholderTitle": "Reminder Title",
+        "placeholderNote": "Note",
+        "submit": "Add Reminder",
+        "empty": "No events or reminders yet."
+      },
+      "posts": {
+        "title": "Clan Newsfeed",
+        "subtitle": "Posts approved by management.",
+        "addPost": "Add Post",
+        "empty": "No approved posts yet."
+      },
+      "aiChat": {
+        "title": "AI Assistant",
+        "subtitle": "Quickly ask about genealogy and clan information.",
+        "welcome": "Hello, I can help you search for clan info, assigned tasks, and reminders.",
+        "placeholder": "Enter question...",
+        "send": "Send"
+      },
+      "notifications": {
+        "title": "Recent Notifications",
+        "subtitle": "Updates from managers and system.",
+        "defaultTitle": "Notification",
+        "empty": "No new notifications."
+      },
+      "messages": {
+        "loading": "Loading member data...",
+        "loadError": "Could not load member dashboard data.",
+        "taskUpdateSuccess": "Task marked as completed.",
+        "taskUpdateGeneralSuccess": "Task status updated.",
+        "taskUpdateError": "Could not update task.",
+        "reminderRequired": "Please enter a title and reminder date.",
+        "reminderSuccess": "Reminder added to clan calendar.",
+        "reminderError": "Could not create reminder.",
+        "chatError": "Could not send message."
+      }
+    },
+    "profile": {
+      "title": "My Profile",
+      "subtitle": "Update basic information, family relations, avatar and password.",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "none": "Not Sent"
+      },
+      "basicInfo": {
+        "title": "Basic Information",
+        "subtitle": "This info is saved directly to your genealogy profile.",
+        "fields": {
+          "surname": "Surname",
+          "middleName": "Middle Name",
+          "firstName": "First Name",
+          "generation": "Generation",
+          "email": "Login Email",
+          "hometown": "Hometown"
+        },
+        "submit": "Save Basic Info"
+      },
+      "mediaBio": {
+        "title": "Photo & Bio",
+        "statusLabel": "Status:",
+        "uploadLabel": "Upload profile photo",
+        "urlLabel": "Current image URL",
+        "bioLabel": "Biography",
+        "moderationNote": "Reviewer note: {{reason}}",
+        "submit": "Submit photo and bio for review"
+      },
+      "relations": {
+        "title": "Family Relations",
+        "subtitle": "Select spouse and children from clan members.",
+        "lockedNote": "Members can no longer edit family relations from the profile page. When a manager provides a valid temporary edit key, please use the Family Tree page to make changes.",
+        "spouse": "Spouse",
+        "unselected": "Not selected",
+        "children": "Children",
+        "empty": "No suitable members to select.",
+        "submit": "Save Relations"
+      },
+      "password": {
+        "title": "Change Password",
+        "subtitle": "New password needs at least 8 characters, with letters and numbers.",
+        "fields": {
+          "current": "Current Password",
+          "next": "New Password",
+          "confirm": "Confirm New Password"
+        },
+        "submit": "Change Password"
+      },
+      "messages": {
+        "loading": "Loading profile...",
+        "loadError": "Could not load member profile.",
+        "generationInvalid": "Generation must be a valid number.",
+        "basicSuccess": "Basic info saved.",
+        "basicError": "Could not save basic info.",
+        "proposeSuccess": "Photo and bio submitted for manager approval.",
+        "proposeError": "Could not submit profile update request.",
+        "relationsSuccess": "Family relations saved.",
+        "relationsError": "Could not save family relations.",
+        "passwordCurrentRequired": "Please enter your current password.",
+        "passwordMismatch": "Password confirmation does not match.",
+        "passwordSuccess": "Password changed.",
+        "passwordError": "Could not change password."
+      }
+    },
+    "submissions": {
+      "title": "My Contributions",
+      "history": "Contribution History",
+      "heroSubtitle": "Track your submitted posts. To add new posts, like or comment, please go to the Newsfeed page.",
+      "stats": {
+        "postToFeed": "Post to Newsfeed",
+        "postToFeedSubtitle": "Use the add button on the newsfeed to create posts with descriptions, photos, and full content.",
+        "openComposer": "Open Post Form",
+        "approvedPosts": "Approved Posts",
+        "approvedPostsSubtitle": "Posts currently visible in the clan newsfeed.",
+        "openFeed": "Open Newsfeed"
+      },
+      "table": {
+        "title": "My Contribution History",
+        "subtitle": "Track the approval status of your posts and profile update requests.",
+        "cols": {
+          "type": "Type",
+          "content": "Content",
+          "status": "Status",
+          "time": "Time",
+          "note": "Note"
+        },
+        "types": {
+          "post": "Post",
+          "profile": "Profile Update"
+        },
+        "status": {
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "pending": "Pending",
+          "processing": "Processing"
+        },
+        "none": "None",
+        "empty": "You haven't submitted any contributions yet."
+      },
+      "messages": {
+        "loading": "Loading feed and contribution history...",
+        "loadError": "Could not load contribution data."
+      }
+    },
+    "tasks": {
+      "title": "My Tasks"
+    }
+  },
+  "admin": {
+    "dashboard": {
+      "title": "Admin Dashboard",
+      "overview": "System Overview",
+      "subtitle": "Statistics for Admin: clans, members, events, media, subscription plans, and upgrade alerts.",
+      "adminOnly": "Admin Only",
+      "stats": {
+        "totalClans": "Total Clans",
+        "totalClansNote": "All clans in the system",
+        "totalMembers": "Total Members",
+        "totalMembersNote": "Genealogy member profiles",
+        "totalEvents": "Total Events",
+        "totalEventsNote": "Clan events created",
+        "totalMedia": "Total Media Uploaded",
+        "totalMediaNote": "Photos, videos and media files",
+        "totalAccounts": "Total Accounts",
+        "totalAccountsNote": "Login accounts in the system"
+      },
+      "plans": {
+        "title": "Usage Plans",
+        "subtitle": "Subscription Plan Distribution",
+        "countLabel": "{{count}} clans",
+        "donutLabel": "Clans",
+        "unknownPlan": "Unknown Plan",
+        "clanCount": "{{count}} clans",
+        "systemPercent": "system",
+        "empty": "No usage plan data yet."
+      },
+      "topClans": {
+        "title": "Featured Clans",
+        "subtitle": "Top clans by member count",
+        "memberCount": "Members",
+        "badge": "Top {{count}}"
+      },
+      "growth": {
+        "accountsTitle": "Account Growth",
+        "accountsSubtitle": "Number of accounts created",
+        "clansTitle": "Clan Growth",
+        "clansSubtitle": "Number of clans created",
+        "last12Months": "Last 12 months",
+        "newAccounts": "New Accounts",
+        "newClans": "New Clans"
+      },
+      "upgrades": {
+        "title": "Upgrade Alerts",
+        "subtitle": "Clans approaching plan limits",
+        "alertCount": "{{count}} alerts",
+        "currentPlan": "Current plan: {{name}}",
+        "noPlan": "No plan",
+        "people": "Members",
+        "accounts": "Accounts",
+        "exceeded": "Limit exceeded",
+        "usage": "Used {{percent}}",
+        "emptyTitle": "No clans requiring alerts.",
+        "emptySubtitle": "All clans are currently within their plan limits."
+      },
+      "messages": {
+        "loading": "Loading system data...",
+        "loadError": "Could not load dashboard data"
+      }
+    },
+    "accounts": {
+      "title": "Account Management",
+      "subtitle": "Manage all system accounts. Admin accounts are separated into a special folder, independent of clans.",
+      "stats": {
+        "total": "Total accounts:"
+      },
+      "actions": {
+        "add": "Add Account",
+        "edit": "Edit",
+        "delete": "Delete",
+        "back": "Back to folders"
+      },
+      "folders": {
+        "title": "Select a folder to view accounts",
+        "subtitle": "Select \"Admin Accounts\" or a clan to open the account list inside.",
+        "searchPlaceholder": "Search clans or admin accounts...",
+        "adminFolder": "Admin Accounts",
+        "adminSubtitle": "System administrator accounts",
+        "allFolder": "All Clans",
+        "noneFolder": "Unassigned Clans",
+        "countLabel": "{{count}} accounts",
+        "empty": "No matching clans found."
+      },
+      "detail": {
+        "folderTitle": "Account Folder: {{name}}",
+        "adminNote": "Viewing system Admin accounts only.",
+        "generalNote": "Viewing accounts in the selected folder. You can search, add, edit or delete accounts below.",
+        "searchPlaceholder": "Search by name, email or clan...",
+        "filterRoleAll": "All Roles"
+      },
+      "table": {
+        "cols": {
+          "account": "Account",
+          "clan": "Clan",
+          "role": "Role",
+          "status": "Status",
+          "createdAt": "Created At",
+          "actions": "Actions"
+        },
+        "unassigned": "Unassigned",
+        "empty": "No accounts found in this folder."
+      },
+      "modal": {
+        "addTitle": "Add Login Account",
+        "editTitle": "Edit Account",
+        "addSubtitle": "Create a new account and assign it to a clan.",
+        "editSubtitle": "Update info, role, and clan association.",
+        "fields": {
+          "email": "Login Email",
+          "password": "Password",
+          "passwordEdit": "New Password (leave blank to keep current)",
+          "displayName": "Display Name",
+          "surname": "Surname",
+          "middleName": "Middle Name",
+          "firstName": "First Name",
+          "role": "Role",
+          "status": "Status",
+          "clan": "Clan"
+        },
+        "actions": {
+          "cancel": "Cancel",
+          "save": "Save Account",
+          "saving": "Saving..."
+        },
+        "deleteTitle": "Delete account"
+      },
+      "roles": {
+        "admin": "Admin",
+        "manager": "Manager",
+        "member": "Member"
+      },
+      "messages": {
+        "loading": "Loading data...",
+        "loadError": "Could not load account data",
+        "saveError": "Could not save account",
+        "deleteConfirm": "Are you sure you want to delete the login account {{email}}?",
+        "deleteError": "Could not delete account",
+        "defaultAccountName": "Account",
+        "updated": "Account updated.",
+        "created": "Account created.",
+        "deleted": "Account deleted."
+      }
+    },
+    "posts": {
+      "title": "Post Management",
+      "subtitle": "Posts of clan {{name}}",
+      "selectClan": "Select a clan to manage",
+      "breadcrumbs": {
+        "overview": "Overview",
+        "posts": "Post Management"
+      },
+      "folders": {
+        "noOwner": "No owner assigned"
+      },
+      "list": {
+        "empty": "This clan has no posts yet.",
+        "back": "Back to list",
+        "clanId": "Clan #{{id}}",
+        "table": {
+          "cols": {
+            "author": "Author",
+            "content": "Content",
+            "date": "Posted At",
+            "status": "Status",
+            "actions": "Actions"
+          },
+          "anonymous": "Anonymous",
+          "previewImage": "Preview image",
+          "statuses": {
+            "approved": "Approved",
+            "pending": "Pending",
+            "rejected": "Hidden"
+          }
+        },
+        "pagination": "Showing {{start}} - {{end}} of {{total}} posts"
+      },
+      "actions": {
+        "approve": "Approve post",
+        "hide": "Hide post",
+        "delete": "Delete permanently"
+      },
+      "messages": {
+        "loading": "Loading data...",
+        "statusUpdateSuccess": "Successfully changed post status to \"{{status}}\"!",
+        "statusUpdateError": "Error updating post: {{error}}",
+        "deleteSuccess": "Post permanently deleted!",
+        "deleteError": "Error deleting post: {{error}}",
+        "loadError": "Could not load posts."
+      },
+      "confirmDelete": {
+        "title": "Confirm delete post?",
+        "subtitle": "This will permanently delete the post content and CANNOT be recovered.",
+        "cancel": "Cancel",
+        "confirm": "Confirm Delete"
+      }
+    },
+    "genealogy": {
+      "sidebar": {
+        "title": "Clan List",
+        "addBtn": "Add Clan",
+        "searchPlaceholder": "Search clans...",
+        "clearSearch": "Clear search",
+        "empty": "No matching clans found.",
+        "stats": "{{count}} members · {{managerCount}} managers",
+        "owner": "Mgr: {{name}}"
+      },
+      "main": {
+        "empty": "No clans yet. Click \"Add Clan\" to create a new genealogy tree."
+      },
+      "modal": {
+        "createTitle": "Add Clan",
+        "editTitle": "Edit Clan",
+        "fields": {
+          "clanName": "Clan Name",
+          "clanNamePlaceholder": "e.g., Smith Family",
+          "history": "Clan History",
+          "historyPlaceholder": "Enter clan description/history if any",
+          "hallAddress": "Clan Hall Address",
+          "hallAddressPlaceholder": "Enter address if any",
+          "managerSection": {
+            "title": "Assigned Manager Account",
+            "subtitle": "This manager will be assigned to the new clan and have rights to add members.",
+            "email": "Manager Email",
+            "password": "Manager Password",
+            "passwordHint": "Min 8 characters, letters and numbers",
+            "surname": "Manager Surname",
+            "surnamePlaceholder": "e.g., Doe",
+            "middleName": "Middle Name",
+            "middleNamePlaceholder": "e.g., Quincy",
+            "firstName": "Manager First Name",
+            "firstNamePlaceholder": "e.g., John"
+          }
+        },
+        "actions": {
+          "cancel": "Cancel",
+          "save": "Save",
+          "saving": "Saving..."
+        }
+      },
+      "messages": {
+        "loadClansError": "Could not load clan list",
+        "clanNameRequired": "Please enter clan name.",
+        "managerAccountRequired": "Please enter manager email and password.",
+        "managerNameRequired": "Please enter at least manager surname or first name.",
+        "operationFailed": "Operation failed.",
+        "deleteConfirm": "Delete clan \"{{name}}\"? All genealogy data, members, posts, events and related data will be deleted.",
+        "deleteTitle": "Delete clan",
+        "deleteError": "Could not delete clan",
+        "loading": "Loading clan list..."
+      }
+    },
+    "actions": {
+      "lock": "Lock",
+      "unlock": "Unlock"
+    },
+    "landing": {
+      "title": "Homepage management",
+      "subtitle": "Add, edit, delete and reorder what the public homepage shows, without changing code.",
+      "preview": "Preview",
+      "seedAll": "Load current content",
+      "seedSection": "Load current content for this section",
+      "seedHint": "This section uses the built-in default content. Load the current content to start editing; the homepage stays the same until you change something.",
+      "seedDone": "Current content loaded for editing.",
+      "tableMissing": "The homepage content tables do not exist in the database yet. Run migration 2026_10_30_site_content.sql and reload this page.",
+      "tabsAria": "Homepage sections",
+      "usingDefault": "Default",
+      "customized": "Customized",
+      "hiddenBadge": "Hidden",
+      "sections": {
+        "hero": "Hero banner",
+        "about": "About",
+        "features": "Features",
+        "stats": "Statistics",
+        "news": "News",
+        "guide": "Guide",
+        "demo": "Feature demo",
+        "benefits": "Benefits - main cards",
+        "benefits_why": "Benefits - why choose us",
+        "news_latest": "Latest news",
+        "news_categories": "News categories",
+        "news_subscribe": "News subscription",
+        "guide_videos": "Guide videos",
+        "faq": "FAQ",
+        "footer": "Footer - about",
+        "footer_contact": "Footer - contact",
+        "footer_links": "Footer - links",
+        "footer_social": "Footer - social"
+      },
+      "sectionHints": {
+        "hero": "The large title (use line breaks), description, background image and buttons at the top of the homepage.",
+        "about": "Tag, title, intro paragraphs (one per line), quote and image in the About Us block.",
+        "features": "The Outstanding Features block on the homepage and the Features page: tag, title, image and cards.",
+        "stats": "The highlighted numbers on the homepage and the Features page: value and label.",
+        "news": "Featured posts on the News page: date, title, description, image and link.",
+        "guide": "The steps on the Guide page: icon, title and description (numbers follow the position).",
+        "demo": "Demo block on the Features page: title, description, highlights (one per line) and buttons (icon, label, link).",
+        "benefits": "Title, description and benefit cards on the Benefits page.",
+        "benefits_why": "Title and reasons to choose the platform on the Benefits page.",
+        "news_latest": "Latest news column on the News page: title, thumbnail and link.",
+        "news_categories": "Categories on the News page: name, article count and link.",
+        "news_subscribe": "Subscription block: input placeholder, title, description and button label.",
+        "guide_videos": "Video list on the Guide page: title, description and video link (YouTube, Vimeo or .mp4 file).",
+        "faq": "FAQ on the Guide page: questions and answers.",
+        "footer": "Brand name, tagline and short intro in the footer.",
+        "footer_contact": "Footer contact details: address, phone, email.",
+        "footer_links": "Footer links, grouped into columns by column name.",
+        "footer_social": "Footer social networks: https links only."
+      },
+      "visibleSection": "Show this section on the page",
+      "visibleItem": "Show this item",
+      "moveSectionUp": "Move section earlier",
+      "moveSectionDown": "Move section later",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "reset": "Restore defaults",
+      "resetTitle": "Restore default content?",
+      "resetMessage": "All edits to \"{{section}}\" will be removed and the homepage will use the built-in default content again.",
+      "resetDone": "Default content restored.",
+      "saveSection": "Save section",
+      "saved": "Saved.",
+      "items": "Items",
+      "itemsDefault": "The list uses the default content.",
+      "noItems": "No items yet. Press \"Add item\" to create one.",
+      "addItem": "Add item",
+      "untitled": "(untitled)",
+      "deleteItemTitle": "Delete this item?",
+      "deleteItemMessage": "The item \"{{name}}\" will be removed from the homepage.",
+      "itemDeleted": "Item deleted.",
+      "uploadImage": "Upload image",
+      "imageHint": "Upload an image or paste an image URL (http/https).",
+      "linkHint": "An internal path starting with \"/\" (for example /clan-register) or an http(s) address. Leave empty for no link.",
+      "iconHint": "A Material Symbols icon name, for example bolt, security, schema.",
+      "lang": {
+        "vi": "(Vietnamese)",
+        "en": "(English)"
+      },
+      "fields": {
+        "tag": "Small tag",
+        "title": "Title",
+        "body": "Content",
+        "quote": "Quote",
+        "image_url": "Image",
+        "meta": "Value / date",
+        "metaStats": "Number",
+        "statLabel": "Label",
+        "metaNews": "Publish date",
+        "link_label": "Button / link text",
+        "link_url": "Link",
+        "icon": "Icon",
+        "content": "Detailed content",
+        "demoPoints": "Highlights (one per line)",
+        "placeholder": "Email input placeholder",
+        "buttonLabel": "Button label",
+        "tagline": "Tagline",
+        "articleCount": "Article count",
+        "videoUrl": "Video link",
+        "question": "Question",
+        "answer": "Answer",
+        "contactIcon": "Contact type",
+        "contactValue": "Contact value",
+        "linkLabel": "Link label",
+        "columnName": "Column name",
+        "socialIcon": "Social network",
+        "networkName": "Display name"
+      },
+      "groupsAria": "Website pages",
+      "selectNone": "— Select —",
+      "groups": {
+        "home": "Home",
+        "benefitsPage": "Benefits",
+        "newsPage": "News",
+        "guidePage": "Guide",
+        "footerGroup": "Footer"
+      },
+      "hints": {
+        "content": "When detailed content exists and no link is entered, the \"Read more\" button opens the article page /tin-tuc/:id. Up to 20,000 characters per language, plain text (use line breaks for paragraphs).",
+        "newsLink": "Leave empty to use the article's detail page (when it has detailed content).",
+        "demoPoints": "Each line is one highlight.",
+        "videoUrl": "Paste an https link to YouTube, Vimeo or an .mp4 file.",
+        "httpsLink": "Only addresses starting with https:// are accepted.",
+        "contactIcon": "Choose location_on (address), call (phone) or mail (email).",
+        "columnName": "Links sharing a column name appear in the same column; leave empty for no column heading."
+      },
+      "errors": {
+        "link": "Invalid link: use a path starting with \"/\" or an http(s) address.",
+        "https": "Only https:// links are accepted.",
+        "video": "Video only accepts https links to YouTube, Vimeo or an .mp4 file."
+      }
+    }
+  },
+  "posts": {
+    "title": "Clan Newsfeed",
+    "subtitle": "A place to keep stories, photos, and memories of members.",
+    "composer": {
+      "placeholder": "Share something with the clan...",
+      "media": "Photo / Video",
+      "story": "Story"
+    },
+    "card": {
+      "notUpdated": "Not updated",
+      "imagePost": "Image post",
+      "clanMember": "Clan member",
+      "postMediaAlt": "Post media",
+      "likes": "{{count}} likes",
+      "comments": "{{count}} comments",
+      "like": "Like",
+      "comment": "Comment",
+      "view": "View",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "modal": {
+      "create": {
+        "title": "Create Post",
+        "subtitle": "Member posts will appear after manager approval.",
+        "tabs": {
+          "media": "Photo / Video",
+          "story": "Story",
+          "ariaLabel": "Post type"
+        },
+        "fields": {
+          "title": "Title / Short description",
+          "titlePlaceholder": "Example: Clan meeting, commemorative photo...",
+          "content": "Post content",
+          "contentPlaceholder": "What do you want to share with the clan?",
+          "uploadLabel": "Upload post photo or video"
+        },
+        "submit": "Send post"
+      },
+      "ai": {
+        "button": "Draft with AI",
+        "hint": "Type the main idea or pick an upcoming event; AI only drafts from what you provide. Check dates, times and places before posting.",
+        "eventLabel": "Draft an announcement for this event",
+        "eventNone": "No event",
+        "eventSelected": "Event selected from the calendar",
+        "ideaLabel": "Main idea",
+        "ideaPlaceholder": "Example: clan meeting on 15/11 at the ancestral hall to discuss repairing the graves",
+        "kindLabel": "Post type",
+        "kind": {
+          "auto": "Detect automatically",
+          "meeting": "Clan meeting notice",
+          "anniversary": "Death anniversary",
+          "celebration": "Weddings and joyful events",
+          "general": "General"
+        },
+        "toneLabel": "Tone",
+        "tone": {
+          "formal": "Formal",
+          "friendly": "Friendly"
+        },
+        "run": "Write draft",
+        "loading": "Drafting...",
+        "confirmReplace": "The post already has content. Replace it with the AI draft?",
+        "replace": "Replace",
+        "done": "Draft filled in. Nothing is sent until you press Send post.",
+        "unverified": "Please double-check the dates/times the AI added: {{items}}",
+        "eventNotFound": "Event not found or you are not allowed to view it.",
+        "unavailable": "AI is temporarily unavailable. Please write it manually.",
+        "error": "Could not draft right now."
+      },
+      "detail": {
+        "comments": "Comments",
+        "loadingComments": "Loading comments...",
+        "noComments": "No comments yet.",
+        "member": "Member",
+        "commentPlaceholder": "Write a comment...",
+        "submitComment": "Comment"
+      },
+      "edit": {
+        "title": "Edit post",
+        "titleField": "Title",
+        "contentField": "Content"
+      }
+    },
+    "messages": {
+      "loadError": "Cannot load posts.",
+      "loadCommentsError": "Cannot load comments.",
+      "titleRequired": "Please enter a title or short description for the post.",
+      "mediaRequired": "Please select a photo or video for the post.",
+      "contentRequired": "Please enter the story content.",
+      "postSuccess": "Post sent.",
+      "postError": "Cannot send post.",
+      "likeError": "Cannot update likes.",
+      "commentRequired": "Please enter a comment.",
+      "commentError": "Cannot send comment.",
+      "noPosts": "No approved posts yet.",
+      "loadMore": "Load more posts",
+      "confirmDelete": "Are you sure you want to delete this post?",
+      "deleteError": "Could not delete the post.",
+      "updateError": "Could not update the post."
+    },
+    "sidebar": {
+      "title": "Newsfeed",
+      "description": "Approved posts will be shown to clan members.",
+      "addPost": "Add post"
+    }
+  },
+  "tree": {
+    "gedcomImport": {
+      "title": "Import GEDCOM",
+      "choose": "Choose file",
+      "preview": "Preview",
+      "resolve": "Resolve duplicates",
+      "confirm": "Confirm",
+      "result": "Results",
+      "stepsLabel": "GEDCOM import steps",
+      "stepLabel": "Step {{step}}/5 · {{name}}",
+      "file": "GEDCOM file",
+      "fileHint": "Choose one .ged file, up to 5 MiB.",
+      "fileDetails": "{{name}} · {{size}} KiB",
+      "cancel": "Cancel",
+      "close": "Close",
+      "back": "Back",
+      "changeFile": "Change file",
+      "review": "Review import",
+      "discardTitle": "Discard GEDCOM import session?",
+      "discardMessage": "Discard the preview and your choices?",
+      "discardUnknown": "The import result is unconfirmed. Keep checking or close to reload the tree.",
+      "discard": "Discard session",
+      "keepEditing": "Continue",
+      "people": "People in file",
+      "families": "Families in file",
+      "duplicateCount": "Possible duplicates",
+      "warnings": "Warnings ({{count}})",
+      "lineDetail": "Line {{line}} · {{detail}}",
+      "emptyFile": "The file contains no importable person records.",
+      "noDuplicates": "No duplicate records found.",
+      "filter": "Filter by decision",
+      "all": "All",
+      "unresolvedOnly": "Unresolved",
+      "remaining": "Records still needing a decision: {{count}}.",
+      "noneLeft": "No unresolved records remain.",
+      "undecided": "No decision",
+      "skip": "Skip",
+      "merge": "Merge",
+      "create": "Create new",
+      "selection": "Select",
+      "selectPage": "Select records on this page",
+      "selectRecord": "Select {{name}} ({{ref}})",
+      "selected": "Records selected: {{count}}",
+      "clearSelection": "Clear selection",
+      "sourcePerson": "Person in file",
+      "candidates": "Possible matches",
+      "decision": "Decision",
+      "recordDecision": "Decision for {{ref}}",
+      "targetLabel": "Merge target for {{ref}}",
+      "chooseTarget": "Choose a person to merge into",
+      "targetOption": "{{name}} · #{{id}}",
+      "candidateInFile": "Record in file {{ref}}",
+      "noExistingTarget": "There is no existing person to merge this record into.",
+      "profileId": "Profile #{{id}}",
+      "unnamed": "Unknown name",
+      "birthYear": "Birth year {{value}}",
+      "generation": "Generation {{value}}",
+      "bulkAction": "Bulk decision",
+      "bulkScope": "Can apply to {{eligible}} people. Review {{remaining}} individually. This will replace {{replaced}} decisions.",
+      "bulkMergeReason": "Review records with no target in the tree, multiple targets, or a target shared by multiple records.",
+      "apply": "Apply to {{count}} selected",
+      "applied": "Records updated: {{count}}.",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "pageNumber": "Page {{page}}/{{total}}",
+      "destination": "Destination family tree",
+      "created": "Expected new people",
+      "merged": "Merged",
+      "skipped": "Skipped",
+      "skipImpact": "Skipped records create no new people. Links to those records are skipped.",
+      "mergeImpact": "Merging keeps existing values and fills empty fields.",
+      "noChanges": "There are no changes to import.",
+      "confirmImport": "Confirm import",
+      "reading": "Reading GEDCOM file…",
+      "committing": "Importing GEDCOM…",
+      "checkResult": "Check import result",
+      "success": "GEDCOM import complete.",
+      "returnToTree": "Back to family tree",
+      "createdPeople": "People created",
+      "createdFamilies": "Families created",
+      "createdChildren": "Child links created",
+      "conflictHeading": "Fields that kept their existing values ({{count}})",
+      "conflictRecord": "{{importRef}} → #{{targetPersonId}} · {{field}}",
+      "existing": "Kept value · {{value}}",
+      "incoming": "Value from file · {{value}}",
+      "emptyValue": "Empty",
+      "errors": {
+        "extension": "Choose a .ged file.",
+        "size": "The file exceeds 5 MiB.",
+        "peopleLimit": "The file exceeds the limit of 5,000 people.",
+        "forbidden": "You do not have permission to import GEDCOM into this tree.",
+        "encoding": "The file must use valid UTF-8 encoding.",
+        "version": "Supported version: GEDCOM 5.5.1.",
+        "structure": "The GEDCOM structure is invalid.",
+        "trailer": "The file is missing the final 0 TRLR line.",
+        "duplicateRef": "A record reference occurs more than once in the file.",
+        "missingRef": "A record is missing its reference.",
+        "upload": "The GEDCOM file could not be received. Choose the file again.",
+        "stale": "The tree data has changed. Preview the file again and review your choices.",
+        "conflict": "This request key was used with different data. Preview the file again.",
+        "decisionRequired": "Choose how to handle every possible duplicate.",
+        "invalidFamily": "The parent roles or merge choices result in an invalid family. Review your choices or change the file.",
+        "ancestryCycle": "A relationship creates an ancestry cycle. Review your choices or change the file.",
+        "invalidTarget": "The merge target is invalid. Go back to update your choices.",
+        "unknown": "The import result is unconfirmed. Use Check import result to retry the same request.",
+        "previewFailed": "Could not create a preview. Try again with this file.",
+        "commitFailed": "Could not import GEDCOM."
+      },
+      "warning": {
+        "APPROXIMATE_DATE": "Using the approximate year from the date in the file: {{value}}.",
+        "UNREPRESENTABLE_DATE": "This date cannot be saved: {{value}}.",
+        "MISSING_NAME": "Record {{value}} has no name and can still be imported.",
+        "FREE_NAME": "The name in record {{value}} keeps its original order.",
+        "LONG_NAME": "The name in record {{value}} exceeds the length limit.",
+        "ALTERNATE_NAME": "Record {{value}} has an alternate name.",
+        "REVIEW_DUPLICATES": "Many people share this name. Review additional matches for {{value}}.",
+        "UNSUPPORTED_TAG": "Skipping tag {{value}}.",
+        "REPEATED_PARENT": "A parent role is repeated in {{value}}.",
+        "NO_PARENTS": "The family has no parents listed.",
+        "INVALID_PERSON_REF": "Person {{value}} could not be found.",
+        "FAMILY_MISMATCH": "A family link does not match record {{value}}.",
+        "other": "Review the server warning."
+      },
+      "fields": {
+        "display_name": "Display name",
+        "first_name": "Given name",
+        "middle_name": "Middle name",
+        "surname": "Surname",
+        "gender": "Gender",
+        "birth_date": "Birth date",
+        "death_date": "Death date",
+        "is_living": "Living status",
+        "hometown": "Hometown",
+        "bio": "Biography"
+      }
+    },
+    "title": "Family Tree",
+    "pathHighlight": {
+      "banner": "Highlighting relationship path ({{count}} people)",
+      "clear": "Clear highlight"
+    },
+    "page": {
+      "memberFallback": "Member",
+      "clanFallback": "Clan",
+      "keyDefaultExpiry": "1 hour from key creation",
+      "clanInfo": "Clan information",
+      "managerClanInfoHelp": "Managers can edit the clan name, history, and ancestral hall address.",
+      "memberClanInfoHelp": "Members can only view clan information updated by administrators.",
+      "clanDbId": "Clan ID in database",
+      "clanId": "Clan ID",
+      "clanName": "Clan name",
+      "clanNamePlaceholder": "Example: Nguyen Minh",
+      "clanHistory": "Clan history",
+      "clanHistoryPlaceholder": "Record the clan origin, history, and traditions...",
+      "clanHallAddress": "Ancestral hall address",
+      "clanHallAddressShort": "Ancestral hall",
+      "clanHallAddressPlaceholder": "Enter the clan ancestral hall or meeting place address...",
+      "emptyClanHistory": "Clan history has not been updated yet.",
+      "emptyClanHallAddress": "Ancestral hall address has not been updated yet.",
+      "members": "Members",
+      "families": "Families",
+      "childLinks": "Child links",
+      "saving": "Saving...",
+      "saveClanInfo": "Save clan information",
+      "temporaryEditKey": "Temporary edit key",
+      "exportGedcom": "Export GEDCOM",
+      "gedcomHint": "Download a .ged file (GEDCOM 5.5.1) for other genealogy software. Excludes phone, email and address.",
+      "temporaryEditKeyHelp": "Valid for 1 hour from key creation",
+      "searchMemberByName": "Find member by name",
+      "searchMemberPlaceholder": "Enter name, email, or account ID",
+      "selectedMembers": "{{count}} members selected",
+      "selectFiltered": "Select filtered results",
+      "clearSelection": "Clear selection",
+      "generating": "Generating...",
+      "generateKeys": "Generate {{count}} edit key",
+      "noMatchingMember": "No matching member",
+      "activeKeys": "Active keys",
+      "noActiveKeys": "No active keys",
+      "noNewKeys": "No new keys",
+      "copy": "Copy",
+      "copyAllNewKeys": "Copy all new keys",
+      "hiddenOldKey": "Old key cannot be displayed",
+      "keyCreatedAt": "Created: {{value}}",
+      "keyExpiresAt": "Expires: {{value}}",
+      "managerDescription": "Parent, spouse, and child relationships are loaded directly from people, families, and children tables.",
+      "editorTitle": "Family tree editor",
+      "memberCount": "{{count}} members",
+      "generatedKeysTitle": "Generated keys",
+      "generatedKeysSubtitle": "{{count}} new keys, sorted by newest creation time",
+      "refreshActiveKeys": "Refresh active keys",
+      "newestFirst": "Newest to oldest",
+      "exitFullscreen": "Exit fullscreen",
+      "treeInfo": "Tree information",
+      "memberTreeInfoHelp": "Members can view the tree, zoom, use fullscreen, and inspect each person.",
+      "memberTreeNote": "Click a person in the tree to view details. Adding, editing, deleting, and changing relationships are reserved for clan administrators.",
+      "memberHeroDescription": "View the full family tree for your clan. Members have view, zoom, and detail-inspection access only.",
+      "enterTemporaryKey": "Enter temporary edit key",
+      "checking": "Checking...",
+      "enableEdit": "Enable editing",
+      "disableEdit": "Disable editing",
+      "remainingTime": "Remaining: {{value}}",
+      "emptyTree": "No family tree data to display yet.",
+      "generationLabel": "generation {{generation}}",
+      "currentGenerationPlusMinus": "current generation ±1",
+      "messages": {
+        "saveClanSuccess": "Clan information saved.",
+        "temporaryEditEnabled": "You have temporary edit permission until the key expires. Scope: current generation, one generation above, and one generation below.",
+        "temporaryEditExpired": "Temporary edit key expired. The family tree returned to view-only mode.",
+        "temporaryEditDisabled": "Temporary edit permission disabled."
+      },
+      "errors": {
+        "loadTree": "Could not load family tree from database.",
+        "loadKeys": "Could not load active key list.",
+        "selectMemberForKey": "Select at least one member to grant permission.",
+        "createKey": "Could not create temporary edit key.",
+        "copyKey": "Could not copy key automatically. Please copy it manually.",
+        "copyKeyList": "Could not copy key list automatically. Please copy it manually.",
+        "saveClan": "Could not save clan information.",
+        "enterTemporaryKey": "Please enter a temporary edit key.",
+        "keyExpiredAskManager": "Temporary edit key expired. Please ask a manager to create a new key.",
+        "invalidTemporaryKey": "Temporary edit key is invalid or expired."
+      }
+    },
+    "sidebar": {
+      "title": "Find Person",
+      "placeholder": "Name, gen, birth date, year",
+      "findMe": "Find me",
+      "search": "Search",
+      "noResults": "No matching person found."
+    },
+    "toolbar": {
+      "addPerson": "Add Person",
+      "addPersonHint": "Add person to the family tree",
+      "addPersonAdminOnly": "Only clan managers can add members",
+      "autoLayout": "Auto Layout",
+      "autoLayoutHint": "Automatically rearrange and save to database",
+      "autoLayoutViewerHint": "Members can only view, cannot auto-arrange",
+      "exportPng": "Export image",
+      "validate": "Validate Tree",
+      "zoomIn": "Zoom In",
+      "zoomOut": "Zoom Out",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit Fullscreen",
+      "limitedEdit": "Temporary edit: current gen ±1",
+      "overview": "Overview",
+      "detail": "Detail",
+      "viewMode": "Display",
+      "more": "More tools",
+      "fitScreen": "Fit to screen",
+      "findMe": "Find me",
+      "goToFounder": "Go to founder",
+      "search": "Find person",
+      "cardHorizontal": "Horizontal cards",
+      "cardVertical": "Vertical cards",
+      "generationLabels": "Generation labels (Gen 1, 2, 3…)",
+      "generationLabelsHide": "Hide",
+      "generationLabelsShow": "Show",
+      "resetLines": "Reset connectors",
+      "saveLayout": "Save layout",
+      "reloadLayout": "Reload saved layout",
+      "clearLocalLayout": "Clear draft layout",
+      "archive": "Member archive",
+      "resetTitle": "Reset title",
+      "bulkSelect": "Select multiple cards",
+      "bulkSelectOff": "Stop multi-select",
+      "background": "Background",
+      "textSize": "Text size",
+      "theme": "Theme",
+      "layoutMenu": "Layout",
+      "rootPerson": "View from a person",
+      "groupView": "Display",
+      "groupBranches": "Branches",
+      "expandAll": "Expand all",
+      "collapseDefault": "Collapse to default",
+      "groupLayout": "Layout",
+      "groupData": "Data",
+      "groupTools": "Tools",
+      "close": "Close",
+      "actions": "Actions"
+    },
+    "genealogyAi": {
+      "open": "AI genealogy extraction",
+      "eyebrow": "Genealogy AI",
+      "title": "Extract genealogy data",
+      "sourceLabel": "Input source",
+      "sourceText": "Text",
+      "sourceVoice": "Voice transcript",
+      "promptLabel": "Family or lineage description",
+      "promptPlaceholder": "Example: Mr. Nguyen Van A is married to Mrs. Tran Thi B, and they have a child named Nguyen Van C",
+      "voiceHelp": "Press the microphone, speak, stop recording, then wait for the transcript.",
+      "draftNotice": "AI only creates draft data. Nothing is saved to the tree.",
+      "extract": "Extract",
+      "extracting": "Extracting...",
+      "members": "Members",
+      "relationships": "Relationships",
+      "needsReview": "Needs review",
+      "yes": "Yes",
+      "no": "No",
+      "unknownName": "Unknown name",
+      "uncertain": "Uncertain",
+      "warnings": "Warnings",
+      "warning": "Warning",
+      "editMembers": "Edit draft members",
+      "editRelationships": "Edit draft relationships",
+      "confidence": "Confidence",
+      "fullName": "Full name",
+      "status": "Status",
+      "gender": "Gender",
+      "male": "Male",
+      "female": "Female",
+      "unknown": "Unknown",
+      "birthYear": "Birth year",
+      "deathYear": "Death year",
+      "birthDate": "Birth date",
+      "deathDate": "Death date",
+      "accountEmail": "Account email",
+      "accountPassword": "Password",
+      "accountCreateHint": "Leave email and password blank to create only a profile without a login account.",
+      "notes": "Notes",
+      "relationshipType": "Relationship type",
+      "relationshipOptions": {
+        "parentChild": "Cha/mẹ - Con / Parent - Child (parent_child)",
+        "spouse": "Vợ/chồng / Spouse (spouse)"
+      },
+      "parent": "Parent",
+      "child": "Child",
+      "parentRole": "Save as",
+      "father": "Father",
+      "mother": "Mother",
+      "from": "Person 1",
+      "to": "Person 2",
+      "saveNotice": "Review the draft carefully before saving it to the database.",
+      "saveToTree": "Save to tree",
+      "saving": "Saving...",
+      "existingMatched": "Already in tree",
+      "existingPerson": "Existing person in tree",
+      "createNewPerson": "Create new person",
+      "selectExistingHint": "This name matches multiple people. Select the correct existing person or make the draft name clearer.",
+      "saveSuccess": "Added {{count}} new members and reused {{existingCount}} existing members.",
+      "confirmSave": "Save AI data to the database? This will create {{createCount}} people and reuse {{existingCount}} existing people.",
+      "birthYearNote": "AI birth year",
+      "deathYearNote": "AI death year",
+      "aiDraftNote": "Created from genealogy AI and needs manager review.",
+      "emptyMembers": "No members detected.",
+      "emptyRelationships": "No relationships detected.",
+      "emptyUncertain": "No uncertain items.",
+      "emptyWarnings": "No warnings.",
+      "errors": {
+        "emptyPrompt": "Enter a description or transcript to extract.",
+        "emptyTranscript": "No transcript was returned from the recording.",
+        "extractFailed": "Unable to extract genealogy data right now.",
+        "noMembersToSave": "There are no valid members to save.",
+        "invalidRelationship": "A relationship is missing people or links a person to themselves. Edit it before saving.",
+        "selectExistingDuplicate": "The tree has multiple people named \"{{name}}\". Select the correct existing person in that row or make the draft name clearer before saving.",
+        "incompleteAccount": "To create an account for \"{{name}}\", enter an email and a password of at least 8 characters with letters and numbers.",
+        "createdIdMissing": "The created person ID was not returned.",
+        "saveFailed": "Unable to save AI data to the tree."
+      }
+    },
+    "viewMode": {
+      "title": "Tree view",
+      "wholeClan": "Whole family",
+      "wholeClanHint": "Clears the person filter; collapsed branches stay collapsed",
+      "byPerson": "Around one person",
+      "byPersonHint": "Their ancestors, descendants and spouses",
+      "byPersonChip": "Around: {{name}}",
+      "backToWhole": "Back to whole family",
+      "noMatch": "No one matches. Try fewer letters.",
+      "rootPlaceholder": "Type a name or generation to filter"
+    },
+    "card": {
+      "toolbar": "Card actions",
+      "fallbackName": "Member",
+      "chief": "Clan Chief",
+      "generation": "Gen {{count}}",
+      "born": "Born: {{date}}",
+      "died": "Died: {{date}}",
+      "lifeInfo": "{{born}} - {{died}}",
+      "noBirthDate": "No birth date",
+      "edit": "Edit member",
+      "delete": "Delete member",
+      "addRelation": "Add relation",
+      "resize": "Drag to resize",
+      "badges": {
+        "self": "Me",
+        "online": "Online",
+        "search": "Search result",
+        "editing": "Editing",
+        "error": "Data error",
+        "directLineage": "Direct line"
+      },
+      "collapse": {
+        "expand": "Expand branch",
+        "collapse": "Collapse branch"
+      },
+      "deceased": "Deceased",
+      "male": "Male",
+      "female": "Female",
+      "spouses": "Spouses",
+      "generationShort": "Gen {{count}}",
+      "founder": "Founder",
+      "validationIssue": "Needs review",
+      "branchBadge": "+{count} people in branch (click to expand)",
+      "branchCollapse": "Collapse this branch",
+      "descendantsExpand": "Expand all descendants",
+      "descendantsCollapse": "Collapse all descendants",
+      "ancestorsExpand": "Show ancestors",
+      "ancestorsCollapse": "Hide ancestors",
+      "childOrder": "Child #{{count}}",
+      "branch": "Branch {{name}}",
+      "directLineageHint": "Direct line: born into the clan",
+      "inLawHint": "In-law",
+      "unknownName": "Unknown"
+    },
+    "inspector": {
+      "title": "Member Information",
+      "spouseLabel": "Spouse: {{name}}",
+      "fallbackSubtitle": "Genealogy profile",
+      "closePanel": "Close panel",
+      "readOnlyNote": "View only mode. Members do not have permission to edit the tree.",
+      "limitedNote": "You have temporary edit rights within allowed scope. Cannot create, delete or change relations.",
+      "fields": {
+        "displayName": "Display Name",
+        "surname": "Surname",
+        "middleName": "Middle Name",
+        "firstName": "First Name",
+        "gender": "Gender",
+        "genderOptions": {
+          "male": "Male",
+          "female": "Female",
+          "unknown": "Unknown"
+        },
+        "role": "Role",
+        "roleOptions": {
+          "noAccount": "No account",
+          "chief": "Clan Chief",
+          "member": "Member"
+        },
+        "status": "Status",
+        "statusOptions": {
+          "living": "Living",
+          "deceased": "Deceased"
+        },
+        "birthDate": "Birth Date",
+        "deathDate": "Death Date",
+        "lunarBirth": "Lunar Birth Date",
+        "lunarDeath": "Lunar Death Date",
+        "generation": "Generation",
+        "branch": "Branch",
+        "hometown": "Hometown",
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Email",
+        "avatarUrl": "Avatar URL",
+        "bio": "Biography",
+        "note": "Note",
+        "childOrder": "Birth order in family"
+      },
+      "actions": {
+        "addSpouse": "Choose Spouse",
+        "addChild": "Choose Child",
+        "addFather": "Choose Father",
+        "addMother": "Choose Mother",
+        "save": "Save",
+        "saving": "Saving...",
+        "delete": "Delete"
+      }
+    },
+    "relationModal": {
+      "titles": {
+        "spouse": "Choose Spouse",
+        "child": "Choose Child",
+        "father": "Choose Father",
+        "mother": "Choose Mother",
+        "generic": "Choose Relation"
+      },
+      "pickOnTree": "Pick directly on tree",
+      "divider": "or",
+      "searchLabel": "Search existing members",
+      "searchPlaceholder": "Enter name, email or phone",
+      "isLinked": "Linked",
+      "noResults": "No matching members found.",
+      "actions": {
+        "unlink": "Unlink",
+        "link": "Link",
+        "linking": "Linking..."
+      }
+    },
+    "quickCreate": {
+      "title": "Select relation to create",
+      "spouse": {
+        "title": "Create Spouse",
+        "desc": "Create new member and link as spouse"
+      },
+      "child": {
+        "title": "Create Child",
+        "desc": "Create new member and link as child"
+      }
+    },
+    "createModal": {
+      "titles": {
+        "person": "Add Person",
+        "spouse": "Add Spouse",
+        "child": "Add Child",
+        "father": "Add Father",
+        "mother": "Add Mother",
+        "for": "{{title}} for {{name}}",
+        "new": "Create new {{relation}}"
+      },
+      "fields": {
+        "displayPlaceholder": "Example: John Doe",
+        "accountBoxTitle": "Login account (optional)",
+        "accountEmail": "Login Email",
+        "accountPassword": "Login Password",
+        "passwordHint": "Leave blank for no account",
+        "incompleteAccountHint": "To create an account, enter an email and a password of at least 8 characters with letters and numbers"
+      },
+      "actions": {
+        "create": "Create",
+        "creating": "Creating..."
+      }
+    },
+    "messages": {
+      "loading": "Loading family tree...",
+      "loadError": "Could not load family tree.",
+      "saveLayoutError": "Could not save tree layout to database.",
+      "autoLayoutConfirm": "Auto layout will override current manual positions. Continue?",
+      "autoLayoutSuccess": "Auto layout applied and saved to database.",
+      "autoLayoutError": "Could not save new layout.",
+      "exportSuccess": "PNG exported.",
+      "exportError": "Could not export PNG",
+      "saveSuccess": "Member info saved.",
+      "saveError": "Could not save info.",
+      "deleteConfirm": "Delete member {{name}} from tree?",
+      "deleteSuccess": "Member deleted from tree.",
+      "deleteError": "Could not delete member.",
+      "unlinkSuccess": "{{relation}} unlinked.",
+      "unlinkError": "Could not unlink relation.",
+      "linkSuccess": "{{relation}} linked.",
+      "linkError": "Could not link relation.",
+      "linkTargetError": "Cannot link this member.",
+      "linkSourceNotFound": "Source member not found for linking.",
+      "linkAlreadyExists": "This member is already linked with the selected relation.",
+      "linkNotAllowed": "This member is not suitable or already linked. Please choose another.",
+      "noAccountLinked": "Your account is not linked to a person in the tree yet. Ask the clan manager to link your profile.",
+      "validationTitle": "Tree Data Errors",
+      "validationSummary": "{{count}} nodes need fix",
+      "validationSuccess": "Tree check: no data errors found.",
+      "validationErrorCount": "Tree check: {{count}} nodes with data errors.",
+      "validationFixed": "Tree check: data errors have been resolved.",
+      "validationMore": "{{count}} other errors. Click red nodes to see tooltips.",
+      "constraintViolation": "Constraint Violation Warning",
+      "constraintHint": "Click outside to close.",
+      "billingLimit": "Usage Limit Reached",
+      "billingUpgrade": "View Upgrade Plans",
+      "personLimitReached": "Clan has reached limit of {{current}}/{{limit}} people for {{plan}}. Please upgrade to add more.",
+      "subscriptionExpired": "Subscription expired. Please renew to continue adding members.",
+      "treePickHint": "Picking {{relation}} for {{name}}. Click directly on a member card to link.",
+      "noPermissionAction": "You do not have permission to perform this action.",
+      "genericError": "Operation failed.",
+      "multipleFamiliesError": "Please select a specific family/marriage to add a child.",
+      "noFamilyError": "A family must be created before adding a child.",
+      "validationRequiresKey": "Please enter the temporary edit key provided by the Manager to use tree validation."
+    },
+    "relations": {
+      "spouse": "spouse",
+      "child": "child",
+      "father": "father",
+      "mother": "mother"
+    },
+    "themes": {
+      "traditional": "Traditional",
+      "modern": "Modern",
+      "dark": "Dark"
+    },
+    "lanes": {
+      "generation": "Generation {{count}}"
+    },
+    "export": {
+      "frame": "Decorative frame",
+      "frameHint": "Add an ornamental border and clan name when exporting",
+      "mode": "Style",
+      "pdfSoon": "PDF (coming soon)",
+      "options": "Options",
+      "background": "Include background",
+      "includeTitle": "Include clan title",
+      "appearance": "Tree appearance",
+      "eyebrow": "Export",
+      "title": "Export family tree image",
+      "format": "Format",
+      "quality": "Sharpness",
+      "pngHint": "High-resolution PNG, scaled down automatically for very large trees.",
+      "svgHint": "SVG is vector: zoom in without losing sharpness.",
+      "svgDone": "SVG exported.",
+      "exporting": "Exporting...",
+      "submit": "Export",
+      "scaleLimited": "The tree is very large, so the image was exported at {{scale}}x (limit {{width}}×{{height}} px). Use SVG for maximum sharpness.",
+      "steps": {
+        "fonts": "Loading fonts...",
+        "render": "Rendering...",
+        "encode": "Encoding..."
+      }
+    },
+    "couple": {
+      "eyebrow": "Couple",
+      "children": "Children",
+      "noChildren": "No children recorded yet.",
+      "editHusband": "Edit husband",
+      "editWife": "Edit wife",
+      "addChild": "Add child"
+    },
+    "relationOptions": {
+      "childWith": "Child with",
+      "chooseUnion": "— Choose a union —",
+      "chooseUnionHint": "Choose which union this child belongs to.",
+      "withSpouse": "Với {{name}} ({{status}}){{rank}}",
+      "rankSuffix": " · thứ {{count}}",
+      "unknownMother": "Mother unknown",
+      "unknownFather": "Father unknown",
+      "childType": "Child type",
+      "childTypes": {
+        "biological": "Con ruột",
+        "adopted": "Con nuôi",
+        "heir": "Con thừa tự",
+        "step": "Con riêng",
+        "foster": "Con nuôi dưỡng",
+        "unknown": "Không rõ"
+      },
+      "unionType": "Union type",
+      "unionTypes": {
+        "marriage": "Hôn nhân",
+        "concubine": "Vợ lẽ / thiếp",
+        "cohabitation": "Chung sống không đăng ký",
+        "unknown": "Không rõ"
+      },
+      "relationshipStatus": "Status",
+      "statuses": {
+        "active": "đang chung sống",
+        "widowed": "góa",
+        "divorced": "đã ly hôn",
+        "separated": "ly thân",
+        "annulled": "đã hủy",
+        "unknown": "không rõ"
+      },
+      "parentType": "Parent type",
+      "parentTypes": {
+        "biological": "Cha/mẹ ruột",
+        "adopted": "Cha/mẹ nuôi",
+        "heir": "Nhận làm con thừa tự"
+      }
+    },
+    "relationPreview": {
+      "checking": "Đang kiểm tra quan hệ...",
+      "ok": "Quan hệ hợp lệ.",
+      "needsReason": " (cần lý do và nguồn khi lưu)",
+      "generationChanges": "Đời sẽ được cập nhật cho {{count}} người: {{list}}"
+    },
+    "historical": {
+      "precision": "Độ chính xác",
+      "precisions": {
+        "exact": "Đủ ngày",
+        "month": "Tháng/năm",
+        "year": "Chỉ năm",
+        "approximate": "Ước lượng",
+        "unknown": "Không rõ"
+      },
+      "calendar": "Lịch",
+      "calendars": {
+        "solar": "Dương lịch",
+        "lunar": "Âm lịch"
+      },
+      "leapMonth": "Tháng nhuận",
+      "yearPlaceholder": "Năm",
+      "approximateHint": "Ước lượng ±5 năm; mâu thuẫn ngày tháng chỉ yêu cầu xác nhận.",
+      "livingUnknown": "Không rõ",
+      "deathAnniversary": "Ngày giỗ (âm lịch, dd/mm)",
+      "useSuggestedAnniversary": "Dùng {{value}} theo ngày mất",
+      "source": "Nguồn dữ liệu",
+      "sourceNote": "Ghi chú nguồn",
+      "sourceNotePlaceholder": "Ví dụ: Gia phả chữ Hán, trang 12",
+      "sources": {
+        "none": "Chưa ghi",
+        "direct": "Gia đình xác nhận",
+        "paper_genealogy": "Gia phả giấy",
+        "document": "Giấy tờ",
+        "oral": "Lời kể",
+        "unknown": "Không rõ"
+      },
+      "errors": {
+        "invalidYear": "Năm không hợp lệ.",
+        "invalidLunarDate": "Ngày âm lịch không hợp lệ.",
+        "invalidLeapMonth": "Năm này không có tháng nhuận đó.",
+        "invalidDate": "Ngày không hợp lệ."
+      }
+    },
+    "reference": {
+      "goTo": "Đến vị trí chính của {{name}}",
+      "types": {
+        "adopted": "Con nuôi · xem vị trí chính",
+        "heir": "Con thừa tự · xem vị trí chính",
+        "step": "Con riêng · xem vị trí chính",
+        "foster": "Con nuôi dưỡng · xem vị trí chính",
+        "elsewhere": "Ở nhánh khác · xem vị trí chính"
+      }
+    },
+    "audit": {
+      "title": "Genealogy check",
+      "tabs": {
+        "issues": "Vấn đề",
+        "overrides": "Lịch sử xác nhận",
+        "policy": "Quy tắc dòng họ"
+      },
+      "loading": "Checking...",
+      "loadError": "Không thể kiểm tra gia phả.",
+      "saveError": "Không thể lưu.",
+      "allGood": "No issues found.",
+      "rerun": "Check again",
+      "severity": {
+        "error": "Vô lý",
+        "legal": "Trái luật",
+        "warning": "Bất thường",
+        "notice": "Gợi ý"
+      },
+      "confirmed": "đã xác nhận",
+      "historicalUnconfirmed": "dữ liệu lịch sử, chưa xác nhận",
+      "strict": "người còn sống",
+      "generationMismatch": "{{count}} người có đời chưa khớp với cha mẹ.",
+      "fixGenerations": "Fix generations from parents",
+      "fixGenerationsConfirm": "Cập nhật đời cho {{count}} người theo cha mẹ?",
+      "fixGenerationsDone": "Đã cập nhật đời.",
+      "noOverrides": "Chưa có lần xác nhận nào.",
+      "confirmedBy": "xác nhận bởi {{name}}",
+      "reason": "Lý do: {{reason}}",
+      "savePolicy": "Save rules",
+      "policySaved": "Đã lưu quy tắc.",
+      "policy": {
+        "lineage": "Tính đời theo",
+        "lineages": {
+          "patrilineal": "Dòng cha (họ nội)",
+          "matrilineal": "Dòng mẹ"
+        },
+        "region": "Cách xưng hô",
+        "regions": {
+          "north": "Miền Bắc",
+          "central": "Miền Trung",
+          "south": "Miền Nam"
+        },
+        "sameAncestorWarnGenerations": "Cảnh báo cùng tổ tiên trong (đời)",
+        "marriageLawYear": "Năm áp dụng luật hôn nhân",
+        "minParentAge": "Tuổi tối thiểu làm cha mẹ",
+        "warnParentAge": "Cảnh báo khi cha mẹ dưới (tuổi)",
+        "maxMotherAge": "Cảnh báo mẹ trên (tuổi)",
+        "maxFatherAge": "Cảnh báo cha trên (tuổi)",
+        "sensitiveRelationVisibility": "Quan hệ nhạy cảm của người còn sống",
+        "visibility": {
+          "managers": "Chỉ quản lý xem",
+          "public": "Mọi thành viên xem"
+        },
+        "hint": "Luật cấm kết hôn trong 3 đời luôn áp dụng; các mục khác là phong tục và cảnh báo."
+      }
+    },
+    "formErrors": {
+      "nameRequired": "Please enter the member name.",
+      "invalidDate": "{{field}} is invalid (dd/mm/yyyy).",
+      "invalidPhone": "Invalid phone number (digits only, 8–15 characters)."
+    },
+    "archive": {
+      "loadError": "Could not load the archived members list",
+      "confirmRestore": "Are you sure you want to restore this member to the family tree?",
+      "restoreError": "Could not restore the member",
+      "confirmDeletePermanently": "WARNING: This will permanently delete this member's account and profile from the system. Are you sure you want to continue?",
+      "deleteError": "Could not permanently delete the member",
+      "confirmDeleteAll": "WARNING: This will permanently delete {{count}} records in the archive from the database. This cannot be undone. Are you sure you want to continue?",
+      "deleteAllError": "Could not delete all archived records",
+      "selectMemberRequired": "Please select a member to archive.",
+      "reasonRequired": "Please enter a reason for archiving.",
+      "confirmArchive": "Are you sure you want to archive the member \"{{name}}\"? They will be hidden from the family tree and locked out of signing in.",
+      "archiveError": "Could not archive the member",
+      "kicker": "Clan genealogy management",
+      "title": "Member Archive",
+      "tabList": "Archive list ({{count}})",
+      "tabArchive": "Move to archive",
+      "deleteAllTitle": "Permanently delete all records in the archive",
+      "deleteAll": "Delete all",
+      "searchPlaceholder": "Search members in the archive...",
+      "loading": "Loading the archive list...",
+      "noMatch": "No matching members found.",
+      "empty": "The archive is currently empty.",
+      "memberFallback": "Member",
+      "noEmail": "No email",
+      "unknownDate": "Unknown",
+      "reasonLabel": "Reason: ",
+      "noReason": "No reason given",
+      "archivedAt": "Archived at: {{date}}",
+      "restoreTitle": "Restore the member to the family tree",
+      "restore": "Restore",
+      "deletePermanentlyTitle": "Permanently delete the member's account and profile",
+      "deletePermanently": "Delete permanently",
+      "formHelp": "Move a member who has an account into the archive. They will be hidden from the family tree, the active lists, and locked out of signing in.",
+      "selectMemberLabel": "Select the member to archive",
+      "selectMemberOption": "-- Select a member --",
+      "reasonField": "Reason for archiving",
+      "reasonPlaceholder": "Enter the detailed reason...",
+      "archiveNow": "Archive now"
+    },
+    "ageConstraint": {
+      "sameBirth": "A parent and child cannot share the same date of birth.",
+      "childOlder": "The child's date of birth must be later than the parent's.",
+      "parentTooYoung": "A parent must be at least {{years}} years older than the child.",
+      "futureBirth": "Date of birth cannot be in the future."
+    },
+    "layoutStatus": {
+      "clearedLocal": "Cleared {{count}} local layout entries. Your sign-in data was kept.",
+      "reloading": "Reloading the layout from the database...",
+      "saved": "Layout saved to the database."
+    },
+    "titleTools": {
+      "dragHint": "Drag to move the title; use the buttons below to change its color and size",
+      "color": "Change text color",
+      "colorAria": "Change title text color",
+      "smaller": "Smaller text",
+      "larger": "Larger text",
+      "reset": "Reset position, color and size"
+    },
+    "coupleChoices": {
+      "pickAction": "Choose an action",
+      "addSpouse": "Add a spouse",
+      "addSpouseHint": "Create a new card and link it as this person's spouse.",
+      "addChild": "Add a child",
+      "addChildHint": "Create a new child profile and attach it to the current family, if any.",
+      "info": "Details",
+      "infoHint": "Edit personal details or link an existing spouse, child or parent."
+    },
+    "apiErrors": {
+      "requestFailed": "API request failed",
+      "relationSaveCancelled": "Relationship save cancelled after the violation warning.",
+      "loadEditKeys": "Could not load temporary edit keys",
+      "createEditKey": "Could not create a temporary edit key",
+      "archiveMember": "Could not archive the member",
+      "loadArchive": "Could not load the member archive",
+      "purgeArchive": "Could not permanently delete the archived record",
+      "purgeAllArchive": "Could not delete all archived records",
+      "restoreMember": "Could not restore the member",
+      "precheckRelation": "Could not pre-check the relationship",
+      "audit": "Could not audit the family tree",
+      "updateGeneration": "Could not update the generation",
+      "loadPolicy": "Could not load family tree settings",
+      "savePolicy": "Could not save family tree settings",
+      "loadOverrides": "Could not load the confirmation history",
+      "createPerson": "Could not add the person to the family tree",
+      "linkRelation": "Could not link the relationship",
+      "updatePerson": "Could not update the person in the family tree",
+      "saveLayout": "Could not save the tree layout",
+      "deletePerson": "Could not remove the person from the family tree",
+      "exportGedcom": "Could not export the GEDCOM file"
+    }
+  },
+  "calendar": {
+    "title": "Vietnam Calendar",
+    "today": "Today",
+    "events": "Events Today"
+  },
+  "clan": {
+    "register": {
+      "title": "Register Clan",
+      "form": {
+        "clanName": "Clan Name",
+        "description": "Clan Description"
+      },
+      "termsTitle": "Terms of Use",
+      "privacyTitle": "Privacy Policy",
+      "clanNameRequired": "Please enter the clan name",
+      "clanNameMissing": "The clan name is missing, please go back to the previous step",
+      "passwordMismatch": "The confirmation password does not match",
+      "success": "Clan and clan head account registered successfully!",
+      "failed": "Error while creating the clan and its manager",
+      "newClanTitle": "Create a new clan",
+      "newClanSubtitle": "Enter your clan's name.",
+      "clanNamePlaceholder": "Clan name",
+      "nextStep": "Next: Register an account",
+      "managerTitle": "Create the clan head account for the clan",
+      "managerSubtitle": "The registrant will be assigned the \"Clan head\" role of this clan.",
+      "fullNamePlaceholder": "Full name",
+      "finish": "Finish registration",
+      "processing": "Processing...",
+      "backToStep": "← Back to previous step"
+    }
+  },
+  "aiChat": {
+    "feedbackHelpful": "Helpful answer",
+    "feedbackNotHelpful": "Incorrect answer",
+    "feedbackCommentLabel": "What was wrong with the answer?",
+    "feedbackCommentPlaceholder": "What was wrong? (optional)",
+    "feedbackSend": "Send",
+    "feedbackSkip": "Skip",
+    "feedbackThanks": "Thanks for your feedback.",
+    "feedbackError": "Could not send feedback, please try again.",
+    "viewOnTree": "View on tree",
+    "viewOnTreeTitle": "Open the family tree and highlight the people mentioned",
+    "viewPathOnTree": "Show relationship on tree",
+    "viewPathOnTreeTitle": "Open the family tree and highlight the relationship path between the two people",
+    "coldStartNotice": "The server is starting up, the first reply may take up to 1 minute…",
+    "clearHistory": "Clear chat history",
+    "clearHistoryConfirm": "Delete all of your chat history in this clan?",
+    "clearHistoryYes": "Clear",
+    "clearHistoryNo": "Cancel",
+    "clearHistoryError": "Could not clear the history, please try again.",
+    "title": "Family tree assistant",
+    "placeholder": "Ask about family relationships...",
+    "send": "Send",
+    "subtitle": "Answers based on your family tree data",
+    "windowLabel": "Family tree assistant",
+    "close": "Close",
+    "launcherOpen": "Open family tree assistant",
+    "launcherClose": "Close family tree assistant",
+    "typing": "Replying",
+    "suggestionsLabel": "Suggested questions",
+    "pathLabel": "Relationship path",
+    "relationOf": "{{target}} in relation to {{source}}",
+    "loadingContext": "Identifying your clan and current member...",
+    "contextMissing": "Could not determine your clan or current member.",
+    "contextError": "Could not determine the account context.",
+    "noAnswer": "I don't have an answer yet.",
+    "errorFallback": "Could not process the question.",
+    "retry": "Try again",
+    "generation": "Generation {{n}}",
+    "generationParen": " (generation {{n}})",
+    "generationUnknown": "Generation unknown",
+    "pickLabel": "Choose: {{label}}",
+    "calendarAdd": "Add to calendar",
+    "calendarSaving": "Saving...",
+    "calendarDone": "Added to calendar",
+    "calendarFailed": "Could not add to the calendar.",
+    "eventConfirm": "Confirm",
+    "eventConfirmDelete": "Confirm delete",
+    "eventCancel": "Cancel",
+    "eventWorking": "Working...",
+    "eventUpdated": "Calendar event updated",
+    "eventDeleted": "Calendar event deleted",
+    "eventCancelled": "Cancelled, the event was not changed",
+    "eventFailed": "Could not apply the change.",
+    "voiceInput": "Voice input",
+    "voiceUnsupported": "Your browser does not support speech recognition.",
+    "voiceError": "Could not hear you clearly. Please try again.",
+    "selectorTitle": "Who are you in the family tree?",
+    "selectorHint": "Pick the right member so the assistant can work out relationships from real data.",
+    "selectorSearch": "Search for your name...",
+    "selectorLoading": "Loading members...",
+    "selectorEmpty": "No matching member found.",
+    "welcomeTitle": "Hello, how can I help?",
+    "welcomeBody": "Ask me about relatives and events in your family tree.",
+    "example1": "Who is my paternal grandfather?",
+    "example2": "How many siblings do I have?",
+    "example3": "What family events are coming up?",
+    "copy": "Copy",
+    "copyTitle": "Copy this answer",
+    "copied": "Copied",
+    "copyFailed": "Could not copy, please select the text manually.",
+    "relationEyebrow": "Relationship",
+    "clarifyLabel": "Pick the person you mean"
+  },
+  "voice": {
+    "title": "Voice Control",
+    "record": "Start Recording",
+    "stop": "Stop Recording",
+    "transcript": "Transcript",
+    "recorder": {
+      "idle": "Mic",
+      "uploading": "Uploading recording...",
+      "transcribing": "Transcribing voice...",
+      "receiveSuccess": "Transcript received.",
+      "receiveEmpty": "Transcript is empty.",
+      "noData": "No recording data.",
+      "title": {
+        "stop": "Stop recording",
+        "start": "Record question"
+      },
+      "errors": {
+        "unsupported": "Browser does not support recording.",
+        "failed": "Voice processing failed.",
+        "startFailed": "Could not start recording.",
+        "noId": "Server did not return recording ID.",
+        "transcriptionFailed": "Voice transcription failed.",
+        "timeout": "Transcription timeout."
+      }
+    }
+  },
+  "public": {
+    "hero": {
+      "title": "Preserving Roots,<br />Connecting Generations",
+      "subtitle": "A platform helping you connect and preserve Vietnamese genealogy values, from roots to the future.",
+      "explore": "Explore Now",
+      "createClan": "Create Clan"
+    },
+    "about": {
+      "tag": "About Us",
+      "title": "Gia Pha Viet: Preserving Roots - Connecting the Future",
+      "p1": "Genealogy is not just a list of names, but a sacred flow of culture and morality. In the digital age, our mission is to transform yellowed pages into eternal heritage.",
+      "p2": "Gia Pha Viet is designed based on traditional values, combined with modern data management technology to help every family preserve, connect, and pass on the clan's story.",
+      "quote": "“Birds have nests, people have ancestors.”",
+      "imageAlt": "Traditional communal house"
+    },
+    "features": {
+      "demo": {
+        "tag": "Detailed Feature Frame",
+        "title": "Smart Genealogy Diagram",
+        "desc": "Visualize multi-branch family trees, track direct lineage relationships and information of each member on one screen.",
+        "viewImage": "View as Image",
+        "createGenerations": "Create Multiple Generations",
+        "point1": "Auto-arrange hierarchy by generation",
+        "point2": "Attach biographies, portraits and original documents",
+        "point3": "Search by name, branch, area and timeline"
+      },
+      "advanced": {
+        "tag": "Leading Technology",
+        "title": "Outstanding Features",
+        "items": {
+          "auto": {
+            "title": "Automatic Genealogy Creation",
+            "desc": "Quickly import data from Excel files or fragmented information, the system automatically links them."
+          },
+          "events": {
+            "title": "Event Management",
+            "desc": "Remind of death anniversaries, holidays, and clan anniversaries via phone and email."
+          },
+          "security": {
+            "title": "Security & Permissions",
+            "desc": "Data is encrypted according to international standards, with detailed access permissions for each member."
+          }
+        }
+      },
+      "events": {
+        "title": "Event & Holiday Management",
+        "desc": "Keep track of festivals, death anniversaries and traditional rituals through a modern electronic system.",
+        "calendarLabel": "LUNAR/SOLAR CALENDAR",
+        "lunarMonth": "August, Giap Thin",
+        "sampleEvent1": "Death Anniversary of Nguyen Clan Ancestor",
+        "sampleTime1": "8:00 AM",
+        "sampleEvent2": "Incense Offering Ceremony",
+        "sampleTime2": "6:30 PM",
+        "cards": {
+          "notifications": {
+            "title": "Automatic Notifications",
+            "desc": "System automatically sends reminders via SMS, email and app for important occasions of each branch."
+          },
+          "connection": {
+            "title": "Family Connection",
+            "desc": "Synchronize multiple generations, invite far-away members and update common schedules by branch."
+          },
+          "rituals": {
+            "title": "Ritual Storage",
+            "desc": "Create a repository of prayers, offerings and ritual guides for each holiday."
+          },
+          "budget": {
+            "title": "Expense Requests",
+            "desc": "Manage logistics, budget and resources for clan events."
+          }
+        }
+      },
+      "preservation": {
+        "title": "Heritage Digitization & Security",
+        "desc": "Store genealogy according to modern digitization standards, preserve ancient documents and enhance secure access for each member of the clan.",
+        "points": [
+          "Han-Nom Translation",
+          "Secure Cloud Storage",
+          "Access Permissions"
+        ],
+        "imageAlt1": "Ancient genealogy documents",
+        "imageAlt2": "Digital data security"
+      },
+      "cta": {
+        "title": "Ready to create a digital heritage for your clan?",
+        "subtitle": "Join thousands of Vietnamese clans in the journey of sustainable root preservation.",
+        "start": "Start Now",
+        "learnMore": "Learn More"
+      }
+    },
+    "benefits": {
+      "title": "Benefits of Preserving Genealogy",
+      "subtitle": "“Trees have roots, water has a source. People have ancestors to become who they are.” A journey of spiritual connection between past, present, and future.",
+      "cards": {
+        "connection": {
+          "title": "Bloodline Connection",
+          "desc": "Track generation lines in an intuitive, transparent and easy-to-update space for the whole family."
+        },
+        "preservation": {
+          "title": "Preserving Heritage",
+          "desc": "Digitize ancient genealogy pages along with images, documents and traditional stories for sustainable preservation."
+        },
+        "education": {
+          "title": "Traditional Education",
+          "desc": "Storing family activities helps the younger generation understand their roots, continuing the family's mission and morality."
+        }
+      },
+      "why": {
+        "title": "Why Choose Gia Pha Viet?",
+        "items": {
+          "ai": {
+            "title": "AI Member Suggestions",
+            "desc": "Automatically suggest relationship connections based on name, generation and historical data of each branch."
+          },
+          "security": {
+            "title": "Multi-layer Security",
+            "desc": "Data is encrypted in multiple layers and strictly authenticated to each access right."
+          },
+          "reminder": {
+            "title": "Automatic Anniversary Reminders",
+            "desc": "Notifications are sent regularly according to the lunar calendar to the app, email and related members."
+          },
+          "storage": {
+            "title": "Permanent Storage",
+            "desc": "All images, texts and documentary films are periodically backed up on cloud infrastructure."
+          }
+        }
+      }
+    },
+    "guide": {
+      "title": "User Guide",
+      "subtitle": "Step by step exploring and managing Vietnamese genealogy",
+      "stepsTitle": "6 Easy Steps To Start",
+      "steps": {
+        "step1": {
+          "title": "Create Clan",
+          "desc": "The first step is to create an account and set the clan name. The system will create a private space for your clan."
+        },
+        "step2": {
+          "title": "Add Members",
+          "desc": "Enter clan member information: name, birth date, relationship. You can add each person or import a list from an Excel file."
+        },
+        "step3": {
+          "title": "Link Relationships",
+          "desc": "Define relationships between members: parents, spouses, siblings. The system automatically draws the genealogy diagram."
+        },
+        "step4": {
+          "title": "Store Documents",
+          "desc": "Upload images, documents, videos of ancient genealogy. All files are encrypted and stored securely on the cloud."
+        },
+        "step5": {
+          "title": "Invite Members",
+          "desc": "Send invitations to clan members so they can join and update their personal information."
+        },
+        "step6": {
+          "title": "Manage Events",
+          "desc": "Set death anniversaries, festivals, clan events. Receive automatic notifications on important occasions."
+        }
+      },
+      "videoTitle": "Watch Video Tutorials",
+      "videos": {
+        "v1": {
+          "title": "How to create a clan in 2 minutes",
+          "desc": "Quick guide for newcomers"
+        },
+        "v2": {
+          "title": "Import data from Excel file",
+          "desc": "Add hundreds of members at once"
+        },
+        "v3": {
+          "title": "Manage access permissions",
+          "desc": "Control who can view or edit"
+        }
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faqs": [
+        {
+          "q": "Where can I start if I don't know all the family members?",
+          "a": "You can absolutely start with the closest members like parents, siblings. Then, gradually add others as you have information."
+        },
+        {
+          "q": "Is my data protected?",
+          "a": "All genealogy data is encrypted according to international standards (AES-256). Only authorized people can access it."
+        },
+        {
+          "q": "Can I import data from existing old genealogy?",
+          "a": "Yes, you can upload Excel files or images of old genealogy. The system can help you convert to a digital format."
+        },
+        {
+          "q": "What do other members need to do to join?",
+          "a": "They just need to receive the invitation email, register an account and log in. No special technical skills are required."
+        },
+        {
+          "q": "Can I delete or edit information?",
+          "a": "Yes, but every edit will be recorded to preserve historical integrity. Clan administrators can manage permissions."
+        },
+        {
+          "q": "How much is the fee?",
+          "a": "Currently, Gia Pha Viet is in a free beta phase. You can use all features at no cost."
+        }
+      ],
+      "support": {
+        "title": "Need Help?",
+        "desc": "Our support team is always ready to answer any questions.",
+        "email": "Send Email",
+        "chat": "Live Chat"
+      }
+    },
+    "news": {
+      "title": "Heritage Bulletin",
+      "subtitle": "Preserving roots - Promoting traditions",
+      "featured": "Featured News",
+      "categories": "Categories",
+      "subscribe": {
+        "title": "Subscribe to News",
+        "desc": "To update the latest news, please enter your email.",
+        "placeholder": "Your email address",
+        "submit": "SUBSCRIBE NOW"
+      },
+      "readMore": "Read more »",
+      "categoryList": {
+        "history": "Clan History",
+        "rituals": "Rituals & Customs",
+        "tech": "Technology & Digitization",
+        "people": "Outstanding Figures"
+      },
+      "items": {
+        "f0": {
+          "date": "OCTOBER 01, 2025",
+          "title": "Opening of the Nguyen clan ancestral festival at Co Do Hue",
+          "desc": "The Nguyen clan's biggest event of the year drew many relatives who came to take part and help preserve ancient traditions."
+        },
+        "f1": {
+          "date": "AUGUST 12, 2025",
+          "title": "Using AI to restore old family photographs",
+          "desc": "Artificial intelligence helps restore archival images, building an emotionally rich archive for Vietnamese clans."
+        },
+        "f2": {
+          "date": "JUNE 08, 2025",
+          "title": "Ancient Han-script genealogy discovered in Thanh Hoa",
+          "desc": "A rare document was found within the clan, opening a journey of researching and digitizing the traditional lineage."
+        },
+        "f3": {
+          "date": "JUNE 09, 2025",
+          "title": "A third-generation overseas Vietnamese finds their roots",
+          "desc": "A story of connecting generations far from home with their roots through digital genealogy search and storage tools."
+        },
+        "l0": {
+          "title": "Traditional ancestor commemoration days in the digital age"
+        },
+        "l1": {
+          "title": "A beginner's guide to building a family tree"
+        },
+        "l2": {
+          "title": "Preserving worship legends and village covenants"
+        }
+      },
+      "article": {
+        "back": "Back to news",
+        "notFound": "Article not found",
+        "notFoundHint": "This article does not exist or has been hidden.",
+        "error": "Could not load the article. Please try again."
+      }
+    },
+    "notFound": {
+      "title": "404 - Page Not Found",
+      "desc": "The page you are looking for does not exist or has been moved.",
+      "backHome": "Back to Home"
+    },
+    "stats": {
+      "clans": "Clans joined",
+      "members": "Members connected",
+      "documents": "Documents digitized",
+      "provinces": "Provinces covered"
+    },
+    "landingTree": {
+      "ariaLabel": "Sample family tree illustration",
+      "rootTitle": "Ancestor Phuc Khanh",
+      "elder": "Great-grandfather",
+      "generation": "GENERATION {{n}}",
+      "life": "Born: {{birth}} - Died: {{death}}"
+    }
+  },
+  "help": {
+    "title": "Quick help",
+    "intro": "A few common actions in the family-tree system.",
+    "tree": {
+      "title": "Family tree",
+      "text": "Select a person to open their profile; use the + on a card to add a parent, spouse or child. Use \"Check genealogy\" to review unusual relationships and fix generations."
+    },
+    "events": {
+      "title": "Events and tasks",
+      "text": "Create events, assign tasks to members and track progress under Events. The solar/lunar calendar is under Calendar; new entries are personal by default."
+    },
+    "ai": {
+      "title": "AI assistant",
+      "text": "Ask about relationships (\"Who is the father of ...?\"), upcoming death anniversaries, or say \"Remind me of grandfather's anniversary on 15/3 lunar\" and press \"Add to calendar\"."
+    },
+    "shortcuts": {
+      "title": "Shortcuts",
+      "text": "Esc: close the open dialog."
+    }
+  },
+  "invitation": {
+    "status": {
+      "accepted": "Accepted",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "pending": "Pending"
+    },
+    "role": {
+      "member": "Member",
+      "manager": "Manager"
+    },
+    "loadError": "Could not load the invitation list.",
+    "emailRequired": "Please enter the email to invite.",
+    "emailInvalid": "Invalid email. Example: name@example.com",
+    "clanRequired": "Please select a clan for the invitation.",
+    "generationInvalid": "Please choose a valid family tree generation.",
+    "created": "Invitation created.",
+    "sendError": "Could not send the invitation.",
+    "kicker": "Invite members",
+    "title": "Send registration invitations by email",
+    "description": "The invited email is locked into the link; the user only creates a password and then completes their profile.",
+    "refresh": "Refresh",
+    "createTitle": "Create invitation",
+    "testLink": "Test link when SMTP is not configured",
+    "inviteeEmail": "Invitee's email",
+    "generation": "Family tree generation",
+    "roleLabel": "Role",
+    "clan": "Clan",
+    "selectClan": "Select a clan",
+    "clanFallback": "Clan #{{id}}",
+    "sending": "Sending...",
+    "send": "Send invitation",
+    "recentTitle": "Recent invitations",
+    "table": {
+      "generation": "Gen.",
+      "status": "Status",
+      "expires": "Expires"
+    },
+    "empty": "No invitations yet."
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": [
+        "The Family Tree Login app uses basic information from Facebook such as your name, email and profile picture to support signing in to the genealogy/clan system.",
+        "We only use this data to:"
+      ],
+      "bullets": [
+        "Authenticate user accounts",
+        "Manage access to the system",
+        "Display account information in the app"
+      ],
+      "closing": [
+        "We do not sell, share or use user data for advertising purposes.",
+        "Users can request data deletion by contacting us by email: dinhvietquyet984@gmail.com"
+      ]
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "body": [
+        "Users sign in to the system to view and manage genealogy/clan information according to the permissions granted.",
+        "Users must not:"
+      ],
+      "bullets": [
+        "Post false information",
+        "Share genealogy data with people who do not have access",
+        "Use the system for unlawful purposes",
+        "Violate the privacy of other members"
+      ],
+      "closing": [
+        "The system may lock or restrict accounts if violations are detected."
+      ]
+    },
+    "deleteData": {
+      "title": "Delete User Data",
+      "body": [
+        "If you want to delete the data used to sign in with Facebook, please send a request to the email: dinhvietquyet984@gmail.com.",
+        "The data that can be deleted includes:"
+      ],
+      "bullets": [
+        "Name",
+        "Email",
+        "Profile picture",
+        "Facebook account linking information",
+        "Sign-in data related to the account"
+      ],
+      "closing": [
+        "We will process data deletion requests as soon as possible."
+      ]
+    }
+  },
+  "duplicates": {
+    "title": "Possible duplicate people",
+    "intro": "Pairs of records that may be the same person (based on name, birth year, parents, generation). For review only; the system never merges records automatically. If they really are duplicates, open the profiles and edit or delete manually.",
+    "entryLink": "Duplicate people",
+    "backToTree": "Back to the tree",
+    "emptyTitle": "No suspicious pairs",
+    "emptyHint": "No records look like duplicates, or you have reviewed them all.",
+    "count": "Showing {{shown}} of {{total}} pairs",
+    "loadMore": "Load more",
+    "score": "Score {{score}}/100",
+    "confidence": {
+      "high": "Very likely",
+      "medium": "Fairly likely",
+      "low": "Worth a look"
+    },
+    "field": {
+      "name": "Full name",
+      "gender": "Gender",
+      "generation": "Generation",
+      "birth": "Born",
+      "death": "Died",
+      "father": "Father",
+      "mother": "Mother"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "unknown": "Unknown",
+    "openProfile": "Open profile of {{name}}",
+    "notDuplicate": "Not a duplicate",
+    "confirmDismiss": "Mark {{a}} and {{b}} as different people? This pair will no longer be suggested.",
+    "reason": {
+      "name_exact": "Identical name (ignoring accents)",
+      "name_typo": "Nearly identical name (1 character off)",
+      "name_similar": "Same surname and given name",
+      "same_gender": "Same gender",
+      "birth_year_same": "Same birth year",
+      "birth_date_same": "Same birth date",
+      "birth_year_close": "Birth years 1-2 apart",
+      "birth_year_far": "Birth years far apart",
+      "death_year_far": "Death years far apart",
+      "same_parents": "Same father and mother",
+      "shared_parent": "Share a parent",
+      "similar_parents": "Parents have the same names",
+      "same_generation": "Same generation",
+      "generation_far": "Generations far apart"
+    }
+  },
+  "genealogyBook": {
+    "title": "Family Record Book",
+    "defaultClan": "Clan",
+    "entryLink": "Family book (print/PDF)",
+    "loading": "Loading the family book...",
+    "toolbar": "Family book tools",
+    "backToTree": "Back to family tree",
+    "branchFilter": "Filter by branch (root person)",
+    "allBranches": "Entire clan",
+    "optionLabel": "{{name}} (generation {{generation}})",
+    "livingOnly": "Living members only",
+    "pdf": "Download PDF",
+    "pdfBusy": "Generating PDF...",
+    "pdfHint": "Download the genealogy book as a PDF file using the current filters",
+    "print": "Print / Save PDF",
+    "emptyTitle": "No genealogy data yet",
+    "emptyHint": "Add members to the family tree to compile the book.",
+    "noMatch": "No one matches the filter",
+    "generatedOn": "Generated on {{date}}",
+    "generation": "Generation {{generation}}",
+    "stats": {
+      "people": "People",
+      "generations": "Generations",
+      "living": "Living",
+      "deceased": "Deceased"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female",
+      "unknown": "Gender unknown"
+    },
+    "born": "Born",
+    "died": "Died",
+    "anniversary": "Death anniversary",
+    "lunarDate": "{{date}} (lunar)",
+    "spouses": "Spouse(s)",
+    "parents": "Parents",
+    "children": "Children",
+    "unknown": "Unknown",
+    "stillLiving": "Living",
+    "deceasedNoDate": "Deceased (date unknown)",
+    "index": "Index of names"
+  },
+  "biographyDraft": {
+    "title": "AI biography draft",
+    "open": "AI biography draft",
+    "hint": "The AI only uses data already on the family tree to write a draft. Read it, edit it, then save.",
+    "purpose": {
+      "label": "Type",
+      "biography": "Biography",
+      "memorial": "Memorial tribute"
+    },
+    "tone": {
+      "label": "Tone",
+      "formal": "Formal",
+      "warm": "Warm"
+    },
+    "length": {
+      "label": "Length",
+      "short": "Short (~80 words)",
+      "medium": "Medium (~180 words)"
+    },
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "generating": "Writing a draft...",
+    "resultLabel": "Biography draft",
+    "factsUsed": "Facts used",
+    "reviewNote": "The AI only uses data on the tree. Please review before saving.",
+    "templateBadge": "Template (AI unavailable)",
+    "use": "Use this draft",
+    "close": "Close"
+  }
+}

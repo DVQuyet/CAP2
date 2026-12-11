@@ -110,6 +110,10 @@ export default function TreeExportDialog({ treeStyle, onTreeStyleChange, onClose
               <input type="checkbox" checked={Boolean(options.includeFrame)} onChange={(event) => update({ includeFrame: event.target.checked })} disabled={busy} />
               <span>{t("tree.export.frame")}</span>
             </label>
+            <label className="fte-checkRow">
+              <input type="checkbox" checked={options.includeAvatars} onChange={(event) => update({ includeAvatars: event.target.checked })} disabled={busy || options.mode === TREE_EXPORT_MODE.OVERVIEW} />
+              <span>{t("tree.export.avatars")}</span>
+            </label>
           </section>
 
           <section className="fte2 fte2-exportAppearance" data-tree-theme={treeStyle?.theme}>

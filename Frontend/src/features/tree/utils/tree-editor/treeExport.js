@@ -5,6 +5,8 @@ import { buildDisplayTreeLines } from "../../model/scene/lines.js";
 import { TREE_CARD_ORIENTATION, TREE_THEME, TREE_THEMES } from "./treeDisplayConfig";
 import { EXPORT_FRAME_PADDING, EXPORT_PADDING, EXPORT_TITLE_HEIGHT, computeContentBounds, decideRasterScale, exportFileName, normalizeExportScale } from "./treeExportMath";
 import { buildTreeSvg } from "./treeExportSvg";
+import { collectAvatarSources, loadExportAvatars } from "./treeExportAvatars";
+import { withMediaAccess } from "../../../../shared/utils/media";
 import { loadEmbeddedFontCss, svgToPngBlob, waitForExportFonts } from "./treeExportRaster";
 
 export { exportFileName };
@@ -55,6 +57,7 @@ function normalizeExportOptions(options = {}) {
     includeBackground: options.includeBackground ?? DEFAULT_TREE_EXPORT_OPTIONS.includeBackground,
     includeTitle: options.includeTitle ?? DEFAULT_TREE_EXPORT_OPTIONS.includeTitle,
     includeFrame: Boolean(options.includeFrame),
+    includeAvatars: options.includeAvatars ?? DEFAULT_TREE_EXPORT_OPTIONS.includeAvatars,
     treeStyle: normalizeExportTreeStyle(options.treeStyle),
   };
 }
@@ -89,15 +92,20 @@ export async function renderTreeSvg({ nodes, lines, directLineagePersonIds = [],
   onProgress?.("fonts", 0.1);
   await waitForExportFonts();
   const fontCss = await loadEmbeddedFontCss();
-  onProgress?.("render", 0.4);
   const drawable = asArray(nodes).filter((node) => node?.type);
+  // Chế độ tổng quan chỉ vẽ tên nên không tải ảnh.
+  const wantsAvatars = options.includeAvatars && options.mode !== TREE_EXPORT_MODE.OVERVIEW;
+  const sources = wantsAvatars ? collectAvatarSources(drawable) : [];
+  if (sources.length) onProgress?.("photos", 0.25);
+  const { avatars, missing } = await loadExportAvatars(sources, { resolveUrl: withMediaAccess });
+  onProgress?.("render", 0.4);
   const drawLines = asArray(lines).filter((line) => line?.d && line.type !== "route-control");
   const content = computeContentBounds(drawable, drawLines.map((line) => line.d), EXPORT_PADDING + (options.includeFrame ? EXPORT_FRAME_PADDING : 0));
   // Khối tiêu đề nằm phía trên cây nên mở rộng khung lên trên thay vì dịch thẻ.
   const titleHeight = options.includeTitle ? EXPORT_TITLE_HEIGHT : 0;
   const bounds = { ...content, y: content.y - titleHeight, height: content.height + titleHeight };
   const measureCtx = document.createElement("canvas").getContext("2d");
-  return buildTreeSvg({
+  const rendered = buildTreeSvg({
     nodes: drawable,
     lines: drawLines,
     bounds,
@@ -109,20 +117,22 @@ export async function renderTreeSvg({ nodes, lines, directLineagePersonIds = [],
     t,
     fontCss,
     measureCtx,
+    avatars,
   });
+  return { ...rendered, missingPhotos: missing };
 }
 
 // Trả về { blob, extension, scaleInfo }. SVG là vector; PNG rasterize từ SVG, tự giảm tỉ lệ nếu vượt giới hạn canvas.
 export async function exportPreparedTree(payload) {
   const options = normalizeExportOptions(payload?.exportOptions);
   const onProgress = payload?.onProgress;
-  const { svg, width, height } = await renderTreeSvg(payload);
+  const { svg, width, height, missingPhotos } = await renderTreeSvg(payload);
   if (options.format === TREE_EXPORT_FORMAT.SVG) {
     onProgress?.("encode", 0.95);
-    return { blob: new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), extension: "svg", scaleInfo: null };
+    return { blob: new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), extension: "svg", scaleInfo: null, missingPhotos };
   }
   const scaleInfo = decideRasterScale({ width, height, scale: options.quality });
   onProgress?.("encode", 0.7);
   const blob = await svgToPngBlob(svg, scaleInfo);
-  return { blob, extension: "png", scaleInfo };
+  return { blob, extension: "png", scaleInfo, missingPhotos };
 }

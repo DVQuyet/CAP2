@@ -3,7 +3,17 @@
 // pickRelationshipReading chọn cách đọc của câu không dấu bằng dữ liệu gia phả: các cách đọc ra cùng người thì
 // trả lời, ra người khác nhau thì hỏi lại; không đoán.
 const relationshipEngine = require('./relationshipEngine');
-const { parseRelationshipExpression, parseNamedRelationshipExpression } = require('./text/relationshipParser');
+const { parseRelationshipExpression, parseNamedRelationshipExpression: parseNamed } = require('./text/relationshipParser');
+
+// Khi trả lời, "chú Nam" là người tên Nam. Con, vợ chồng, cha mẹ đã có ý định riêng trả lời đủ hơn (hôn nhân đã
+// kết thúc, con nuôi…) nên để nguyên; parser ý định (namedDescendants) cũng không đổi.
+const OWN_INTENT = new Set(['con', 'vợ', 'chồng', 'cha', 'bố', 'ba', 'mẹ', 'má']);
+function parseNamedRelationshipExpression(text) {
+    const strict = parseNamed(text);
+    if (strict) return strict;
+    const titled = parseNamed(text, { titledName: true });
+    return titled && !(titled.terms.length === 1 && OWN_INTENT.has(titled.terms[0])) ? titled : null;
+}
 
 const capitalizeFirst = (text) => text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1);
 const idsKey = (people) => people.map((item) => Number(item.id)).sort((a, b) => a - b).join(',');

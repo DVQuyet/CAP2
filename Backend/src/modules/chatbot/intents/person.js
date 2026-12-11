@@ -17,13 +17,21 @@ const TREE_SCOPE = words('\\b(?:gia phả|trong cây|cây|tên)\\b');
 const IS_THERE = words('^có .+ không$');
 const FIND_FIRST = words('^tìm ');
 const EXPLICIT_NAME = words('\\b(?:ai|người|người nào) (?:có )?tên\\b');
-const EXISTS_HEADS = ['^trong gia phả có ', '^gia phả có ', '^trong cây có ', '^cây có ', '^có ', '^tìm ', '^(?:ai|người nào|người) (?:có )?tên (?:là )?']
+const EXISTS_HEADS = ['^trong (?:họ|dòng họ|dòng tộc)(?: mình| ta| này)? có ', '^trong gia phả có ', '^gia phả có ', '^trong cây có ', '^cây có ', '^có ', '^tìm ', '^(?:ai|người nào|người) (?:có )?tên (?:là )?']
     .map((source) => words(source));
-const EXISTS_TAILS = [' có trong (?:gia phả|cây).*$', ' trong (?:gia phả|cây).*$', ' không$'].map((source) => words(source));
+// "... Hùng trong họ không": phần phạm vi không thuộc tên (trước đây tra người tên "Hùng Trong Họ").
+const EXISTS_TAILS = [' (?:có )?(?:ở )?trong (?:họ|dòng họ|dòng tộc)(?: mình| ta| này| không| nhỉ)*$', ' có trong (?:gia phả|cây).*$', ' trong (?:gia phả|cây).*$', ' không$'].map((source) => words(source));
 const NOT_NAME_WORDS = words('\\b(?:có không|không|trong gia phả|gia phả|trong cây|cây|hiện tại|tên)\\b');
+// "Ai trong họ tên Linh?", "Những ai tên Hùng?", "Trong họ ai tên Lan": tra người theo tên (trước đây coi là ngoài phạm vi).
+const WHO_NAMED = words('^(?:trong (?:họ|dòng họ|gia phả|cây) )?(?:ai|những ai|người nào|những người nào) (?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?tên (?:là )?(?<name>.+)$');
 
 function parsePersonExists(message) {
     const text = stripQuestionNoise(message);
+    const named = WHO_NAMED.match(text);
+    if (named && !NOT_A_NAME.test(named.groups.name.trim()) && !COUNTING.test(text)) {
+        const name = EXISTS_TAILS.reduce((rest, tail) => cutTail(rest, tail), named.groups.name.trim()).trim();
+        return { intent: 'person_exists', confidence: 0.88, entities: { targetName: makeNameAlternatives(name), rawName: name.toLocaleLowerCase('vi-VN') } };
+    }
     if (COUNTING.test(text) || !FIND_WORD.test(text)) return null;
     // "... tôi tên gì" là hỏi tên một người thân; câu hỏi về kỷ niệm/sự kiện/lịch không phải tra tên người.
     if (OWN_RELATIVE_NAME.test(text) || NOT_ABOUT_PEOPLE.test(text)) return null;
@@ -52,14 +60,17 @@ const FIELDS = [
     ['contact_info', '(?:số điện thoại|điện thoại|sđt|email|liên lạc|zalo)'],
     ['death_info', `(?:mất ${YEAR} nào|mất ${YEAR}|${YEAR} mất|ngày mất|mất ngày|mất khi nào|qua đời|từ trần|mất lúc nào)`],
     ['alive_info', '(?:còn sống không|còn sống|còn không|đã mất chưa|mất chưa|còn tại thế)'],
-    ['age_info', '(?:bao nhiêu tuổi|mấy tuổi|tuổi|thọ bao nhiêu)'],
-    ['birth_info', `(?:sinh ${YEAR} nào|sinh ${YEAR}|${YEAR} sinh|ngày sinh|sinh ngày|sinh khi nào|sinh lúc nào)`],
+    ['age_info', '(?:bao nhiêu tuổi|mấy tuổi|tuổi|thọ bao nhiêu|thọ mấy)'],
+    ['birth_info', `(?:sinh ${YEAR} nào|sinh ${YEAR}|${YEAR} sinh|ngày sinh|sinh ngày|sinh khi nào|sinh lúc nào|sinh nhật|sinh tháng (?:mấy|nào))`],
     ['hometown_info', '(?:quê quán|quê ở đâu|quê)'],
     ['address_info', '(?:địa chỉ|sống ở đâu|ở đâu)'],
     ['bio_info', '(?:tiểu sử|cuộc đời|là người thế nào|làm nghề gì)'],
 ].map(([field, source]) => [field, words(`\\b${source}\\b`)]);
 // Từ hỏi trường thông tin, để cắt khỏi câu khi tách tên.
-const FIELD_WORDS = '(?:thọ bao nhiêu tuổi|thọ bao nhiêu|số điện thoại|điện thoại|sđt|email|liên lạc|zalo'
+// Cụm hỏi tuổi có chữ đi trước ("mất lúc mấy tuổi", "năm nay mấy tuổi") đứng đầu để cắt trọn khỏi tên người.
+const AGE_PHRASES = '(?:mất|qua đời|sống) (?:khi |lúc )?(?:được )?(?:bao nhiêu|mấy) tuổi|(?:được )?hưởng thọ (?:bao nhiêu|mấy)(?: tuổi)?'
+    + `|${YEAR} nay (?:được )?(?:bao nhiêu|mấy) tuổi|sinh tháng (?:mấy|nào)|sinh nhật`;
+const FIELD_WORDS = `(?:${AGE_PHRASES}|thọ bao nhiêu tuổi|thọ mấy tuổi|thọ bao nhiêu|số điện thoại|điện thoại|sđt|email|liên lạc|zalo`
     + `|sinh ${YEAR} nào|sinh ${YEAR}|${YEAR} sinh|ngày sinh|sinh ngày|mất ${YEAR} nào|mất ${YEAR}|${YEAR} mất|ngày mất`
     + '|mất khi nào|qua đời|còn sống không|còn sống|đã mất chưa|bao nhiêu tuổi|mấy tuổi|quê quán|quê ở đâu|quê|địa chỉ'
     + '|sống ở đâu|tiểu sử|cuộc đời|ghi chú|thông tin)';

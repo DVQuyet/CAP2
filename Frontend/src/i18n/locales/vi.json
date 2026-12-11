@@ -2852,6 +2852,8 @@
       "quality": "Độ nét",
       "pngHint": "PNG nét cao, tự giảm tỉ lệ nếu cây quá lớn.",
       "svgHint": "SVG là ảnh vector, phóng to không vỡ nét.",
+      "avatars": "Kèm ảnh đại diện",
+      "photosMissing": "Đã xuất ảnh. {{count}} ảnh đại diện không tải được nên dùng chữ cái đầu.",
       "svgDone": "Đã xuất SVG.",
       "exporting": "Đang xuất...",
       "submit": "Xuất",
@@ -2859,6 +2861,7 @@
       "steps": {
         "fonts": "Đang tải font...",
         "render": "Đang dựng ảnh...",
+        "photos": "Đang tải ảnh đại diện...",
         "encode": "Đang mã hoá..."
       }
     },

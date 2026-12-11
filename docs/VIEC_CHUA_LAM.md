@@ -6,6 +6,67 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt tự động 11/12/2026 (sáng) – ảnh xuất cây, câu hỏi về gia đình
+
+Chi tiết: `docs/tu-dong/NHAT_KY.md`, bản gốc `docs/tu-dong/goc/2026-12-11_0730/`. Không commit, không push.
+
+Đã làm (việc 34–41): biểu tượng không đè chữ khi font lỗi; ảnh xuất cây có ảnh đại diện; chữ cái đầu và tên dài trên thẻ;
+trợ lý trả lời "tuổi con gì", "nhà X có mấy người", con theo thứ bậc, "có ai tên X trong họ", đời của một người, "tên vợ X",
+"ai sinh ra X". Số đo: Backend 685/685; e2e 200/200 + 23/23; accent 391/391; Frontend 260/263, lint 0 lỗi, build đạt.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Frontend: 3 test `treeScene.snapshot` (random120/500/2000) đỏ từ trước; chạy `npm test` trên máy để đối chiếu | S |
+| Thử xuất ảnh có ảnh đại diện trên bản chạy thật (CORS máy chủ ảnh) và trên iPhone/Safari | S |
+| Nhóm xem lại cách hiểu "gia đình X" (vợ/chồng + con; chưa lập gia đình thì cha mẹ + anh chị em) | S |
+| "Nhà ngoại/nhà vợ tôi có mấy người?" còn trả số cả dòng họ | S |
+| "Ai trên 80 tuổi?", "Ai tuổi Thìn?", "Ai cùng tuổi với tôi?" chưa trả lời được | M |
+| "X cưới năm nào?" chưa trả lời được | S |
+
+## Lượt tự động 11/12/2026 (rạng sáng) – AI hỏi tuổi, người thân của người khác, ngày sinh, xuất ảnh cây
+
+Chạy tự động; chi tiết: `docs/tu-dong/NHAT_KY.md`, bản gốc `docs/tu-dong/goc/2026-12-11_0215/`. Không commit, không push.
+
+Đã làm (việc 24–33): hỏi tuổi người tên "Nam" không còn trả tổng số thành viên; **sửa lỗi ngày sinh kiểu Date của DB thật**
+(xếp con sai thứ tự, mất năm sinh, ngày lưu/hiển thị lùi một ngày); lớn/nhỏ tuổi nhất theo đời, theo bên; "vợ của chú Nam"
+đứng ở vị trí tên người; "X là vợ/chồng của ai"; so tuổi hai người, "là anh hay em của"; "cháu trai/cháu gái của X"; xuất ảnh
+cây không cắt tên dòng họ dài, không hỏng vì ký tự lạ trong tên.
+Số đo: Backend 652 → 670 test; e2e chính 200/200 + hội thoại 23/23; accent 362 → 391/391; check-file-size, check-accent-strip xanh.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| **Kiểm tra DB đang dùng:** trước khi sửa (việc 25), hàm `fmtSqlDate` có thể đã lưu ngày sinh/mất/cưới **lùi một ngày** (máy giờ +7). So vài người có giấy tờ; nếu lệch thì sửa dữ liệu (cần quyết, không tự động). | S |
+| Trước khi commit: chạy `npm run lint && npm run build && npm test` ở `Frontend` (lượt này chỉ kiểm riêng các file xuất ảnh). | S |
+| Nâng ngưỡng CI accent lên 391, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md`. | S |
+| Chưa hiểu: "Trong họ có ai quê Hà Tĩnh?", "Chú Nam tuổi con gì?", "Bà cô Năm là ai?", "Cháu gái của bà Hoa lấy chồng chưa?", "Trong họ ai lớn tuổi hơn ông Hưng?". | M |
+| Không dấu: "toi goi vo cua chu nam la gi" chưa hiểu. | S |
+
+## Lượt tự động 10/12/2026 (tối) – AI hỏi quan hệ: nhãn, thông gia, "A là gì của B", phương ngữ Trung
+
+Chạy tự động không người trực; chi tiết từng việc, file đổi và bản gốc để hoàn tác: `docs/tu-dong/NHAT_KY.md`,
+`docs/tu-dong/goc/2026-12-10_2105/`. Không commit, không push: thay đổi nằm ở cây làm việc của main local.
+
+Đã làm: nhãn chiều ngược lệch một đời (`describeKinship`: cháu của em trai không còn bị gọi "chắt"); người thân bên dâu/rể gọi
+bằng mô tả thay vì "anh họ" (`genealogy/core/kinshipInLaw.js`, "em trai của chị dâu"); chuỗi đảo cạnh con in "cha:" cho người mẹ
+(`relationshipEngine.reverseEdgeType`); "A là gì của B" với hai họ tên (trước trả "ngoài phạm vi"); "là chi/tên chi" miền Trung,
+"mệ nội", "ôn nội/ngoại"; "bên nội/ngoại của <họ tên>"; "vợ của bác Bình sinh năm nào"; "chút", "chít".
+Số đo: Backend 621 → 652 test; e2e chính 200/200 + hội thoại 21 → 23/23; accent 322 → 362/362 (40 câu đo mới); check-file-size, check-accent-strip xanh.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~Nâng ngưỡng accent lên 362~~ Thay bằng mục 391 ở lượt 11/12. | S |
+| Frontend `tests/treeScene.snapshot.test.js`: ba mẫu random120/500/2000 lệch mã băm ở Node 22.23 và 24.24 trên Linux, kể cả ở commit tạo ảnh chuẩn `3c347a6`. Cần chạy trên máy; nếu đỏ thì CI Node 22 đang đỏ, xem lại cách vẽ rồi mới chạy `treeSceneUpdate.js`. | S |
+| ~~"Bố tôi là gì của Trần Văn Hưng?", "Bà nội là gì của X", "Chú tôi là gì của X"~~ Xong (việc 8). Còn "Chú út là gì của X" (danh xưng + thứ bậc) và "ba toi …" không dấu hai nghĩa: đi đường cũ. | M |
+| ~~"Bên nội của bố tôi"~~ Xong (việc 9); còn "ben noi cua ba toi" không dấu hai nghĩa (unknown như cũ). | S |
+| "chắt nội/chắt ngoại": cần thống nhất nghĩa (nhãn describeKinship đời thứ 3 không tách nội/ngoại). | S |
+| ~~Đường dự phòng `kinshipPathInterpreter.js` gọi cháu của anh chị em ở đời +2 là "chắt họ"~~ Xong (việc 15). | S |
+| ~~Chuẩn hóa câu: "chi trưởng" mất chữ "trưởng"; "thuộc chi nào" thành "chị nào"~~ Xong (việc 10). Trợ lý chưa có ý định hỏi theo chi/nhánh ("Ông Hưng thuộc chi nào?" vẫn unknown). | S |
+| ~~Câu thử thêm còn trượt: "Bố tôi có mấy anh chị em?", "Ông Hòa có bao nhiêu cháu?", "Cô tôi lấy chồng chưa?", "Ông nội và bà nội tôi là ai?", "Ai trong họ tên Linh?"~~ Xong (việc 17–19). | M |
+| Con nuôi: "Cha của Đinh Văn Phúc là ai?", "Đinh Văn Phúc là con nuôi của ai?" trả "chưa có thông tin" dù gia phả ghi cha nuôi (Đinh Văn Bình); `getParentsOf` chỉ đọc cạnh father/mother. Cần quyết: câu "cha của X" có kể cha nuôi không. | S |
+| ~~Câu thử thêm còn trượt (đợt 2): thứ bậc của một người, "có phải anh em ruột không"~~ Xong (việc 21–22). | S |
+| ~~Còn trượt (đợt 3): "Cháu gái của ông Hưng", "lớn tuổi nhất bên ngoại", "Vợ chồng ông Hưng là ai?"~~ Xong (việc 26, 28, 30). | S |
+| Nhãn mô tả bên dâu/rể dài khi đi hai bước ("vợ của em trai của chị dâu của …"); nếu nhóm muốn từ ngắn (ví dụ "thông gia") thì đổi ở `kinshipInLaw.js`. | S |
+
 ## Đợt 10/12/2026 (b) – AI: mục C và L15 (nhánh `d1012b-registry`, subagent `d1012b-plan`, `d1012b-l15a`, `d1012b-customs`, `d1012b-l15b`)
 
 Đã làm (đã gộp vào main local `49324e0`, chưa push): `intentRegistry.js` để ý định mới không làm `chatbotController.js` dài thêm
@@ -40,11 +101,11 @@ của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tá
 
 | Việc còn mở (từ L15a – `d1012b-l15a`) | Công sức |
 | --- | --- |
-| Nhãn chiều ngược của `describeKinship` (genealogy/core/kinshipNaming.js) lệch một đời: người hỏi là "chắt" của bà cô, "chắt vợ" của ông dượng (đúng: cháu, cháu vợ). Câu "Ngược lại" của kinship_check và câu so sánh hai người cùng in nhãn này. | M |
-| Hai người thông gia (Trần Văn Nam – Phạm Văn Cường) bị gọi "anh họ"; chưa có câu đo "A với B có họ hàng không" khi cả hai không phải người hỏi. | M |
-| `typingNormalizer` đổi "là chi" thành "là chị": "X gọi tôi là chi?" (miền Trung) chưa hiểu. | S |
-| Lexicon thiếu "mệ nội", "ôn nội"; "chu nam goi toi la gi" không dấu đọc thành "chú năm". | S |
-| "Bên ngoại của Trần Văn A" (người khác người hỏi) chưa làm. | S |
+| ~~Nhãn chiều ngược của `describeKinship` lệch một đời~~ Xong ở lượt tự động 10/12 (tối). | M |
+| ~~Hai người thông gia bị gọi "anh họ"; câu đo "A với B có họ hàng không"~~ Xong ở lượt tự động 10/12 (tối). | M |
+| ~~`typingNormalizer` đổi "là chi" thành "là chị"~~ Xong ở lượt tự động 10/12 (tối) (câu có dấu; câu không dấu "la chi" để nguyên). | S |
+| ~~Lexicon thiếu "mệ nội", "ôn nội"~~ Xong ở lượt tự động 10/12 (tối); còn "chu nam goi toi la gi" không dấu đọc thành "chú năm". | S |
+| ~~"Bên ngoại của Trần Văn A"~~ Xong ở lượt tự động 10/12 (tối). | S |
 
 **Bàn giao:** main local `49324e0`, chưa push. Worktree subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn).
 Chặn: L14, R6, P1 chờ người dùng quyết. Nội dung 32 mục phong tục cần người am hiểu đọc soát.
@@ -55,7 +116,7 @@ Chặn: L14, R6, P1 chờ người dùng quyết. Nội dung 32 mục phong tụ
 Còn mở:
 - Người trong nhóm (hoặc người am hiểu phong tục) đọc soát nội dung 32 mục, nhất là để tang (ngũ phục), cải táng, đích tôn; điều luật đã dẫn: Luật HN&GĐ 2014 Điều 3 khoản 18, Điều 5; BLDS 2015 Điều 645. **S**
 - "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
-- Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất (thuộc nhóm 2 mục C, lên kế hoạch sự kiện). **M**
+- ~~Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất~~ Xong ở lượt tự động 10/12 (tối) (việc 13, `intents/firstAnniversary.js`, `firstAnniversaryHandler.js`). Chưa làm giỗ hết/đại tường (hai hay ba năm tùy vùng: cần người am hiểu quyết). **M**
 - Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
 
 ## L15b – dâu rể theo chuỗi, chắt của người có tên, giỗ còn bao nhiêu ngày (nhánh worktree `agent-a5571f697f8c4c6b1`)
@@ -71,8 +132,8 @@ e2e chính 200/200, hội thoại 21/21; npm test 618; chatbotController 2538 �
 | --- | --- |
 | "Em dâu của bố tôi" liệt kê cả vợ của em vợ của bố (mợ của người hỏi, nhãn ghi rõ "mợ của bạn"), "em rể của mẹ" cả chồng của em chồng: luật `co_sibling_in_law` gắn nhãn "chị/em dâu" và `matchKinshipLabel` nhận nhãn chưa rõ. Cần nhóm quyết có chỉ giữ dâu rể ruột không (đổi chung cho cờ bật). | S |
 | "Cháu của ông X" gồm cả cháu gọi bằng ông (con của anh chị em) lẫn cháu nội ngoại; "chắt của Đinh Văn Hùng" ra chắt họ. Đúng theo nhãn đồ thị, chưa có cách hỏi riêng "cháu nội của X" khi cờ tắt ngoài đường cũ. | S |
-| "chắt nội/chắt ngoại", "chút", "chít" chưa có cạnh trong `lexicon/kinshipEdges.js`. | S |
-| "em re cua ma toi la ai" (không dấu, "ma" nhiều cách đọc) còn unknown; "tên chi" (Trung) chưa là đuôi câu của parser quan hệ. | S |
+| ~~"chút", "chít"~~ Xong ở lượt tự động 10/12 (tối); còn "chắt nội/chắt ngoại". | S |
+| ~~"em re cua ma toi la ai"; "tên chi" (Trung)~~ Xong ở lượt tự động 10/12 (tối) (việc 12, việc 4). | S |
 
 ## Mục C nhóm 2 – lên kế hoạch sự kiện (`plan_event`, nhánh worktree `agent-ac3ac6b0847c30707`)
 
@@ -84,7 +145,7 @@ Câu đo nhóm "Lên kế hoạch" 16/16 ở cả hai cờ (accent cờ tắt 20
 | --- | --- |
 | Chưa nhờ LLM (qua `platform/ai.js`) diễn đạt lại danh sách việc; hiện chỉ có bản dựng bằng luật. Nếu làm: kiểm tên/ngày/số trong câu LLM trả về khớp bản luật (lớp chặn bịa), sai thì dùng bản luật. | M |
 | "Lên kế hoạch họp họ" chưa đọc sự kiện "Họp họ" đã có trong lịch dòng họ để lấy ngày (hàm `findEventsByKeyword` còn nằm trong chatbotController); "giỗ tổ" chỉ gợi ý chip "Giỗ tổ là ngày nào?". | S |
-| "giỗ cụ tổ/ông tổ" đi đường tìm người (hỏi lại giữa vợ chồng thủy tổ), chưa gộp vào kế hoạch giỗ tổ. | S |
+| ~~"giỗ cụ tổ/ông tổ" chưa gộp vào kế hoạch giỗ tổ~~ Xong ở lượt tự động 10/12 (tối) (việc 14). | S |
 | Mâm tính 6 người/mâm (lệ miền Bắc); chưa theo vùng của dòng họ (`clanRegionRepository`). | S |
 
 ## Đợt 10/12/2026 – chatbot hỏi lại/người thân/bộ nhớ, ESLint 21 → 14 (nhánh `d1012-chat`, `d1012-fe`; subagent `d1012-be`, `d1012-fe-loader`, `d1012-q8`)
@@ -105,7 +166,7 @@ check-file-size xanh (đã `--update`); Frontend lint 0 lỗi, 21 → 14 cảnh 
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Câu người thân chỉ nhận người chủ là họ tên từ hai chữ: "Vợ của bác Bình sinh năm nào?", "Vợ của ông ấy sinh năm nào?" (đại từ đứng sau "của") chưa đi nhánh mới. | S |
+| ~~"Vợ của bác Bình sinh năm nào?"~~ Xong ở lượt tự động 10/12 (tối). "Vợ của ông ấy sinh năm nào?" chạy đúng trong hội thoại (bước thay đại từ); không có ngữ cảnh thì vẫn không hiểu (đúng). | S |
 | `earlierPeople` không dựng lại từ lịch sử khi khởi động lại (chỉ lượt gần nhất như cũ). | S |
 | Chưa đo lượt chọn "1"/"2" sau câu hỏi lại "chị hai": lựa chọn Nam/Bắc lưu theo tài khoản làm lệch các câu đo sau cùng tài khoản; cần tài khoản riêng cho câu đo. | S |
 | `UserFamilyTree.jsx` còn 1 cảnh báo set-state-in-effect (khôi phục khóa sửa tạm); sửa cần đổi luồng quyền/hết hạn. FamilyTreeEditor.jsx còn 13 cảnh báo. | M |
@@ -138,7 +199,7 @@ Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật
 | ~~Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước~~ Xong ở `d1012-chat` (`earlierPeople`). | M |
 | ~~Hỏi lại vì đại từ không hợp chưa có chip chọn người~~ Xong ở `d1012-be` (nhánh worktree của subagent): chip là người trong bộ nhớ hội thoại (tối đa 5), câu chờ `ambiguous_person` có `pronoun`; chọn "1"/chip/tên thì hỏi lại câu gốc với tên đã chọn và ghim người (`turn.forced`). | S |
 | ~~"Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai~~ Xong ở `d1012-chat`. | S |
-| Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"; vẫn đi parser cũ, nên đo thêm khi bật cờ ở L14. | S |
+| ~~Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"~~ Xong ở lượt tự động 10/12 (tối) (việc 11); "con ba thi sao" (ba hai nghĩa) vẫn đoán "cha". | S |
 | "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
 | ~~`selectCandidate` còn bỏ dấu~~ Xong ở `d1012-be` (nhánh worktree của subagent): đi qua `chooseOption` (so khớp ba mức của `text/vietnameseText`); `stripDiacritics` đã xóa khỏi `conversationFlowService.js`. | S |
 ## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)

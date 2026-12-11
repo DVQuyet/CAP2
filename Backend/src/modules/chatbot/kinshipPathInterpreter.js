@@ -171,7 +171,8 @@ function buildSpouseOfRelativeLabel(analysis, path, targetGender) {
         return genderedTerm(targetGender, 'anh/em rể họ', 'chị/em dâu họ', 'anh chị em dâu/rể họ');
     }
     if (analysis.relativeGeneration > 0) {
-        const base = analysis.relativeGeneration === 1 ? 'cháu' : analysis.relativeGeneration === 2 ? 'chắt' : 'hậu duệ';
+        // Thấp hơn 1–2 đời là cháu (gọi mình bằng chú bác / ông bà), 3 đời là chắt, như describeKinship.
+        const base = analysis.relativeGeneration <= 2 ? 'cháu' : analysis.relativeGeneration === 3 ? 'chắt' : 'hậu duệ';
         return genderedTerm(targetGender, `${base} rể họ`, `${base} dâu họ`);
     }
     if (analysis.relativeGeneration === -1) {
@@ -210,8 +211,8 @@ function buildAddressLabel(analysis, context = {}) {
         if (seniority === 'junior') return 'em họ';
         return 'anh/chị/em họ';
     }
-    if (analysis.relativeGeneration === 1) return 'cháu họ';
-    if (analysis.relativeGeneration === 2) return 'chắt họ';
+    if (analysis.relativeGeneration === 1 || analysis.relativeGeneration === 2) return 'cháu họ';
+    if (analysis.relativeGeneration === 3) return 'chắt họ';
     return 'hậu duệ họ';
 }
 

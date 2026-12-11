@@ -32,7 +32,7 @@ const KEEP_WORDS = [
 // Từ không dấu có nghĩa riêng và hay gặp: trong câu có dấu vẫn giữ nguyên, không thêm dấu.
 const KEEP_PLAIN_WORDS = ['nam', 'sau', 'hai', 'ba', 'tu', 'bay', 'tam', 'sang', 'ban', 'cho', 'thu'];
 // Cụm từ viết đúng mà có chữ không dấu ("Tết Thanh minh"): chữ đó giữ nguyên, không sửa thành "mình".
-const KEEP_PLAIN_PHRASES = ['thanh minh', 'thông minh', 'minh bạch'];
+const KEEP_PLAIN_PHRASES = ['thanh minh', 'thông minh', 'minh bạch', 'là chi', 'bằng chi', 'tên chi', 'thuộc chi', 'chi trưởng', 'chi thứ'];
 
 // Từ đứng trước tên người ("chú Nam", "bà Hoa"): khi chữ đứng trước một tên viết hoa bị sót dấu thì chỉ xét các từ này.
 const NAME_TITLES = ['ông', 'bà', 'cụ', 'bác', 'chú', 'cô', 'cậu', 'dì', 'mợ', 'thím', 'dượng', 'anh', 'chị', 'em', 'cháu'];

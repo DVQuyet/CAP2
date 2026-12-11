@@ -108,6 +108,7 @@ function rewriteRegionalKinship(text, plain, info = {}, southHint = false) {
         if (next && (/^\d/.test(next) || NOT_ORDER_FOLLOWER.has(next.toLowerCase()))) return matched;
         // "ut" không dấu chỉ là thứ bậc khi câu không dấu hoàn toàn; "ba/hai" không dấu quá dễ nhầm nên không xét.
         if (word === 'ut' && !plain) return matched;
+        if (!plain && kin.toLowerCase() === 'chi') return matched; // câu có dấu mà còn "chi" không dấu: chi họ (nhánh), không phải chị
         if (!plain && /^(?:ca|truong|tu|sau|bay|tam|chin|muoi|nam)$/.test(word)) return matched;
         if (plain && word !== 'ut') {
             // Số/cả/trưởng không dấu quá dễ nhầm: chỉ nhận khi cả câu không dấu + viết thường, xưng hô thật và có ngữ cảnh.

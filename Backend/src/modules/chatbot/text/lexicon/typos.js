@@ -32,6 +32,14 @@ const ABBREVIATIONS = [
     [re(`${B}(tía|tia)${E}`), 'bố', 'bo', 'kin'],
     [re(`${B}(má|bầm)${E}`), 'mẹ', 'me', 'kin'],
     [re(`${B}u(?=\\s+(?:tôi|toi|tui|của|cua|mình|minh))`), 'mẹ', 'me', 'kin'],
+    // "ông nội và bà nội tôi", "bố và mẹ tôi": gộp về cụm đã có trong bảng xưng hô (trước đây hiểu là tên một người).
+    [re(`${B}ông (nội|ngoại) (?:và|với) bà \\1(?=\\s+(?:tôi|mình|tui|của)${E})`), 'ông bà $1', null, 'kin'],
+    [re(`${B}(bố|cha|ba) (?:và|với) (mẹ|má)(?=\\s+(?:tôi|mình|tui|của)${E})`), '$1 $2', null, 'kin'],
+    // "Ông Hòa có bao nhiêu cháu?", "Bố tôi có mấy anh chị em?" -> hỏi danh sách theo cách gọi (người hỏi là "tôi" thì để
+    // parser xưng hô sẵn có lo). Cả câu, chỉ câu có dấu.
+    [re(`^(?!(?:tôi|mình|tui)\\s)(.+?) có (?:bao nhiêu|mấy) (?:người )?(anh chị em|anh em|chị em|con dâu|con rể|cháu|chắt)((?: (?:ruột|họ|nội|ngoại|trai|gái))?)(?=\\s*[?.!]*$)`, 'iu'), '$2$3 của $1 gồm những ai', null, 'sentence'],
+    // "ma" không dấu ngay trước "toi/tui/minh" ("ma toi la ai", "em re cua ma toi"): má/mạ đều là mẹ, không còn nghĩa khác.
+    [re(`${B}ma(?=\\s+(?:toi|tui|minh)${E})`), 'mẹ', 'me', 'lower'],
     // "ông cố (nội/ngoại)", "bà cố" -> cụ ông/cụ bà. Chữ "cố" phải viết thường và có dấu (không dấu "co" lẫn với "cô").
     [re(`${B}(ông|bà)\\s+(cố)(?:\\s+(nội|ngoại))?${E}`), 'cụ $1 $3', null, 'ancestor'],
     // "ong/ba co noi/ngoai", "ong co toi/minh/cua" (không dấu) = cụ. Chỉ khi cả câu không dấu, viết thường và có từ đi sau
@@ -46,6 +54,9 @@ const ABBREVIATIONS = [
     [re(`${B}dỗ${E}`), 'giỗ', 'gio', 'lower'],
     [re(`${B}chưởng(?=\\s+(?:họ|chi|tộc))`), 'trưởng', null, 'phrase'],
     [re(`${B}mất\\s+giỗ${E}`), 'giỗ', null, 'phrase'],
+    // Miền Trung "chi" = "gì" ở cuối câu hỏi: "gọi tôi là chi?", "tên chi rứa?". Chỉ khi chữ đứng trước có dấu (câu không
+    // dấu "la chi" còn có thể là "là chị" nên để nguyên); "chi họ", "chi trưởng" không ở cuối câu nên không bị đổi.
+    [re(`${B}(là|bằng|tên)\\s+chi(?:\\s+(?:rứa|rứa rứa|vậy|hả|ạ))?(?=\\s*[?.!]*$)`), '$1 gì', null, 'phrase'],
     // Gõ mất chữ "s": "ap toi co su kien gi" = "sắp tới có sự kiện gì". Chỉ khi theo sau là "có/sẽ" (câu hỏi về sắp tới),
     // và 'lower' để không đụng tên người viết hoa.
     [re(`${B}ap\\s+(?:toi|tới)(?=\\s+(?:co|có|se|sẽ)${E})`), 'sắp tới', 'sap toi', 'lower'],

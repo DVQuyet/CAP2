@@ -12,10 +12,10 @@ const KINSHIP_TERMS = [
     { key: 'mẹ', forms: ['mẹ', 'má', 'bầm', 'mạ', 'u', 'mẹ ruột'], noPlain: ['má', 'mạ', 'u'] },
     { key: 'cha mẹ', forms: ['cha mẹ', 'bố mẹ', 'ba mẹ', 'ba má', 'tía má', 'bọ mạ', 'thầy u', 'thầy bầm'], noPlain: ['bọ mạ', 'thầy u'], labels: ['cha', 'mẹ'] },
     // Ông bà, cụ, kỵ
-    { key: 'ông nội', forms: ['ông nội'] },
-    { key: 'bà nội', forms: ['bà nội'] },
-    { key: 'ông ngoại', forms: ['ông ngoại'] },
-    { key: 'bà ngoại', forms: ['bà ngoại'] },
+    { key: 'ông nội', forms: ['ông nội', 'ôn nội'], noPlain: ['ôn nội'] },
+    { key: 'bà nội', forms: ['bà nội', 'mệ nội'], noPlain: ['mệ nội'] },
+    { key: 'ông ngoại', forms: ['ông ngoại', 'ôn ngoại'], noPlain: ['ôn ngoại'] },
+    { key: 'bà ngoại', forms: ['bà ngoại', 'mệ ngoại'], noPlain: ['mệ ngoại'] },
     { key: 'ông bà', forms: ['ông bà', 'ông bà nội ngoại'], noPlain: ['ông bà nội ngoại'], labels: ['ông nội', 'bà nội', 'ông ngoại', 'bà ngoại'] },
     { key: 'ông bà nội', forms: ['ông bà nội'], labels: ['ông nội', 'bà nội'] },
     { key: 'ông bà ngoại', forms: ['ông bà ngoại'], labels: ['ông ngoại', 'bà ngoại'] },
@@ -74,6 +74,11 @@ const KINSHIP_TERMS = [
     { key: 'cháu nội', forms: ['cháu nội'] },
     { key: 'cháu ngoại', forms: ['cháu ngoại'] },
     { key: 'chắt', forms: ['chắt'], qualifiers: ['nội', 'ngoại', 'họ'] },
+    // "con cháu của X" là mọi hậu duệ trực hệ của X (không phải "con của cháu").
+    { key: 'con cháu', forms: ['con cháu', 'hậu duệ'], categories: ['descendant'] },
+    // Con của chắt, con của chút. Không nhận ở câu không dấu: "chut" lẫn với "chút" (một chút), "chit" ít gặp.
+    { key: 'chút', forms: ['chút'], noPlain: ['chút'], qualifiers: ['họ'] },
+    { key: 'chít', forms: ['chít'], noPlain: ['chít'], qualifiers: ['họ'] },
     // Dâu rể, nhà chồng/vợ
     { key: 'chị dâu', forms: ['chị dâu'] },
     { key: 'em dâu', forms: ['em dâu'] },

@@ -1,0 +1,170 @@
+// Parser ý định đọc chữ có dấu (bước L8): con ruột/nuôi, con, vợ chồng, cha mẹ của một người.
+// Tên người cắt theo vị trí trên câu gốc nên giữ nguyên dấu. "còn" khác "con", "bà" khác "ba" khi câu có dấu.
+const { sentenceMode } = require('../text/vietnameseText');
+const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
+const { words, cutTail, isSelf } = require('./accentMatch');
+
+// Đuôi hỏi cắt riêng trước khi khớp: tên người đứng cuối mẫu nên đuôi gõ thiếu dấu ("la ai") không bị nuốt vào tên.
+const ASK_END = words(' (?:là ai|tên gì|là những ai|gồm những ai|gồm ai)$');
+const withoutAsk = (text) => cutTail(text, ASK_END);
+
+const ADOPTION_CHOICE = words('^(?<name>.+?) (?:là )?con (?:ruột|nuôi|riêng) (?:hay|hoặc) (?:là )?con (?:ruột|nuôi|riêng)$');
+const ADOPTION_CHECK = words('^(?<name>.+?) có phải (?:là )?con (?:ruột|nuôi|riêng)(?: của .+?)?(?: không)?$');
+
+// "Đinh Văn Phúc là con ruột hay con nuôi?", "X có phải con nuôi không?"
+function parseChildStatus(message) {
+    const text = stripQuestionNoise(message);
+    const found = ADOPTION_CHOICE.match(text) || ADOPTION_CHECK.match(text);
+    const nameText = found ? found.groups.name.trim() : '';
+    if (!nameText || isSelf(nameText)) return null;
+    return { intent: 'child_status', confidence: 0.86, entities: { targetName: makeNameAlternatives(nameText) } };
+}
+
+const ORDER_NUMBERS = [
+    [2, words('^hai$')], [3, words('^ba$')], [4, words('^(?:tư|bốn)$')], [5, words('^năm$')], [6, words('^sáu$')],
+    [7, words('^bảy$')], [8, words('^tám$')], [9, words('^chín$')], [10, words('^mười$')],
+];
+const CHILD_FILTERS = [
+    [words('^nuôi$'), { childFilter: 'adopted' }],
+    [words('^riêng$'), { childFilter: 'step' }],
+    [words('^ruột$'), { childFilter: 'biological' }],
+    [words('^trai$'), { childFilter: 'son' }],
+    [words('^gái$'), { childFilter: 'daughter' }],
+    [words('^(?:trưởng|cả|đầu lòng|đầu)$'), { order: 'first' }],
+    [words('^út$'), { order: 'last' }],
+];
+const NTH = words('^thứ (?<nth>\\S+)$');
+
+function childFilterOf(word) {
+    const hit = CHILD_FILTERS.find(([kind]) => kind.test(word));
+    if (hit) return hit[1];
+    const nth = NTH.match(word);
+    if (!nth) return null;
+    const value = nth.groups.nth;
+    const named = ORDER_NUMBERS.find(([, number]) => number.test(value));
+    return { order: Number(value) || (named ? named[0] : null) };
+}
+
+const HAS_CHILD_WORD = words('\\bcon\\b');
+const TYPED_CHILD = words(`^(?:ai là )?con (?<kind>nuôi|riêng|ruột|trưởng|cả|út|đầu lòng|thứ \\S+) của (?<name>.+?)$`);
+const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
+const CHILDREN_OF = [
+    words('^con của (?<name>.+?) (?:là ai|gồm ai|là những ai)$'),
+    words('^ai là con của (?<name>.+)$'),
+    words('^(?<name>.+?) có (?:mấy )?(?:người )?con\\b'),
+];
+
+function parseChildren(message) {
+    const text = stripQuestionNoise(message);
+    if (!HAS_CHILD_WORD.test(text)) return null;
+
+    // "Con nuôi/con trưởng/con thứ hai của X là ai"
+    const typed = TYPED_CHILD.match(withoutAsk(text));
+    if (typed && childFilterOf(typed.groups.kind) && !isSelf(typed.groups.name)) {
+        return { intent: 'list_children', confidence: 0.88, entities: { targetName: makeNameAlternatives(typed.groups.name), ...childFilterOf(typed.groups.kind) } };
+    }
+    // "X có mấy con nuôi/con trai"
+    const counted = COUNT_CHILDREN.match(text);
+    if (counted && !isSelf(counted.groups.name)) {
+        const filter = counted.groups.kind ? childFilterOf(counted.groups.kind) : {};
+        return { intent: 'list_children', confidence: 0.88, entities: { targetName: makeNameAlternatives(counted.groups.name), count: true, ...filter } };
+    }
+
+    const found = CHILDREN_OF.map((childrenOf) => childrenOf.match(text)).find(Boolean);
+    const target = found ? found.groups.name : '';
+    // "Con của tôi", "Tôi có mấy người con": người hỏi là gốc, để tra xưng hô xử lý.
+    if (!target || isSelf(target)) return null;
+    return {
+        intent: 'list_children',
+        confidence: 0.88,
+        entities: {
+            targetName: makeNameAlternatives(target),
+        },
+    };
+}
+
+const HUSBAND = words('^chồng$');
+const COUNT_SPOUSES = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?(?<who>vợ|chồng)(?: không)?$');
+const MARRIED_TO = words('^(?<name>.+?) (?:lấy|cưới|kết hôn với) (?:ai|người nào)$');
+const RANKED_WIFE = words('^(?:ai là )?(?<rank>vợ (?:lẽ|bé|hai|ba|thứ \\S+|sau|cả|đầu|trước)) của (?<name>.+?)$');
+const FIRST_WIFE = words('\\b(?:cả|đầu|trước)$');
+const SPOUSE_OF = words('^(?<who>vợ|chồng) của (?<name>.+?)$');
+
+function parseSpouse(message) {
+    const text = stripQuestionNoise(message);
+    const spouseType = (who) => (HUSBAND.test(who) ? 'husband' : 'wife');
+    // "X có mấy vợ/chồng"
+    const count = COUNT_SPOUSES.match(text);
+    if (count && !isSelf(count.groups.name)) {
+        return {
+            intent: 'find_spouse',
+            confidence: 0.86,
+            entities: { spouseType: spouseType(count.groups.who), targetName: makeNameAlternatives(count.groups.name), count: true },
+        };
+    }
+    // "Đinh Thị Mai lấy ai", "ông Hòa cưới ai": hỏi vợ/chồng của X (giới tính tự suy ra từ dữ liệu).
+    const marry = MARRIED_TO.match(text);
+    if (marry && !isSelf(marry.groups.name)) {
+        return { intent: 'find_spouse', confidence: 0.84, entities: { spouseType: 'wife', targetName: makeNameAlternatives(marry.groups.name) } };
+    }
+    // "Vợ lẽ/vợ cả/vợ hai của X là ai"
+    const ranked = RANKED_WIFE.match(withoutAsk(text));
+    if (ranked && !isSelf(ranked.groups.name)) {
+        const rank = FIRST_WIFE.test(ranked.groups.rank) ? 'first' : 'secondary';
+        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: 'wife', rank, targetName: makeNameAlternatives(ranked.groups.name) } };
+    }
+    const spouse = SPOUSE_OF.match(withoutAsk(text));
+    if (!spouse) return null;
+    return {
+        intent: 'find_spouse',
+        confidence: 0.88,
+        entities: {
+            spouseType: spouseType(spouse.groups.who),
+            targetName: makeNameAlternatives(spouse.groups.name),
+        },
+    };
+}
+
+// Câu không dấu "ai la ba cua X": giữ cách hiểu của bản cũ (cha).
+const WHO_IS_PARENT = words('^ai là (?<who>cha|bố|ba|mẹ|cha mẹ|bố mẹ) của (?<name>.+)$');
+// Chỉ nhận ở câu có dấu: câu không dấu "ba cua X la ai" (cha hay bà) để parser quan hệ hỏi lại.
+const PARENT_OF = words('^(?<who>cha mẹ|bố mẹ|ba mẹ|ba má|cha|bố|ba|ông già|mẹ|má|bà già) (?:của )?(?<name>.+?) (?:là ai|tên gì)$');
+const MOTHER = words('\\b(?:mẹ|má|bà già)\\b');
+const FATHER = words('\\b(?:cha|bố|ba|ông già)\\b');
+
+function parentTypeOf(who) {
+    if (!MOTHER.test(who)) return 'father';
+    return FATHER.test(who) ? 'both' : 'mother';
+}
+
+function parseParents(message) {
+    const text = stripQuestionNoise(message);
+    const asked = WHO_IS_PARENT.match(text);
+    if (asked) {
+        return {
+            intent: 'find_parents',
+            confidence: 0.88,
+            entities: {
+                parentType: parentTypeOf(asked.groups.who),
+                targetName: makeNameAlternatives(asked.groups.name),
+            },
+        };
+    }
+    const found = sentenceMode(text) === 'accented' ? PARENT_OF.match(text) : null;
+    if (!found) return null;
+    return {
+        intent: 'find_parents',
+        confidence: 0.86,
+        entities: {
+            parentType: parentTypeOf(found.groups.who),
+            targetName: makeNameAlternatives(found.groups.name),
+        },
+    };
+}
+
+module.exports = {
+    parseChildStatus,
+    parseChildren,
+    parseSpouse,
+    parseParents,
+};

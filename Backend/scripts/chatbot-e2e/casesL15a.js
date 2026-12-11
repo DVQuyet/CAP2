@@ -34,6 +34,13 @@ module.exports = [
     [NEW, 'Tôi với Đinh Văn Phúc có họ hàng không?', /^Có\. Đinh Văn Phúc là chú họ của bạn[\s\S]*đi qua con nuôi/, 'bộ chính: con nuôi của ông Bình, không nói cùng huyết thống', /^Không|cùng huyết thống\./, 'dinh'],
     [ACCESS, 'Tôi với Mai Văn Kín có họ hàng không?', /^Không\. Theo dữ liệu gia phả hiện tại/, 'chồng cô Út qua quan hệ nhạy cảm: thành viên thường không được thấy', /dượng|Trần Thị Út|^Có/, 'accentHidden'],
     [ACCESS, 'Tôi có họ hàng gì với Trần Văn Nam không?', /^Có\. Trần Văn Nam là chú của bạn/, 'chỉ quan hệ, không lộ liên hệ', CONTACT],
+    // Hai người đều không phải người hỏi, nối nhau qua một cuộc hôn nhân: gọi bằng mô tả, không gọi "anh họ".
+    [NEW, 'Trần Văn Nam với Phạm Văn Cường có họ hàng không?', /^Có\. Phạm Văn Cường là em trai của chị dâu của Trần Văn Nam[\s\S]*Trần Văn Nam là em trai của anh rể của Phạm Văn Cường[\s\S]*qua hôn nhân/, 'hai nhà thông gia', /anh họ|Đây là quan hệ cùng huyết thống/],
+    [NEW, 'Vũ Thị Sáu và Đỗ Thị Hóa là gì của nhau?', /Đỗ Thị Hóa là vợ của em trai của con rể của Vũ Thị Sáu[\s\S]*mẹ: Đỗ Thị Hóa/, 'chuỗi ngược: con trai → mẹ', /cháu họ|cha: Đỗ Thị Hóa/],
+    [NEW, 'Trần Văn Nam là gì của Phạm Văn Cường?', /^Trần Văn Nam là em trai của anh rể của Phạm Văn Cường/, 'A là gì của B, hai họ tên', /ngoài phạm vi|anh họ/],
+    [NEW, 'tran van hung la gi cua vu thi sau', /Trần Văn Hưng[\s\S]*Trần Văn Hùng[\s\S]*người nào/, 'không dấu: Hưng/Hùng thì hỏi lại', /ngoài phạm vi|con rể/],
+    [NEW, 'ly thi mo la gi cua tran van nam', /^Lý Thị Mơ là vợ của em trai của chị dâu của Trần Văn Nam/, 'không dấu, tên không lẫn', /ngoài phạm vi|anh họ/],
+    [NEW, 'Quan hệ giữa Vũ Thị Thu và Ngô Thị Hoa?', /Ngô Thị Hoa là em dâu họ của chồng của Vũ Thị Thu/, 'bộ chính: vợ của hai anh em họ', /là em họ của/, 'dinh'],
 
     // ---- Bên nội / bên ngoại: lọc theo nhánh cha/mẹ, nhóm theo xưng hô.
     [NEW, 'Bên ngoại tôi có những ai?', /bên ngoại của bạn \(phía mẹ Phạm Thị Hòa\) có 5 người[\s\S]*Ông ngoại \(1\): Phạm Văn Dũng[\s\S]*Cậu \(1\): Phạm Văn Cường[\s\S]*Mợ \(1\): Lý Thị Mơ/, '', PATERNAL],
@@ -44,5 +51,21 @@ module.exports = [
     [NEW, 'Phía nội của tôi', /Ông cố nội \(1\): Trần Văn Cả/, 'Nam: cụ = ông cố', MATERNAL, 'accentSouth'],
     [NEW, 'Bên nội tôi có những ai?', /có 18 người[\s\S]*Ông nội \(1\): Đinh Văn Hòa[\s\S]*Còn 3 người khác/, 'bộ chính: danh sách dài thì gọn lại', /Vũ Thị Thu/, 'dinh'],
     [NEW, 'Bên ngoại tôi có những ai', /bên ngoại của bạn \(phía mẹ Vũ Thị Thu\) chưa có ai khác/, 'bộ chính: mẹ chưa ghi cha mẹ', /Đinh Văn Hòa/, 'dinh'],
+    // Một vế là cách gọi của người hỏi: tra người theo đồ thị rồi so hai người (trước trả "chú bạn là …" hoặc unknown).
+    [NEW, 'Chú tôi là gì của Phạm Văn Cường?', /^Trần Văn Nam là em trai của anh rể của Phạm Văn Cường/, 'chú tôi = Trần Văn Nam', /chú bạn là|ngoài phạm vi/],
+    [NEW, 'Bố tôi là gì của Trần Văn Hưng?', /^Trần Văn Hùng là con trai của Trần Văn Hưng/, 'bố tôi = Trần Văn Hùng', /cha bạn là/],
+    [NEW, 'Bà nội là gì của Trần Văn Nam?', /^Nguyễn Thị Hoa là mẹ của Trần Văn Nam/, 'cách gọi không kèm "tôi"', /chưa tìm thấy thành viên/],
+    [ACCESS, 'Mai Văn Kín là gì của Trần Văn Nam?', /chưa tìm thấy đường quan hệ/, 'quan hệ nhạy cảm bị ẩn: không nói Kín là dượng', /dượng|Trần Thị Út/, 'accentHidden'],
+    // "A gọi B là gì" khi A không phải người hỏi (trước đây trả lời như "tôi gọi B"); "X là con của ai" (trước đây unknown).
+    [NEW, 'Trần Văn Khôi gọi Trần Văn Hưng là gì?', /^Trần Văn Hưng là ông nội của Trần Văn Khôi/, 'người gọi có tên', /của bạn/],
+    [NEW, 'Trần Văn Khôi là con của ai?', /cha mẹ của Trần Văn Khôi là: Trần Văn Nam, Đỗ Thị Hóa/, 'hỏi cha mẹ', /chưa nắm được/],
+    [NEW, 'Vợ chú Nam là ai?', /vợ của Trần Văn Nam là: Đỗ Thị Hóa/, 'không có "của"', /chưa tìm thấy thông tin/],
+    [NEW, 'Ông Hưng có mấy con dâu?', /con dâu của Trần Văn Hưng gồm: Phạm Thị Hòa, Đỗ Thị Hóa/, 'đếm con dâu (trước kể các con)', /Trần Thị Út/],
+    // Người chủ là danh xưng + tên một chữ (trước đây thành find_spouse với tên "Nam sinh năm nào").
+    [NEW, 'Vợ của chú Nam sinh năm nào?', /Đỗ Thị Hóa sinh ngày 10\/10\/1966/, 'danh xưng + tên', /chưa tìm thấy thành viên/],
+    [NEW, 'con trai cua chu nam sinh nam nao', /Trần Thị Năm[\s\S]*Trần Văn Nam[\s\S]*người nào/, 'không dấu: Nam/Năm thì hỏi lại', /chưa tìm thấy thành viên|sinh ngày/],
+    [NEW, 'Bên nội của Trần Văn Khôi có những ai?', /bên nội của Trần Văn Khôi \(phía cha Trần Văn Nam\) có 10 người[\s\S]*Bác \(1\): Trần Văn Hùng/, 'người có tên, không phải người hỏi', /Phạm Văn Dũng|Vũ Thị Sáu|của bạn/],
+    [NEW, 'Bên nội của bố tôi có những ai?', /bên nội của Trần Văn Hùng \(phía cha Trần Văn Hưng\) có 3 người[\s\S]*Cô \(1\): Trần Thị Năm/, 'cách gọi của người hỏi', /chưa nắm được|Phạm Văn Dũng/],
+    [ACCESS, 'Bên nội của Trần Văn Khôi có những ai?', /bên nội của Trần Văn Khôi[\s\S]*Cô \(1\): Trần Thị Út/, 'người có tên: vẫn ẩn chồng cô Út', /Mai Văn Kín|dượng|0900000008/, 'accentHidden'],
     [ACCESS, 'Bên nội tôi có những ai?', /bên nội của bạn[\s\S]*Cô \(1\): Trần Thị Út/, 'không lộ chồng cô Út (quan hệ nhạy cảm), không lộ liên hệ', /Mai Văn Kín|dượng|0900000008|nam@example\.test|Số 8 đường Mẫu/, 'accentHidden'],
 ];

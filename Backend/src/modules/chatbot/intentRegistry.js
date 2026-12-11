@@ -13,6 +13,14 @@ const HANDLERS = {
     kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
     family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
     named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
+    first_anniversary: (ctx) => require('./firstAnniversaryHandler').handleFirstAnniversary(ctx), // giỗ đầu của X
+    generation_members: (ctx) => require('./generationMembersHandler').handleGenerationMembers(ctx), // đời thứ N có những ai
+    child_order: (ctx) => require('./childOrderHandler').handleChildOrder(ctx), // X là con thứ mấy
+    age_compare: (ctx) => require('./ageCompareHandler').handleAgeCompare(ctx), // ai lớn tuổi hơn, hơn mấy tuổi
+    household: (ctx) => require('./householdHandler').handleHousehold(ctx), // nhà X có mấy người, gồm những ai
+    age_list: (ctx) => require('./ageListHandler').handleAgeList(ctx), // ai trên 80 tuổi, ai tuổi Thìn, ai lớn tuổi hơn X
+    zodiac: (ctx) => require('./zodiacHandler').handleZodiac(ctx), // X tuổi con gì
+    scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
 };
 
 const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);

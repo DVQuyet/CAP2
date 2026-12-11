@@ -48,6 +48,18 @@ textarea {
   flex-shrink: 0;
 }
 
+/* Font biểu tượng tải từ ngoài: khi chậm hoặc mất mạng, trình duyệt hiện tên biểu tượng ("person_add") đè lên chữ.
+   Giữ mỗi biểu tượng đúng một ô 1em. :where() để kiểu riêng của từng component vẫn thắng. */
+@supports (contain-intrinsic-inline-size: 1em) {
+  :where(.material-symbols-outlined) {
+    display: inline-block;
+    white-space: nowrap;
+    contain: inline-size;
+    contain-intrinsic-inline-size: 1em;
+    overflow: clip;
+  }
+}
+
 /* Viền focus bàn phím chung cho nút/link/điều khiển. :where() giữ độ ưu tiên bằng 0 nên mọi kiểu
    :focus-visible riêng của từng component vẫn thắng. Ô nhập chữ đã có viền/đổ bóng khi focus riêng. */
 :where(a[href], button, summary, select, [role="button"], [role="tab"], [role="menuitem"],

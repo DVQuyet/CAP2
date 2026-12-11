@@ -7,6 +7,7 @@ const memberSearch = require('./memberSearchService');
 const { pickRelationshipReading } = require('./relationshipParsing');
 const { describePersonBrief } = require('./chatbotFormat');
 const { normalizeAccented } = require('./text/vietnameseText');
+const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 
 const INTENT = 'relationship_expression';
 const nameOf = (person) => relationshipEngine.personName(person);
@@ -39,10 +40,17 @@ async function askWhichPerson({ clanId, personName, label, candidates }) {
     };
 }
 
-async function handleNamedDescendants({ clanId, parsed, turn }) {
-    const { personName, terms, chain, readings } = parsed.entities || {};
+// "Cháu gái của tôi": người gốc là người hỏi.
+async function selfBase({ clanId, currentMemberId }) {
+    const person = currentMemberId ? await relationshipEngine.getPerson(currentMemberId, { clanId }) : null;
+    return { status: person ? 'resolved' : 'not_found', person };
+}
+
+async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn }) {
+    const { personName, terms, chain, readings, gender, self } = parsed.entities || {};
     const firstLabel = String((terms || []).join(' của '));
-    const search = await findBase({ clanId, personName, turn });
+    if (self && !currentMemberId) return { success: true, intent: INTENT, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
+    const search = self ? await selfBase({ clanId, currentMemberId }) : await findBase({ clanId, personName, turn });
     if (search.status === 'ambiguous') return askWhichPerson({ clanId, personName, label: firstLabel, candidates: search.candidates });
     if (!search.person) {
         return {
@@ -55,12 +63,13 @@ async function handleNamedDescendants({ clanId, parsed, turn }) {
     }
 
     const base = search.person;
-    const baseName = nameOf(base);
+    const baseName = self ? 'bạn' : nameOf(base);
     const ast = await pickRelationshipReading({ terms, chain, readings }, { clanId, currentMemberId: base.id, owner: baseName });
     if (ast.clarification) return ast.clarification;
-    const label = ast.terms.join(' của ');
+    const label = `${ast.terms.join(' của ')}${gender ? (gender === 2 ? ' gái' : ' trai') : ''}`;
     const found = await relationshipEngine.resolveKinshipChain(base.id, ast.terms.slice().reverse(), { clanId });
-    const people = found.ok ? found.last.map((item) => item.person || item) : [];
+    const all = found.ok ? found.last.map((item) => item.person || item) : [];
+    const people = gender ? all.filter((person) => Number(person.gender) === gender) : all;
     if (!people.length) {
         return {
             success: true,

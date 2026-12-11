@@ -7,6 +7,7 @@
 const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
 const { pattern } = require('./text/pattern');
 const { chooseOption } = require('./clarificationService');
+const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
 
 // Mẫu viết có dấu (text/pattern): câu có dấu khớp mức 1-2, câu không dấu khớp mức 3.
 const ELLIPSIS_PREFIX = pattern('^(?:thế còn|vậy còn|còn) (?<rest>.+?)(?: (?:thì sao|thì thế nào|thì|nữa))?\\s*[?.!]*$');
@@ -37,8 +38,10 @@ function replaceInsensitive(text, search, replacement) {
 // "Còn vợ thì sao?": sau "Con của Đinh Văn Lâm là ai?" -> "vợ của Đinh Văn Lâm là ai?";
 // sau "Đinh Văn Lâm sinh năm nào?" -> "vợ của Đinh Văn Lâm sinh năm nào?" (giữ phần hỏi của câu trước);
 // sau "Ông nội tôi là ai?" để thay như thường.
-function rewriteBareKin(rest, memory) {
+function rewriteBareKin(rawRest, memory) {
     const question = memory?.lastQuestion;
+    // "con vo thi sao" sau câu có dấu: ghép "vợ" (một nghĩa) chứ không ghép "vo" vào câu có dấu; "ba" hai nghĩa giữ nguyên.
+    const rest = question && hasVietnameseDiacritics(question) && !hasVietnameseDiacritics(rawRest) ? plainTermToKey(rawRest) || rawRest : rawRest;
     const previous = question ? LEADING_KIN.match(question) : null;
     if (previous) return `${rest}${question.slice(previous.spans.kin.end)}`;
     const focus = memory?.lastFocusText;

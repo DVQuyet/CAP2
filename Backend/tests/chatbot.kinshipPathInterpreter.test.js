@@ -66,7 +66,7 @@ const grandChildGeneration = interpretKinshipPath({
     sourcePerson,
     targetPerson: maleTarget,
 });
-assert.strictEqual(grandChildGeneration.addressLabel, 'chắt họ');
+assert.strictEqual(grandChildGeneration.addressLabel, 'cháu họ', 'cháu nội của anh trai gọi mình bằng ông: cháu, không phải chắt');
 
 const centralSpouse = interpretKinshipPath({
     path: spousePath,

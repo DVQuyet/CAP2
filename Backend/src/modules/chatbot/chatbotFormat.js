@@ -15,6 +15,12 @@ function dateParts(value) {
     return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
 }
 
+// 'YYYY-MM-DD' để so và xếp thứ tự; '' khi không có. Không dùng String(date): với Date sẽ so theo tên thứ trong tuần.
+function isoDate(value) {
+    const parts = dateParts(value);
+    return parts ? `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}` : '';
+}
+
 // 25/10/1940
 function formatDateVN(value) {
     const parts = dateParts(value);
@@ -91,6 +97,7 @@ function capitalizeFirst(text) {
 
 module.exports = {
     dateParts,
+    isoDate,
     formatDateVN,
     formatDateWithPrecision,
     birthYearOf,

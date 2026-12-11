@@ -35,6 +35,8 @@ const pathDown = (graph, startId, ancestorId, kind) => {
 
 const DESCENDANT_TERMS = ['', 'con', 'cháu', 'chắt', 'chút', 'chít'];
 const descendantTerm = (depth) => DESCENDANT_TERMS[depth] || `hậu duệ đời thứ ${depth}`;
+// Con cháu bàng hệ thấp hơn `gap` đời: ai gọi mình bằng ông/bà thì là "cháu", chỉ người gọi mình bằng cụ mới là "chắt".
+const collateralTerm = (gap) => descendantTerm(Math.max(2, gap));
 
 const ancestorTerm = (depth, target, side, region) => {
     if (depth === 1) return pick(target, 'cha', 'mẹ');
@@ -186,7 +188,7 @@ const describeConsanguine = (graph, sourceId, targetId, region) => {
     }
 
     if (dA === 1) {
-        const label = `${descendantTerm(dB)}${nuoi}`;
+        const label = `${collateralTerm(dB - 1)}${nuoi}`;
         const via = graph.person(branchB);
         return {
             ...result,
@@ -245,8 +247,7 @@ const describeConsanguine = (graph, sourceId, targetId, region) => {
         return { ...result, category: 'collateral', termCore: `${term} họ`, prefix, label, genealogyLabel: label };
     }
 
-    const below = dB - dA;
-    const label = `${descendantTerm(below + 1)} họ`;
+    const label = `${collateralTerm(dB - dA)} họ`;
     return { ...result, category: 'collateral', label, genealogyLabel: label };
 };
 
@@ -260,11 +261,8 @@ const affinalFromRelative = (graph, sourceId, target, relative, rel, region) => 
         const term = descendantTerm(rel.depthTarget);
         return `${term} ${inLawWord}`;
     }
-    if (rel.category === 'collateral' && rel.depthSource === 1) {
-        return `${descendantTerm(rel.depthTarget)} ${inLawWord}`;
-    }
     if (rel.category === 'collateral' && rel.relativeGeneration > 0) {
-        return `${descendantTerm(rel.relativeGeneration + 1)} ${inLawWord} họ`;
+        return `${collateralTerm(rel.relativeGeneration)} ${inLawWord}${rel.depthSource === 1 ? '' : ' họ'}`;
     }
     if (rel.category === 'sibling' || rel.category === 'cousin') {
         const suffix = rel.category === 'cousin' ? ' họ' : '';

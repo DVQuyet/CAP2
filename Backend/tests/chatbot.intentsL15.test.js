@@ -40,6 +40,10 @@ const CASES = [
     ['ben noi cua toi', 'family_side', (r) => r.entities.side === 'paternal'],
     ['Đằng nội tui có mấy người?', 'family_side', (r) => r.entities.side === 'paternal' && r.entities.countOnly],
     ['Ai là họ hàng bên ngoại của tôi', 'family_side', (r) => r.entities.side === 'maternal'],
+    ['Bên ngoại của Trần Văn Khôi có những ai?', 'family_side', (r) => r.entities.side === 'maternal' && r.entities.personName.includes('Trần Văn Khôi')],
+    ['ben noi cua tran van khoi co may nguoi', 'family_side', (r) => r.entities.countOnly && r.entities.personName.length > 0],
+    ['Bên ngoại tôi có những ai?', 'family_side', (r) => !r.entities.personName],
+    ['Bên nội của bố tôi có những ai?', 'family_side', (r) => r.entities.personName[0] === 'bố tôi'],
 ];
 
 for (const [message, intent, check] of CASES) {

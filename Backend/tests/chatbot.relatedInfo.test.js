@@ -37,3 +37,14 @@ test('không bắt nhầm', () => {
     assert.equal(parseRelatedPersonInfo('nhánh của ông bình sinh năm 1940 có bao nhiêu người'), null, 'câu đếm');
     assert.equal(parseRelatedPersonInfo('Đinh Văn Lâm sinh năm nào?'), null);
 });
+
+test('người chủ là danh xưng + tên một chữ: "vợ của bác Bình"', () => {
+    const wife = parseRelatedPersonInfo('Vợ của bác Bình sinh năm nào?');
+    assert.equal(wife.intent, 'person_info');
+    assert.deepEqual(wife.relationOf.keys, ['vợ']);
+    assert.ok(wife.entities.includes('Bình'), JSON.stringify(wife.entities));
+    assert.deepEqual(parseRelatedPersonInfo('Con trai của chú Lâm quê ở đâu?').relationOf.keys, ['con trai']);
+    assert.deepEqual(parseRelatedPersonInfo('vo cua ong binh sinh nam nao').relationOf.keys, ['vợ'], 'không dấu');
+    assert.equal(parseRelatedPersonInfo('Vợ của ông ấy sinh năm nào?'), null, 'đại từ: để bước thay đại từ lo');
+    assert.equal(parseRelatedPersonInfo('Bác Bình sinh năm nào?'), null, 'không có cách gọi đứng trước danh xưng');
+});

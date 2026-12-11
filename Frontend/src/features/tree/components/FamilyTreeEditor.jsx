@@ -2026,7 +2026,7 @@ const coupleActionPerson = useMemo(
     if (info?.limited) {
       setStatus(t("tree.export.scaleLimited", { scale: Math.round(info.scale * 100) / 100, width: info.pixelWidth, height: info.pixelHeight }));
     } else {
-      setStatus(result.extension === "svg" ? t("tree.export.svgDone") : t("tree.messages.exportSuccess"));
+      setStatus(result.missingPhotos ? t("tree.export.photosMissing", { count: result.missingPhotos }) : t(result.extension === "svg" ? "tree.export.svgDone" : "tree.messages.exportSuccess"));
     }
   };
 

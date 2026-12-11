@@ -149,8 +149,8 @@ function reverseEdgeType(edgeType, fromPerson, toPerson) {
         edgeType === 'step_daughter' ||
         edgeType === 'step_child'
     ) {
-        if (Number(toPerson?.gender) === MALE) return 'father';
-        if (Number(toPerson?.gender) === FEMALE) return 'mother';
+        if (Number(fromPerson?.gender) === MALE) return 'father';
+        if (Number(fromPerson?.gender) === FEMALE) return 'mother';
         return 'parent';
     }
     if (edgeType === 'older_brother' || edgeType === 'older_sister') {
@@ -619,7 +619,7 @@ async function findPeopleByKinshipTerm(sourcePersonId, termKey, options = {}) {
     const matches = [];
     for (const [personId] of reachable) {
         if (personId === sourceId) continue;
-        const structural = describeKinship(graph.kinship, sourceId, personId, { region: graph.region });
+        const structural = describeKinship(graph.kinship, sourceId, personId, { region: graph.region, inLaw: false });
         const match = matchKinshipLabel(structural, termKey);
         if (!match) continue;
         const person = graph.people.get(personId);
@@ -643,7 +643,7 @@ async function findPeopleByKinshipTerm(sourcePersonId, termKey, options = {}) {
         : matches;
 
     return filtered.sort((a, b) => a.relativeGeneration - b.relativeGeneration
-        || String(a.person.birth_date || '9999').localeCompare(String(b.person.birth_date || '9999'))
+        || (dateTime(a.person.birth_date) ?? 9e15) - (dateTime(b.person.birth_date) ?? 9e15)
         || a.id - b.id);
 }
 

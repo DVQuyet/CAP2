@@ -18,6 +18,15 @@ test('chắt, cháu, con của người có tên: tách tên và chuỗi đi xu�
     assert.deepEqual(parseNamedDescendants('Cháu của ông Đinh Văn Hòa là những ai?').entities.chain, ['child', 'child']);
 });
 
+test('cháu trai, cháu gái: khóa có dấu và lọc giới tính', () => {
+    const girl = parseNamedDescendants('Cháu nội gái của ông Hưng là ai?');
+    assert.deepEqual([girl.entities.personName, girl.entities.terms, girl.entities.gender], ['Hưng', ['cháu nội'], 2]);
+    assert.deepEqual(parseNamedDescendants('chau trai cua ba hoa').entities.terms, ['cháu'], 'không dấu');
+    assert.equal(parseNamedDescendants('Cháu gái của tôi là ai?').entities.self, true);
+    assert.equal(parseNamedDescendants('Cháu trai tôi tên gì?').entities.self, true);
+    assert.equal(parseNamedDescendants('Cháu gái của bà Hoa lấy chồng chưa?'), null);
+});
+
 test('không bắt nhầm', () => {
     assert.equal(parseNamedDescendants('Vợ của Đinh Văn Lâm là ai?'), null, 'không đi xuống');
     assert.equal(parseNamedDescendants('Cháu của ông Bình có bao nhiêu người?'), null, 'câu đếm');
@@ -89,4 +98,19 @@ test('handler: không tìm thấy tên -> nói rõ, không đoán', async (t) =>
     const payload = await handleNamedDescendants({ clanId: 13, parsed, turn: {} });
     assert.match(payload.answer, /chưa tìm thấy thành viên khớp với "Thành"/);
     assert.deepEqual(payload.people, []);
+});
+
+test('chút, chít của người có tên: chuỗi đi xuống 4 và 5 đời; "hỏi chút" vẫn là lời đệm', () => {
+    assert.deepEqual(parseNamedDescendants('Chút của cụ Đinh Công Thành là ai?').entities.chain, ['child', 'child', 'child', 'child']);
+    assert.deepEqual(parseNamedDescendants('Chít của cụ Thành gồm những ai?').entities.chain, ['child', 'child', 'child', 'child', 'child']);
+    assert.equal(intentParser.parse('hỏi chút bố tôi là ai').intent !== 'named_descendants', true);
+});
+
+test('"con cháu" là mọi hậu duệ, không phải "con của cháu"; "X có bao nhiêu con cháu" là câu đếm', () => {
+    const { splitKinshipTerms } = require('../src/modules/chatbot/kinshipTermService');
+    assert.deepEqual(splitKinshipTerms('con cháu của Đinh Văn Bình').terms.map((term) => term.keys[0]), ['con cháu']);
+    const counted = intentParser.parse('Cụ Thành có bao nhiêu con cháu?');
+    assert.equal(counted.intent, 'descendant_count');
+    assert.equal(intentParser.parse('Ông Đinh Văn Bình có mấy người con cháu?').intent, 'descendant_count', 'không bị parser đếm con lấy mất');
+    assert.equal(intentParser.parse('Ông Hòa có mấy người con?').intent, 'list_children');
 });

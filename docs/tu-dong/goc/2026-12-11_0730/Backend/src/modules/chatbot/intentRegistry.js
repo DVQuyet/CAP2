@@ -1,0 +1,29 @@
+// Ý định mới (mục C, L15 của kế hoạch) đăng ký ở đây thay vì thêm nhánh vào chatbotController.js (file đã quá dài,
+// không được dài thêm). Mỗi dòng: tên intent -> hàm handle(ctx) trả payload như các handler cũ (answer, intent, people...).
+// ctx: { res, resolveNamedPerson(res, clanId, intent, names, currentMemberId), clanId, currentMemberId, accountId, message, parsed, context, planner, turn, memory }.
+// Handler chỉ trả lời bằng dữ liệu đọc từ DB của đúng dòng họ và không vượt quyền người hỏi (CLAUDE.md).
+const { handleCustomsKnowledge } = require('./customs/customsHandler');
+const { handlePlanEvent } = require('./eventPlanHandler');
+const { handleNamedDescendants } = require('./namedDescendantsHandler');
+
+const HANDLERS = {
+    customs_knowledge: handleCustomsKnowledge, // kiến thức lễ, giỗ, cách gọi họ hàng: kho soạn sẵn, ngoài kho nhờ LLM phong tục
+    plan_event: handlePlanEvent, // lên kế hoạch giỗ, họp họ, tảo mộ, mừng thọ
+    reverse_relationship: (ctx) => require('./reverseRelationshipHandler').handleReverseRelationship(ctx), // X gọi tôi là gì
+    kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
+    family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
+    named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
+    first_anniversary: (ctx) => require('./firstAnniversaryHandler').handleFirstAnniversary(ctx), // giỗ đầu của X
+    generation_members: (ctx) => require('./generationMembersHandler').handleGenerationMembers(ctx), // đời thứ N có những ai
+    child_order: (ctx) => require('./childOrderHandler').handleChildOrder(ctx), // X là con thứ mấy
+    age_compare: (ctx) => require('./ageCompareHandler').handleAgeCompare(ctx), // ai lớn tuổi hơn, hơn mấy tuổi
+    scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
+};
+
+const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);
+
+async function handleExtraIntent(intent, ctx) {
+    return HANDLERS[intent](ctx);
+}
+
+module.exports = { hasExtraIntent, handleExtraIntent };

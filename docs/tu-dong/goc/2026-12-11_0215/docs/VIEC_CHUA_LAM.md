@@ -1,0 +1,807 @@
+# Việc chưa làm — CAP2 (Gia Phả Việt)
+
+Cập nhật 01/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
+`nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
+Các file đó giữ làm nhật ký; việc mới thêm vào đây.
+
+Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
+
+## Lượt tự động 10/12/2026 (tối) – AI hỏi quan hệ: nhãn, thông gia, "A là gì của B", phương ngữ Trung
+
+Chạy tự động không người trực; chi tiết từng việc, file đổi và bản gốc để hoàn tác: `docs/tu-dong/NHAT_KY.md`,
+`docs/tu-dong/goc/2026-12-10_2105/`. Không commit, không push: thay đổi nằm ở cây làm việc của main local.
+
+Đã làm: nhãn chiều ngược lệch một đời (`describeKinship`: cháu của em trai không còn bị gọi "chắt"); người thân bên dâu/rể gọi
+bằng mô tả thay vì "anh họ" (`genealogy/core/kinshipInLaw.js`, "em trai của chị dâu"); chuỗi đảo cạnh con in "cha:" cho người mẹ
+(`relationshipEngine.reverseEdgeType`); "A là gì của B" với hai họ tên (trước trả "ngoài phạm vi"); "là chi/tên chi" miền Trung,
+"mệ nội", "ôn nội/ngoại"; "bên nội/ngoại của <họ tên>"; "vợ của bác Bình sinh năm nào"; "chút", "chít".
+Số đo: Backend 621 → 652 test; e2e chính 200/200 + hội thoại 21 → 23/23; accent 322 → 362/362 (40 câu đo mới); check-file-size, check-accent-strip xanh.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nâng `--suite accent --min 322` lên 362 (và `--min-conversation 20` lên 23) ở `.github/workflows/ci.yml` và `CLAUDE.md` (công cụ từ xa không ghi được `.github/`): `docs/tu-dong/de-xuat/ci-nang-min-accent.md`. | S |
+| Frontend `tests/treeScene.snapshot.test.js`: ba mẫu random120/500/2000 lệch mã băm ở Node 22.23 và 24.24 trên Linux, kể cả ở commit tạo ảnh chuẩn `3c347a6`. Cần chạy trên máy; nếu đỏ thì CI Node 22 đang đỏ, xem lại cách vẽ rồi mới chạy `treeSceneUpdate.js`. | S |
+| ~~"Bố tôi là gì của Trần Văn Hưng?", "Bà nội là gì của X", "Chú tôi là gì của X"~~ Xong (việc 8). Còn "Chú út là gì của X" (danh xưng + thứ bậc) và "ba toi …" không dấu hai nghĩa: đi đường cũ. | M |
+| ~~"Bên nội của bố tôi"~~ Xong (việc 9); còn "ben noi cua ba toi" không dấu hai nghĩa (unknown như cũ). | S |
+| "chắt nội/chắt ngoại": cần thống nhất nghĩa (nhãn describeKinship đời thứ 3 không tách nội/ngoại). | S |
+| ~~Đường dự phòng `kinshipPathInterpreter.js` gọi cháu của anh chị em ở đời +2 là "chắt họ"~~ Xong (việc 15). | S |
+| ~~Chuẩn hóa câu: "chi trưởng" mất chữ "trưởng"; "thuộc chi nào" thành "chị nào"~~ Xong (việc 10). Trợ lý chưa có ý định hỏi theo chi/nhánh ("Ông Hưng thuộc chi nào?" vẫn unknown). | S |
+| ~~Câu thử thêm còn trượt: "Bố tôi có mấy anh chị em?", "Ông Hòa có bao nhiêu cháu?", "Cô tôi lấy chồng chưa?", "Ông nội và bà nội tôi là ai?", "Ai trong họ tên Linh?"~~ Xong (việc 17–19). | M |
+| Con nuôi: "Cha của Đinh Văn Phúc là ai?", "Đinh Văn Phúc là con nuôi của ai?" trả "chưa có thông tin" dù gia phả ghi cha nuôi (Đinh Văn Bình); `getParentsOf` chỉ đọc cạnh father/mother. Cần quyết: câu "cha của X" có kể cha nuôi không. | S |
+| ~~Câu thử thêm còn trượt (đợt 2): thứ bậc của một người, "có phải anh em ruột không"~~ Xong (việc 21–22). | S |
+| Còn trượt (đợt 3, dòng họ Trần): "Cháu gái của ông Hưng là ai?" (unknown: nhãn cháu của describeKinship không mang giới tính, cần lọc theo giới tính người); "Ai là người lớn tuổi nhất bên ngoại?" bỏ qua "bên ngoại" (trả người lớn tuổi nhất cả họ); "Vợ chồng ông Hưng là ai?" (cặp vợ chồng) chưa hiểu. | S |
+| Nhãn mô tả bên dâu/rể dài khi đi hai bước ("vợ của em trai của chị dâu của …"); nếu nhóm muốn từ ngắn (ví dụ "thông gia") thì đổi ở `kinshipInLaw.js`. | S |
+
+## Đợt 10/12/2026 (b) – AI: mục C và L15 (nhánh `d1012b-registry`, subagent `d1012b-plan`, `d1012b-l15a`, `d1012b-customs`, `d1012b-l15b`)
+
+Đã làm (đã gộp vào main local `49324e0`, chưa push): `intentRegistry.js` để ý định mới không làm `chatbotController.js` dài thêm
+(controller 2571 → 2529 dòng); `plan_event` (mục C nhóm 2), `customs_knowledge` (nhóm 1), L15 đủ sáu loại câu:
+"X gọi tôi là gì", "có họ hàng với X không", "bên nội/ngoại", dâu rể theo chuỗi, chắt/cháu của người có tên, giỗ còn bao nhiêu ngày.
+Chi tiết từng phần ở ba mục ngay dưới.
+
+Số đo trên main: Backend 562 → 618 test; bộ chính 200/200 + hội thoại 21/21 (cả hai cờ); accent cờ tắt 208/219 → 312/322,
+cờ bật 219/219 → 322/322; Quyền hạn 8/8 → 12/12; nhóm mới: Lên kế hoạch 16/16, Câu quan hệ mới 58/58, Phong tục 25/25.
+check-file-size xanh; Frontend không đổi (test 256, lint 0 lỗi 14 cảnh báo).
+
+**L14 bước 4 xong (nhánh `d1012c-l14-guard`):** `scripts/check-accent-strip.js` (CI, sau check-file-size) đếm dòng bỏ dấu
+(`normalize('NFD')`, `normalizeText(`, `stripDiacritics(`, khoảng U+0300–U+036F) trong `src/modules/chatbot` ngoài
+`text/vietnameseText.js`; chỗ cũ ở `scripts/accent-strip-allowlist.json` chỉ được giảm (`--update`). Ba bản `hasTone` giống hệt
+nhau đã gom về `vietnameseText` (commit chỉ di chuyển). Đã gỡ hết (nhánh `d1012c-member-search`, `d1012c-strip-rest`): `memberSearchService` dùng `plainKey`, sáu file còn lại dùng
+`vietnameseText.plainLower` (test so với các bản cũ, kết quả giống hệt). Danh sách cho phép giờ rỗng: mọi chỗ bỏ dấu mới trong
+`src/modules/chatbot` ngoài `text/vietnameseText.js` làm CI đỏ.
+L14 bước 5 (CLAUDE.md) đã làm cùng bước 2 và 4.
+
+**L14 bước 2 xong (người dùng duyệt 10/12, nhánh `d1012c-l14-cleanup`):** đã xóa `relationshipQueryParser.js`, `intents/legacy/`,
+`accentFirstFlag.js` (cờ `CHATBOT_ACCENT_FIRST`), `scripts/chatbot-parser-diff.js`, bước CI chạy parser cũ. Trước đó hai commit riêng:
+`coreferenceResolver.js` đọc đại từ bằng parser có dấu (câu không dấu nhiều cách đọc thì thay tên để hỏi lại), và chuyển nguyên văn
+`parseKinshipLookup` sang `intents/kinshipLookup.js`. `tests/chatbot.relationshipParser.test.js` chuyển sang parser có dấu.
+Số đo: npm test 616 (bỏ 2 test chạy riêng parser cũ), bộ chính 200/200 + 21/21, accent 322/322, Quyền hạn 12/12.
+Còn mở: ~10 file test vẫn đặt `process.env.CHATBOT_ACCENT_FIRST` trong vòng `['0', '1']` (nay không còn tác dụng, chạy hai lần
+cùng kết quả) – dọn khi chạm tới các file đó (S). L14 bước 4 (CI cấm `normalize('NFD')`/`stripDiacritics(` ngoài
+`text/vietnameseText.js`; còn chỗ bỏ dấu ở `memberSearchService.normalizeText`, `chatbotController.normalizeName`) – M.
+
+**L14 bước 1 xong (người dùng duyệt 10/12, nhánh `d1012c-l14`):** cờ `CHATBOT_ACCENT_FIRST` bật mặc định (`0/false/off` để quay về bản cũ); CI chặn bộ accent ở `--min 322` + `Chuỗi quan hệ=13`, `Quyền hạn=12`; bản cũ chạy không chặn. Còn L14 bước 2 (xóa `relationshipQueryParser.js`, `intents/legacy/`, cờ, `chatbot-parser-diff.js` – commit riêng), bước 4 (CI cấm `normalize('NFD')`/`stripDiacritics(` ngoài `text/vietnameseText.js`), bước 5 (CLAUDE.md). Danh sách đã duyệt: `node scripts/chatbot-parser-diff.js` cho 13/440 câu khác nhau. 11 câu sai → đúng; "Mạ tôi là ai?" chỉ đổi
+intent (cùng người); "con của cô ruột tôi…" mất chữ "ruột" trong câu "chưa tìm thấy" (chữ rơi ở đường find_relationship, không ở nhãn
+của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tác).
+
+| Việc còn mở (từ L15a – `d1012b-l15a`) | Công sức |
+| --- | --- |
+| ~~Nhãn chiều ngược của `describeKinship` lệch một đời~~ Xong ở lượt tự động 10/12 (tối). | M |
+| ~~Hai người thông gia bị gọi "anh họ"; câu đo "A với B có họ hàng không"~~ Xong ở lượt tự động 10/12 (tối). | M |
+| ~~`typingNormalizer` đổi "là chi" thành "là chị"~~ Xong ở lượt tự động 10/12 (tối) (câu có dấu; câu không dấu "la chi" để nguyên). | S |
+| ~~Lexicon thiếu "mệ nội", "ôn nội"~~ Xong ở lượt tự động 10/12 (tối); còn "chu nam goi toi la gi" không dấu đọc thành "chú năm". | S |
+| ~~"Bên ngoại của Trần Văn A"~~ Xong ở lượt tự động 10/12 (tối). | S |
+
+**Bàn giao:** main local `49324e0`, chưa push. Worktree subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn).
+Chặn: L14, R6, P1 chờ người dùng quyết. Nội dung 32 mục phong tục cần người am hiểu đọc soát.
+
+## Mục C nhóm 1 – kho kiến thức phong tục `customs_knowledge` (nhánh worktree `agent-a94e808d81efe7452`)
+
+Đã làm: kho 32 mục soạn sẵn (`Backend/src/modules/chatbot/customs/`), parser `intents/customs.js` (đứng thứ hai trong ORDER, chỉ nhận câu định nghĩa/kiến thức khớp trọn chủ đề trong kho), handler đăng ký ở `intentRegistry.js`; câu lễ tục ngoài kho nhờ LLM qua `platform/ai.js` (lời nhắc phong tục riêng, cache `chatbot.customsLlm`, bỏ câu có họ tên người). Bộ đo nhóm "Phong tục" 24/24 ở cả hai chế độ cờ.
+Còn mở:
+- Người trong nhóm (hoặc người am hiểu phong tục) đọc soát nội dung 32 mục, nhất là để tang (ngũ phục), cải táng, đích tôn; điều luật đã dẫn: Luật HN&GĐ 2014 Điều 3 khoản 18, Điều 5; BLDS 2015 Điều 645. **S**
+- "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
+- ~~Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất~~ Xong ở lượt tự động 10/12 (tối) (việc 13, `intents/firstAnniversary.js`, `firstAnniversaryHandler.js`). Chưa làm giỗ hết/đại tường (hai hay ba năm tùy vùng: cần người am hiểu quyết). **M**
+- Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
+
+## L15b – dâu rể theo chuỗi, chắt của người có tên, giỗ còn bao nhiêu ngày (nhánh worktree `agent-a5571f697f8c4c6b1`)
+
+Đã làm: "Em dâu của bố tôi", "Em rể của mẹ tôi" (`intents/inLawChain.js` -> relationship_expression, graph trả lời);
+"Chắt của cụ Đinh Công Thành gồm những ai?" khi cờ tắt (`intents/namedDescendants.js` + `namedDescendantsHandler.js`);
+"Giỗ ông nội còn bao nhiêu ngày nữa?", "bao giờ đến giỗ bà nội" (`intents/anniversaryCountdown.js`, đếm ngày ở `anniversaryDates.js`).
+Dữ liệu đo `inLaws` (biến thể họ Trần, clan 415). Nhóm "Câu quan hệ mới" thêm 33 câu (`casesL15b.js`), 58/58 ở cả hai cờ sau khi gộp L15a;
+Sau khi gộp main a5b3abf: accent cờ tắt 278/289 → 312/322 (thêm "Chắt của Trần Văn Cả là ai?" ở nhóm Chuỗi quan hệ), cờ bật 289/289 → 322/322, Quyền hạn 12/12;
+e2e chính 200/200, hội thoại 21/21; npm test 618; chatbotController 2538 → 2529 dòng.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| "Em dâu của bố tôi" liệt kê cả vợ của em vợ của bố (mợ của người hỏi, nhãn ghi rõ "mợ của bạn"), "em rể của mẹ" cả chồng của em chồng: luật `co_sibling_in_law` gắn nhãn "chị/em dâu" và `matchKinshipLabel` nhận nhãn chưa rõ. Cần nhóm quyết có chỉ giữ dâu rể ruột không (đổi chung cho cờ bật). | S |
+| "Cháu của ông X" gồm cả cháu gọi bằng ông (con của anh chị em) lẫn cháu nội ngoại; "chắt của Đinh Văn Hùng" ra chắt họ. Đúng theo nhãn đồ thị, chưa có cách hỏi riêng "cháu nội của X" khi cờ tắt ngoài đường cũ. | S |
+| ~~"chút", "chít"~~ Xong ở lượt tự động 10/12 (tối); còn "chắt nội/chắt ngoại". | S |
+| ~~"em re cua ma toi la ai"; "tên chi" (Trung)~~ Xong ở lượt tự động 10/12 (tối) (việc 12, việc 4). | S |
+
+## Mục C nhóm 2 – lên kế hoạch sự kiện (`plan_event`, nhánh worktree `agent-ac3ac6b0847c30707`)
+
+Đã làm: "Lên kế hoạch giỗ ông nội", "Lập kế hoạch họp họ cuối năm", "chuẩn bị giỗ <họ tên>", "kế hoạch mừng thọ/tảo mộ/giỗ tổ"
+(`intents/planEvent.js`, `eventPlanHandler.js`, `eventPlanPerson.js`, `eventPlanFamily.js`, `eventPlanTimeline.js`; hàm ngày giỗ dời sang `anniversaryDates.js`).
+Câu đo nhóm "Lên kế hoạch" 16/16 ở cả hai cờ (accent cờ tắt 208/219 → 224/235, cờ bật 219/219 → 235/235); e2e chính 200/200, hội thoại 21/21.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Chưa nhờ LLM (qua `platform/ai.js`) diễn đạt lại danh sách việc; hiện chỉ có bản dựng bằng luật. Nếu làm: kiểm tên/ngày/số trong câu LLM trả về khớp bản luật (lớp chặn bịa), sai thì dùng bản luật. | M |
+| "Lên kế hoạch họp họ" chưa đọc sự kiện "Họp họ" đã có trong lịch dòng họ để lấy ngày (hàm `findEventsByKeyword` còn nằm trong chatbotController); "giỗ tổ" chỉ gợi ý chip "Giỗ tổ là ngày nào?". | S |
+| ~~"giỗ cụ tổ/ông tổ" chưa gộp vào kế hoạch giỗ tổ~~ Xong ở lượt tự động 10/12 (tối) (việc 14). | S |
+| Mâm tính 6 người/mâm (lệ miền Bắc); chưa theo vùng của dòng họ (`clanRegionRepository`). | S |
+
+## Đợt 10/12/2026 – chatbot hỏi lại/người thân/bộ nhớ, ESLint 21 → 14 (nhánh `d1012-chat`, `d1012-fe`; subagent `d1012-be`, `d1012-fe-loader`, `d1012-q8`)
+
+Đã làm (đã gộp vào main local, chưa push):
+- `d1012-chat`: "ba toi sinh nam nao" hỏi lại cha/bà dạng cách gọi có câu chờ (`infoReadingChoice.js`), chọn "cha"/"2" trả lời câu gốc, nhớ trong hội thoại.
+  Lỗi có sẵn khi cờ tắt: "Bà tôi sinh năm nào?" trả năm sinh của cha, "Cố tôi…" trả của cô (parser cũ bỏ dấu) → tin bảng từ xưng hô (`legacyMisread`).
+  Thứ bậc chỉ một cách đếm có người nói rõ cách đếm (`kinOrderReadingNote`, gắn qua `settleTurnPayload`).
+  Câu mới "<cách gọi> của <họ tên> + trường thông tin" (`intents/relatedInfo.js`, `relatedInfoTarget.js`): trước đây "Vợ Đinh Văn Lâm quê ở đâu?" trả quê của ông Lâm.
+  "Còn vợ thì sao?" giữ phần hỏi của câu trước. Bộ nhớ hội thoại giữ `earlierPeople` (6 người, chỉ trong RAM). `--min-conversation` 17 → 20 (ci.yml, CLAUDE.md).
+- `d1012-be`: chip chọn người khi đại từ không hợp (chỉ người đã có trong bộ nhớ), `selectCandidate` so khớp có dấu, câu đo "chị hai" (`datasetLeSisters.js`).
+- `d1012-fe`: `npm run lint` quét cả tests/, dev/, vite.config.js (0 lỗi); dời hai hàm localStorage của FamilyTreeEditor (chỉ di chuyển).
+  `d1012-fe-loader`: GenealogyAuditDialog (thân gắn lại mỗi lần mở, `hooks/useGenealogyAuditData.js`), ManagerGenealogy, UserFamilyTree tải qua `useAsyncData`.
+  `d1012-q8`: Q8-2/Q8-3 đã sửa từ trước (`a97273a`, `4f42b76`, `3bbeb5b`); bỏ prop `role` thừa ở route kỷ niệm, thêm test, PHAN_QUYEN.md cập nhật.
+
+Số đo trên main: Backend 540 → 562 test; e2e chính 200/200 + hội thoại 17/17 → 21/21 (cả hai cờ); accent cờ tắt 185/196 → 208/219, cờ bật 196/196 → 219/219, Quyền hạn 6/6 → 8/8;
+check-file-size xanh (đã `--update`); Frontend lint 0 lỗi, 21 → 14 cảnh báo, test 254 → 256, build OK.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~"Vợ của bác Bình sinh năm nào?"~~ Xong ở lượt tự động 10/12 (tối). "Vợ của ông ấy sinh năm nào?" chạy đúng trong hội thoại (bước thay đại từ); không có ngữ cảnh thì vẫn không hiểu (đúng). | S |
+| `earlierPeople` không dựng lại từ lịch sử khi khởi động lại (chỉ lượt gần nhất như cũ). | S |
+| Chưa đo lượt chọn "1"/"2" sau câu hỏi lại "chị hai": lựa chọn Nam/Bắc lưu theo tài khoản làm lệch các câu đo sau cùng tài khoản; cần tài khoản riêng cho câu đo. | S |
+| `UserFamilyTree.jsx` còn 1 cảnh báo set-state-in-effect (khôi phục khóa sửa tạm); sửa cần đổi luồng quyền/hết hạn. FamilyTreeEditor.jsx còn 13 cảnh báo. | M |
+| Chưa thử trên trình duyệt: GenealogyAuditDialog (mở lại thì lịch sử/quy tắc trống tới khi tải xong), ManagerGenealogy, UserFamilyTree (đổi ngôn ngữ không tải lại cây); bốn tình huống Q8 ở mục Q-8. | S |
+| Cờ tắt còn trượt "Chồng của bà tôi là ai?", nhóm Chuỗi quan hệ 4/13 (parser cũ); hết khi bật cờ ở L14 (chờ người dùng duyệt). | – |
+
+**Bàn giao:** main local chưa push. Worktree của subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn). Chặn như cũ: L14, R6, P1 chờ người dùng quyết.
+
+## Đợt 08/12/2026 (c) – L12 phần còn lại: "mợ" nói rõ cách hiểu, "ba toi" ở nhánh thông tin, "anh/chị hai" theo vùng (nhánh `d0812c-vung`)
+
+Đã làm: "mợ" chưa rõ vùng mà chỉ một nghĩa có người thì vẫn trả lời (luật L10) nhưng mở đầu "Tôi hiểu "mợ" là mẹ…; gia phả chưa ghi nhận mợ theo nghĩa vợ của cậu" (`regionalReadingNote`). Chọn nói rõ thay vì hỏi lại: chỉ còn một lựa chọn có người nên hỏi lại không thêm thông tin, nhất quán với thứ bậc một cách hiểu; không lưu theo tài khoản vì người dùng chưa chọn.
+"ba toi sinh nam nao" / "ba cua toi que o dau": nhánh thông tin người hỏi lại cha/bà ở cả cờ tắt (cách đọc lấy từ `splitKinshipTerms`, không bỏ dấu thêm) và cờ bật (trước đây liệt kê ba người). "anh/chị hai" bỏ khỏi `SOUTH_KIN`: theo vùng dòng họ / lựa chọn đã lưu / hỏi lại như "chú năm"; câu có tía/má… vẫn đếm kiểu Nam. Dữ liệu họ Lê thêm anh ruột Hiếu (1984), Hưng (1987) của Tâm.
+Bộ accent: cờ tắt 178/190 → 185/196 (Phương ngữ 26/27 → 32/33, Chuỗi quan hệ 3/13 → 4/13), cờ bật 190/190 → 196/196. Bộ chính 200/200 + 7/7. Backend 534 → 538.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~Thứ bậc chỉ một cách hiểu có người (vd "anh ba" ở họ Lê chưa rõ vùng ra Hưng theo cách đếm Nam) vẫn trả lời không kèm câu nói rõ cách hiểu như "mợ".~~ Xong ở `d1012-chat`. | S |
+| ~~Câu hỏi lại "ba toi sinh nam nao" chưa lưu pending~~ Xong ở `d1012-chat`. | S |
+| ~~"chị hai" chưa có câu đo hai cách hiểu~~ Xong ở `d1012-be` (nhánh worktree của subagent): biến thể `leSisters` (bản sao họ Lê, người hỏi Lê Thị Na, chị ruột Lan thứ 1, Liên thứ 2) + bản Nam/Bắc; 3 câu đo Phương ngữ. Chưa đo lượt chọn "1"/"2" sau câu hỏi lại vì lựa chọn lưu theo tài khoản sẽ ảnh hưởng các câu đo sau cùng tài khoản. | S |
+## Đợt 08/12/2026 (c) – L13 ngữ cảnh hội thoại có dấu (nhánh `d0812c-l13`)
+
+Đã làm: đại từ viết bằng mẫu có dấu ở `conversationPronouns.js` (ông/bà/cụ/cố/anh/chị/cô/ba ấy, người đó, "của họ"); câu có dấu phân biệt "bà ấy"/"ba ấy", "cô ấy"/"cố ấy";
+xét giới tính và đời (cố ấy: hơn người hỏi ≥ 3 đời, cụ ấy: ≥ 2), không hợp thì hỏi lại (`PRONOUN_MISMATCH`). Câu nối qua `pattern` trong `conversationFlowService.js` ("còn vợ thì sao", "vậy …", "thế còn …").
+`coreferenceResolver.js` nhận đại từ qua mẫu có dấu ("họ Đinh" không còn là đại từ). 10 lượt đo ở `scripts/chatbot-e2e/conversationAccent.js`.
+Số đo: bộ chính 200/200, hội thoại 7/7 → 17/17 (cờ tắt và bật); accent 178/190 cờ tắt, 190/190 cờ bật, Quyền hạn 6/6 (không đổi). Backend 534 → 540 test.
+**Ngưỡng mới:** `--min-conversation 17` (ci.yml đã nâng); Lead cập nhật dòng kiểm tra trong `CLAUDE.md`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~Bộ nhớ hội thoại chỉ giữ người vừa hỏi và người trong câu trả lời trước~~ Xong ở `d1012-chat` (`earlierPeople`). | M |
+| ~~Hỏi lại vì đại từ không hợp chưa có chip chọn người~~ Xong ở `d1012-be` (nhánh worktree của subagent): chip là người trong bộ nhớ hội thoại (tối đa 5), câu chờ `ambiguous_person` có `pronoun`; chọn "1"/chip/tên thì hỏi lại câu gốc với tên đã chọn và ghim người (`turn.forced`). | S |
+| ~~"Còn vợ thì sao?" sau câu hỏi ngày sinh trả lời vợ là ai~~ Xong ở `d1012-chat`. | S |
+| ~~Câu nối không dấu ("con vo thi sao") cho ra câu trộn "vo của …"~~ Xong ở lượt tự động 10/12 (tối) (việc 11); "con ba thi sao" (ba hai nghĩa) vẫn đoán "cha". | S |
+| "Cô ấy" chỉ xét giới tính (đại từ chung), "bà ấy/ông ấy" không xét đời; xem lại nếu người dùng thấy lạ. | S |
+| ~~`selectCandidate` còn bỏ dấu~~ Xong ở `d1012-be` (nhánh worktree của subagent): đi qua `chooseOption` (so khớp ba mức của `text/vietnameseText`); `stripDiacritics` đã xóa khỏi `conversationFlowService.js`. | S |
+## Đợt 08/12/2026 (c) – i18n managerService, ESLint 34 → 21 (nhánh `d0812c-fe`)
+
+Đã làm: hai chuỗi lỗi còn lại của `api/managerService.js` qua `tree.apiErrors.requestFailed/relationSaveCancelled`. ESLint 0 lỗi / 34 → 21 cảnh báo (ArchivedMembersDialog, ClanFundPage, MembersPage sang `useAsyncData`; RelationSelectDialog, ManagerGenealogy tính lúc render; deps ở FamilyTreeEditor, GeneralPosts; bỏ hàm chết ở TimeCapsulePage). Frontend 254 test, build OK.
+
+| Việc còn mở (21 cảnh báo) | Công sức |
+| --- | --- |
+| `FamilyTreeEditor.jsx` 15 cảnh báo (setState trong effect 381/481/602/611/694/1535, useMemo không inline 455, Date.now lúc render 459, preserve-manual-memoization 1281/1690/2422, deps 1530 `confirm/people`): để lại vì file ~4.000 dòng, sửa dễ đổi hành vi kéo/lưu bố cục. Thêm `people` vào deps 1530 sinh cảnh báo mới ở 1321. | M |
+| ~~`FamilyTreeEditor.jsx` 1940/1947/1964: `clearFamilyTreeLocalStorage` khai báo sau chỗ dùng~~ Xong ở `d1012-fe` (commit chỉ di chuyển). | S |
+| `GenealogyAuditDialog` 55: reset tab/thông báo khi mở + `loadAudit`; sửa theo kiểu tính lúc render làm file dài thêm, nên tách loader sang `useAsyncData`. | S |
+| `ManagerGenealogy` 93/162, `UserFamilyTree` 75/176: loader đặt nhiều state (cây, layout, clan, khóa sửa); chuyển sang `useAsyncData` cần gom state. | M |
+
+## Đợt 08/12/2026 (b) – L12 từ khác nghĩa theo vùng, lỗi "Bố của tôi sinh năm nào?" (nhánh `d0812b-chat`)
+
+Đã làm: "Bố/Ba/Mẹ/Ông nội **của** tôi sinh năm nào / quê ở đâu" trả lời trường thông tin (`intents/selfOf.js`; trước đây `parsePersonInfo` bỏ câu khi tên còn chữ "của").
+L12: `text/lexicon/regionalSenses.js` ("mợ" = vợ của cậu ở Trung/Nam, miền Bắc có cả nghĩa mẹ nên vẫn hỏi lại; thứ bậc số Nam/Bắc, miền Trung không suy ra), vùng ghi rõ trong `clans.genealogy_policy` đọc qua `clanRegionRepository.js`, chọn và nhớ ở `regionalChoice.js` (khóa `regional_term:mợ`, `kin_order_interp` trong `chatbot_preferences`).
+Bộ accent: cờ tắt 166/178 → 178/190, cờ bật 178/178 → 190/190; nhóm Phương ngữ 18/19 → 26/27, Ý định có dấu 28/29 → 32/33. Bộ chính 200/200 + 7/7. Backend 534/534.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~"anh hai/chị hai" luôn hiểu theo miền Nam~~ Xong ở `d0812c-vung`. | S |
+| ~~"Mợ tôi" chỉ một nghĩa có người trả lời không nói rõ~~ Xong ở `d0812c-vung` (nói rõ cách hiểu). | S |
+| ~~"ba cua toi sinh nam nao" chưa hỏi lại ở nhánh thông tin người~~ Xong ở `d0812c-vung`. | S |
+| Câu đo "X của tôi" chỉ ở bộ accent; bộ chính (`chatbot-e2e-check.js`) đã chạm giới hạn cỡ file nên chưa thêm. | S |
+
+## Đợt 08/12/2026 – L12 phương ngữ ba miền, phần lexicon (nhánh `d0812-l12`)
+
+Đã làm: thêm cách gọi có dấu vào `text/lexicon/kinship.js` (bọ, u, tía má, bọ mạ, thầy u, thầy bầm, mệ, ôn, ông sơ, bà sơ; mệ/ôn/u/bọ mạ/thầy u chỉ nhận ở câu có dấu);
+bảng vùng `text/lexicon/regions.js` (north/central/south, trùng tên vùng của `clans.genealogy_policy`); nhóm đo "Phương ngữ" 19 câu (`scripts/chatbot-e2e/casesDialect.js`):
+cờ tắt 10/18 → 18/19, cờ bật 11/18 → 19/19. Các nhóm khác giữ nguyên. Cách gọi noPlain không còn là đích thêm dấu khi trùng từ khác ("me" vẫn là mẹ); "bỏ, bò, bó, ủ, ồn, ổn, mê" vào KEEP_WORDS.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| ~~Từ cùng chữ khác nghĩa theo vùng: hỏi lại một lần rồi nhớ theo tài khoản.~~ Xong ở `d0812b-chat` (trừ "anh hai", xem trên). | M |
+| Gộp `regionalKinshipProfile.js` và phần vùng miền của `typingNormalizer.js` về `text/lexicon/regions.js`. Chưa làm. | M |
+| Cờ tắt: "O tôi là ai?" chưa hiểu (parser cũ). Hết khi bật CHATBOT_ACCENT_FIRST (L14). | S |
+| ~~Lỗi chung: "Bố/Ba **của** tôi sinh năm nào?" trả lời quan hệ.~~ Xong ở `d0812b-chat`. | S |
+| Thêm ả, eng (Nghệ Tĩnh), anh hai/chị hai (Nam) khi bộ dữ liệu đo có anh chị ruột của người hỏi. | S |
+
+## Kết quả đợt 01/12/2026
+
+| Mốc trên main | Phần đã gộp |
+| --- | --- |
+| `141a782` (`d0112-gop`) | L10 hỏi lại có nhớ, E7.4 nền cache/AI, Q-5/Q-6 bảng quyền và bộ kiểm ma trận, Q-7/K9 cấu hình CI và giới hạn mã, thiết kế K2/K7, Q-8/Q-9 tài liệu phân quyền. |
+| `96835e2` | L11 sửa lỗi gõ, K1–K3 bộ thành phần `ui-*` và trang xem thử, cây 390 px, bản sửa Q8-1/Q8-4/Q8-5. Xem [tài liệu phân quyền](PHAN_QUYEN.md). |
+
+**Số đo tại `96835e2`.** Theo kết quả bàn giao, Backend 482/482, bộ chatbot chính 199/199 và hội thoại 7/7. Kiểm tra kích thước file xanh với 29 file trong danh sách ngoại lệ. Frontend lint 0 lỗi và 112 cảnh báo, test 201/201, build đạt, `check:css` ghi nhận 1.793 mã hex. Chạy lại bộ accent trên dữ liệu giả với `CHATBOT_ACCENT_FIRST=0` cho **148/159**, khác số 152/159 trong bàn giao. Chạy lại với cờ bật đạt **159/159**.
+
+| Trạng thái | Việc còn lại |
+| --- | --- |
+| Đang làm hoặc chờ QA | `d0112-l10-sua` (hỏi lại), `d0112-fe-sua` (Q8-2/Q8-3), `d0112-q8-6` (quyền sửa/xóa bảng tin), `d0112-cay-390b` (cây trên màn hẹp). |
+| Bị chặn | Migration L10 chưa chạy trên MySQL do thiếu tài khoản `cap2_test`. Chưa chạy job CI tích hợp trên GitHub vì các commit chưa được push. L14 chờ người dùng duyệt danh sách khác biệt trước khi bật cờ mặc định. |
+| Còn mở | Cache trong `authMiddleware` và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung. Cây 390 px chưa thử trên điện thoại thật. Cần chạy `npm run check:css -- --update` sau khi xác nhận số mốc CSS. |
+
+### Việc dở do hết hạn mức (22:30 01/12)
+
+Các bot Codex (Backend 2, Frontend 2, BA, UI/UX) hết hạn mức tới 02:56 ngày 02/12. Việc chuyển sang các bot Sonnet.
+
+| Nhánh | Commit | Tình trạng |
+| --- | --- | --- |
+| `d0112-l10-sua` | `6f525be`, `9ff488a`, `6041977` (Backend 2) | Review chéo FAIL, đã sửa ở `a88814c` (Backend Sonnet), chờ QA. |
+| `d0112-fe-sua` | `75e9907`, `a97273a`, `3bbeb5b` (Frontend 2) | Review FAIL vì nút Reopen dialog mở nhầm biểu mẫu và 3 file cũ dài thêm. Frontend Sonnet đang sửa. |
+| `d0112-q8-6` | `4f42b76` (Backend 2, `can_modify`) | Chờ review chéo. |
+| `d0112-cay-390b` | `0a393d5` (Frontend 2) | Cần gộp `d0112-fe-sua` mới vào. |
+
+`main` local đang ở `96835e2`.
+
+### Đề xuất đợt kế tiếp
+
+| Ưu tiên | Hạng mục | Người phù hợp |
+| --- | --- | --- |
+| 1 | Hoàn tất Q-8 và Q-7. Kiểm quyền sửa/xóa bảng tin từ API tới giao diện và xác nhận job MySQL chạy cô lập dòng họ khi có CI. | Backend và Frontend Codex, QA |
+| 2 | Hoàn tất E7.4 và xác minh migration L10 trên `cap2_test` khi có tài khoản. Giữ hành vi phiên đăng nhập và mạch hỏi lại khi chuyển cache. | Backend Codex |
+| 3 | K4 sau khi duyệt ảnh K3. Chuyển trang xác thực và ba layout sang bộ thành phần dùng chung, kiểm bàn phím và màn hẹp. | Frontend Codex |
+| 4 | L12–L13. Bổ sung phương ngữ và ngữ cảnh hội thoại, đo riêng từng nhóm trước khi trình danh sách khác biệt cho L14. | Backend Codex |
+| 5 | R9 sau khi xác minh cây 390 px trên điện thoại thật. Kiểm đường nối bám thẻ khi kéo. | Frontend Codex |
+
+## Đợt 01/12/2026 – kế hoạch (đợt 22 của mục J: K1–K3 + L10, xen E7.4 và Q-5..Q-9)
+
+Lead chia việc, mỗi người một nhánh `d0112-*` và một worktree ở `../CAP2-wt/d0112-*`; Lead xem mã, chạy "Kiểm tra trước khi xong",
+QA xác nhận rồi mới gộp vào main ở local (không push). Hai nhánh cũ chưa gộp được nhặt lại: `worktree-agent-a538ee…` (K1, 2 commit)
+và `worktree-agent-a3101e…` (Q-5, 3 commit); phần tách `clarificationResponses.js` chưa commit ở `worktree-agent-a9f5ff…` đưa vào L10.
+
+| Hạng mục | Việc | Nhánh | Ai | Xong khi |
+|---|---|---|---|---|
+| L10 | Hỏi lại có dấu và có nhớ: dạng hỏi lại chung `{kind, question, options[{id,label,hint}]}`, chọn bằng số/chữ có dấu/chip qua `sameAt`; câu chờ trả lời và lựa chọn lưu DB (migration `chatbot_pending_clarifications`, `chatbot_preferences`) qua repository thay `Map` | `d0112-l10-hoi-lai` | Backend | Nhóm "Không dấu mơ hồ" giữ/đạt ngưỡng; test DB giả: khởi động lại giữa câu hỏi lại và câu trả lời vẫn tiếp tục |
+| E7.4 | `src/platform/cache.js`, `platform/ai.js`; chuyển các `Map` cache cấp module trong `modules/` (trừ phần L10 đụng) sang `platform/cache.js` | `d0112-e74-platform` | Backend | Không còn `new Map()` cache cấp module trong `modules/` (trừ danh sách ghi rõ); số đo giữ nguyên |
+| Q-5 | Bảng quyền `config/permissions.js` + `can(user, action)`; thay phép so `role_id`/`role_name` rải rác, mỗi module một commit | `d0112-q5-bang-quyen` | Backend | Không còn `role_id === <số>` ngoài `config/` |
+| K1–K3 | K1 (nhặt lại), K2 bộ thành phần `shared/components/ui/*`, K3 trang `dev/ui-preview.html` + `dev/ui-shots.sh`, ảnh `docs/anh/ui-K3/` | `d0112-k1-k3-ui` | Frontend (thiết kế: UI/UX) | Đủ trạng thái, đi bằng bàn phím, test hàm thuần; ảnh 390x844 và 1280x800 |
+| K9 (phần 1), Q-7 | `Frontend/dev/check-css-budget.mjs` + `dev/css-budget.json` (hex ngoài `tokens.css`, class nút/modal mới), script đếm dòng Backend (file > 400 chỉ được giảm), nối vào `ci.yml`; job CI chạy `tests-integration` trên MySQL container | `d0112-k9-ci` | DevOps | Script chạy local ra số mốc; CI chưa chạy trên GitHub (không push) |
+| Q-8, Q-9 | Soát Frontend: bảng route × vai trò; `docs/PHAN_QUYEN.md` | `d0112-q89-phan-quyen` | BA | Người mới đọc một file là biết ai được làm gì |
+| L11 | Lỗi gõ và chính tả: `text/lexicon/typos.js`, hàm trong `text/repair.js` (Telex/VNI chưa chuyển, lẫn phụ âm vùng, lẫn âm cuối, viết tắt chuyển từ `typingNormalizer.js` sang lexicon – commit di chuyển riêng, dính chữ); ghi `meta.repairs`; nhóm đo "Lỗi gõ" | `d0112-l11-loi-go` | Backend 2 | Nhóm "Lỗi gõ" ≥ 80%; 30 câu phương ngữ/teencode và 25 câu gõ thực tế giữ nguyên; `typingNormalizer.js` ngắn đi |
+| Cây 390px | Cây mở ở 390px không bị cắt hai bên, tên không xuống dòng ở chế độ Chi tiết (hàm thuần ở `features/tree/model/`, CSS chỉ ở TreeCard*.css); chụp lại ảnh mẫu `docs/anh/` (nhãn đời ẩn, thanh công cụ mới) | `d0112-cay-390` | Frontend 2 | `tests/fixtures/treeSceneUpdate.js` chạy lại, ghi lý do; ảnh 390x844 và 1280x800 mới |
+| Thiết kế K2/K7 | Đặc tả trạng thái, cỡ, màu (chỉ biến), bàn phím cho K2; phác K7 (InfoCard, PersonHoverCard, DataTable) | `d0112-thiet-ke-k2-k7` | UI/UX | `docs/thiet-ke/K2_K7.md` |
+
+Không làm đợt này: L14 (chờ người dùng duyệt bật cờ), K7 phần mã (sau khi duyệt ảnh K3), migration trên DB thật.
+
+## Đợt 26/11/2026 – Q-3, Q-4, K6, L7–L8 (ba subagent song song, gộp vào main)
+
+Đã làm:
+- **Q-3:** route bí danh `/api/people`, `/api/families`… chuyển từ `server.js` sang `genealogy/tree.routes.js` (commit chỉ di chuyển), rồi dùng chung mảng middleware có schema với `/api/manager/...` (`genealogy/treeRouteChains.js`). Lỗ thật: bí danh trước đây không kiểm đầu vào. Frontend không gọi bí danh nào. Bỏ bản trùng `POST /api/manager/tree/layout/batch` trong `server.js` (539 → 463 dòng). Test `genealogy.treeAliasRoutes.test.js` (12).
+- **Q-4a:** khóa sửa giới hạn có hai lỗ, đã vá: `PATCH /families/:familyId` đổi được cha/mẹ/con sang người ngoài phạm vi (nay `update_family` bị cấm với khóa giới hạn); lưu bố cục (`people/layout`, `tree/layout/batch`) lấy `clan_id` client gửi nên ghi đè được bố cục dòng họ khác (nay dùng dòng họ của khóa). Test `genealogy.editKeyScope.test.js` (9; 4 đỏ trước khi vá).
+- **Q-4b:** `process-due` vốn đã chặn member; lỗ là manager một họ kích hoạt gửi ghi âm đến hạn của mọi họ. Nay chỉ admin. Test `voice.processDue.test.js`.
+- **K6:** chat AI kiểu cổ điển pha hiện đại: đầu đỏ son + vạch vàng, thẻ quan hệ như trang sổ gia phả, chip gợi ý/hỏi lại có gợi ý năm sinh · đời, nút "Sao chép", khung chờ dạng skeleton; bỏ 17 mã hex riêng của chat. `AIChat.css` tách ba file, `MessageBubble.jsx` tách ba thành phần (commit chỉ di chuyển). Ảnh 390x844 và 1280x800 ở `docs/anh/k6-chat/`; trang xem thử `Frontend/dev/chat-preview.html`, chụp lại bằng `Frontend/dev/chat-shots.sh`.
+- **L7–L8:** `intentParserService.js` 778 → 87 dòng; 27 parser tách vào `chatbot/intents/{identity,events,family,kinship,stats,person}.js`, bản cũ ở `intents/legacy/`. 26/27 parser đọc chữ có dấu khi bật `CHATBOT_ACCENT_FIRST` (`intents/accentMatch.js` bọc `text/pattern.js`, luật "câu trộn" ở L0); cờ đọc ở một chỗ `accentFirstFlag.js`. Hết nhầm "giờ"/"giỗ", "chị"/"chi", "còn"/"con", "Nhà thơ"/"nhà thờ"; tên giữ dấu ("ai tên Hòa" ra Phạm Thị Hòa, không ra Nguyễn Thị Hoa). Bộ có dấu thêm nhóm "Ý định có dấu" (29 câu). Test `chatbot.intentsAccent.test.js`, `chatbot.intentAccentMatch.test.js`.
+- **Số đo trên main sau khi gộp:** Backend 434/434; bộ chính 199/199, hội thoại 7/7; bộ có dấu 127/138 cờ tắt, 138/138 cờ bật; Frontend 169/169, lint 0 lỗi (112 cảnh báo như cũ), build qua.
+
+Còn mở:
+- K1–K3 còn mở tại mốc 26/11 và đã được gộp ngày 01/12. K6 tạo bộ CSS tối thiểu `Frontend/src/styles/ui/` (`ui-btn`, `ui-chip`, `ui-input`, `ui-skeleton`), mới chỉ chat nạp; xem kết quả K2 ở mục 01/12.
+- ~~Ở 390px nút 👍/👎 xuống dòng~~: đã sửa 26/11, nhãn nút "Xem trên cây" ẩn dưới 480px (còn biểu tượng, có `aria-label`); chưa chụp lại ảnh 390x844.
+- Chưa có ảnh "trước" của chat cũ (README ở `docs/anh/k6-chat/` ghi cách chụp từ commit trước K6). **S**
+- L8 còn `parseKinshipLookup` (mẫu đuôi câu viết hai lần); `TITLE_WORDS`, `NOT_A_NAME`, `nameBeforeField` còn mẫu viết hai lần vì parser cũ dùng chung. Xóa `intents/legacy/` và công tắc cờ khi duyệt L14. **M**
+- **Chờ người dùng duyệt bật cờ mặc định (L14):** `node scripts/chatbot-parser-diff.js` cho 12/344 câu khác nhau; mọi khác biệt ở bộ có dấu là sai → đúng, một câu bộ chính chỉ đổi chữ ("cô ruột" thành "cô").
+- ~~Voice lưu `error.message` thô~~: đã kiểm 26/11, không endpoint nào trả `voice_recording_recipients.error_message` cho client (`vrr.*` chỉ dùng trong hàm xử lý đến hạn, trả số đếm); chỉ lưu nội bộ. Hai endpoint trả `error_message` là của bảng `recordings`, chưa kiểm nội dung ghi vào đó. **S**
+- ~~`updateFamilyAPI` không ai dùng~~: đã xóa 26/11 (và dòng trong `Frontend/README.md`).
+- Nút xóa dòng họ ở trang admin dùng đúng chuỗi `admin.genealogy.messages.deleteTitle` (sửa 26/11).
+
+## Đợt 25/11/2026 – Sửa 8 điểm Astra ở S2–S3 (nhánh `s4-thu-trinh-duyet`)
+
+Đã làm: phiên bản đồ thị trợ lý tính từ dữ liệu cây (`chatbot/graphVersion.js`, TiDB không có trigger); migration
+`2026_11_25_fund_tables_upgrade.sql` đưa DB dựng từ init.sql cũ lên (cột quỹ, `event_id`/`person_id` cho NULL); `npm run migrate`
+giữ `GET_LOCK`, chạy lại được sau lỗi giữa file, ghi qua `process.stdout.write`; `.env.local.example`/README: kiểm chứng chỉ TiDB,
+tài khoản DB riêng cho `cap2_test`. Còn mở:
+
+- Chưa tạo tài khoản `<prefix>.cap2_test` trên cụm (người quản trị cụm chạy 2 câu SQL trong README), `.env.local` vẫn dùng tài khoản cũ. **S**
+- ~~Dấu vân tay đồ thị không gồm `person_aliases` / chính sách dòng họ~~: 26/11 đã thêm `clans.genealogy_policy` (vùng miền xưng hô nằm trong đồ thị đệm) vào bản mở rộng của dấu vân tay. `person_aliases` không cần vì tìm tên đọc thẳng DB. Câu SQL mới chưa chạy trên DB thật (chỉ test giả lập); lần chạy `npm run migrate`/e2e đầu trên `cap2_test` là lần kiểm đầu tiên. Nếu lỗi cột, mã tự lùi về bản gốc.
+- ~~`relationship_cache` chỉ được ghi, không ai đọc~~: đã bỏ phần ghi (`persistRelationshipCache` trong `relationshipEngine.js`) 26/11; đã có `pathCache` trong bộ nhớ. Bảng vẫn còn trong schema, bỏ bảng cần một file migration. **S**
+
+## Đợt 25/11/2026 – S4: bộ thử trình duyệt (nhánh `s4-thu-trinh-duyet`)
+
+Đã làm: thư mục `e2e/` (Playwright, Chromium), chạy bằng `npm run test:e2e` ở gốc repo; job `e2e` trong CI dùng MySQL 8 trong container,
+`npm run migrate` dựng schema. Dữ liệu: `Backend/scripts/e2e-seed.js` (3 tài khoản `e2e_*@example.test`, dòng họ "E2E Họ Thử" 5 người;
+dừng nếu `DB_NAME` trống hoặc `defaultdb`, hoặc DB đang nối khác `DB_NAME`). LLM giả `e2e/fake-llm.mjs` giả API Groq qua `GROQ_BASE_URL`,
+không sửa mã backend. Luồng phủ: đăng nhập admin/manager/member (+ sai mật khẩu), mở cây, toàn màn hình (vị trí fixed, phủ cửa sổ, thoát bằng nút
+và Esc), trang quản lý gia phả của admin, AI điền form sự kiện rồi lưu. Đã thử đưa lại hai lỗi 15/11 (toàn màn hình, trang admin sập): test bắt được cả hai.
+Chạy trên `cap2_test`: 9/9 (gồm một test "lỗi đã biết" dưới đây). Còn mở:
+
+- ~~Nút chat AI đè nút "Toàn màn hình" ở 1280x800~~: đã sửa 25/11 (cụm zoom và nút (+) nâng lên khi trang có khung chat); đã gỡ `test.fail()`.
+- Job `e2e` chưa chạy trên GitHub (chưa push): schema chưa thử trên MySQL 8 thật (chỉ TiDB), lần chạy CI đầu là lần kiểm đầu tiên. **S**
+- LLM giả chỉ trả lời "AI lập kế hoạch sự kiện"; chưa giả lỗi 429 / câu trả lời bị cắt (lỗi 15/11 thứ ba vẫn chỉ có unit test `chatbot.groqFallback`). **S**
+- Chưa phủ: điện thoại 390x844, trợ lý chat, xuất ảnh cây, sửa cây. **M**
+
+## Đợt 25/11/2026 – S2, S3: DB thử và schema dựng lại được từ repo (nhánh `s2s3-db-thu-va-schema`)
+
+Đã làm: `database/schema/` nay đủ 48 bảng như DB thật (`init.sql` 23 bảng lõi gồm gói cước, quỹ, `password_reset_tokens`; `02_modules.sql`,
+`03_modules.sql`; `04_seed.sql` có ba vai trò và gói `FREE`). DDL lấy từ cấu trúc DB đang chạy (chỉ cấu trúc, không dữ liệu), viết lại hợp TiDB:
+khóa chính và `AUTO_INCREMENT` nằm trong `CREATE TABLE` (bỏ `ALTER ... ADD PRIMARY KEY` / `MODIFY ... AUTO_INCREMENT`), cột `spouse_a_id`/`spouse_b_id`
+là generated `VIRTUAL` trong `CREATE TABLE families`, mọi bảng `IF NOT EXISTS`. `npm run migrate` chạy `database/schema/*.sql`, rồi file
+`database/migrations/*.sql` mới hơn mốc 15/11 (ghi ở bảng mới `schema_migrations`), rồi `ensure*()`. Đã dựng `cap2_test` từ trống hai lần:
+31/31 ensure, 49 bảng (48 + `schema_migrations`), cột/kiểu/index khớp DB thật. README có mục "Database thử". Test: `tests/schema.sqlFiles.test.js`. Còn mở:
+
+- Các file migration cũ (đến 15/11) không chạy nữa, chỉ giữ làm lịch sử; file trigger `2026_05_28_02_chatbot_graph_version_triggers.sql` không áp được
+  trên TiDB nên `family_graph_versions` không tự tăng khi sửa cây (cần kiểm bộ nhớ đệm đồ thị trợ lý có dựa vào nó không). **S**
+- Gói `FREE` mẫu đặt `account_limit = 20` (số giả định; DB thật có gói FREE do admin tạo, chưa đối chiếu giới hạn tài khoản). **S**
+- Chưa thử Docker MySQL (máy không có Docker): `init.sql` có khóa ngoại tới bảng ở `02_`/`03_`, dựa vào `FOREIGN_KEY_CHECKS = 0`. **S**
+- `ensure*()` vẫn còn trong `src/modules` (E7.9 bản đầy đủ chưa làm). Khi DB thật đổi cấu trúc, sinh lại `database/schema/` cho khớp. **M**
+
+## S6 quy tắc mật khẩu (25/11/2026, nhánh `s6-quy-tac-mat-khau`)
+
+Đã làm: quy tắc chung ở `Backend/src/shared/validation/passwordPolicy.js`: tối thiểu 8 ký tự, có chữ và số, không trùng email
+(cả phần trước @) hay tên đăng nhập. Lỗi trả `code: 'WEAK_PASSWORD'` kèm `reason`. Áp ở đăng ký, đăng ký dòng họ kèm Manager,
+admin tạo dòng họ kèm Manager, admin tạo Manager, admin tạo tài khoản, admin đặt mật khẩu hộ, manager tạo thành viên kèm tài khoản,
+manager đặt mật khẩu hộ, tạo tài khoản khi thêm/sửa người trên cây, nhận lời mời, đặt lại mật khẩu bằng mã, tự đổi mật khẩu.
+Đăng nhập không áp quy tắc, nên tài khoản cũ có mật khẩu yếu vẫn vào được. Giao diện có bản sao quy tắc ở `Frontend/src/shared/utils/passwordPolicy.js`
+(lỗi đi qua `shared.passwordPolicy.*`), có test so khớp hai bản. Mọi form đặt mật khẩu đều kiểm phía giao diện, kể cả form tài khoản
+của admin và manager, form trên cây. Lỗi `WEAK_PASSWORD` từ API hiện qua i18n: `friendlyErrorMessage` đọc `reason` ở `error.data`,
+`api/authService` và `api/adminService` nay gắn thân phản hồi vào lỗi. Tự đổi mật khẩu và manager đặt hộ không còn `trim()` mật khẩu mới.
+Còn mở:
+
+- **Việc của anh Quyết:** tự đổi mật khẩu hai tài khoản tạo ngày 15/11 trên DB thật. **S**
+- Chưa thử trên trình duyệt.
+
+## Đợt 25/11/2026 – Giao diện thanh công cụ cây và chọn cây đang xem
+
+- Thanh công cụ máy tính chia ba cụm: tìm người | xem cây nào + Tổng quan/Chi tiết | Thêm người, Xuất ảnh, Bố cục ▾, ⋯.
+  Nút phụ có chữ (dưới 1180px chỉ còn icon). Tự sắp xếp, Lưu bố cục và nhóm "Bố cục" cũ gom vào menu "Bố cục";
+  "Xoá bố cục nháp" có màu cảnh báo; menu ⋯ ngắn lại nên không còn bị cắt. Tiêu đề nhóm menu viết thường.
+- Chọn cây (`TreeToolbarParts/TreeViewPicker.jsx`, thay `TreeViewModeSelector.jsx`): hai lựa chọn "Cả dòng họ" / "Theo một người"
+  (ghi rõ là tổ tiên, con cháu, vợ chồng), danh sách người hiện sẵn theo đời, gõ để lọc; nút ghi "Theo: <tên>" và có nút × về cả dòng họ.
+- Điện thoại: nút chọn cây nằm cạnh "Tìm người" ở trên cùng; bảng "Xem cây" gồm cả Tổng quan/Chi tiết; bỏ "Tìm tôi" trùng trong nút (+).
+- Gom nút là hàm thuần `toolbarGroups.js` (test `tests/treeToolbarGroups.test.js`), không sửa `FamilyTreeEditor.jsx`.
+- **Còn mở:** ảnh mẫu `docs/anh/` chưa chụp lại (thanh công cụ đổi); CSS cũ `.fte-viewMode`/`.fte-rootPicker` trong `FamilyTreeEditor.v2.css` không còn dùng,
+  đã xoá 26/11 (47 quy tắc ở hai file CSS, không JSX nào dùng); ở 390px cây lúc mở vẫn bị cắt hai bên và tên xuống dòng ở chế độ Chi tiết (có từ trước, thuộc phần vẽ cây).
+
+## Đợt 25/11/2026 – Q-1 + Q-2: trợ lý không lộ liên hệ, chỉ hỏi với tư cách chính tài khoản (nhánh gộp `q12`)
+
+Đã làm:
+- Q-2: `resolveViewerPersonId` (`Backend/src/modules/chatbot/viewerPerson.js`) thay chỗ đọc `currentMemberId` ở `/ask`, `/history`, xóa lịch sử,
+  `/suggestions`, `/relationship/:id`, 👍/👎. Chỉ nhận hồ sơ chính hoặc liên kết `self` của tài khoản trong đúng dòng họ, bỏ liên kết `self`
+  đã cấp cho tài khoản khác.
+- Q-1: SĐT/email/địa chỉ của người khác không vào JSON trả về, metadata lưu, prompt LLM. Tin cũ: `chatbotHistoryMetadata.filterHistoryRows`
+  che cả giá trị liên hệ trong chữ (message, metadata) ở `/history` và ở ngữ cảnh hội thoại gửi LLM. Tìm tên khi đồ thị lỗi trả rỗng cho thành viên.
+- `/history` cho thành viên chưa gắn hồ sơ đọc tin `current_member_id IS NULL` của chính tài khoản.
+- Test: `chatbot.viewerPerson`, `chatbot.historyContact`, `chatbot.historyText`, `chatbot.graphFailure`, `chatbot.contactLeak` (chạy toàn bộ
+  CASES và CONVERSATION của bộ đo).
+
+Còn mở:
+- `/api/chatbot/path`: manager/admin tra quan hệ A–B tùy ý trong dòng họ (đã chốt 25/11). Từ Q-8, thành viên thường bị ép đi từ hồ sơ của chính mình (cùng bộ phân giải với `/ask`).
+- ~~Frontend hiện tên "góc nhìn" khác người trợ lý dùng~~: đã soát 26/11, Frontend lấy cả id và tên từ `/api/me/context` và `POST /context/person` (máy chủ luôn trả cả hai khi thành công), không tự ghép. Route `POST /api/me/context/person` nay có schema `setCurrentPerson`. Còn mở: id sai gửi lên `/ask` vẫn bị bỏ qua lặng lẽ. **S**
+- ~~Chưa có test `/ask` với id người khác~~: đã thêm 26/11 `tests/chatbot.askViewer.test.js` (thành viên gửi `currentMemberId` của người khác, tin lưu mang hồ sơ của chính họ).
+- Che liên hệ trong chữ dựa trên khớp đúng giá trị đang lưu: giá trị đã sửa sau khi tin được lưu thì không khớp nữa. **S**
+
+## Soát schema DB 15/11/2026 (DB TiDB đang cấu hình trong `Backend/.env`)
+
+DB được dựng từ `init.sql` cũ nên thiếu phần gói cước và quỹ. Đã thêm và áp `database/migrations/2026_11_15_billing_fund_missing_schema.sql`
+(bảng `plans`, `subscriptions`, `payments`, `fund_campaigns`, `password_reset_tokens`; 9 cột `event_costs`, 5 cột `event_contributions`). Còn mở:
+
+- Đã tạo 4 gói qua API quản trị (FREE 200 hồ sơ, BASIC 49k/tháng, STANDARD 99k/tháng, PREMIUM 199k/tháng). Giá và giới hạn là số đề xuất,
+  sửa ở trang quản trị gói. Repo vẫn chưa có dữ liệu mẫu cho `plans`: DB mới phải tạo lại gói `FREE`, nếu không thêm người báo 500.
+- `GROQ_MODEL=llama-3.3-70b-versatile` trong `.env` (và trên Render nếu đặt giống) đã bị Groq gỡ: mỗi lần khởi động tốn một lần gọi 404 rồi mới
+  chuyển model dự phòng. Nên xóa biến này hoặc đặt `openai/gpt-oss-120b` (qwen chỉ được 1000 token ra/phút ở gói miễn phí). **S**
+- Nhãn "Đời N" trên cây nay mặc định ẩn (bật ở tuỳ chỉnh giao diện cây, lưu theo `tree_style.showGenerations`): ảnh mẫu `docs/anh/` còn nhãn đời,
+  cần chụp lại bằng `Frontend/dev/tree-shots.sh`. Hai thanh menu admin/manager đổi sang nền đỏ son: chưa soát ở 390x844. **S**
+- Trang admin "Quản lý gia phả": nút xóa dòng họ đang dùng nhầm chuỗi "Không thể xóa dòng họ" làm nhãn (title). **S**
+- `plans`, `subscriptions`, `payments`, `fund_campaigns` không có `CREATE TABLE` ở đâu ngoài file migration trên, và `npm run migrate` không chạy file `.sql`:
+  DB mới phải áp tay file này (gộp vào việc sinh lại `init.sql`, E7.9).
+- Bảng có trong schema cũ nhưng mã không còn dùng, không tạo lại: `payment_events`, `system_settings`, `photo_restorations`.
+
+## Đã xong, gỡ khỏi các danh sách cũ
+
+| Mục trong docs cũ | Bằng chứng trong mã |
+|---|---|
+| Đưa bộ đo chatbot vào CI có ngưỡng | `.github/workflows/ci.yml`: `chatbot-e2e-check.js --min 82 --min-conversation 7` |
+| Hỏi "con trưởng / con thứ N / con út" | `intentParserService.js:203`, `chatbotController.js:698` |
+| Giỗ theo người (`death_anniversary_lunar`) | `calendar.controller.js:534-630`, `chatbotController.js:1048` |
+| "Tải thêm" cho bảng tin bài viết | `GeneralPosts.jsx` + `getGeneralPosts({ beforeId })` |
+
+---
+
+## Xong trong đợt 22/10/2026 (commit `3c4c6c8`..`ffba8f8`)
+
+- 2.1 i18n: ~330 chuỗi trong 21 file + test so khớp key vi/en (`Frontend/tests/localeParity.test.js`). Tiêu đề cột bảng sự kiện ở `TaskManagementPage.jsx` đã dùng `t()` (kiểm lại ở đợt 6).
+- 2.2 "Xem trên cây" từ chat (`?focus=&highlight=`), 2.3 "Tải thêm" thông báo/kỷ niệm/sự kiện quản lý, 2.4 log câu chưa hiểu + `scripts/chatbot-unknown-report.js`, 2.5 👍/👎.
+- Chat: giao diện mới, màn chào, mobile toàn màn hình, báo máy chủ khởi động, xóa lịch sử (ẩn mềm), chuẩn hóa cách gõ (không dấu, viết tắt) an toàn với tên người. E2E 107/107.
+- Test backend không thể chạm DB thật (`tests/setup.env.js`).
+
+**Deploy backend lần này cần:** sao lưu DB, rồi `npm run migrate` (bảng `chatbot_feedback`, cột `chatbot_messages.hidden_at`). Chưa migrate thì chat vẫn chạy, chỉ 👍/👎 và xóa lịch sử báo lỗi.
+
+Đợt 2 cùng ngày (`d7cec89`..`a3e019a`):
+- Chatbot hiểu 30 câu phương ngữ/teencode/lỗi l-n/câu kể dài (e2e 137/137, test tên người `tests/chatbot.dialectTeencode.test.js`).
+- 2.6/2.7: `ConfirmDialog` + `useConfirm()` thay toàn bộ 17 `window.confirm`; modal có form hỏi "bỏ thay đổi?" khi Esc/bấm nền (`useDismissable`).
+- `LoadingState`/`EmptyState`/`ErrorState` dùng chung, lỗi thân thiện (`friendlyError.js`), banner "máy chủ đang khởi động" toàn app (`services/pendingRequests.js`).
+
+Đợt 3 (23/10) — commit `c8ac2dc`..`0b6e191` đã lên main:
+- Lỗi hành động hiện thông báo thân thiện (giữ message nghiệp vụ 4xx), `Loading/Error` state dùng chung cho trang admin.
+- Chatbot hiểu thứ bậc sinh ("anh hai", "chú út", "bác cả", "cô ba", "thím năm", "dượng ba"), e2e 166/166.
+- Sự kiện được giao của member: phân trang keyset + "Tải thêm".
+- Gợi ý chủ động giỗ/sinh nhật trong 14 ngày tới (đi qua luồng bản nháp nhắc lịch).
+- Thay đổi này: chip gợi ý hiển thị `hint` ("còn 5 ngày") và biểu tượng lịch cho `create_event_draft`; `.gitignore` bỏ qua `.claude/worktrees/`.
+
+Còn mở từ đợt này:
+- ~~Rà 4 ca e2e tự đặt; lọc thứ bậc "chú út/bác cả/thím ba"/"anh hai/chú út"; "ong co" không dấu~~ Xong (e2e 166/166): thứ bậc giữ qua chuẩn hóa (`kinshipBirthOrder.js`), "hai/ba/năm…" mơ hồ Nam/Bắc thì hỏi lại khi hai cách hiểu cho hai người khác nhau.
+- ~~Lỗi hành động hiện `err.message` thô; trang admin chưa có state chung~~ Xong (đợt 3). Còn: `ErrorState` ở trang admin chưa có nút "Thử lại".
+- ~~Danh sách sự kiện của member chưa phân trang~~ Xong (đợt 3, keyset + "Tải thêm").
+- "ba co toi" không dấu nay hiểu là cụ (mơ hồ với "bà cô"); "chu ba/thim ba" không dấu chưa nhận thứ bậc.
+- Chưa ai mở giao diện mới trên trình duyệt thật (390px/1280px).
+
+Đợt 4 (23/10) — commit `fb6587f`..`03e5681` (chưa push):
+- Hết phiên đăng nhập thì chuyển về `/login?redirect=...`, đăng nhập xong quay lại trang cũ.
+- Validate đầu vào (`Backend/src/shared/validation/`) cho route ghi: auth, tree, fund, post, invitation, đổi role, task, kỷ niệm, hồ sơ, thông tin/đăng ký dòng họ, tài khoản admin, lưu trữ. Lỗi trả 400 dạng `{success:false,message,errors:[{field,message}]}`.
+- Cây gia phả thu gọn/mở rộng nhánh: mặc định 3 đời quanh người đang xem, nhớ theo từng người dùng + dòng họ, có "mở hết/đặt lại" và badge +N.
+- Trang "Sổ gia phả" in/lưu PDF (`/user|/manager/genealogy-book`): gom theo đời, lọc nhanh, chỉ người còn sống; có link từ trang cây.
+- Xuất cây bằng SVG vector: PNG 1–4x rasterize từ SVG, nhúng font, thẻ tham chiếu; giữ các tùy chọn cũ (chế độ, nền, tiêu đề, khung, giao diện).
+- Chatbot: giỗ/sinh nhật gắn `person_id`, lặp hằng năm (tự điền ngày từ hồ sơ); sửa/xóa lịch qua chat có thẻ xác nhận, chỉ lịch của chính mình. Từ thứ bậc sinh không dấu ("chu ba", "thim nam"...).
+- CSS mobile: panel thông báo, modal/bảng quỹ-thành viên-bài viết, cỡ input/nút chạm, xuống dòng chữ dài. Admin có nút "Thử lại" ở `ErrorState`.
+
+**Deploy backend đợt này cần:** sao lưu DB, rồi `npm run migrate` (bảng `chatbot_feedback`; cột `chatbot_messages.hidden_at`, `calendar_events.person_id`, `calendar_events.repeat_yearly`).
+
+Còn mở từ đợt 4:
+- Chưa QA trên trình duyệt thật: agent Chrome không gõ mật khẩu production, người dùng phải tự đăng nhập.
+- Ảnh đại diện khi xuất cây vẫn là chữ cái đầu, chưa nhúng ảnh thật.
+- Validate chưa phủ route calendar/events.
+- "ba co toi" vẫn mơ hồ (cụ vs bà cô).
+
+Đợt 21 (15/11) — AI tiếng Việt: L4 (`text/pattern.js`) và L6 (parser quan hệ đọc chữ có dấu, sau cờ).
+
+- **L4** `chatbot/text/pattern.js`: mẫu câu viết một lần bằng chữ có dấu (`'^{kin} của {self} {ask:who}'`), khớp ba mức, trả `groups` cắt từ câu gốc. Nhóm từ ở `text/lexicon/groups.js` (dạng không dấu tự sinh). Mức 2 chỉ bỏ qua loại thanh: "lả" khớp "là", còn "ba" không khớp "bà", "cô" không khớp "cố". Test `tests/chatbot.text.pattern.test.js` (6).
+- **L6** `chatbot/text/relationshipParser.js` + `text/lexicon/kinshipEdges.js`: "bà" là bà, "ba" trong câu có dấu là cha, "cố" là cụ; câu không dấu trả mọi cách đọc (`readings`). `relationshipParsing.js` chọn parser theo cờ `CHATBOT_ACCENT_FIRST` (mặc định **tắt**) và có `pickRelationshipReading`: các cách đọc ra cùng người thì trả lời, khác người thì hỏi lại. Nối vào `chatbotController.js` (ba chỗ), `queryPlannerService.js`, `kinshipReferenceService.js`. Test `tests/chatbot.text.relationshipParser.test.js` (8, chạy cho cả hai parser).
+- **Số đo:** Backend 299 → 313 test. Bộ có dấu thêm nhóm "Chuỗi quan hệ" 13 câu (96 → 109 câu).
+
+  | | Bộ chính | Hội thoại | Bộ có dấu | Nhóm "Chuỗi quan hệ" |
+  |---|---|---|---|---|
+  | Cờ tắt (đang chạy thật) | 199/199 | 7/7 | 99/109 | 3/13 |
+  | Cờ bật | 199/199 | 7/7 | 109/109 | 13/13 |
+
+- **Lỗi đang có trên bản chạy thật (cờ tắt), lộ ra từ nhóm mới:** parser cũ bỏ dấu cả câu nên "Bà của Trần Văn Khôi" trả cha của Khôi, "Cố của …" trả cô, "Con của bà tôi" trả con của cha, "Chồng của bà tôi" trả vợ của cha; câu không dấu "ba cua …", "co cua …" tự chọn cha/cô thay vì hỏi lại. Bật cờ thì cả 10 câu đúng.
+- **Danh sách khác biệt** (`node scripts/chatbot-parser-diff.js`): 11/315 câu đổi câu trả lời. 10 câu là nhóm "Chuỗi quan hệ" (sai → đúng). Câu còn lại chỉ đổi chữ: "con của cô ruột tôi thì là gì của tôi" → "chưa tìm thấy con của cô của bạn" (mất chữ "ruột" trong nhãn, vẫn đúng người). **Chờ người dùng xem danh sách này rồi mới bật cờ mặc định (L14).**
+- CI thêm một bước chạy hai bộ đo với cờ bật, `continue-on-error` (chỉ in số, chưa chặn).
+- `chatbotController.js` 2.693 → 2.690 dòng. Dài thêm: `kinshipTermService.js` +2, `queryPlannerService.js` +1, `kinshipReferenceService.js` +6, `text/nameMatch.js` +17 (`restoreAccents`).
+- **Khác kế hoạch L6:** không sửa `relationshipExpressionResolver.js` (việc chọn cách đọc nằm ở `relationshipParsing.js` vì phải gọi `resolveKinshipChain`); cờ áp cho cả `queryPlannerService` và `kinshipReferenceService`, không chỉ hai chỗ trong controller, vì câu "Con của bà tôi" đi qua hai file đó; script so sánh so câu trả lời cuối của bộ đo thay vì so kết quả parser. `text/pattern.js` đổi câu sang dạng tương ứng rồi khớp (mỗi ký tự thành đúng một ký tự) thay cho sinh lớp ký tự.
+- **Còn mở:**
+  - Câu hỏi lại ở luồng tìm người vẫn in cụm không dấu ("Có 2 người khớp với "ba toi"") vì parser ý định cũ cắt tên trên câu đã bỏ dấu; `restoreAccents` chỉ là cầu tạm, bỏ khi xong L8.
+  - "vo cua ba toi la ai" (không dấu) hỏi lại giữa cha và hai bà, dù chỉ cha có vợ trong dữ liệu: luồng tìm người chọn người trước rồi mới tìm vợ.
+  - `coreferenceResolver.js` còn gọi parser cũ (L13). "ma", "vợ chồng" có trong parser cũ, không có trong bảng từ không dấu.
+  - Từ không ghi cạnh ở `kinshipEdges.js` (dượng, ông chú, bà cô, ông trẻ…) chỉ trả lời được khi gia phả có nhãn tương ứng.
+  - L7–L8, L10, phần còn lại của L11, L12–L17.
+- **Database:** tên máy chủ Aiven trong `.env` không còn phân giải DNS (kiểm 15/11 trên ba máy chủ DNS). Aiven bỏ gói MySQL miễn phí: không tạo mới từ 6/11/2026, **21/12/2026** tắt và xóa dữ liệu lẫn bản sao lưu. Việc của người dùng: vào console.aiven.io xem dịch vụ còn không, bật lại và `mysqldump` ngay (`docs/SAO_LUU.md`), rồi chọn nơi mới (mục E/H của kế hoạch chưa tính việc này).
+
+Đợt 20 (15/11) — soát phân quyền Backend, chỉ lập kế hoạch (mục Q của `KE_HOACH_TONG_THE.md`), không đổi mã:
+- Chưa thấy lỗ hổng ở: xác thực route, cô lập dòng họ của trợ lý, quyền sửa cây của member, ẩn thông tin liên hệ, phòng socket.
+- Đã xác nhận cần sửa: trợ lý nhận `currentMemberId` từ client (hỏi "với tư cách" người khác trong cùng họ); route bí danh trong `server.js` không có schema kiểm tra đầu vào; vai trò so bằng số rải rác; test quyền ít và test cô lập không chạy trong CI.
+- Cần kiểm thêm (chưa biết có lỗi không): dữ liệu gửi LLM và payload của trợ lý có mang SĐT/email/địa chỉ không; khóa sửa giới hạn có nối được tới người ngoài phạm vi không; `process-due` của voice; toàn bộ Frontend.
+- Chờ người dùng duyệt các bước Q-1..Q-9 và ba câu ở Q3.
+
+Đợt 19 (14–15/11) — viết lại lõi vẽ cây (N10: R1–R8) và phần đầu AI hiểu tiếng Việt có dấu (L1, L2, L3, L5, L9, một phần L11). Chưa commit.
+
+**Cây (Frontend):**
+- Lõi vẽ nằm ở `features/tree/model/` (hàm thuần, chạy được bằng `node --test`): `config.js`, `geometry.js`, `personOrder.js`, `unions.js`, `layout/` (`blocks`, `generationRows`, `autoLayout`), `scene/` (`cardMetrics`, `nodes`, `anchors`, `displayTree`, `routes`, `lines`, `bounds`); hook `hooks/useTreeScene.js`.
+- Xóa `treeLines.js` (623 dòng, không ai dùng), `treeLayout.js`, `treeDisplayNodes.js`, `treeConstants.js`, các nhánh `USE_LOCAL_DRAFT_LAYOUT`, state `displayNodePositions`, phần đọc/ghi bản nháp bố cục ở localStorage. `treeUnions.js` chuyển thành `model/unions.js`.
+- Tự sắp xếp chạy 1 lần cho mỗi bản dữ liệu (trước 2 lần); mô hình vợ chồng dựng 2 lần (trước 3). Người không có quyền sửa bố cục không còn dựng tay nắm chỉnh đường (`controls: false`).
+- Kết quả vẽ **không đổi**: test `treeScene.snapshot.test.js` so mã băm vị trí, thẻ, điểm nối, chuỗi đường nối của 7 cây mẫu (tới 2.000 người, màn hình ngang/dọc, đường đã chỉnh tay, xuất ảnh) với ảnh chuẩn chụp từ mã cũ; bộ ảnh `tree-shots.sh` mã mới so mã cũ lệch 0,000% ở cả 15 ảnh. Thêm `treeScene.invariants.test.js` (23 test: không chồng thẻ, mỗi người một thẻ chính, thứ tự anh chị em, giữ vị trí kéo tay).
+- Số dòng: lõi vẽ 1.575 dòng đang dùng + 623 dòng chết → 1.395 dòng; `FamilyTreeEditor.jsx` 3.774 → 3.653. Frontend 153 test, ESLint 0 lỗi / 110 cảnh báo (như trước), build OK.
+- **Khác kế hoạch N10:** không dùng cờ `?scene=new` (thay bằng so mã băm với mã cũ trước khi xóa); nhánh đường "trục ngang" và "trục dọc" chưa gộp làm một vì gộp sẽ đổi hình, chỉ tách thành hai hàm ngắn dùng chung bộ ghi đường; `scene/lines.js` 204 dòng; `buildUnionModel` trong `model/unions.js` vẫn là một hàm khoảng 120 dòng (chuyển nguyên văn).
+- **Còn mở:** R9 (đường nối bám theo thẻ khi kéo); ba câu ở N10 chưa có trả lời nên giữ nguyên kéo chỉnh đường nối, đổi cỡ thẻ, lưu vị trí theo người; chưa thử tay trên trình duyệt (kéo thẻ, kéo đường nối, xuất ảnh, thu gọn nhánh), mới có test và ảnh chụp tự động; ảnh mẫu `docs/anh/cay-A3/mau` lệch 0,08–0,99% so với ảnh chụp trên máy này từ trước khi sửa (do môi trường chụp), nên chụp lại bộ mẫu.
+
+**AI tiếng Việt (Backend):**
+- Bộ đo mới `node scripts/chatbot-e2e-check.js --suite accent` (96 câu, dòng họ mẫu `scripts/chatbot-e2e/datasetAccent.js`): số mốc trước khi sửa **62/90**, sau khi sửa **96/96** (thêm 6 câu quyền hạn). Bộ cũ giữ 199/199, hội thoại 7/7. CI có ngưỡng từng nhóm. Dòng họ Lê chuyển ra `scripts/chatbot-e2e/datasetLe.js` (file script 700 → 682 dòng).
+- Mới: `chatbot/text/vietnameseText.js` (toNFC gộp dấu rời và kiểu hoà/thuỷ, ba mức so khớp, tách từ), `text/lexicon/` (xưng hô viết một lần có dấu; bảng không dấu và bảng mơ hồ tự sinh: `ba` = cha/bà, `co` = cố/cô), `text/repair.js` (sửa sai thanh và sót dấu trong câu có dấu, không đụng tên người), `text/nameMatch.js` (Hòa thắng Hoa/Hóa khi gõ có dấu; câu không dấu thì hỏi lại), `intents/personFields.js`. `kinshipTermService.js` đọc từ lexicon (228 → 110 dòng). Test `tests/chatbot.text.test.js` (+8), Backend 299 test.
+- Sửa lỗi lộ ra từ bộ đo: "Cô tôi tên gì?" bị hiểu là tìm người tên "Toi Gi"; "Ba mẹ tôi là ai?" trả cha của mẹ; "Trần Văn Nam sinh năm nào?" cắt mất chữ Nam vì coi là "năm sinh"; "Hưng là ai?" (tên một chữ) báo ngoài phạm vi; "co toi la ai" trả lời thẳng là cô dù họ có cả cố.
+- Quyền hạn: không sửa khâu lấy dữ liệu và lọc quyền; nhóm "Quyền hạn" trong bộ đo kiểm thành viên thường hỏi bằng câu có dấu, sai thanh, không dấu, tên một chữ đều không nhận SĐT/email/địa chỉ.
+- **Khác kế hoạch L:** chưa viết `text/pattern.js` (L4) và chưa viết lại parser quan hệ (L6) hay tách 27 parser (L7–L8), nên `intentParserService.js`, `relationshipQueryParser.js`, `memberSearchService.js` vẫn bỏ dấu ở nhiều chỗ; phần sửa lần này là lớp chuẩn hóa chạy **trước** các parser cũ. Mức 2 (bỏ thanh) coi "bà" và "ba" giống nhau, khác câu ghi ở L2; lớp sửa dấu chỉ sửa khi có đúng một từ khớp nên không lẫn hai từ này. Không dùng cờ `CHATBOT_ACCENT_FIRST` vì chưa thay parser nào.
+- **Rủi ro cần theo dõi:** lớp sửa dấu có thể đổi nhầm một từ thường ngoài danh sách giữ nguyên (`text/lexicon/words.js`, `KEEP_WORDS`) thành từ gia phả, ví dụ đã gặp "cái nôi" → "nội" (đã thêm vào danh sách). Thêm từ vào danh sách khi gặp trong câu thật (`chatbot-unknown-report.js`).
+- Ba file cũ dài thêm vài dòng (trái quy ước "không làm file cũ dài thêm"): `memberSearchService.js` +7, `typingNormalizer.js` +2, `chatbotController.js` +2. `intentParserService.js` 782 → 778.
+- **Còn mở:** L4, L6–L8, L10 (lưu trạng thái hỏi lại vào DB, chip hỏi lại), phần còn lại của L11 (Telex, l/n, s/x), L12–L17.
+
+Đợt 18 (14/11) — chỉ lập kế hoạch, không đổi mã:
+- `KE_HOACH_TONG_THE.md` thêm mục J (lộ trình tiếp theo, hai luồng UI và AI), K (giao diện cổ điển pha hiện đại, K1–K10), L (AI hiểu tiếng Việt chi tiết, L1–L17), M (cách giao việc cho Opus/Sonnet).
+- Thêm mục N (vẽ và hiện cây, N1–N9), O (tương tác trên cây, O1–O5), P (bầu người phụ trách công việc, P1–P7; sáu câu cần quyết ở P8).
+- Thêm N10 (viết lại lõi vẽ cây, R1–R9) sau khi đọc mã: `treeLines.js` 623 dòng là mã chết; sắp xếp chạy 2 lần và `buildUnionModel` 3 lần mỗi lần dữ liệu đổi; `buildDisplayTree` 300 dòng, `buildDisplayTreeLines` 350 dòng. Ba câu cần quyết trước R6: giữ kéo chỉnh đường nối, giữ đổi cỡ thẻ, lưu vị trí theo người hay theo thẻ.
+- Người dùng đã bảo làm ngay phần vẽ cây và phần AI tiếng Việt (xem Đợt 19). **Còn chờ duyệt:** K (giao diện) và P (bầu người phụ trách), cùng các câu hỏi ở mục I, N10, P8. Ba câu hỏi mới ở mục I (phông chữ điều khiển, LLM khôi phục dấu, nhớ vùng miền theo tài khoản).
+
+Đợt 17 (12/11) — Giai đoạn 3 (A3, H1.1, H1.4, H1.5, H4.2, H4.4, E7.3):
+- **A3.1** nhãn "Đời N" tách khỏi dải đời thành lớp riêng, dính mép trái vùng nhìn (`--fte-view-left` do `useTreeViewport` ghi thẳng lên DOM), nằm dưới thẻ để không che tên.
+- **A3.2** cụm nút zoom thêm "Tìm tôi" và "Về thủy tổ"; tìm người/nhảy tới làm thẻ nháy sáng (`utils/tree-editor/treeFlash.js`, class `is-flash` trong `TreeCardExtras.css`). Phóng/di chuyển cây chạy ngay khi bật giảm chuyển động (`motionMs`).
+- **A3.3** điện thoại: nút zoom, nút thanh thao tác thẻ và các nút trong bảng ≥ 44px (`pointer: coarse`); bảng chi tiết vợ chồng thành bảng trượt từ dưới lên ở ≤ 680px; `100vh` → `100dvh` ở CSS cây, layout, auth, manager, time-capsule; popup kết quả tìm không tràn. Sửa lỗi Đợt 16: "vừa khít" lúc mở cây trên điện thoại bị `centerOnInit` ghi đè → tắt `centerOnInit`, kiểm lại sau 520 ms và đặt thẳng nếu chưa tới đích.
+- **A3.4/H4.4** khung chờ chung báo "Máy chủ đang khởi động…" sau 5 giây (`shared/hooks/useSlowLoading.js`); trang cây quản lý hiện khung chờ thay vì vùng trắng; `RouteErrorBoundary` bọc nội dung từng trang trong 4 layout, lỗi render chỉ thay phần nội dung và tự reset khi đổi đường dẫn.
+- **H1.1/H1.4/H1.5** `index.html` bỏ font không dùng hoặc tải trùng (Old Standard TT; Cinzel Decorative, Lora đã có `@import` trong CSS), Merriweather bỏ 900, Material Symbols chỉ tải wght 300–700; thêm meta description, Open Graph, Twitter card. Ô nhập trên điện thoại ≥ 16px (iOS không tự phóng to).
+- **H4.2/A3.5** `Frontend/dev/tree-shots-compare.mjs` so ảnh tự động (mã thoát 1 khi lệch); ảnh mẫu mới ở `docs/anh/cay-A3/mau`, chụp 2 lần lệch 0%. Kịch bản thử tay U06–U14 trong `KICH_BAN_TEST_FULL.md`.
+- **E7.3** (2 commit chỉ di chuyển): `features/genealogy` → `features/tree`; 21 hàm API chỉ cây dùng chuyển từ `api/managerService.js` sang `features/tree/api.js` (managerService export `managerRequest`/`managerRequestWithConfirmation` để giữ nguyên xử lý lỗi; `getManagerTree`, `updateManagerClanInfo` re-export vì trang khác cũng dùng). Thư mục cây không còn import `managerService.js`. Vẫn còn import chéo có từ trước: admin, ai-chat, duplicates import từ `features/tree`.
+- Hàm kiểm tra form người chuyển sang `utils/tree-editor/personFormRules.js` (+3 test) để `FamilyTreeEditor.jsx` không dài thêm: 3.807 → 3.775 dòng.
+- Kiểm tra: Frontend 122 test, ESLint 0 lỗi / 110 cảnh báo, build OK; gốc repo test + lint OK. Không đổi backend.
+- **Còn mở:**
+  - Bảng trượt từ dưới lên mới thử bằng CSS ở 390px giả lập; chưa thử điện thoại thật, chưa có thao tác vuốt xuống để đóng.
+  - Ảnh "390" của `tree-shots.sh` bị cắt vì Chrome headless trên Windows không thu cửa sổ dưới ~500px (xem `docs/anh/cay-A3/README.md`).
+  - `Frontend/public/sodogiapha.png` (4 MB) không được dùng ở đâu; xóa nếu nhóm đồng ý.
+  - Thu gọn mặc định "3 đời quanh tôi" ẩn Đời 1 với dữ liệu xem thử; xem lại quy tắc khi người xem ở đời thấp.
+  - E7.2 (tách `FamilyTreeEditor.jsx`) vẫn mở.
+
+Đợt 16 (12/11) — Giai đoạn 2 phần còn lại (A2.4–A2.8), làm lại từ đầu vì nhánh dở của Đợt 14 không có trên máy này:
+- **A2.4** thẻ một người, thẻ vợ chồng, thẻ tham chiếu bọc `React.memo`; vị trí/cỡ truyền dạng số; hàm xử lý ổn định qua `hooks/useStableCallback.js`; tô sáng gom một object memo. Lớp vẽ tách ra `components/TreeCanvasLayers.jsx` (`TreeLinesLayer` memo, `TreeNodesLayer`).
+- **A2.5** chỉ vẽ thẻ/đường nối giao với cửa sổ vẽ = vùng nhìn + 1 màn hình mỗi phía (`utils/tree-editor/treeViewport.js`, `hooks/useTreeViewport.js`). Cửa sổ chỉ đổi khi vùng nhìn chạm mép nên kéo nền thường 0 commit. Thẻ đang kéo/chọn luôn được giữ.
+  - **Nguyên nhân lỗi màn hình trống ở Đợt 14:** react-zoom-pan-pinch 4 không có `onTransformed` (tên đúng là `onTransform(ref, state)`), nên callback cũ chưa bao giờ chạy. Giờ `onTransform` gọi `syncView` ở mọi lần biến đổi, kể cả khi đang chạy hoạt ảnh.
+- **A2.6** mức zoom nằm trong ref; `--fte-inv-scale`/`--fte2-zoom-comp` ghi thẳng lên canvas; nhãn % đọc qua `useSyncExternalStore`. State chỉ đổi khi qua ngưỡng: dưới 35% `is-zoomFar` (chỉ tên), 35–70% `is-zoomMid` (tên + năm), từ 70% đầy đủ. Bỏ việc ghi mức zoom trước `setTransform` (trước đây trên điện thoại "vừa khít" lúc mở bị thư viện bỏ qua, nhưng chế độ thu nhỏ xa vẫn bật ở 68%).
+- **A2.7** cụm nút zoom bỏ `backdrop-filter`; thẻ `contain: layout style` (không dùng `paint` vì thanh thao tác và huy hiệu tràn ngoài mép thẻ); thu nhỏ xa bỏ bóng thẻ. **A2.8** chuyển động rê/chọn 150 ms qua `--tc-motion`/`--tl-motion`, tắt khi `prefers-reduced-motion`.
+- **Số đo** (cùng cách đo Đợt 14), 2.000 người, trước → sau: DOM 26.484 → ~1.800 phần tử; chọn một người commit 207 → 20 ms; zoom 157 → 9 ms/commit; kéo thẻ 104 → 20 ms/commit, khung p95 33 → 17 ms. 500 người: chọn người 35 → 17 ms, kéo thẻ 50 → 60 fps.
+- Kiểm tra: Frontend 116 test (+6 `tests/treeViewport.test.js`), ESLint 0 lỗi / 110 cảnh báo (như trước), build OK. Bộ ảnh `dev/tree-shots.sh` 1280×800 giống `docs/anh/cay-A1/sau`. Đã thử trên trình duyệt (pane): kéo nền xa nhiều lần không lộ khoảng trống, zoom, rê chuột hiện thanh thao tác, bấm mở hồ sơ, nút vừa khít ở 390px.
+- **Còn mở:**
+  - Ảnh 390px khác ảnh mẫu vì hai việc có từ trước: (1) trạng thái thu gọn mặc định "3 đời quanh tôi" ẩn Đời 1 của dữ liệu xem thử (`hiddenAncestors [1,2]`); (2) lần "vừa khít" tự động lúc mở cây trên điện thoại bị thư viện bỏ qua (cây ở 68%, lệch sang phải). Nên xem ở A3.3.
+  - Thu gọn/mở nhánh vẫn "nhảy" (chưa có hoạt ảnh vị trí: hoạt ảnh transform sẽ đánh nhau với kéo thẻ). Lúc mới mở cây lớn vẫn vẽ hết một lần trước khi biết vùng nhìn.
+  - `FamilyTreeEditor.jsx` còn 3.807 dòng, trước 3.896 (E7.2: tách file, commit riêng chỉ di chuyển). Chưa thử trên điện thoại thật, chưa thử kéo nhiều thẻ / đổi cỡ thẻ bằng tay.
+- Backend: `.env` trỏ `mysql-…aivencloud.com` nhưng tên máy này không còn phân giải DNS (dịch vụ Aiven có thể đã tắt/xóa), nên backend chạy local không vào được DB. Cần kiểm tra trên trang Aiven.
+
+Đợt 15 (12/11) — phần còn lại của trang chủ do admin quản lý (việc của đợt 11, không thuộc giai đoạn nào trong `KE_HOACH_TONG_THE.md`) (backend `89acfe8`, frontend đợt này):
+- **Đã xong:** khối demo ở `/tinh-nang`, trang `/loi-ich` (benefits, benefits_why), sidebar `/tin-tuc` (tin mới, danh mục, đăng ký), trang chi tiết bài `/tin-tuc/:id` (`NewsArticlePage.jsx`, `fetchPublicNewsItem`), video và FAQ ở `/huong-dan` (nhúng chỉ qua `buildVideoEmbed`, không dùng link admin nhập làm `src`), chân trang (`SiteFooter.jsx` + `.css`: thương hiệu, liên hệ, cột link, mạng xã hội). Mọi khối ẩn được; chưa có dữ liệu DB thì giao diện như cũ.
+- Trang admin `/dashboard/landing`: 5 tab theo nhóm trang, đủ 18 mục, ô "Nội dung chi tiết" cho bài tin, chọn biểu tượng liên hệ/mạng xã hội, kiểm link/ảnh/video trước khi lưu. Tách thành `landingAdminConfig.js`, `LandingFields.jsx`, `LandingEditors.jsx` (file gốc 439 → 300 dòng).
+- **Sửa lỗi i18n:** khối `admin.landing` nằm nhầm ở `eventsTasks.admin.landing` trong vi/en nên trang admin trang chủ hiện khóa thô; đã chuyển về đúng chỗ (không đổi chuỗi nào), thêm 60 key mới.
+- `buildDefaultSection("demo")` lấy đủ 3 điểm nổi bật (trước chỉ 2, "Lấy nội dung hiện tại" sẽ làm mất điểm thứ 3).
+- Test: `tests/landingContent12.test.js` (+16). Sau khi gộp lên `origin/main` (Giai đoạn 0–2 của Fable): Frontend 110 test, ESLint 0 lỗi / 110 cảnh báo, `vite build` OK; đã mở lại trên trình duyệt với router 7. Đổi chỉ ở Frontend nên không chạy lại test Backend.
+- **Deploy cần:** sao lưu DB rồi `npm run migrate` (file `database/migrations/2026_10_30_site_content_more.sql`: cột `content_vi`/`content_en`).
+- **Cần QA trình duyệt (chưa chạy):** 4 trang công khai và chân trang khi chưa seed (phải giống cũ); seed rồi sửa từng mục mới; video YouTube/Vimeo/.mp4 và link sai bị chặn; bài tin có nội dung mở `/tin-tuc/:id`, id sai hiện "Không tìm thấy"; 390px; nút demo giờ là `<button>` gọi `navigate`/`window.open` (giữ CSS cũ).
+- Còn mở: khối "custom" chưa làm; phân trang ở `/tin-tuc` vẫn là nút giả; ô đăng ký nhận tin chưa gửi đi đâu; `App.css` có hai khối `.site-footer` chồng nhau.
+
+Đợt 14 (10/11) — Giai đoạn 2 (A2: tương tác mượt), phần đầu (phần còn lại xong ở Đợt 16; nhánh `wip/a2-memo-culling` không còn cần):
+- **Đã xong, đã push** (`0de1aa4`): A2.1 công cụ đo `Frontend/dev/tree-perf.mjs` + trang xem thử nhận `?n=500|2000`, `?expand=1`, `?profile=1`; A2.2 `hooks/useNodeDrag.js` thay 4 handler kéo (trong lúc kéo chỉ đổi transform, thả mới ghi state; đường nối mờ đi vì chưa đi theo); A2.3 thẻ đặt vị trí bằng `transform: translate()`.
+- **Số đo** (Vite dev, React bản dev, Chrome headless không GPU; chỉ để so trước/sau), kéo một thẻ 60 bước: 500 người 62 commit × 65 ms, 23 fps → 5 commit, 49 fps. 2.000 người trước khi sửa: 63 commit × 227 ms, 3,8 fps; DOM 26.484 phần tử.
+- **Đang dở, CHƯA xong, nằm ở nhánh local `wip/a2-memo-culling`** (commit `4ea0091`, chưa push, không gộp vào main khi chưa sửa lỗi): A2.4 thẻ bọc `React.memo` với props nguyên thủy (`TreeCanvasNodes.jsx`, `TreeCanvasLines.jsx`, `useStableHandlers.js`) và A2.5 chỉ vẽ phần cây đang nhìn (`utils/tree-editor/treeViewport.js`, state `viewRect`, hàm `syncView`/`moveView` trong `FamilyTreeEditor.jsx`).
+  - **Lỗi phải sửa trước**: cây từ 150 thẻ trở lên, kéo nền đi xa thì màn hình trống thẻ. Đo 2.000 người sau 3 lần kéo nền 900px: 0 React commit, 0 thẻ trong vùng nhìn, tức `viewRect` không được cập nhật khi kéo nền. Nghi `onTransformed` của react-zoom-pan-pinch 4.0.3 không gọi khi kéo nền (chưa xác nhận). Hướng thử: thêm `onPanning`/`onPanningStop` gọi `syncView`, rồi chạy lại `node dev/tree-perf.mjs 2000` và xem dòng "sau các thao tác" có `cardsInView` > 0.
+  - Số đo của nhánh dở (chưa tin được cho tới khi sửa lỗi trên): 500 người kéo thẻ 4 commit, 59 fps, DOM 6.633 → 1.738 phần tử; 2.000 người kéo thẻ 59 fps, DOM 26.484 → 1.842.
+  - Chưa làm ở nhánh dở: test cho `treeViewport.js`; kiểm tra lại bộ ảnh `dev/tree-shots.sh` (đặc biệt chọn người, tô đường quan hệ, thẻ tham chiếu); thử kéo thẻ vợ chồng, kéo nhiều thẻ, đổi cỡ thẻ; lúc mới mở cây lớn vẫn vẽ hết một lần trước khi biết vùng nhìn.
+- **Chưa bắt đầu**: A2.6 mức chi tiết theo zoom (state chỉ đổi khi vượt ngưỡng; hiện mỗi nấc lăn chuột vẫn render lại editor), A2.7 bỏ `backdrop-filter` trong vùng cây, A2.8 chuyển động 120–180 ms, tách tiếp `FamilyTreeEditor.jsx` (còn 3.905 dòng trên main; đích E7.2 là dưới 300).
+- **Chưa thử tay**: mọi thứ của A1 và A2 mới kiểm bằng Chrome headless; cần kéo thả, rê chuột, điện thoại thật.
+
+Đợt 13 (10/11) — Giai đoạn 1 (A1: thẻ trên cây), xem `docs/anh/cay-A1/README.md`:
+- **Đã xong**: A1.1 bộ ảnh trước/sau (15 ảnh mỗi bên, script `Frontend/dev/tree-shots.sh`); A1.2 biến `--tc-*`, `--tl-*` và màu trạng thái trong `tokens.css`; A1.3 kiểu thẻ gom về `styles/TreeCard.css` + `TreeCardExtras.css` (571 dòng), gỡ 238 rule thẻ/đường nối khỏi hai file cũ (5.750 → 4.049 dòng), `.fte-cardName` còn một khai báo gốc; A1.4 thứ bậc thông tin; A1.5 `TreeCardToolbar.jsx`, thẻ thường còn 5 phần tử DOM; A1.6 `styles/TreeLines.css`.
+- **Sửa kèm**: nhãn % zoom và chế độ "thu nhỏ xa" bị cũ sau khi nhảy tới một người hoặc tô đường quan hệ (`focusPerson`, `fitToPersonIds` không cập nhật `currentScale`).
+- **Khác kế hoạch**: mã chỉ có 2 chế độ hiển thị và 3 chủ đề; không dùng `vector-effect: non-scaling-stroke` cho đường nối vì Chrome vẽ mờ/mất nét dọc khi zoom nhỏ, thay bằng biến `--fte-inv-scale`.
+- **Chưa kiểm tra**: mới chụp bằng Chrome headless. Cần thử tay: rê chuột hiện thanh thao tác, kéo thẻ, đổi cỡ thẻ, điện thoại thật (chạm để chọn rồi mới thấy nút), thẻ tham chiếu, vợ lẽ/ly hôn (viền nét đứt), tộc trưởng/thủy tổ (huy hiệu góc), người đang sửa/lỗi dữ liệu.
+- **Còn mở**: thẻ vợ chồng chưa có huy hiệu thủy tổ (thẻ không biết ai là thủy tổ); vạch màu của nửa phải nằm sát nút thắt; trên điện thoại cây tràn mép phải khi "vừa khít" (để A3.3).
+
+Đợt 12 (10/11) — Giai đoạn 0 của `KE_HOACH_TONG_THE.md` (sửa gấp và dọn dẹp), commit `73bb25a`..:
+- **Đã xong trong mã**: ẩn SĐT/email/địa chỉ với thành viên thường (H2.3, `genealogy/contactPrivacy.js`); CORS theo `FRONTEND_URL` + `CORS_ORIGINS` (H3.3); không trả `error.message` thô (H3.2); bỏ `console.log` (H4.6); `npm audit` về 0 ở cả hai phía: `xlsx` → `exceljs`, `react-router-dom` 6 → 7 (H3.4); dọn gốc dự án, `CLAUDE.md`, ảnh nền WebP 6,2 MB → 175 KB (E7.1); MySQL local trong `docker/docker-compose.yml` (H2.5); workflow sao lưu `.github/workflows/backup.yml` + `docs/SAO_LUU.md` (H2.1). G0 (model Groq) và H3.1 (token trên URL ảnh) đã xong từ đợt 6.
+- **Kiểm tra đã chạy**: Backend 291 test, e2e chatbot 199/199, Frontend 89 test, ESLint 0 lỗi/114 cảnh báo, build. Chưa mở trình duyệt.
+- **Phải làm tay trước khi coi Giai đoạn 0 là xong**:
+  1. Sao lưu: đặt 6 secret `BACKUP_*` trên GitHub, chạy tay workflow một lần, thử khôi phục theo `docs/SAO_LUU.md`. Workflow chưa chạy lần nào.
+  2. MySQL local: bật Docker Desktop rồi `docker compose -f docker/docker-compose.yml up -d` + `npm run migrate`. File compose mới chỉ kiểm cú pháp, chưa chạy thật (Docker trên máy đang tắt).
+  3. Render: nếu frontend chạy ở tên miền khác hai tên miền mặc định trong `config/cors.js` thì đặt `CORS_ORIGINS`. Xem `GROQ_MODEL` có còn trỏ model đã ngừng không (G-1) và xem hạn mức thật trong trang quản trị Groq để điền bảng G2/E2.
+  4. Trình duyệt: đi nhanh đăng nhập → cây → quay lại/đổi trang (router 7), ảnh nền mới ở trang chủ/đăng nhập/layout, logo ở thanh bên, xuất và nhập Excel quỹ (chỉ còn nhận `.xlsx`), thành viên thường mở hồ sơ người khác trên cây không còn thấy SĐT/email/địa chỉ; thành viên nhập khóa sửa tạm thì các ô liên hệ của người được sửa hiện lại và lưu không bị xóa trắng.
+  5. `database/schema/defaultdb.sql` (đã gỡ ở `14710e5`) chứa email và mã băm mật khẩu tài khoản thật và vẫn nằm trong lịch sử git từ commit đầu. Nếu repo công khai: đổi mật khẩu các tài khoản đó; muốn xóa hẳn khỏi lịch sử thì phải viết lại lịch sử (git filter-repo) và force-push.
+- **Còn mở của E7.1**: gộp hai `vercel.json` (cần biết Root Directory của project trên Vercel); `public/sodogiapha.png` 4 MB không thấy mã nào dùng, giữ lại vì nội dung trang chủ trong DB có thể trỏ tới; `init.sql` chỉ có 18 bảng, phần còn lại do `npm run migrate` tạo (sinh lại `init.sql` đầy đủ thuộc E7.9).
+
+Đợt 11 (30/10) — trang chủ do admin quản lý, commit `90586db` (backend), `3d8aaa9` (frontend):
+- **Đã xong:** admin thêm/sửa/xóa/sắp xếp/ẩn-hiện nội dung trang chủ không cần sửa mã. Mô hình 2 bảng `landing_sections` (mỗi mục 1 dòng: hero, about, features, stats, news, guide; chữ vi/en, ảnh, thứ tự, hiển thị) và `landing_items` (mục con: tiêu đề/nội dung/giá trị-ngày/nhãn liên kết vi-en, ảnh, link, icon). Chọn 2 bảng thay vì JSON mỗi mục để sửa/xóa/sắp xếp từng mục con bằng một câu SQL, không phải đọc-sửa-ghi cả khối.
+- API: `GET /api/public/landing?lang=` (không đăng nhập, cache 60s, `content: null` khi chưa có dữ liệu/chưa migrate nên trang giữ nguyên i18n) và `/api/admin/landing/*` (chỉ admin; sửa mục, CRUD + sắp xếp mục con, khôi phục mặc định, seed). Chi tiết trong `docs/API_LIST.md`. Chỉ lưu văn bản thuần (bỏ thẻ HTML), link/ảnh chỉ `http(s)` hoặc `/...`; validate bằng bộ `validate` sẵn có của repo (không dùng zod).
+- Frontend: `useLandingContent()` + hàm ghép `features/public/landing/landingContent.js`; Hero, Giới thiệu, Tính năng, Số liệu và trang Tính năng/Tin tức/Hướng dẫn dùng chung dữ liệu; trang admin `/dashboard/landing` ("Trang chủ" trong menu admin). Test: backend +10 (226 tổng), frontend +10 (78 tổng); ESLint 138 cảnh báo (không tăng).
+- **Deploy cần:** sao lưu DB, rồi `npm run migrate` (hoặc chạy `database/migrations/2026_10_30_site_content.sql`) tạo `landing_sections`, `landing_items`. Chưa migrate thì trang chủ vẫn chạy như cũ; trang admin báo "chưa tạo bảng". Sau khi deploy: vào `/dashboard/landing` bấm "Lấy nội dung hiện tại" để sao chép chữ vi/en đang dùng vào DB rồi mới sửa.
+- **Cần QA trình duyệt (chưa chạy được vì không chạy server/DB thật):** (1) chưa seed: trang chủ giống hệt cũ; (2) seed rồi sửa tiêu đề hero/ảnh nền/nút, kiểm tra xuống dòng và ảnh nền; (3) ẩn từng khối rồi đổi thứ tự khối trên trang chủ; (4) thêm/sửa/xóa/đổi thứ tự thẻ Tính năng, Số liệu, Tin tức, Hướng dẫn rồi xem /tinh-nang, /tin-tuc, /huong-dan; (5) tải ảnh lên (≤ 5MB) và dán URL; nhập `javascript:` vào link phải bị chặn; (6) đổi ngôn ngữ vi/en; (7) "Khôi phục mặc định" có hộp xác nhận; (8) điện thoại 390px; (9) thành viên/quản lý vào `/dashboard/landing` bị chặn (403).
+- **Việc còn mở:** khối "demo" của Tính năng (tiêu đề + 2 nút + cây mẫu), khối Lợi ích (`/loi-ich`), sidebar Tin tức (tin mới, danh mục, đăng ký), video và FAQ của Hướng dẫn, chân trang vẫn là i18n cứng; `News` chưa có trang chi tiết từng bài (nút "Đọc thêm" trỏ `link_url` nếu admin nhập). Mục "custom" (khối tự thêm) chưa làm. Bản tiếng Anh để trống thì mục con dùng chữ tiếng Việt, còn chữ cấp mục dùng i18n mặc định. Cache công khai là bộ nhớ từng tiến trình (nhiều instance sẽ chậm tối đa 60s mới đồng bộ). Ảnh upload lưu trong `media_files` (LONGBLOB) nên ảnh lớn làm DB phình; cân nhắc CDN.
+
+Đợt 10 (30/10) — tối ưu UI (không đổi giao diện), commit `016e263`, `cd146de`, `0e8660c`, `95befcf`:
+- **Bundle vào trang** (`016e263`): bản dịch tải theo ngôn ngữ đang dùng (`i18n.js` + `i18nReady` trong `main.jsx`), `AdminLayout`/`ManagerLayout`/`MemberLayout` lazy (kéo theo socket.io-client), biểu đồ `ManagerDashboard` tách chunk. `index.js` 120,6 → 23,6 KB gzip; JS ban đầu ~196 → ~134 KB (kể cả bản dịch vi); `index.css` 30,9 → 22,2 KB.
+- **Design tokens** (`cd146de`): `Frontend/src/styles/tokens.css` (67 biến: 30 màu, bo góc, cỡ chữ, z-index, bóng, khoảng cách), thay 1.945 giá trị CSS trùng khớp tuyệt đối bằng `var(--…)` trong 39 file; đã so CSS build trước/sau (chỉ khác cách minifier viết lại). Chưa gộp màu gần giống, chưa có dark mode.
+- **A11y** (`95befcf`): `aria-label` cho 59 nút chỉ có icon và 29 ô nhập thiếu nhãn, alt i18n cho ảnh, `role="button"` + Enter/Space cho 9 thẻ/dòng bấm được (`shared/utils/a11yClick.js`), `styles/a11y.css` giảm chuyển động theo `prefers-reduced-motion`; 17 key `a11y.*`. ESLint 139 → 138.
+- **Đề xuất cần QA trình duyệt**: `docs/UI_TOI_UU_DE_XUAT.md` (915 màu hex khác nhau, 122 kiểu nút, `.btn-primary` định nghĩa 2 lần trong `App.css`, ~140 chỗ nghi lỗi mobile, ảnh nền `backgroundbanner.png` 6,2 MB / `sodogiapha.png` 4,1 MB nên đổi WebP).
+- **Deploy cần**: không có migration.
+- **Cần QA trình duyệt**: lần tải đầu chờ bản dịch, đổi ngôn ngữ (import động), fallback khi tải layout theo vai trò, dashboard quản lý hiện `LoadingState` trước biểu đồ; Tab/Enter/Space trên thẻ thư mục dòng họ và dòng quỹ (nút bên trong vẫn bấm riêng được); viền focus mới trên các thẻ đó.
+- Còn mở: các mục trong `UI_TOI_UU_DE_XUAT.md`; `html-to-image` không dùng (gỡ được); Login/Register vừa import tĩnh vừa lazy nên lazy không có tác dụng; `DashboardHome` còn import recharts trực tiếp; logo trùng trong `public/`.
+
+Đợt 9 (30/10) — nút soạn thông báo từ lịch, xuất GEDCOM, AI tóm tắt quỹ:
+- **Nút "Soạn thông báo cho sự kiện này"** (trang lịch `/user|/manager/calendar`): sự kiện chưa qua, không phải lịch hệ thống/sinh nhật → chuyển tới `/user|/manager/posts?compose=1&event=<id>`; form đăng bài mở sẵn panel AI với sự kiện đã chọn (dùng lại `POST /api/ai/post-draft/generate`). Trang lịch của admin (`/dashboard/calendar`) chưa có nút vì không dùng form đăng bài này. Chỉ frontend, test `postAiHelpers.test.js`.
+- **2.3 "Tải thêm"** ✅: kiểm lại thì đã làm từ đợt 22/10 (thông báo, kỷ niệm, sự kiện member/manager đều có `before_id` + `has_more`/`next_before_id` + nút FE + test) → chỉ cập nhật tài liệu, không đổi code.
+- **4.5 Xuất GEDCOM (một phần)**: `GET /api/manager/tree/export.gedcom` (admin/manager; admin thêm `clan_id`) → file `.ged` GEDCOM 5.5.1 UTF-8, CRLF: INDI (NAME `Tên /Họ/`, SEX, BIRT/DEAT theo `*_date_precision`, PLAC = quê quán, NOTE = tiểu sử), FAM (HUSB/WIFE/CHIL, MARR), có cả quan hệ `visibility=managers`; không có SĐT/email/địa chỉ; tên file qua `buildContentDisposition`. `gedcom.service.js` (hàm thuần) + `gedcom.controller.js`; nút "Xuất GEDCOM" ở trang cây quản lý. Test `genealogy.gedcom.test.js`.
+- **AI tóm tắt quỹ**: `POST /api/ai/fund-summary/generate` (admin/manager/member như xem thống kê quỹ, `aiRateLimit`, zod `generateFundSummary`, 503 `AI_UNAVAILABLE`). Server tự tính số liệu khoản đã duyệt theo kỳ tháng/quý/năm hoặc khoảng ngày (`fundSummary.service.js`), prompt chỉ có số liệu (không tên người), trả `summary` + `numbers` + `unverified[]` (số trong lời tóm tắt không có trong số liệu); kỳ không có giao dịch thì không gọi AI. FE: `FundAISummary.jsx` trong `FundAnalytics`. Test `ai.fundSummary.test.js` (DB và Groq giả).
+- **Deploy cần**: không có migration mới. Backend chỉ thêm endpoint; cần `GROQ_API_KEY` thì AI tóm tắt mới chạy (không có thì 503, UI báo thân thiện).
+- **Cần QA trình duyệt** (chưa ai mở): nút soạn thông báo trên lịch → form đăng bài (390px/1280px, id `death-…`/`manager-event-…`); nút "Xuất GEDCOM" tải file và mở thử bằng phần mềm gia phả (Gramps/Ancestry); khung "AI tóm tắt" ở trang quỹ của quản lý (mobile, kỳ tùy chọn, key Groq thật).
+- Còn mở: **nhập GEDCOM** đã có API xem trước; còn bước duyệt và ghi người, hộ, quan hệ; GEDCOM chưa xuất DIV (ly hôn), OBJE (ảnh), nơi sinh riêng (PLAC đang là quê quán); AI tóm tắt chưa có nút ở trang quỹ của member và chưa so sánh với kỳ trước; ngưỡng "giao dịch lớn" (≥ 10% tổng kỳ, tối thiểu 1 triệu) là giả định cần nhóm xác nhận.
+
+Đợt 8 (30/10) — AI soạn bài đăng, tô sáng đường quan hệ, người trùng lặp:
+- **AI soạn bài/thông báo**: `POST /api/ai/post-draft/generate` (`postDraft.service.js`, zod `generatePostDraft`, quyền admin/manager/member như đăng bài, `aiRateLimit`, 503 `AI_UNAVAILABLE`). Nhận `idea` và/hoặc `event_id` (id lịch số, `birthday-/death-<người>-<năm>`, `manager-event-<id>-<ngày>`); server tự đọc sự kiện trong dòng họ, 404 nếu không được xem; trả `unverified[]` (ngày/giờ AI tự thêm). FE: `PostAIAssist.jsx` trong form tạo bài (chọn sự kiện sắp 30 ngày, loại, giọng). Test `ai.postDraft.test.js`, `postAiHelpers.test.js`. Không cần migration.
+- **2.2 ✅ Tô sáng đường quan hệ**: nút "Xem đường quan hệ trên cây" gửi `path` (id người theo thứ tự) qua `?path=`/sự kiện; `treePathHighlight.js` (hàm thuần) tính node + cạnh; cây tô cam, làm mờ phần còn lại, hiện tạm người trong nhánh đang thu gọn (`revealIds` trong `useTreeViewMode`, không lưu), thu phóng vừa, nút "Bỏ tô sáng". Test `treePathHighlight.test.js`.
+- **Người trùng lặp**: `GET /api/manager/tree/duplicates` (admin/manager, `limit`/`offset`), `POST /api/manager/tree/duplicates/dismiss`. `duplicates.service.js` chấm điểm (tên bỏ dấu, lệch 1 ký tự, năm sinh theo precision, giới tính, cha mẹ, đời), gom xô theo tên gọi, loại cặp cha-con/vợ-chồng. Trang `/manager/duplicates` so sánh cạnh nhau, "Mở hồ sơ" (tới cây), "Không trùng" (có xác nhận). Test `genealogy.duplicates.test.js`.
+- **Deploy cần**: sao lưu DB rồi `npm run migrate` (bảng `genealogy_duplicate_dismissals`, file `database/migrations/2026_10_30_genealogy_duplicate_dismissals.sql`). Chưa migrate thì danh sách vẫn chạy, chỉ "Không trùng" tự tạo bảng khi lưu lần đầu (nếu DDL runtime bị tắt thì báo lỗi).
+- **Cần QA trình duyệt** (chưa ai mở): form đăng bài + AI trên 390px; "Xem đường quan hệ trên cây" với đường đi qua nhánh thu gọn (desktop/mobile, cả `.fte2`); trang `/manager/duplicates`.
+- Còn mở: KHÔNG có gộp tự động (rủi ro cao: phải dời cha mẹ/con/vợ chồng/tài khoản/media); hoàn tác "Không trùng" chưa có UI; gợi ý trùng chưa xét tên vợ/chồng/quê quán; "Soạn thông báo cho sự kiện" mới ở form đăng bài (chưa có nút trên trang lịch); đường quan hệ bị lọc quyền riêng tư có thể thiếu cạnh (vẫn tô node).
+
+Đợt 7 (30/10) — AI gợi ý tiểu sử:
+- **Đã gỡ (10/11, khi merge origin/main):** trùng chức năng với `POST /api/ai/person/:id/biography-draft` + `BiographyDraftDialog` (đợt 6 nhánh local). Đã xóa endpoint, `personBiography.service.js`, schema, `BiographyAIButton.jsx`, i18n `tree.inspector.bioAi`, CSS `.fte-bioAi*` và test. Các dòng dưới chỉ là lịch sử.
+- `POST /api/ai/person-biography/generate` (`ai.controller.js`, `personBiography.service.js`, zod `generatePersonBiography`): server tự đọc dữ kiện theo `person_id` (ngày theo `*_date_precision`, quê quán, cha mẹ, vợ/chồng, con; bỏ qua quan hệ `visibility=managers` với người không phải admin/manager), kiểm quyền như sửa hồ sơ (`assertTreeMutationPermission` + `assertCanManagePersonId`), prompt không có SĐT/địa chỉ, ghi chú người dùng coi là dữ liệu không đáng tin. Chỉ trả bản nháp.
+- Frontend: `BiographyAIButton.jsx` trong `PersonInspector` điền ô tiểu sử, hỏi xác nhận khi ô đã có chữ; i18n vi/en.
+- Test: `tests/ai.personBiography.test.js` (8 test, DB và Groq giả). Không cần migration.
+- Còn mở: QA trên trình duyệt (desktop + điện thoại), chưa dùng family_memories vì bảng không gắn với người cụ thể; hỏi nhóm có cho đưa nơi sinh/địa chỉ vào bản nháp không.
+
+Đợt 6 (30/10, Sonnet) — rà lại B3, 2.4, 2.5 theo kế hoạch 1 giờ; **không cần code mới**:
+- B3: tiêu đề cột bảng sự kiện ở `TaskManagementPage.jsx` đã dùng `t()` từ trước.
+- 2.4 (log câu chưa hiểu + `scripts/chatbot-unknown-report.js`) và 2.5 (👍/👎: bảng `chatbot_feedback`, `POST /api/chatbot/messages/:id/feedback`, nút trong chat, i18n vi/en, test `chatbot.feedback.test.js`) đã có từ đợt 22/10; bảng P2 giờ đánh dấu ✅.
+- Baseline kiểm tra: Backend 167 test pass; Frontend 53 test pass, ESLint 0 lỗi / 139 cảnh báo (không đổi), `vite build` OK.
+- Migration cần khi deploy: không có thêm; vẫn là các file của đợt 5 và 22/10 (`password_changed_at`, `chatbot_feedback`, `chatbot_messages.hidden_at`).
+- Còn mở: như danh sách "Còn mở từ đợt này" của đợt 5 (QA trình duyệt, `<style>` ở `ClanFundPage`/`FundAnalytics`, cảnh báo ESLint cần người xác nhận).
+
+Đợt 5 (29/10, Sonnet theo kế hoạch 1 giờ) — 6 commit `c8b8ef5`..`fcab1ab`, chưa push:
+- Dependency: `npm audit fix` + nodemailer 10 (API `createTransport/sendMail` đã thử). Backend chỉ còn `xlsx` (không có bản vá; chỉ dùng để ghi file nên giữ lại). Frontend còn 2 lỗi moderate của `react-router` (cần nhảy lên v7, breaking) — để sau.
+- Đổi/đặt lại mật khẩu thu hồi token cũ: cột `accounts.password_changed_at`, `verifyToken`/socket/media từ chối token có `iat` sớm hơn mốc; `PUT /api/member/password` trả token mới (frontend tự lưu). Thiếu cột thì chạy như cũ. `isTokenRevoked` dùng chung.
+- Xuất Excel quỹ chống formula injection (`shared/utils/spreadsheet.js`); header `Content-Disposition` của media an toàn với tên file tiếng Việt (`shared/utils/contentDisposition.js`).
+- Validate route calendar (tạo/sửa/xóa lịch).
+- FE: `<Trans>` thay `dangerouslySetInnerHTML` cho chuỗi i18n; viền focus bàn phím chung (`index.css`); dọn import không dùng (cảnh báo ESLint 148 -> 139).
+- Phát hiện thêm: `installSessionGuard` được import ở `App.jsx` nhưng **chưa từng được gọi**, và `Login.jsx` không đọc `?redirect=` — hai nửa của "hết phiên thì về /login?redirect=" ở đợt 4 chưa chạy. Đã nối cả hai; đổi 401 "sai mật khẩu hiện tại" thành 400 để guard không đăng xuất nhầm.
+
+**Deploy backend đợt này cần:** sao lưu DB, rồi `npm run migrate` (cột `accounts.password_changed_at`; hoặc chạy `database/migrations/2026_10_29_accounts_password_changed_at.sql`). Chưa migrate thì đăng nhập/đổi mật khẩu vẫn chạy, chỉ chưa thu hồi token cũ.
+
+Còn mở từ đợt này:
+- Khối `<style dangerouslySetInnerHTML>` ở `ClanFundPage.jsx` (~1190 dòng) và `FundAnalytics.jsx` **không chuyển ra `.css`**: chúng đang ghi đè `FundDesign.css` nhờ nằm trong DOM, chuyển file sẽ đổi thứ tự cascade — cần QA bằng mắt trên trình duyệt thật.
+- Chưa QA bằng trình duyệt: guard phiên (hết hạn token, đổi mật khẩu rồi dùng tab khác), redirect sau đăng nhập, viền focus.
+- Cảnh báo ESLint còn 139: `set-state-in-effect` 51, `exhaustive-deps` 42, `no-unused-vars` 24 (hàm/state chết ở `ManagerLayout.jsx`, `TaskManagementPage.jsx`, `TimeCapsulePage.jsx`… cần người xác nhận là code chết hay dang dở).
+- Việc lớn còn lại từ kế hoạch 1 giờ (file kế hoạch đã xóa vì xong): JWT trong `localStorage` thay vì cookie httpOnly (**L**: CORS credentials, CSRF, socket); chuyển CSP từ Report-Only sang chặn sau khi xem báo vi phạm trên bản deploy; ảnh đại diện thật khi xuất cây. Token trong URL đã xong ở đợt 6.
+
+Đợt 6 (30/10, Sonnet; file kế hoạch đợt 6 đã xóa vì xong) — 21 commit `49a5b40`..`90afb83`, chưa push:
+- **Test tích hợp trên DB test:** `cd Backend && npm run test:integration` (49 test, tự tạo/dọn dữ liệu `ITEST_`/`itest_`; không chạy trong CI). Phủ đăng nhập/đổi/đặt lại mật khẩu, khóa tài khoản, **cô lập dòng họ A/B** (20 test kèm đối chứng, **không tìm thấy lỗ hổng**), token media, socket, rate limit, header bảo mật, tiểu sử AI, phân trang row-value và thanh toán `FOR UPDATE`/`DATE_ADD` (xong P0.4 và P3.5). Dọn tay: `node scripts/itest-cleanup.js`.
+- **Bảo mật:** đăng nhập Google/Facebook dùng mã một lần thay JWT trên URL; ảnh/ghi âm dùng token media riêng (scope `media`, `GET /api/auth/media-token`); đổi/đặt lại/đặt hộ mật khẩu, khóa, lưu trữ, đổi vai trò đều ngắt socket (đường admin và manager đặt mật khẩu hộ trước đây **không thu hồi token**, đã sửa); rate limit đổi mật khẩu/upload/xác thực lời mời; HSTS + CSP cho API; CSP **Report-Only** cho frontend (cả hai `vercel.json`).
+- **AI:**
+  - **Groq đã gỡ model `llama-3.3-70b-versatile` (404)** nên mọi lời gọi LLM trước giờ lặng lẽ rơi về luật; `groqClient.js` giờ tự chuyển sang `qwen/qwen3.8-27b` / `gpt-oss`.
+  - Lớp chặn bịa tên/năm/ngày cho câu LLM viết; bộ đo có LLM thật `scripts/chatbot-llm-eval.js` (production-like **25/26**, số liệu ở `TIEP_TUC_AI_TRA_LOI.md`).
+  - Sửa 3 lỗi luật: "ap toi co…", "ba co toi" (hỏi lại bà cố/bà cô kèm tên), "thế hệ của tôi là đời nào". E2E 187 → 199.
+  - **Tính năng mới "AI soạn tiểu sử / lời tưởng niệm"** (`POST /api/ai/person/:id/biography-draft` + hộp thoại trong hồ sơ người và hồ sơ cá nhân): chỉ ra bản nháp, không tự ghi.
+- **Giao diện:** viền focus bàn phím; dọn code chết (ESLint **139 → 114**); i18n nốt cây gia phả; nút micro có `aria-label`.
+- `scripts/data-quality-report.js` (chỉ đọc) — xong phần liệt kê của P0.6; xem số liệu bên dưới.
+
+**Deploy đợt này cần:** không có migrate mới (cột `accounts.password_changed_at` của đợt 5 đã chạy). Lưu ý khi deploy:
+- **Frontend và backend phải deploy cùng nhau.** Backend mới không còn nhận JWT đăng nhập qua `?token=` của ảnh/ghi âm: bản frontend cũ còn mở sẽ thấy ảnh cần token bị 404 cho tới khi tải lại (PWA tự cập nhật). Frontend mới vẫn nhận `?token=` ở `AuthCallback` để không vỡ đăng nhập Google/Facebook trong lúc chờ.
+- Mã đăng nhập mạng xã hội lưu trong bộ nhớ: chỉ đúng khi Render chạy **một instance**.
+- Biến `GROQ_MODEL` trên Render nếu còn là `llama-3.3-70b-versatile` thì vô hại (tự chuyển model), nhưng nên đổi sang `qwen/qwen3.8-27b`.
+- Không bật `CHATBOT_LLM_REWRITE=all` (làm đúng giảm từ 96% xuống 81%).
+- Sau deploy: xem console trình duyệt trên bản Vercel để thấy báo vi phạm CSP Report-Only; hết báo thì mới đổi header sang `Content-Security-Policy`.
+- **Tự thử Google/Facebook login sau deploy** (không thể test OAuth thật ở local).
+
+Số liệu `data-quality-report.js` (942 người thật, 725 tài khoản; đã loại 5000 người "Load Test" do script đo tải sinh ra, nên cân nhắc xóa chúng): 5 tài khoản có tên hiển thị là email; 0 tài khoản active chưa gắn người; 11 người có ngày `exact` rơi vào 01/01; 62 node mồ côi (chưa kiểm xem là dữ liệu thử hay thiếu quan hệ; mẫu có người ở `clan_id` 13, 9, 12 và cả `clan_id` NULL); 0 con sinh trước cha mẹ.
+
+Còn mở từ đợt này:
+- **QA bằng trình duyệt chưa làm được** (Chrome của công cụ không với tới `localhost`): bảng 12 kịch bản ở `docs/report/QA_2026-10-30.md`. Rủi ro lớn nhất cần xem bằng mắt: `App.jsx` chờ lấy token media lúc khởi động, hộp thoại "AI soạn tiểu sử", redirect sau khi hết phiên.
+- `startAudioRecording` ở `TimeCapsulePage.jsx` còn nguyên nhưng **nút ghi âm đã bị gỡ khỏi JSX ở commit `69813f0`** — khôi phục hay xóa?
+- `eventStats` ở `TaskManagementPage.jsx` (bộ đếm sự kiện toàn họ, commit `5466783`) đã tính nhưng chưa hiển thị — làm nốt giao diện hay bỏ?
+- Khối `<style dangerouslySetInnerHTML>` (~1190 dòng) ở `ClanFundPage.jsx` và `FundAnalytics.jsx` vẫn chưa chuyển ra `.css` (cần QA mắt).
+- Câu LLM "Kể về ông X" có thể thêm chi tiết mềm ("sinh ra và lớn lên ở…") mà grounding không bắt được (chỉ bắt tên/năm/ngày). Bản nháp tiểu sử luôn cần người đọc lại.
+- `social_token` (token đăng ký 15 phút) vẫn nằm trên URL `/register?social_token=`; JWT vẫn lưu trong `localStorage` (chuyển cookie httpOnly là việc lớn).
+- Nhận xét múi giờ: `markPaymentAsPaid` lấy gốc `DATE_ADD` từ `new Date()` của JS còn `NOW()` theo DB; lệch 7 giờ nếu máy chạy khác múi giờ DB (trên Render cả hai UTC nên vô hại).
+- Nâng `react-router-dom` lên v7 (2 lỗi moderate của frontend) chưa làm; `xlsx` không có bản vá nhưng chỉ dùng để ghi file.
+- Họ `Load Test` 5000 người trong DB test nên dọn (xem `scripts/load-test-family-tree.js`).
+
+## P0 — Chặn hoặc rủi ro trên môi trường thật (làm trước khi demo/nộp)
+
+Không làm được từ máy local vì `Backend/.env` trỏ vào DB thật; cần người có quyền Render/TiDB Cloud. Thứ tự làm tiếp của cả dự án (S1–S7) nằm ở đầu `KE_HOACH_TONG_THE.md`.
+
+| # | Việc | Ghi chú | Công sức |
+|---|---|---|---|
+| 0.1 | **Sao lưu DB (TiDB Cloud, trước đây là Aiven)** trước mọi lần deploy; secret `BACKUP_*` của `backup.yml` phải trỏ sang TiDB, chưa kiểm | Các hàm `ensure*Schema` tự `ALTER` ở request đầu | S |
+| 0.2 | Đặt key Groq và `GROQ_MODEL=openai/gpt-oss-120b` trên Render (AI trả 503) | Thiếu key thì chatbot chỉ trả theo luật; model cũ trong `.env` đã bị gỡ | S |
+| 0.3 | Chạy `npm run migrate` một lần, xem bước nào báo `✖`, rồi bật `DISABLE_RUNTIME_DDL=true` | Sau khi có bản sao lưu | S |
+| 0.4 ✅ | Thử trên MySQL thật: giao dịch mua gói (`FOR UPDATE`, `DATE_ADD`), phân trang row-value `(created_at, id) < (...)`, tài khoản bị khóa chuyển về `/account-disabled` | Test hiện chỉ chạy trên DB giả | S |
+| 0.5 | Đo p95 thật của `/api/chatbot/ask` trên Render | Free plan có cold start 30–60 giây; ghi số vào `TIEP_TUC_AI_TRA_LOI.md` | S |
+| 0.6 | (Kiểm lại: DB TiDB ngày 15/11 chỉ có 1 dòng họ, 119 người, 2 tài khoản, có thể không còn dữ liệu cần dọn.) Dọn dữ liệu mẫu: tên hiển thị là email, tài khoản chưa liên kết với người trên cây, hồ sơ chỉ biết năm nhưng `*_date_precision = 'exact'` | Viết script chỉ đọc để liệt kê trước, sửa sau | M |
+
+## P1 — Chờ nhóm quyết định (không code trước khi có câu trả lời)
+
+1. Thêm trường "trưởng họ / trưởng chi" hay giữ câu trả lời "chưa ghi nhận"?
+2. Trợ lý có được trả số điện thoại, địa chỉ không, theo quyền nào? Hiện mặc định không trả.
+3. Có cấp key Groq riêng cho dev để chạy bộ kiểm tra có LLM không?
+4. Bước chọn "bạn là ai" trong chat có gắn vĩnh viễn tài khoản với hồ sơ không? Hiện chỉ ghi vào `account_people`.
+
+## P2 — Giá trị cao, rủi ro thấp (nên làm ngay)
+
+| # | Việc | Hiện trạng đã kiểm | Ai làm | Công sức |
+|---|---|---|---|---|
+| 2.1 | **i18n**: đưa chuỗi tiếng Việt viết cứng vào `vi.json`/`en.json` | 36 file `.jsx` còn chuỗi có dấu; nhiều nhất là `ArchivedMembersDialog` (~23), `TimeCapsulePage` (~15), `GeneralPosts` (~8). Nhiều chỗ dạng `t(key) \|\| "fallback"` thì chỉ cần thêm key | Frontend | M |
+| 2.2 ✅ | **Tô sáng đường quan hệ trên cây** khi AI trả lời câu quan hệ | `relationshipPath` mới chỉ vẽ trong chat (`FamilyPathVisualizer.jsx`, `RelationshipCard.jsx`); cây đã có `focusedPersonId` để nối vào | Frontend | M |
+| 2.3 ✅ | "Tải thêm" cho thông báo, sự kiện, kỷ niệm | Đã có từ đợt 22/10 (kiểm lại ở đợt 9, không cần code mới): `GET /api/member/notifications`, `/api/member/memories`, `/api/member/events`, `/api/manager/events` đều nhận `limit`/`before_id` (keyset `(created_at, id) < (...)`) và trả thêm `has_more`/`next_before_id`; FE có nút "Tải thêm" ở `NotificationBell`, `TimeCapsulePage`, `TaskManagementPage`; test `pagination.lists.test.js`, `pagination.test.js`. Chỉ `getDashboard` còn `LIMIT 50` cố định (trang chủ chỉ hiện 5 mục nên không cần). Ghi chú cũ: `member.controller.js:798` lấy thông báo `LIMIT 50`, `:745` lấy sự kiện `LIMIT 50`, kỷ niệm có trần; dùng lại mẫu `beforeId` của bảng tin | Fullstack | M |
+| 2.4 ✅ | Ghi log câu chatbot không hiểu (`intent = 'unknown'` hoặc phải nhờ LLM) + script lấy top 20 câu mỗi tuần | Xong ở đợt 22/10: `scripts/chatbot-unknown-report.js` (đọc `chatbot_messages`, gom nhóm), có test | Backend | S |
+| 2.5 ✅ | Nút 👍/👎 cho câu trả lời của chatbot (lưu vào `chatbot_messages`) | Xong ở đợt 22/10: bảng `chatbot_feedback` + `POST /api/chatbot/messages/:id/feedback` + nút trong chat | Fullstack | S |
+| 2.6 ✅ | Rà UI mobile 390px: tràn ngang, modal không đóng bằng Esc/click ra ngoài, nút bị che | Lấy danh sách từ lần chạy `KICH_BAN_TEST_FULL.md` | Design | M |
+| 2.7 ✅ | Thay 17 chỗ `window.confirm` bằng dialog chung của app | Giữ lại có chủ đích vì handler phải chuyển sang async; nên làm cùng 2.6 | Design | M |
+
+## P3 — Chất lượng mã (làm khi đã có test bảo vệ)
+
+| # | Việc | Hiện trạng | Công sức |
+|---|---|---|---|
+| 3.1 ✅ | Validate đầu vào bằng zod cho các route ghi (auth, tree, fund, payment, calendar) | Chưa dùng thư viện nào | M |
+| 3.2 | Tách `FamilyTreeEditor.jsx` | **4142 dòng**; trước khi tách cần test giao diện cho thêm, sửa, xóa người và lưu bố cục | L |
+| 3.3 | Tách `ClanFundPage.jsx` (2756 dòng) và `modules/member/member.controller.js` (2374 dòng) | Tách theo nhóm route hoặc tab, không đổi API | M–L |
+| 3.4 | Giảm cảnh báo ESLint ở frontend | Lần đo trước có 145 cảnh báo | S–M |
+| 3.5 ✅ | Test tích hợp với MySQL thật (Docker) cho thanh toán và phân trang | Có thư mục `docker/`; xử lý luôn được 0.4 | M |
+
+## P4 — Tính năng mới
+
+| # | Việc | Ghi chú | Công sức |
+|---|---|---|---|
+| 4.1 ✅ | Sự kiện gắn với người, lặp hằng năm (giỗ, sinh nhật) | Lịch đã tự tính từ hồ sơ; còn thiếu bước gắn sự kiện do người dùng tạo với `person_id` | M |
+| 4.2 ✅ | Sửa/xóa sự kiện qua chat, gợi ý chủ động ("sắp tới giỗ cụ X") | Luôn có bước xác nhận; chỉ trên sự kiện do chính người dùng tạo | M |
+| 4.3 ✅ | Thu gọn/mở rộng nhánh, nhớ theo từng người dùng | Mặc định mở 3 đời quanh người đang xem | M |
+| 4.4 một phần | Xuất báo cáo PDF gia phả | Đã có trang in "Sổ gia phả" (in/lưu PDF bằng trình duyệt); chưa tạo file PDF thật | M |
+| 4.5 (xuất và xem trước nhập) | Nhập/xuất GEDCOM | Xuất xong ở đợt 9: `GET /api/manager/tree/export.gedcom` (`gedcom.service.js`, nút "Xuất GEDCOM" ở trang cây của quản lý). API xem trước nhập UTF-8 đã có. Còn giao diện, phiên duyệt và bước ghi trong giao dịch (chọn gộp/bỏ/tạo, ánh xạ ID, kiểm đồ thị, chống gửi lặp). | L |
+| 4.6 | Hoàn tác thay đổi cây | Cần bảng lịch sử trước/sau | L |
+| 4.7 | Đối soát quỹ qua SePay, web push | | L |
+
+## P5 — Quy mô lớn (chỉ làm khi đo thấy chậm)
+
+Đo trước bằng `scripts/load-test-family-tree.js`.
+
+| # | Việc | Khi nào |
+|---|---|---|
+| 5.1 | Chuyển media từ MySQL LONGBLOB sang object storage, bỏ `?token=` trong URL (`shared/utils/media.js`, `api/voiceService.js`) | Khi DB phình to hoặc chậm; cần chọn dịch vụ và có key |
+| 5.2 | Tải cây theo nhánh/độ sâu | Dòng họ có hơn ~5.000 người |
+| 5.3 | Ghép cạnh anh chị em theo kiểu lazy cho gia đình trên 300 con | TODO ở `relationshipEngine.js:355` |
+| 5.4 | Bảng dựng sẵn `person_ancestors` | Mở cây hoặc hỏi quan hệ mất hơn 1 giây |
+| 5.5 | Dùng chung `graph version` và cache tài khoản giữa các instance (Redis/bảng) | Khi chạy nhiều instance; hiện đổi role/khóa tài khoản trễ tối đa 30 giây (`AUTH_ACCOUNT_CACHE_TTL_MS`) |
+
+---
+
+## Thứ tự đề xuất
+
+1. P0.1 → P0.2 → P0.4 (người có quyền Render/TiDB Cloud làm, khoảng 1 giờ).
+2. Chạy `KICH_BAN_TEST_FULL.md` để có danh sách lỗi UI thật, đưa vào 2.6.
+3. Làm song song 2.1 + 2.3 (frontend), 2.4 + 2.5 + 3.1 (backend), 2.6 + 2.7 (design), 2.2 (cây).
+4. Sau đó P3, P4 theo thời gian còn lại. P5 chỉ làm khi có số đo.
+
+Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && npm test && npx eslint src && npx vite build`.
+
+## L10 xong phần mã (nhánh `d0112-l10-hoi-lai`) – việc còn mở
+
+- Migration `2026_12_01_chatbot_clarification_memory.sql` (bảng `chatbot_pending_clarifications`, `chatbot_preferences`) mới chạy bằng DB giả; chưa chạy trên MySQL local. Chưa chạy migration thì trợ lý tự dùng bộ nhớ tiến trình như trước.
+- Lựa chọn nhớ "trong cùng hội thoại" (không hỏi lại tên/từ đã chọn) còn nằm trong RAM; khởi động lại thì hỏi lại một lần. Cách hiểu Nam/Bắc lưu theo tài khoản nên sống qua khởi động lại.
+- Frontend không đổi: `getClarificationOptions` đã đọc `clarification.options`; chưa chạy lint/test/build Frontend ở nhánh này.
+
+## Q-8 – Q8-2 và Q8-3 (đã sửa, còn thử trình duyệt)
+
+- Q8-2: đã sửa ở `a97273a` + `4f42b76` (gộp main `0089420`). Nút sửa/xóa bài viết, kỷ niệm theo `can_modify` từ API; thiếu cờ thì tính từ hồ sơ `/api/member/profile`; chưa biết thì ẩn. Trang kỷ niệm bỏ prop `role` thừa ở route. Chưa thử trên trình duyệt: manager/admin mở `/user/time-capsule` thấy nút với kỷ niệm của người khác cùng họ; member không thấy nút với bài của người khác.
+- Q8-3: đã sửa ở `3bbeb5b`. Nút thêm quan hệ trên thẻ người chỉ hiện khi có quyền sửa toàn cây (`model/relationPermissions.js`). Chưa thử trên trình duyệt với khóa sửa giới hạn.
+
+## Bàn giao cuối đợt 01/12 (22:40, dừng vì hạn mức)
+
+- **main local = 96835e2** (chưa push): d0112-gop (L10, E7.4, Q-5/Q-6, Q-7/K9 CI, thiết kế K2–K7, Q-8/Q-9 docs) + L11 sửa lỗi gõ + K1–K3 bộ ui-* + cây 390 + Q-8 sửa quyền. QA PASS. Số đo: Backend 482/482; e2e 199/199 + 7/7; accent 148/159 cờ tắt, 159/159 cờ bật; check-file-size xanh; FE lint 0 lỗi/112 cảnh báo, test 201/201, build OK, check:css 1793 hex.
+- **Nhánh d0112-gop3 = 137a8ff, CHƯA QA, chưa vào main.** Gồm: d0112-l10-sua (6f525be, 9ff488a, 6041977 + a88814c phân loại lỗi DB), d0112-cay-390b (0a393d5 + 77921bb, đã chứa d0112-fe-sua 75e9907, a97273a, 3bbeb5b, 5ef4b78, b71a352), d0112-q8-6 (4f42b76 can_modify). Review chéo: l10-sua sửa xong sau FAIL; fe-sua sửa xong sau FAIL; q8-6 PASS. Lead đo trên gop3: Backend 494/494; e2e chính, accent cờ tắt (--min 96), accent cờ bật (--min 159) đều thoát 0; check-file-size xanh; FE lint 0 lỗi/112, test 207/207, build OK, check:css 1793 hex.
+- **Bước tiếp:** QA xác nhận gop3 → `git merge --no-ff d0112-gop3` vào main (main đã có thêm commit docs này). Rồi chạy `check-file-size.js --update` và `npm run check:css -- --update` (cả hai báo có file đã giảm dưới mốc).
+- **d0112-docs** (d9eb429 + có thể 1 commit ghi việc dở): cập nhật PHAN_QUYEN.md (Q8-1/4/5 đã sửa) và VIEC_CHUA_LAM.md; gộp sau gop3, xung đột với mục này thì giữ cả hai.
+- **Chặn:** migration L10 chưa chạy MySQL (thiếu tài khoản cap2_test); CI tích hợp chưa chạy (chưa push); L14 chờ người dùng duyệt; cây 390 chưa thử điện thoại thật.
+- **Còn mở:** cache authMiddleware và bộ nhớ lựa chọn trong hội thoại chưa chuyển sang cache chung; ER_ thật từ mysql2 chưa thử.
+- Hạn mức: Codex reset 02:56 02/12, Claude reset 02:50 02/12.
+
+## Bàn giao đợt 02/12 (10:10)
+
+- **main local = 13d8326** (chưa push). Đã gộp theo thứ tự: `d0112-gop3` (QA PASS) → hạ mốc file-size/CSS → `d0112-docs` → `d0212-gop` (QA PASS, review chéo QA Opus).
+- **Trong `d0212-gop`:** L10 hẹp (`652dd43`, Backend 2: trả lời không dấu khớp nhiều lựa chọn thì hỏi lại với danh sách đã thu hẹp, lưu qua repository); P3.3 phần backend (`bc2d11d`, Backend Sonnet: `member.controller.js` 2.408 dòng → 9 controller + 6 helper, file cũ chỉ re-export, không đổi route); P3.4 (`d1ce956`..`f28e094`, Frontend Sonnet: ESLint 112 → 72 cảnh báo); P2.1 (`619ba75`, `b9bf692`, Frontend 2: 4 chuỗi + test cùng bộ khóa vi/en; các file trong phạm vi đã dịch sẵn); P4.5 đặc tả `docs/DAC_TA_NHAP_GEDCOM.md` (BA) và thiết kế `docs/THIET_KE_NHAP_GEDCOM.md` (UI/UX).
+- **Số đo trên main 13d8326:** Backend 497/497; e2e 200/200 + hội thoại 7/7; accent 148/159 cờ tắt, 159/159 cờ bật; check-file-size xanh (28 file); FE test 208/208, lint 0 lỗi/72 cảnh báo, build OK, check:css 1793 hex.
+- **Nhánh dở:** `d0212-gedcom-preview` (`53fbedc`, Backend 2): `POST /api/manager/tree/import.gedcom/preview` chỉ đọc (parser UTF-8, 5 MiB/5.000 người, ABT→approximate, BEF/AFT/BET→unknown giữ nguyên văn trong cảnh báo). Backend 501/501 theo báo cáo; **chưa review, chưa QA**. Bước sau: QA → gộp; rồi bước ghi DB (gắn bản xem trước với tài khoản/dòng họ/phiên bản, quyết định bỏ qua/gộp/tạo mới, một giao dịch, chống gửi lặp) và giao diện theo thiết kế.
+- **Mặc định Lead đã chốt cho P4.5** (câu hỏi mở của BA, chờ người dùng xác nhận): MVP chỉ UTF-8; 5 MiB/5.000 người; gộp trùng chỉ điền trường trống.
+- **Cần thống nhất trong tài liệu GEDCOM (QA ghi Thấp):** đặc tả nói lỗi thì hoàn tác toàn bộ, thiết kế có trạng thái "đã nhập, có mục cần kiểm tra"; thiếu tên là lỗi (đặc tả) hay cảnh báo (thiết kế); thiết kế chưa nhắc số phiên bản bản xem trước.
+- **Lỗi có sẵn, chưa sửa:** `Frontend/src/features/admin/pages/MembersPage.jsx` gọi `accountName(a)` thiếu `t`; tìm kiếm khi có tài khoản không tên, không email sẽ lỗi trang. Q8 ghi chú Thấp: `TimeCapsulePage` manager tạm thấy thông báo member trước khi tải hồ sơ.
+- **Chưa kiểm chứng:** các trang đổi hook ở P3.4 (MembersPage, AccountPage, ManagerGenealogy) chưa chạy thật vì cần Backend có DB; Login/Register modal QA đã chạy thử trên vite. Đổi ngôn ngữ giờ làm vài trang tải lại dữ liệu một lần.
+- **Việc tiếp theo đề xuất:** sửa lỗi MembersPage (S); QA + gộp `d0212-gedcom-preview`; P4.5 bước ghi DB + giao diện; P2.1 phần còn lại (ClanFundPage, TaskManagementPage, FamilyTreeEditor, các trang dev); P3.3 tách ClanFundPage; P3.4 tiếp 46 cảnh báo set-state-in-effect của loader; P3.2 chỉ sau khi có test giao diện; P4.4 PDF thật.
+- **Chặn:** L14 chờ người dùng duyệt; P1 chờ nhóm quyết định; migration L10 chưa chạy MySQL (thiếu `cap2_test`); CI tích hợp chưa chạy (chưa push); cây 390 chưa thử điện thoại thật.
+
+## P3.4 tiếp – useAsyncData (nhánh d0812-eslint)
+- Hook `Frontend/src/shared/hooks/useAsyncData.js` (+ máy trạng thái thuần `shared/utils/asyncData.js`, test `tests/asyncData.test.js`). ESLint Frontend 72 → 59 cảnh báo.
+- Còn set-state-in-effect chưa chuyển: MemberProfile, MemberDashboard (tải nền silent + socket), ProfileDrawer, TimeCapsulePage, TaskManagementPage, VietnamCalendarPage, BillingPage, AIChatGateway, PublicLayout (trang có form khởi tạo từ dữ liệu tải về cần mẫu "chỉnh state lúc render"). Chưa QA trên trình duyệt.
+
+## Bàn giao đợt 08/12
+
+- **main local = 7aa9d1c** (chưa push). Đã gộp: `d0212b-gop2` (nhập GEDCOM xem trước + ghi DB một giao dịch + giao diện năm bước, PDF sổ gia phả bằng pdfkit, tách `fundLogic.js`, sửa MembersPage, test logic FamilyTreeEditor) → `d0812-e74` (cache tài khoản và bộ nhớ hội thoại qua `platform/cache.js`) → `d0812-l12` (phương ngữ ba miền, `lexicon/regions.js`, nhóm đo "Phương ngữ") → `d0812-eslint` (hook `shared/hooks/useAsyncData.js`, 13 cảnh báo bớt).
+- **Số đo trên main:** Backend test xanh (523 trước khi gộp L12 + 4 test L12); e2e chính đạt 200/200 + 7/7; accent 166/178 cờ tắt, 178/178 cờ bật; FE lint 0 lỗi/59 cảnh báo, test 254/254, build OK; gốc `npm test`, `npm run lint` xanh.
+- **Cần `npm ci` ở Backend** sau khi kéo main (phụ thuộc mới `pdfkit`). Migration mới `2026_12_02_gedcom_imports.sql` chưa chạy trên MySQL.
+- **Chưa thử trên trình duyệt:** luồng nhập GEDCOM, nút Tải PDF, các trang đổi sang `useAsyncData` (đổi hành vi nhỏ: tải lại sau lưu không chờ xong; lỗi tải giữ dữ liệu cũ; GenealogyManagement tự chọn clan đầu khi clan đang chọn bị xóa). Chưa chụp ảnh cây 390x844/1280x800 sau gedcom-ui.
+- **Bỏ:** ba worktree `.claude/worktrees/agent-a8f4…`, `agent-ae69…` (tách nhầm từ commit cũ `1c75790`), không gộp.
+- **Việc tiếp theo:** L12 phần hỏi lại + nhớ theo tài khoản cho từ khác nghĩa theo vùng; lỗi chung "Bố của tôi sinh năm nào?" trả quan hệ thay vì ngày sinh (S); P3.4 các trang còn lại (MemberProfile, TimeCapsulePage, TaskManagementPage…); P2.1 i18n phần còn lại; cache `relationshipEngine` sang platform (M).
+
+## P3.4 useAsyncData đợt 2 (nhánh d0812b-eslint)
+- Đã chuyển: AIChatGateway, PublicLayout, MemberProfile, MemberDashboard, ProfileDrawer, TimeCapsulePage, VietnamCalendarPage, BillingPage, TaskManagementPage. ESLint 59 → 34 cảnh báo.
+- **Chưa thử trên trình duyệt** các trang trên. Đổi hành vi nhỏ: tải lại sau lưu không chờ xong; tải lại không xoá thông báo lỗi/thành công của thao tác trước (ProfileDrawer, VietnamCalendarPage trước đây xoá ngay thông báo thành công); MemberDashboard tải nền lỗi khi đã có dữ liệu chỉ báo dòng lỗi nhẹ (như cũ) còn lỗi lần đầu hiện ErrorState; AIChatGateway không tải lại ngữ cảnh khi đổi ngôn ngữ; PublicLayout đọc người dùng một lần lúc khởi tạo.
+- Còn: 'startAudioRecording' không dùng ở TimeCapsulePage; các cảnh báo còn lại ngoài danh sách đợt này.
+
+## Bàn giao đợt 08/12 (lượt 2)
+
+- **main local = 35915f2** (chưa push). Gộp thêm: `d0812b-i18n` (19 thông báo lỗi `features/tree/api.js` qua i18n, khóa `tree.apiErrors.*`), `d0812b-chat` (sửa "<cách gọi> của tôi" ở `intents/selfOf.js`; L12 nghĩa theo vùng: `regionalSenses.js`, `regionalChoice.js`, `clanRegionRepository.js`, hỏi lại rồi nhớ theo tài khoản), `d0812b-eslint` (9 trang còn lại sang `useAsyncData`).
+- **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 7/7; accent 178/190 cờ tắt, 190/190 cờ bật; FE lint 0 lỗi/34 cảnh báo, test 254/254, build OK; gốc test và lint xanh.
+- **Ghi chú:** cache `relationshipEngine`, `tableColumnsCache`, `tableExistenceCache` đã ở `platform/cache.js` từ `d09e97c` (danh sách "còn sót" ở lượt 1 lấy từ worktree tách nhầm commit cũ, không đúng). P2.1: `.jsx` không còn chuỗi giao diện viết cứng; còn `api/managerService.js` ("Yêu cầu API thất bại", "Đã hủy lưu quan hệ sau cảnh báo vi phạm."). `tree/api.js` dịch tại chỗ (dài thêm 2 dòng) thay vì trả mã lỗi cho UI dịch.
+- **Chưa thử trên trình duyệt:** 9 trang P3.4 đợt 2 (đổi nhỏ: tải lại sau lưu không chờ; thông báo thành công không bị xóa khi tải lại; đổi ngôn ngữ không tải lại dữ liệu ở AIChatGateway, MemberProfile).
+
+## Bàn giao đợt 08/12 (lượt 3)
+
+- **main local** (chưa push) gộp thêm: `d0812c-vung` (nói rõ cách hiểu "mợ", hỏi lại ba/bà không dấu ở thông tin người, anh hai/chị hai theo vùng), `d0812c-l13` (L13: `conversationPronouns.js`, câu nối bằng pattern, 10 lượt hội thoại có dấu; `--min-conversation` nâng 7 → 17 ở ci.yml và CLAUDE.md), `d0812c-fe` (i18n `managerService.js`, ESLint 34 → 21).
+- **Số đo trên main:** Backend test xanh; e2e chính 200/200 + 17/17; accent 185/196 cờ tắt, 196/196 cờ bật; check-file-size xanh; FE lint 0 lỗi/21 cảnh báo, test, build xanh.
+- **Ghi nhận quy ước:** commit L13 `9bb3b37` vừa chuyển phần đại từ sang file mới vừa đổi hành vi (viết lại, không tách được rõ).
+- **Chưa thử trên trình duyệt:** ArchivedMembersDialog, ClanFundPage, MembersPage, RelationSelectDialog, ManagerGenealogy (đổi cách tải/chọn).
+- ~~`npx eslint .` ở Frontend còn 8 lỗi có sẵn trong tests/ và vite.config.js~~ Xong ở `d1012-fe`; `npm run lint` giờ quét cả thư mục. **S**

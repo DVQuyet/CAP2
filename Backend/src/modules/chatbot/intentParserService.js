@@ -18,6 +18,14 @@ const ACCENT_GROUPS = [
     require('./intents/inLawChain'),
     require('./intents/namedDescendants'),
     require('./intents/anniversaryCountdown'),
+    require('./intents/firstAnniversary'),
+    require('./intents/generationMembers'),
+    require('./intents/childOrder'),
+    require('./intents/scopedStats'),
+    require('./intents/ageCompare'),
+    require('./intents/zodiac'),
+    require('./intents/household'),
+    require('./intents/ageList'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
@@ -26,11 +34,17 @@ const ORDER = [
     'parseSelfIdentity',
     'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats
     'parseClanInfo',
+    'parseFirstAnniversary', // "giỗ đầu của X": đứng trước parsePersonAnniversary (bản đó đọc nhầm tên "đầu của X")
     'parsePersonAnniversary',
     'parseAnniversaryCountdown',
+    'parseChildOrder', // "X là con thứ mấy", "X có phải con trưởng không"
     'parseChildStatus',
     'parseClanHistory',
+    'parseAgeList', // "ai trên 80 tuổi", "có ai tuổi Thìn không": trước câu tra tên người
     'parsePersonExists',
+    'parseHousehold', // "nhà X có mấy người": trước câu hỏi con và câu đếm cả dòng họ
+    'parseZodiac', // "X tuổi con gì": trước câu hỏi số tuổi của một người
+    'parseAgeCompare', // so tuổi hai người, "là anh hay em của"
     'parseRelatedPersonInfo',
     'parseCalledByQuestion',
     'parseKinshipCheck',
@@ -47,6 +61,8 @@ const ORDER = [
     'parseKinshipLookup',
     'parseInLawChain',
     'parseNamedDescendants',
+    'parseGenerationMembers', // "Đời thứ 4 có những ai": trước câu đếm/đời của một người
+    'parseScopedStats', // xếp hạng tuổi/đếm nam nữ có đời hoặc bên: trước bản không phạm vi
     'parseAgeRanking',
     'parseGenerationRanking',
     'parseStatsCount',

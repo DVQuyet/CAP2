@@ -1,4 +1,4 @@
-// L13: 14 lượt hội thoại có dấu, nối sau bộ "Hội thoại nối tiếp" (cùng phiên). [câu, phải có, cấm có]
+// L13: 16 lượt hội thoại có dấu, nối sau bộ "Hội thoại nối tiếp" (cùng phiên). [câu, phải có, cấm có]
 // Đại từ theo giới tính và đời của người vừa nhắc; không hợp thì hỏi lại; câu nối "còn … thì sao", "vậy …", "thế còn …".
 // Lượt cuối kiểm quyền: đại từ không giúp thành viên thường lấy được số điện thoại của người khác.
 module.exports = [
@@ -18,4 +18,7 @@ module.exports = [
     ['Vợ của Đinh Văn Lâm là ai?', /Ngô Thị Hoa/],
     ['Bà ấy sinh năm nào?', /1972/],
     ['Con của ông ấy là ai?', /Đinh Văn Nam/, /không hợp cách gọi/],
+    // Câu nối không dấu sau câu có dấu: ghép "vợ" chứ không ghép "vo" (trước đây thành "vo của …" và trả lời câu khác).
+    ['Đinh Văn Lâm sinh năm nào?', /1970/],
+    ['con vo thi sao', /Ngô Thị Hoa sinh ngày 14\/02\/1972/, /vợ của Đinh Văn Lâm là/],
 ];

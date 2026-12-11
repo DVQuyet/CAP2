@@ -155,8 +155,15 @@ function parseRelationshipExpression(text) {
     };
 }
 
+// "chú Nam" là danh xưng + tên (tìm theo tên); "chú út", "cô ruột" là cách gọi của người hỏi.
+const ORDER_OR_KIN = /^(?:cả|hai|ba|tư|năm|sáu|bảy|tám|chín|mười|út|trưởng|ruột|họ|dâu|rể|nội|ngoại|trai|gái)$/iu;
+function isTitledName(value, mode) {
+    const words = value.split(' ');
+    return mode === 'accented' && words.length === 2 && /^\p{Lu}/u.test(words[1]) && !ORDER_OR_KIN.test(words[1]);
+}
+
 // "<quan hệ> của <tên người>". Trả null nếu câu không có dạng này hoặc người cuối là "tôi".
-function parseNamedRelationshipExpression(text) {
+function parseNamedRelationshipExpression(text, { titledName = false } = {}) {
     const originalText = toNFC(text).trim();
     const mode = questionMode(originalText);
     let stripped = cleanSpaces(originalText.replace(/[?!.,;:]+/g, ' '));
@@ -168,7 +175,10 @@ function parseNamedRelationshipExpression(text) {
     if (!split) return null;
 
     let personName = split.groups.name.trim();
-    if (matchEither(KINSHIP_PREFIX, `${personName} `) && personName.split(' ').length <= 2) return null;
+    if (matchEither(KINSHIP_PREFIX, `${personName} `) && personName.split(' ').length <= 2) {
+        if (!titledName || !isTitledName(personName, mode)) return null;
+        personName = personName.split(' ')[1]; // "chú Nam" -> tìm người tên "Nam"
+    }
     const honorific = matchEither(NAME_HONORIFIC, personName);
     if (honorific) personName = personName.slice(honorific.end).trim();
     const nameWords = canonical(personName, 'plain').split(' ').filter(Boolean);

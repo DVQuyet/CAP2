@@ -1,0 +1,3509 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import { createPortal } from "react-dom";
+import { createPersonAPI, deletePersonAPI, linkRelationsAPI, previewRelationsAPI, saveTreeLayoutBatchAPI, saveTreeLayoutAPI, updatePersonAPI } from "../api";
+import { extractGenealogyAI } from "../../../api/aiServerService";
+import { onSocketEvent } from "../../../services/socket";
+import { notify } from "../../../shared/utils/toast";
+import TreeToolbar from "./TreeToolbarParts/TreeToolbar";
+import TreeMobileControls from "./TreeToolbarParts/TreeMobileControls";
+import TreeZoomControls from "./TreeToolbarParts/TreeZoomControls";
+import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
+import { TreeLinesLayer, TreeNodesLayer } from "./TreeCanvasLayers";
+import { useLanguage } from "../../../i18n/LanguageContext";
+import { useTreeSearch } from "../hooks/useTreeSearch";
+import { useNodeDrag } from "../hooks/useNodeDrag";
+import { useStableCallback } from "../hooks/useStableCallback";
+import { useTreeViewport } from "../hooks/useTreeViewport";
+import { flashTreeCard, motionMs } from "../utils/tree-editor/treeFlash";
+import { isBirthDateInFuture, parentChildAgeConstraintMessage, personFormError } from "../utils/tree-editor/personFormRules";
+import { filterLinesInWindow, filterNodesInWindow, lineBounds } from "../utils/tree-editor/treeViewport";
+import { useTreeViewMode } from "../hooks/useTreeViewMode";
+import { useTreeRealtime } from "../hooks/useTreeRealtime";
+import { buildFamilyIndexes, getAncestorIds, getDescendantIds, getHiddenDescendantIds } from "../utils/treeFilter";
+import VoiceRecorder from "../../voice/components/VoiceRecorder";
+import { validateTreeData } from "../utils/treeValidation";
+import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
+import { mobileViewportStyle } from "../model/mobileViewport.js";
+import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
+import { asArray, extractCreatedPersonId, fullName, normalizePerson, readCurrentAccount, snap, snapLine, clamp, toInt } from "../utils/tree-editor/treePersonUtils";
+import { applyCreatedPerson, applyUpdatedPerson, buildCreatePersonBody, buildLayoutBatch, buildUpdatePersonPayload, clearSelectedIfDeleted, enqueueLayoutInto, LAYOUT_BATCH_SIZE, pendingLayoutCount, removePersonById, restoreLayoutAfterFailure } from "../utils/tree-editor/treeEditorOps.js";
+import { clearCardSizes, clearLineRoutes, getCardSize, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
+import { dedupePeopleByAccount, remapChildrenByPeople, remapFamiliesByPeople } from "../utils/tree-editor/treeNormalize";
+import { layoutTree, mergeManualLayout } from "../model/layout/autoLayout.js";
+import { findFounderIds, generationY } from "../model/layout/generationRows.js";
+import { buildCollapseStorageKey, resolveSelfPersonId } from "../utils/tree-editor/treeCollapse";
+import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
+import { computePathHighlight, normalizePathIds } from "../utils/treePathHighlight";
+import GenealogyAuditDialog from "./FamilyTreeEditorParts/GenealogyAuditDialog";
+import TreeCanvasTitle from "./FamilyTreeEditorParts/TreeCanvasTitle.jsx";
+import { blankCreateForm, buildCreateRelationFields, buildLinkPayload, defaultRelationOptions, findParentFamilyForChild, findSpouse, findSpouseFamily, getChildOrderMapForFamily, getChildrenForFamily, relationCandidates, relationLinkedIds } from "../utils/tree-editor/treeRelations";
+import { downloadBlob, exportFileName, exportPreparedTree, prepareTreeExportPayload } from "../utils/tree-editor/treeExport";
+import TreeExportDialog from "./FamilyTreeEditorParts/TreeExportDialog";
+import { TREE_CARD_ORIENTATION, TREE_DISPLAY_MODE, TREE_THEME, TREE_THEMES, TREE_THEME_BACKGROUNDS } from "../utils/tree-editor/treeDisplayConfig";
+import { DISPLAY_NODE_TYPE } from "../model/scene/cardMetrics.js";
+import { useTreeScene } from "../hooks/useTreeScene";
+import { historicalPayloadFromForm } from "../utils/tree-editor/historicalDates";
+import { CenterNoticeDialog, CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./FamilyTreeEditorParts/index.js";
+import { useConfirm } from "../../../shared/components/confirmContext.js";
+import "./FamilyTreeEditor.css";
+import "./FamilyTreeEditor.v2.css";
+import "../styles/TreeCard.css";
+import "../styles/TreeCardExtras.css";
+import "../styles/TreeLines.css";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { PASSWORD_MIN_LENGTH, passwordPolicyIssue, passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
+
+const shouldSuppressInlineRelationError = (error) => Boolean(error?.__centeredNoticeShown);
+
+const personBirthValue = (person) => person?.birth_date || person?.birthDate || person?.birth || "";
+
+const LAYOUT_FLUSH_DELAY_MS = 10000;
+const AI_RELATION_TYPES = ["parent_child", "spouse"];
+const AI_RELATION_TYPE_OPTIONS = [
+  { value: "parent_child", labelKey: "tree.genealogyAi.relationshipOptions.parentChild" },
+  { value: "spouse", labelKey: "tree.genealogyAi.relationshipOptions.spouse" },
+];
+
+const DEFAULT_TREE_TITLE_LABEL = {
+  x: 60,
+  y: 42,
+  color: "#7d1f13",
+  fontSize: 42,
+};
+const DEFAULT_TREE_STYLE = {
+  cardOrientation: TREE_CARD_ORIENTATION.HORIZONTAL,
+  theme: TREE_THEME.TRADITIONAL,
+  // null = dùng màu nền của chủ đề.
+  backgroundColor: null,
+  fontSize: 17,
+};
+// Màu nền mặc định cũ; dữ liệu đã lưu với màu này được coi là "chưa chọn màu riêng".
+const LEGACY_DEFAULT_BACKGROUND = "#f8f2e8";
+
+const TREE_MOBILE_QUERY = "(max-width: 760px)";
+// Hệ số phóng chữ = FAR_ZOOM_TEXT_TARGET / zoom, để tên trên màn hình luôn khoảng 9px trở lên.
+const FAR_ZOOM_TEXT_TARGET = 0.66;
+// Khoảng trống bên trái cây dành cho nhãn "Đời N".
+const GENERATION_LANE_GUTTER = 120;
+
+// Giữ tiêu đề luôn nằm trong vùng an toàn của canvas.
+// Local layout draft is disabled by default; database layout is the canonical source.
+const TREE_TITLE_SAFE_BOUNDS = {
+  minX: 16,
+  minY: 16,
+  maxX: 1600,
+  maxY: 520,
+};
+
+const normalizeHexColor = (value, fallback) => (
+  /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : fallback
+);
+
+const normalizeTreeStyle = (value) => {
+  const source = value && typeof value === "object" ? value : {};
+  const fontSize = Number(source.fontSize ?? source.font_size);
+  return {
+    cardOrientation: source.cardOrientation === TREE_CARD_ORIENTATION.VERTICAL
+      ? TREE_CARD_ORIENTATION.VERTICAL
+      : TREE_CARD_ORIENTATION.HORIZONTAL,
+    theme: TREE_THEMES.includes(source.theme) ? source.theme : DEFAULT_TREE_STYLE.theme,
+    backgroundColor: (() => {
+      const color = normalizeHexColor(source.backgroundColor ?? source.background_color, null);
+      return color && color.toLowerCase() !== LEGACY_DEFAULT_BACKGROUND ? color : null;
+    })(),
+    fontSize: Number.isFinite(fontSize) ? clamp(fontSize, 12, 28) : DEFAULT_TREE_STYLE.fontSize,
+    titleLabel: normalizeTreeTitleLabel(source.titleLabel || source.title_label),
+    showGenerations: (source.showGenerations ?? source.show_generations) === true, // dải và nhãn "Đời N": mặc định ẩn
+  };
+};
+
+const normalizeTreeTitleLabel = (value) => {
+  const source = value && typeof value === "object" ? value : {};
+  const x = Number(source.x);
+  const y = Number(source.y);
+  const fontSize = Number(source.fontSize ?? source.font_size);
+  const color = /^#[0-9a-f]{6}$/i.test(String(source.color || ""))
+    ? String(source.color)
+    : DEFAULT_TREE_TITLE_LABEL.color;
+
+  return {
+    x: Number.isFinite(x) ? clamp(x, TREE_TITLE_SAFE_BOUNDS.minX, TREE_TITLE_SAFE_BOUNDS.maxX) : DEFAULT_TREE_TITLE_LABEL.x,
+    y: Number.isFinite(y) ? clamp(y, TREE_TITLE_SAFE_BOUNDS.minY, TREE_TITLE_SAFE_BOUNDS.maxY) : DEFAULT_TREE_TITLE_LABEL.y,
+    color,
+    fontSize: Number.isFinite(fontSize) ? clamp(fontSize, 18, 96) : DEFAULT_TREE_TITLE_LABEL.fontSize,
+  };
+};
+
+const aiRelationshipTypeLabel = (type, t) => {
+  const option = AI_RELATION_TYPE_OPTIONS.find((item) => item.value === type);
+  return option ? t(option.labelKey) : type;
+};
+
+const toAiDraftGender = (gender) => {
+  if (gender === "male" || Number(gender) === 1) return "male";
+  if (gender === "female" || Number(gender) === 2) return "female";
+  return "";
+};
+
+const aiGenderToPersonGender = (gender) => {
+  if (gender === "male") return 1;
+  if (gender === "female") return 2;
+  return null;
+};
+
+const aiGenderToParentRole = (gender) => {
+  if (gender === "female") return "mother";
+  return "father";
+};
+
+const normalizeAiYear = (value) => {
+  const year = Number(value);
+  return Number.isFinite(year) && year > 0 ? String(Math.round(year)) : "";
+};
+
+const normalizeAiDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || "").trim()) ? String(value).trim() : "");
+
+const normalizeAiLivingStatus = (member = {}) => {
+  const raw = member?.is_living ?? member?.living_status ?? member?.life_status ?? member?.status;
+  const text = String(raw ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+  if (["1", "true", "living", "alive", "con song", "song"].includes(text)) return "1";
+  if (["0", "false", "deceased", "dead", "da mat", "mat", "passed", "passed away"].includes(text)) return "0";
+
+  return "0";
+};
+
+const normalizeAiNameKey = (value) =>
+  String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+const buildExistingPeopleByName = (people = [], t) => {
+  const map = new Map();
+  asArray(people).forEach((person) => {
+    const key = normalizeAiNameKey(fullName(person, t("tree.card.fallbackName")));
+    if (!key) return;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(person);
+  });
+  return map;
+};
+
+const existingPersonOptionLabel = (person, t) => {
+  const parts = [
+    fullName(person, t("tree.card.fallbackName")),
+    person?.generation ? t("tree.card.generation", { count: person.generation }) : null,
+    person?.birth_date ? person.birth_date : null,
+    person?.id ? `ID ${person.id}` : null,
+  ].filter(Boolean);
+  return parts.join(" - ");
+};
+
+const normalizeAiGeneration = (value) => {
+  const generation = Number(value);
+  return Number.isFinite(generation) && generation > 0 ? Math.max(1, Math.round(generation)) : null;
+};
+
+const resolveAiExistingPerson = (member, existingPeopleByAiName, people = []) => {
+  const selectedExistingId = Number(member?.existing_person_id);
+  if (Number.isFinite(selectedExistingId) && selectedExistingId > 0) {
+    return asArray(people).find((person) => Number(person.id) === selectedExistingId) || null;
+  }
+
+  return null;
+};
+
+const computeAiDraftGenerationMap = (members = [], relationships = [], existingPeopleByAiName, people = []) => {
+  const memberIds = new Set(members.map((member) => member.temporary_id));
+  const generations = new Map();
+  const locked = new Set();
+
+  members.forEach((member) => {
+    const existing = resolveAiExistingPerson(member, existingPeopleByAiName, people);
+    const generation = normalizeAiGeneration(existing?.generation);
+    if (!generation) return;
+    generations.set(member.temporary_id, generation);
+    locked.add(member.temporary_id);
+  });
+
+  const setGeneration = (temporaryId, nextGeneration) => {
+    if (!memberIds.has(temporaryId) || locked.has(temporaryId)) return false;
+    const generation = normalizeAiGeneration(nextGeneration);
+    if (!generation || generations.get(temporaryId) === generation) return false;
+    generations.set(temporaryId, generation);
+    return true;
+  };
+
+  for (let pass = 0; pass < Math.max(4, members.length + relationships.length); pass += 1) {
+    let changed = false;
+
+    for (const relation of relationships) {
+      if (relation.type === "spouse") {
+        const left = relation.from;
+        const right = relation.to;
+        if (!memberIds.has(left) || !memberIds.has(right)) continue;
+
+        const leftGeneration = generations.get(left);
+        const rightGeneration = generations.get(right);
+        if (leftGeneration) changed = setGeneration(right, leftGeneration) || changed;
+        else if (rightGeneration) changed = setGeneration(left, rightGeneration) || changed;
+        else {
+          changed = setGeneration(left, 1) || changed;
+          changed = setGeneration(right, 1) || changed;
+        }
+      }
+
+      if (relation.type === "parent_child") {
+        const parent = relation.parent;
+        const child = relation.child;
+        if (!memberIds.has(parent) || !memberIds.has(child)) continue;
+
+        const parentGeneration = generations.get(parent);
+        const childGeneration = generations.get(child);
+        if (parentGeneration) changed = setGeneration(child, parentGeneration + 1) || changed;
+        else if (childGeneration) changed = setGeneration(parent, Math.max(1, childGeneration - 1)) || changed;
+        else {
+          changed = setGeneration(parent, 1) || changed;
+          changed = setGeneration(child, 2) || changed;
+        }
+      }
+    }
+
+    if (!changed) break;
+  }
+
+  members.forEach((member) => {
+    if (!generations.has(member.temporary_id)) generations.set(member.temporary_id, 1);
+  });
+
+  return generations;
+};
+
+const normalizeAiDraftMembers = (members = []) =>
+  asArray(members).map((member, index) => {
+    const temporaryId = String(member?.temporary_id || `p${index + 1}`).trim() || `p${index + 1}`;
+    const isLiving = normalizeAiLivingStatus(member);
+    return {
+      temporary_id: temporaryId,
+      full_name: String(member?.full_name || "").trim(),
+      gender: toAiDraftGender(member?.gender),
+      birth_year: normalizeAiYear(member?.birth_year),
+      death_year: isLiving === "1" ? "" : normalizeAiYear(member?.death_year),
+      birth_date: normalizeAiDate(member?.birth_date),
+      death_date: isLiving === "1" ? "" : normalizeAiDate(member?.death_date),
+      is_living: isLiving,
+      phone: String(member?.phone || "").trim(),
+      address: String(member?.address || "").trim(),
+      account_email: String(member?.account_email || member?.email || "").trim(),
+      account_password: "",
+      notes: String(member?.notes || "").trim(),
+      confidence: member?.confidence ?? "",
+      existing_person_id: "",
+    };
+  });
+
+const normalizeAiDraftRelationships = (relationships = [], members = []) => {
+  const memberIds = new Set(members.map((member) => member.temporary_id));
+  const memberById = new Map(members.map((member) => [member.temporary_id, member]));
+
+  return asArray(relationships).map((relation, index) => {
+    const type = AI_RELATION_TYPES.includes(relation?.type) ? relation.type : "parent_child";
+    const parent = String(relation?.parent || "").trim();
+    const child = String(relation?.child || "").trim();
+    const from = String(relation?.from || "").trim();
+    const to = String(relation?.to || "").trim();
+    const normalized = {
+      draft_id: `r${index + 1}`,
+      type,
+      parent: memberIds.has(parent) ? parent : "",
+      child: memberIds.has(child) ? child : "",
+      from: memberIds.has(from) ? from : "",
+      to: memberIds.has(to) ? to : "",
+      parent_role: aiGenderToParentRole(memberById.get(parent)?.gender),
+      evidence: String(relation?.evidence || "").trim(),
+      confidence: relation?.confidence ?? "",
+    };
+
+    if (type !== "parent_child") {
+      normalized.from = normalized.from || normalized.parent;
+      normalized.to = normalized.to || normalized.child;
+    }
+
+    return normalized;
+  });
+};
+
+const listFamilyTreeLocalStorageKeys = () => {
+  if (typeof window === "undefined") return [];
+  return Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index))
+    .filter((key) => key && key.startsWith("family-tree-"));
+};
+
+const clearFamilyTreeLocalStorage = () => {
+  if (typeof window === "undefined") return [];
+  const keys = listFamilyTreeLocalStorageKeys();
+  keys.forEach((key) => window.localStorage.removeItem(key));
+  return keys;
+};
+
+export default function FamilyTreeEditor({
+  clan,
+  people: initialPeople = [],
+  families = [],
+  children: childRows = [],
+  loading = false,
+  onReload,
+  layoutSettings,
+  permission,
+  editPermission,
+  readOnly = false,
+  enableRealtime = true,
+  initialDisplayMode = TREE_DISPLAY_MODE.DETAIL,
+}) {
+  const [isTreeMobile, setIsTreeMobile] = useState(() => (
+    typeof window !== "undefined" && window.matchMedia(TREE_MOBILE_QUERY).matches
+  ));
+  const [mobileTreePanel, setMobileTreePanel] = useState(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const mediaQuery = window.matchMedia(TREE_MOBILE_QUERY);
+    const syncMobileState = (event) => setIsTreeMobile(event.matches);
+
+    syncMobileState(mediaQuery);
+    mediaQuery.addEventListener?.("change", syncMobileState);
+
+    return () => {
+      mediaQuery.removeEventListener?.("change", syncMobileState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTreeMobile && mobileTreePanel) {
+      setMobileTreePanel(null);
+    }
+  }, [isTreeMobile, mobileTreePanel]);
+
+  const { t, language } = useLanguage();
+  const confirm = useConfirm();
+  const treeRef = useRef(null);
+  const viewportRef = useRef(null);
+  const transformApiRef = useRef(null);
+  const genealogyRecognitionRef = useRef(null);
+  const lastAutoFitKeyRef = useRef("");
+  // Mức zoom trong ref + biến CSS ghi thẳng lên canvas; state chỉ đổi khi qua ngưỡng hoặc cửa sổ vẽ dời.
+  const scaleRef = useRef(0.85);
+  const laneLabelsRef = useRef(null);
+  const { zoomLevel, renderWindow, syncView, scaleStore } = useTreeViewport({
+    scaleRef, canvasRef: treeRef, laneLabelsRef, viewportRef, initialScale: 0.85, farZoomTextTarget: FAR_ZOOM_TEXT_TARGET,
+  });
+  const defaultTreeTitleText = String(clan?.clan_name || t("tree.card.fallbackName")).toUpperCase();
+  const databaseTreeStyle = useMemo(
+    () => normalizeTreeStyle(layoutSettings?.tree_style || clan?.tree_style || null),
+    [clan?.tree_style, layoutSettings?.tree_style],
+  );
+  const [transformReady, setTransformReady] = useState(0);
+  const bulkSelectRef = useRef(null);
+  const lineDragRef = useRef(null);
+  const titleDragRef = useRef(null);
+  const [treeTitleLabel, setTreeTitleLabel] = useState(() => normalizeTreeTitleLabel(null));
+  const [draggingTitleLabel, setDraggingTitleLabel] = useState(false);
+  const [people, setPeople] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [selectedType, setSelectedType] = useState("person");
+  const [selectedCoupleId, setSelectedCoupleId] = useState(null);
+  // Người vừa được tìm thấy/định vị: chỉ căn giữa và tô sáng, không mở form hồ sơ.
+  const [focusedPersonId, setFocusedPersonId] = useState(null);
+  const [pathHighlightIds, setPathHighlightIds] = useState(null); // đường quan hệ (id theo thứ tự) từ trợ lý AI
+  const [chatHighlightIds, setChatHighlightIds] = useState(null); // Set id được trợ lý AI nhắc tới ("Xem trên cây")
+  const [couplePersonAction, setCouplePersonAction] = useState(null);
+  const [treeDisplayMode, setTreeDisplayMode] = useState(initialDisplayMode);
+  const [treeStyle, setTreeStyle] = useState(() => databaseTreeStyle);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [bulkMoveMode, setBulkMoveMode] = useState(false);
+  const [bulkSelectionRect, setBulkSelectionRect] = useState(null);
+  const [selectedDisplayNodeIds, setSelectedDisplayNodeIds] = useState(() => new Set());
+  const [draggingId, setDraggingId] = useState(null);
+  const [draggingLineId, setDraggingLineId] = useState(null);
+  const [lineRoutes, setLineRoutes] = useState(() => ({
+    ...normalizeLayoutSettings(layoutSettings).line_routes,
+  }));
+  const [cardSizes, setCardSizes] = useState(() => ({
+    ...normalizeLayoutSettings(layoutSettings).card_sizes,
+  }));
+  const [status, setStatus] = useState("");
+  const [constraintNotice, setConstraintNotice] = useState("");
+  const [billingWarning, setBillingWarning] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const [treeFullscreen, setTreeFullscreen] = useState(false);
+  const [relationDialog, setRelationDialog] = useState(null);
+  const [quickCreateDialog, setQuickCreateDialog] = useState(null);
+  const [treeRelationPicker, setTreeRelationPicker] = useState(null);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [genealogyAiOpen, setGenealogyAiOpen] = useState(false);
+  const [genealogyAiPrompt, setGenealogyAiPrompt] = useState("");
+  const [genealogyAiResult, setGenealogyAiResult] = useState(null);
+  const [genealogyAiDraftMembers, setGenealogyAiDraftMembers] = useState([]);
+  const [genealogyAiDraftRelationships, setGenealogyAiDraftRelationships] = useState([]);
+  const [genealogyAiError, setGenealogyAiError] = useState("");
+  const [genealogyAiLoading, setGenealogyAiLoading] = useState(false);
+  const [genealogyAiSaving, setGenealogyAiSaving] = useState(false);
+  const [genealogyVoiceListening, setGenealogyVoiceListening] = useState(false);
+  const [dialogSaving, setDialogSaving] = useState(false);
+  const [validationErrors, setValidationErrors] = useState(() => new Map());
+  const [selfPersonId, setSelfPersonId] = useState(null);
+  const currentAccount = useMemo(readCurrentAccount, []);
+  const layoutClientIdRef = useRef(
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `layout-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
+  const pendingLayoutRef = useRef({
+    nodes: new Map(),
+    lineRoutes: new Map(),
+    cardSizes: new Map(),
+  });
+  const layoutFlushTimerRef = useRef(null);
+  const layoutFlushInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (!isTreeMobile || !mobileTreePanel) return;
+    if (
+      dialog ||
+      selectedId ||
+      relationDialog ||
+      quickCreateDialog ||
+      couplePersonAction ||
+      archiveDialogOpen ||
+      genealogyAiOpen ||
+      constraintNotice
+    ) {
+      setMobileTreePanel(null);
+    }
+  }, [
+    archiveDialogOpen,
+    constraintNotice,
+    couplePersonAction,
+    dialog,
+    genealogyAiOpen,
+    isTreeMobile,
+    mobileTreePanel,
+    quickCreateDialog,
+    relationDialog,
+    selectedId,
+  ]);
+
+  const getPendingLayoutChangeCount = useCallback(() => {
+    return pendingLayoutCount(pendingLayoutRef.current);
+  }, []);
+
+  const flushLayoutChanges = useCallback(async () => {
+    if (layoutFlushInFlightRef.current) return false;
+    const pending = pendingLayoutRef.current;
+    if (!pending.nodes.size && !pending.lineRoutes.size && !pending.cardSizes.size) return true;
+
+    if (layoutFlushTimerRef.current) {
+      window.clearTimeout(layoutFlushTimerRef.current);
+      layoutFlushTimerRef.current = null;
+    }
+
+    const batch = buildLayoutBatch(pending, clan?.id, layoutClientIdRef.current);
+    pendingLayoutRef.current = {
+      nodes: new Map(),
+      lineRoutes: new Map(),
+      cardSizes: new Map(),
+    };
+
+    layoutFlushInFlightRef.current = true;
+    try {
+      await saveTreeLayoutBatchAPI(batch.payload);
+      return true;
+    } catch (error) {
+      restoreLayoutAfterFailure(pendingLayoutRef.current, batch);
+      setStatus(friendlyErrorMessage(error, t));
+      return false;
+    } finally {
+      layoutFlushInFlightRef.current = false;
+      if (getPendingLayoutChangeCount() > 0 && !layoutFlushTimerRef.current) {
+        layoutFlushTimerRef.current = window.setTimeout(() => {
+          layoutFlushTimerRef.current = null;
+          flushLayoutChanges();
+        }, LAYOUT_FLUSH_DELAY_MS);
+      }
+    }
+  }, [clan?.id, getPendingLayoutChangeCount, t]);
+
+  const enqueueLayoutChanges = useCallback((changes = {}) => {
+    const pending = pendingLayoutRef.current;
+
+    enqueueLayoutInto(pending, changes, normalizeCardSize);
+
+    if (getPendingLayoutChangeCount() >= LAYOUT_BATCH_SIZE) {
+      flushLayoutChanges();
+      return;
+    }
+
+    if (layoutFlushTimerRef.current) window.clearTimeout(layoutFlushTimerRef.current);
+    layoutFlushTimerRef.current = window.setTimeout(() => {
+      layoutFlushTimerRef.current = null;
+      flushLayoutChanges();
+    }, LAYOUT_FLUSH_DELAY_MS);
+  }, [flushLayoutChanges, getPendingLayoutChangeCount]);
+
+  const applyRemoteLayoutUpdate = useCallback((payload) => {
+    const layout = payload?.layout;
+    if (!layout || typeof layout !== "object") return;
+
+    const nodeChanges = asArray(layout.nodes);
+    if (nodeChanges.length) {
+      setPeople((current) =>
+        current.map((person) => {
+          const change = nodeChanges.find((item) => Number(item.person_id ?? item.id) === Number(person.id));
+          return change ? { ...person, tree_x: snap(change.tree_x), tree_y: snap(change.tree_y) } : person;
+        }),
+      );
+    }
+
+    const nextLineRoutesPatch = normalizeLayoutObject(layout.line_routes || layout.lineRoutes);
+    if (layout.line_routes_full || Object.keys(nextLineRoutesPatch).length) {
+      setLineRoutes((current) => {
+        const next = layout.line_routes_full ? { ...nextLineRoutesPatch } : { ...current };
+        if (!layout.line_routes_full) {
+          Object.entries(nextLineRoutesPatch).forEach(([familyId, routes]) => {
+            if (!routes || typeof routes !== "object" || Array.isArray(routes)) return;
+            next[familyId] = { ...(next[familyId] || {}), ...routes };
+          });
+        }
+        return next;
+      });
+    }
+
+    const nextCardSizesPatch = normalizeLayoutObject(layout.card_sizes || layout.cardSizes);
+    if (layout.card_sizes_full || Object.keys(nextCardSizesPatch).length) {
+      setCardSizes((current) => {
+        const next = layout.card_sizes_full ? {} : { ...current };
+        Object.entries(nextCardSizesPatch).forEach(([personId, size]) => {
+          next[personId] = normalizeCardSize(size);
+        });
+        return next;
+      });
+    }
+
+    const nextTreeStyle = layout.tree_style || layout.treeStyle;
+    if (nextTreeStyle && typeof nextTreeStyle === "object" && !Array.isArray(nextTreeStyle)) {
+      const normalized = normalizeTreeStyle(nextTreeStyle);
+      setTreeStyle(normalized);
+      setTreeTitleLabel(normalizeTreeTitleLabel(normalized.titleLabel));
+    }
+  }, []);
+
+  useEffect(() => {
+    const normalizedSettings = normalizeLayoutSettings(layoutSettings);
+    setLineRoutes({
+      ...normalizedSettings.line_routes,
+    });
+    setCardSizes({
+      ...normalizedSettings.card_sizes,
+    });
+  }, [clan?.id, layoutSettings]);
+
+  useEffect(() => {
+    setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel || databaseTreeStyle.title_label));
+    setTreeStyle(databaseTreeStyle);
+  }, [databaseTreeStyle]);
+
+  useEffect(() => {
+    if (!enableRealtime) return undefined;
+
+    const offTreeUpdated = onSocketEvent("tree_updated", async (data) => {
+      if (data?.clan_id && clan?.id && Number(data.clan_id) !== Number(clan.id)) {
+        return;
+      }
+
+      if (data?.action === "tree_layout_updated") {
+        if (data?.client_layout_id && data.client_layout_id === layoutClientIdRef.current) {
+          return;
+        }
+        applyRemoteLayoutUpdate(data);
+        return;
+      }
+
+      await flushLayoutChanges();
+    });
+
+    return () => {
+      offTreeUpdated();
+    };
+  }, [applyRemoteLayoutUpdate, enableRealtime, clan?.id, flushLayoutChanges]);
+
+  useEffect(() => {
+    const flushPendingLayout = () => {
+      flushLayoutChanges();
+    };
+
+    window.addEventListener("pagehide", flushPendingLayout);
+    window.addEventListener("beforeunload", flushPendingLayout);
+
+    return () => {
+      window.removeEventListener("pagehide", flushPendingLayout);
+      window.removeEventListener("beforeunload", flushPendingLayout);
+      if (layoutFlushTimerRef.current) {
+        window.clearTimeout(layoutFlushTimerRef.current);
+        layoutFlushTimerRef.current = null;
+      }
+      flushLayoutChanges();
+    };
+  }, [flushLayoutChanges]);
+
+  const resolvedPermission = useMemo(() => {
+    const activePermission = permission || editPermission;
+    if (activePermission) {
+      return {
+        canEdit: activePermission.canEdit === true,
+        editScope: activePermission.editScope || "none",
+        allowedNodeIds: asArray(activePermission.allowedNodeIds).map((id) => Number(id)).filter((id) => Number.isFinite(id)),
+      };
+    }
+    if (readOnly) {
+      return { canEdit: false, editScope: "none", allowedNodeIds: [] };
+    }
+    return { canEdit: true, editScope: "all", allowedNodeIds: [] };
+  }, [editPermission, permission, readOnly]);
+  const canEditAll = resolvedPermission.canEdit && resolvedPermission.editScope === "all";
+  const canEditLimited = resolvedPermission.canEdit && resolvedPermission.editScope === "limited";
+  const allowedNodeSet = useMemo(() => new Set(resolvedPermission.allowedNodeIds.map((id) => Number(id))), [resolvedPermission.allowedNodeIds]);
+
+  const canonicalTree = useMemo(() => {
+    const { people: uniquePeople, idMap } = dedupePeopleByAccount(initialPeople);
+    const familyData = remapFamiliesByPeople(families, idMap, uniquePeople);
+    return {
+      people: uniquePeople,
+      families: familyData.families,
+      childRows: remapChildrenByPeople(childRows, idMap, familyData.familyIdMap, familyData.families, uniquePeople),
+    };
+  }, [initialPeople, families, childRows]);
+
+  // Tự sắp xếp chạy một lần cho mỗi bản dữ liệu: cho vị trí từng người và vị trí thẻ tham chiếu.
+  const autoLayout = useMemo(
+    () => layoutTree(canonicalTree.people, canonicalTree.families, canonicalTree.childRows),
+    [canonicalTree],
+  );
+
+  useEffect(() => {
+    const nextPeople = mergeManualLayout(canonicalTree.people, autoLayout.people);
+    setPeople(nextPeople);
+    setSelectedId((current) => (current && nextPeople.some((person) => person.id === current) ? current : null));
+    setSelectedCoupleId(null);
+  }, [autoLayout, canonicalTree]);
+
+  const selectedPerson = useMemo(
+    () => {
+      const person = people.find((item) => Number(item.id) === Number(selectedId)) || null;
+      if (!person) return null;
+      const childRow = asArray(canonicalTree.childRows).find((row) => Number(row.person_id) === Number(person.id));
+      if (!childRow) return person;
+      const childOrder = toInt(childRow.sort_order, 0);
+      return {
+        ...person,
+        child_family_id: Number(childRow.family_id),
+        child_order: childOrder,
+        child_sort_order: childOrder,
+      };
+    },
+    [canonicalTree.childRows, people, selectedId],
+  );
+  const selectedSpouse = useMemo(
+    () => findSpouse(selectedPerson, canonicalTree.families, people),
+    [canonicalTree.families, people, selectedPerson],
+  );
+  const existingPeopleByAiName = useMemo(() => buildExistingPeopleByName(people, t), [people, t]);
+  const genealogyAiExistingMatches = useMemo(() => {
+    const matches = new Map();
+    genealogyAiDraftMembers.forEach((member) => {
+      const selectedExistingId = Number(member.existing_person_id);
+      if (Number.isFinite(selectedExistingId) && selectedExistingId > 0) {
+        const selected = people.find((person) => Number(person.id) === selectedExistingId);
+        if (selected) matches.set(member.temporary_id, selected);
+      }
+    });
+    return matches;
+  }, [genealogyAiDraftMembers, people]);
+  const dialogSourcePerson = useMemo(
+  () =>
+    people.find((person) => Number(person.id) === Number(dialog?.sourcePersonId)) ||
+    selectedPerson ||
+    null,
+  [people, dialog?.sourcePersonId, selectedPerson]
+);
+
+const quickCreateSourcePerson = useMemo(
+  () =>
+    people.find((person) => Number(person.id) === Number(quickCreateDialog?.sourcePersonId)) ||
+    null,
+  [people, quickCreateDialog?.sourcePersonId]
+);
+const coupleActionPerson = useMemo(
+  () =>
+    people.find((person) => Number(person.id) === Number(couplePersonAction?.personId)) ||
+    null,
+  [people, couplePersonAction?.personId]
+);
+  const treeRelationSource = useMemo(
+    () => people.find((person) => Number(person.id) === Number(treeRelationPicker?.sourcePersonId)) || null,
+    [people, treeRelationPicker?.sourcePersonId],
+  );
+  const canEditPerson = useCallback(
+    (personId) => canEditAll || (canEditLimited && allowedNodeSet.has(Number(personId))),
+    [allowedNodeSet, canEditAll, canEditLimited],
+  );
+  const treeSearch = useTreeSearch(people);
+  const accountPersonId = resolveSelfPersonId(currentAccount, people);
+  const collapseStorageKey = buildCollapseStorageKey(currentAccount?.account_id ?? currentAccount?.accountId ?? currentAccount?.id, clan?.id);
+  const treeViewMode = useTreeViewMode({
+    people,
+    families: canonicalTree.families,
+    childRows: canonicalTree.childRows,
+    storageKey: collapseStorageKey,
+    selfPersonId: accountPersonId,
+  });
+  const treeRealtime = useTreeRealtime({
+    clanId: clan?.id,
+    enabled: enableRealtime,
+  });
+  const visiblePeople = treeViewMode.visibleData.people;
+  const visibleFamilies = treeViewMode.visibleData.families;
+  const visibleChildRows = treeViewMode.visibleData.childRows;
+  const { renderPeople, renderPersonById, displayTree, lines, canvasSize } = useTreeScene({
+    people: visiblePeople,
+    families: visibleFamilies,
+    childRows: visibleChildRows,
+    cardOrientation: treeStyle.cardOrientation,
+    referencePlacements: autoLayout.references,
+    lineRoutes,
+    withControls: canEditAll,
+  });
+  const displayNodes = displayTree.nodes;
+  const displayNodeByPersonId = displayTree.nodeByPersonId;
+  const displayNodeByPersonIdRef = useRef(displayNodeByPersonId);
+  useEffect(() => {
+    displayNodeByPersonIdRef.current = displayNodeByPersonId;
+  }, [displayNodeByPersonId]);
+
+  const selectedCoupleNode = useMemo(
+    () => displayNodes.find((node) => node.id === selectedCoupleId) || null,
+    [displayNodes, selectedCoupleId],
+  );
+  const pathHighlight = useMemo(
+    () => (pathHighlightIds?.length ? computePathHighlight(pathHighlightIds, canonicalTree.families, canonicalTree.childRows) : null),
+    [canonicalTree.childRows, canonicalTree.families, pathHighlightIds],
+  );
+  const selectedRelatedIds = useMemo(() => {
+    // Đang tô sáng đường quan hệ và chưa chọn gì: chỉ giữ người trên đường đi, mờ phần còn lại.
+    if (pathHighlight && selectedId == null && !selectedCoupleNode) return pathHighlight.nodeIds;
+    const id = Number(selectedId);
+    if (selectedType === "couple" && selectedCoupleNode) {
+      const ids = new Set(selectedCoupleNode.personIds.map(Number));
+      selectedCoupleNode.children.forEach((child) => ids.add(Number(child.id)));
+      return ids;
+    }
+    if (!Number.isFinite(id) || id <= 0) return new Set();
+    const indexes = buildFamilyIndexes(people, canonicalTree.families, canonicalTree.childRows);
+    const ids = new Set([id]);
+    getAncestorIds(id, indexes).forEach((ancestorId) => ids.add(Number(ancestorId)));
+    getDescendantIds(id, indexes).forEach((descendantId) => ids.add(Number(descendantId)));
+    Array.from(ids).forEach((personId) => {
+      const spouses = indexes.spousesByPersonId.get(Number(personId)) || new Set();
+      spouses.forEach((spouseId) => ids.add(Number(spouseId)));
+    });
+    return ids;
+  }, [canonicalTree.childRows, canonicalTree.families, pathHighlight, people, selectedCoupleNode, selectedId, selectedType]);
+  const childCountByParentId = useMemo(() => {
+    const counts = new Map();
+    asArray(canonicalTree.childRows).forEach((row) => {
+      const family = asArray(canonicalTree.families).find((item) => Number(item.id) === Number(row.family_id));
+      if (!family) return;
+      [family.father_id, family.mother_id].filter(Boolean).forEach((parentId) => {
+        counts.set(Number(parentId), (counts.get(Number(parentId)) || 0) + 1);
+      });
+    });
+    return counts;
+  }, [canonicalTree.childRows, canonicalTree.families]);
+  const directLineagePersonIds = useMemo(() => {
+    const peopleById = new Map(people.map((person) => [Number(person.id), person]));
+    const familyById = new Map(asArray(canonicalTree.families).map((family) => [Number(family.id), family]));
+    const result = new Set();
+
+    asArray(canonicalTree.childRows).forEach((row) => {
+      const child = peopleById.get(Number(row.person_id));
+      const family = familyById.get(Number(row.family_id));
+      if (!child || !family) return;
+
+      const childGeneration = toInt(child.generation, 1);
+      const hasUpperParent = [family.father_id, family.mother_id].some((parentId) => {
+        const parent = peopleById.get(Number(parentId));
+        return parent && toInt(parent.generation, 1) < childGeneration;
+      });
+      if (hasUpperParent) result.add(Number(child.id));
+    });
+
+    return result;
+  }, [canonicalTree.childRows, canonicalTree.families, people]);
+  const lineageControlsByPersonId = useMemo(() => {
+    const indexes = buildFamilyIndexes(people, canonicalTree.families, canonicalTree.childRows);
+    const map = new Map();
+    people.forEach((person) => {
+      const id = Number(person.id);
+      if (!Number.isFinite(id)) return;
+      const ancestorIds = Array.from(getAncestorIds(id, indexes)).map(Number).filter(Number.isFinite);
+      const descendantIds = Array.from(getDescendantIds(id, indexes)).map(Number).filter(Number.isFinite);
+      map.set(id, {
+        ancestorIds,
+        descendantIds,
+        hasAncestors: ancestorIds.length > 0,
+        hasDescendants: descendantIds.length > 0,
+      });
+    });
+    return map;
+  }, [canonicalTree.childRows, canonicalTree.families, people]);
+  const persistFullLayout = useCallback(async (nextPeople = people, nextLineRoutes = lineRoutes, nextCardSizes = cardSizes) => {
+    if (!canEditAll) return false;
+    try {
+      await saveTreeLayoutAPI(nextPeople, clan?.id, {
+        lineRoutes: nextLineRoutes,
+        cardSizes: nextCardSizes,
+        treeStyle: normalizeTreeStyle({ ...treeStyle, titleLabel: treeTitleLabel }),
+        clientLayoutId: layoutClientIdRef.current,
+      });
+      return true;
+    } catch (error) {
+      setStatus(friendlyErrorMessage(error, t));
+      return false;
+    }
+  }, [canEditAll, cardSizes, clan?.id, lineRoutes, people, treeStyle, treeTitleLabel, t]);
+
+  const applyAutoLayoutAndSave = useCallback(async () => {
+    if (!canEditAll) return;
+    const ok = await confirm({ message: t("tree.messages.autoLayoutConfirm") });
+    if (!ok) return;
+    setSaving(true);
+    setStatus("");
+    const nextPeople = autoLayout.people;
+    try {
+      setPeople(nextPeople);
+      setLineRoutes({});
+      const saved = await persistFullLayout(nextPeople, {}, cardSizes);
+      setStatus(saved ? t("tree.messages.autoLayoutSuccess") : t("tree.messages.autoLayoutError"));
+      await onReload?.();
+    } finally {
+      setSaving(false);
+    }
+  }, [autoLayout.people, canEditAll, persistFullLayout, cardSizes, onReload, t, confirm]);
+
+  const generationLanes = useMemo(() => {
+    const byGeneration = new Map();
+    displayNodes.forEach((node) => {
+      const generation = toInt(node.generation, 0);
+      if (!generation) return;
+      const top = toInt(node.y, 0);
+      const bottom = top + node.height;
+      const current = byGeneration.get(generation);
+      byGeneration.set(generation, current
+        ? { top: Math.min(current.top, top), bottom: Math.max(current.bottom, bottom) }
+        : { top, bottom });
+    });
+    if (!treeStyle.showGenerations || byGeneration.size < 2) return [];
+    const left = Math.min(...displayNodes.map((node) => toInt(node.x, 0))) - GENERATION_LANE_GUTTER;
+    const right = Math.max(...displayNodes.map((node) => toInt(node.x, 0) + node.width)) + 40;
+    return [...byGeneration.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([generation, range], index) => ({
+        generation,
+        left: Math.max(0, left),
+        top: range.top - 18,
+        width: right - Math.max(0, left),
+        height: range.bottom - range.top + 36,
+        striped: index % 2 === 1,
+      }));
+  }, [displayNodes, treeStyle.showGenerations]);
+
+  const canvasPointFromEvent = useCallback((event) => {
+    const rect = treeRef.current?.getBoundingClientRect();
+    const scale = scaleRef.current || 1;
+    if (!rect) return { x: 0, y: 0 };
+    return {
+      x: (event.clientX - rect.left) / scale,
+      y: (event.clientY - rect.top) / scale,
+    };
+  }, []);
+
+  const normalizeSelectionRect = useCallback((start, end) => {
+    const left = Math.min(start.x, end.x);
+    const top = Math.min(start.y, end.y);
+    const right = Math.max(start.x, end.x);
+    const bottom = Math.max(start.y, end.y);
+    return {
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    };
+  }, []);
+
+  const nodeIntersectsRect = useCallback((node, rect) => {
+    if (!node || !rect) return false;
+    const nodeLeft = toInt(node.x, 0);
+    const nodeTop = toInt(node.y, 0);
+    const nodeRight = nodeLeft + Number(node.width || 0);
+    const nodeBottom = nodeTop + Number(node.height || 0);
+    const rectRight = rect.x + rect.width;
+    const rectBottom = rect.y + rect.height;
+    return nodeLeft <= rectRight && nodeRight >= rect.x && nodeTop <= rectBottom && nodeBottom >= rect.y;
+  }, []);
+
+  const toggleBulkMoveMode = useCallback(() => {
+    if (!canEditAll) return;
+    setBulkMoveMode((current) => {
+      const next = !current;
+      setBulkSelectionRect(null);
+      if (!next) setSelectedDisplayNodeIds(new Set());
+      return next;
+    });
+  }, [canEditAll]);
+
+  const beginBulkSelection = useCallback((event) => {
+    if (!bulkMoveMode || !canEditAll || (event.button != null && event.button !== 0)) return;
+    if (event.target?.closest?.(".fte-personCard, .fte-coupleCard, .fte-lineControl, .fte-canvasTitle, button, input, textarea, select")) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const start = canvasPointFromEvent(event);
+    bulkSelectRef.current = { start };
+    setBulkSelectionRect({ x: start.x, y: start.y, width: 0, height: 0 });
+
+    const handleMove = (moveEvent) => {
+      moveEvent.preventDefault();
+      const current = canvasPointFromEvent(moveEvent);
+      const rect = normalizeSelectionRect(start, current);
+      bulkSelectRef.current = { start, current };
+      setBulkSelectionRect(rect);
+    };
+
+    const handleUp = (upEvent) => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      const end = canvasPointFromEvent(upEvent);
+      const rect = normalizeSelectionRect(start, end);
+      bulkSelectRef.current = null;
+      setBulkSelectionRect(null);
+
+      if (rect.width < 8 && rect.height < 8) {
+        setSelectedDisplayNodeIds(new Set());
+        return;
+      }
+
+      const selectedNodes = displayNodes.filter((node) =>
+        nodeIntersectsRect(node, rect) && asArray(node.personIds).some((personId) => canEditPerson(personId)),
+      );
+      setSelectedDisplayNodeIds(new Set(selectedNodes.map((node) => node.id)));
+      setStatus(selectedNodes.length ? `Da chon ${selectedNodes.length} card. Keo mot card trong vung de di chuyen ca mang.` : "Khong co card nao trong vung chon.");
+    };
+
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", handleUp);
+  }, [bulkMoveMode, canEditAll, canEditPerson, canvasPointFromEvent, displayNodes, nodeIntersectsRect, normalizeSelectionRect]);
+
+  const autoFitSignature = useMemo(() => (
+    [
+      clan?.id || "default",
+      treeViewMode.mode,
+      treeViewMode.rootPersonId || "all",
+      treeStyle.cardOrientation,
+      isTreeMobile ? "mobile" : "desktop",
+      treeFullscreen ? "fullscreen" : "inline",
+      displayNodes.map((node) => node.id).sort().join(","),
+    ].join(":")
+  ), [clan?.id, displayNodes, isTreeMobile, treeFullscreen, treeStyle.cardOrientation, treeViewMode.mode, treeViewMode.rootPersonId]);
+
+  const focusPerson = useCallback((personId, options = {}) => {
+    const id = Number(personId);
+    if (!Number.isFinite(id) || id <= 0) return false;
+    const target = renderPersonById.get(id) || people.find((person) => Number(person.id) === id);
+    const initialTargetNode = displayNodeByPersonId.get(id);
+    if (!target) return false;
+    treeViewMode.expandPathToPerson(id);
+    setSelectedType("person");
+    setSelectedCoupleId(null);
+    if (options.select) {
+      setSelectedId(id);
+    } else {
+      setSelectedId(null);
+      setFocusedPersonId(id);
+    }
+    if (options.search) treeSearch.markResult(id);
+    if (options.self) setSelfPersonId(id);
+
+    window.setTimeout(() => {
+      const api = transformApiRef.current;
+      const viewport = viewportRef.current;
+      if (api?.setTransform && viewport) {
+        const rect = viewport.getBoundingClientRect();
+        const nextScale = options.scale || 1.25;
+        const targetNode = displayNodeByPersonIdRef.current.get(id) || initialTargetNode;
+        const targetCenterX = targetNode ? targetNode.x + targetNode.width / 2 : toInt(target.tree_x, 0) + CARD_WIDTH / 2;
+        const targetCenterY = targetNode ? targetNode.y + targetNode.height / 2 : toInt(target.tree_y, 0) + CARD_HEIGHT / 2;
+        const nextX = rect.width / 2 - targetCenterX * nextScale;
+        const nextY = rect.height / 2 - targetCenterY * nextScale;
+        // Không ghi mức zoom trước: onTransform báo lại từng khung hình, ghi trước thì lệch khi lệnh bị thư viện bỏ qua.
+        api.setTransform(nextX, nextY, nextScale, motionMs(320));
+        // Chờ hoạt ảnh 320 ms xong và thẻ được vẽ trong cửa sổ mới rồi mới nháy.
+        window.setTimeout(() => flashTreeCard(id), 420);
+        return;
+      }
+
+      const element = document.getElementById(`fte-person-${id}`);
+      if (element?.scrollIntoView) {
+        element.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        flashTreeCard(id);
+      }
+    }, 120);
+    return true;
+  }, [displayNodeByPersonId, people, renderPersonById, treeSearch, treeViewMode]);
+
+  const handleFindMe = useCallback(() => {
+    const accountId = Number(currentAccount?.account_id || currentAccount?.accountId || currentAccount?.id);
+    const personIdFromAccount = Number(currentAccount?.person_id || currentAccount?.personId);
+    const matched = Number.isFinite(personIdFromAccount) && personIdFromAccount > 0
+      ? people.find((person) => Number(person.id) === personIdFromAccount)
+      : people.find((person) => Number(person.account_id) === accountId);
+
+    if (!matched) {
+      // Toast tự tắt (banner trạng thái không tự mất nên người dùng tưởng là lỗi treo).
+      notify(t("tree.messages.noAccountLinked"), "info");
+      return;
+    }
+    setStatus("");
+    setMobileTreePanel(null);
+    if (!visiblePeople.some((person) => Number(person.id) === Number(matched.id))) {
+      treeViewMode.setFullMode();
+    }
+    focusPerson(matched.id, { self: true });
+  }, [currentAccount, focusPerson, people, t, treeViewMode, visiblePeople]);
+
+  // "Xem trên cây" từ trợ lý AI: nhảy tới người trọng tâm và làm nổi bật các người được nhắc.
+  const fitToPersonIdsRef = useRef(() => {});
+  const applyChatFocus = useCallback((target) => {
+    if (!target?.focus) return false;
+    if (!people.some((person) => Number(person.id) === target.focus)) return false;
+    setStatus("");
+    setMobileTreePanel(null);
+    if (!visiblePeople.some((person) => Number(person.id) === target.focus)) treeViewMode.setFullMode();
+    setChatHighlightIds(new Set(target.highlight));
+    const pathIds = normalizePathIds(target.path).filter((id) => people.some((person) => Number(person.id) === id));
+    if (pathIds.length >= 2) {
+      // Hiện tạm các người trên đường đi (không đổi trạng thái thu gọn đã lưu) rồi thu phóng vừa đường đi.
+      setSelectedId(null);
+      setSelectedCoupleId(null);
+      setPathHighlightIds(pathIds);
+      treeViewMode.setRevealIds(new Set(pathIds));
+      fitToPersonIdsRef.current(pathIds);
+      return true;
+    }
+    setPathHighlightIds(null);
+    treeViewMode.setRevealIds(null);
+    focusPerson(target.focus, { scale: 1.2 });
+    return true;
+  }, [focusPerson, people, treeViewMode, visiblePeople]);
+  const clearPathHighlight = useCallback(() => {
+    setPathHighlightIds(null);
+    setChatHighlightIds(null);
+    treeViewMode.setRevealIds(null);
+  }, [treeViewMode]);
+  const applyChatFocusRef = useRef(applyChatFocus);
+  useEffect(() => {
+    applyChatFocusRef.current = applyChatFocus;
+  }, [applyChatFocus]);
+  const pendingChatFocusRef = useRef(null);
+
+  // Đang ở trang cây: trợ lý gửi sự kiện; vừa chuyển trang: đọc ?focus=&highlight= khi dữ liệu đã tải.
+  useEffect(() => {
+    pendingChatFocusRef.current = parseTreeFocusParams(window.location.search);
+    const handleEvent = (event) => {
+      pendingChatFocusRef.current = event.detail || null;
+      if (pendingChatFocusRef.current && applyChatFocusRef.current(pendingChatFocusRef.current)) {
+        pendingChatFocusRef.current = null;
+      }
+    };
+    window.addEventListener(TREE_FOCUS_EVENT, handleEvent);
+    return () => window.removeEventListener(TREE_FOCUS_EVENT, handleEvent);
+  }, []);
+  useEffect(() => {
+    if (loading || !pendingChatFocusRef.current || !people.length) return;
+    if (applyChatFocusRef.current(pendingChatFocusRef.current)) pendingChatFocusRef.current = null;
+  }, [loading, people.length, applyChatFocus]);
+
+  const handleValidateTree = useCallback(() => {
+    const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
+    setValidationErrors(errors);
+    setStatus(errors.size ? t("tree.messages.validationErrorCount", { count: errors.size }) : t("tree.messages.validationSuccess"));
+    // Kiểm tra quan hệ toàn cây dùng API quản lý: chỉ mở với người có quyền sửa toàn cây.
+    if (clan?.id && canEditAll) setAuditOpen(true);
+  }, [canEditAll, canonicalTree.childRows, canonicalTree.families, clan?.id, people, t]);
+
+  // Gộp vấn đề quan hệ chưa xác nhận từ máy chủ vào phần tô đỏ thẻ trên cây.
+  const applyAuditResult = useCallback((result) => {
+    const merged = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
+    (result?.issues || [])
+      .filter((issue) => !issue.confirmed && issue.severity !== "notice")
+      .forEach((issue) => {
+        (issue.person_ids || []).forEach((personId) => {
+          const id = Number(personId);
+          if (!merged.has(id)) merged.set(id, []);
+          if (!merged.get(id).includes(issue.message)) merged.get(id).push(issue.message);
+        });
+      });
+    setValidationErrors(merged);
+  }, [canonicalTree.childRows, canonicalTree.families, people]);
+
+  const openGenealogyAiDialog = useCallback(() => {
+    if (!canEditAll) return;
+    setMobileTreePanel(null);
+    setGenealogyAiOpen(true);
+    setGenealogyAiError("");
+  }, [canEditAll]);
+
+  const updateGenealogyAiDraftMember = useCallback((temporaryId, patch) => {
+    setGenealogyAiDraftMembers((current) =>
+      current.map((member) => (member.temporary_id === temporaryId ? { ...member, ...patch } : member)),
+    );
+  }, []);
+
+  const updateGenealogyAiDraftRelationship = useCallback((draftId, patch) => {
+    setGenealogyAiDraftRelationships((current) =>
+      current.map((relation) => (relation.draft_id === draftId ? { ...relation, ...patch } : relation)),
+    );
+  }, []);
+
+  const removeGenealogyAiDraftRelationship = useCallback((draftId) => {
+    setGenealogyAiDraftRelationships((current) => current.filter((relation) => relation.draft_id !== draftId));
+  }, []);
+
+  const appendGenealogyAiTranscript = useCallback((text) => {
+    const transcript = String(text || "").trim();
+    if (!transcript) {
+      setGenealogyAiError(t("tree.genealogyAi.errors.emptyTranscript"));
+      return;
+    }
+
+    setGenealogyAiError("");
+    setGenealogyAiPrompt((current) => {
+      const prompt = String(current || "").trim();
+      if (!prompt) return transcript;
+      const separator = /[.!?…]$/.test(prompt) ? " " : ". ";
+      return `${prompt}${separator}${transcript}`;
+    });
+  }, [t]);
+
+  const toggleGenealogyAiVoiceInput = useCallback(() => {
+    if (genealogyVoiceListening) {
+      genealogyRecognitionRef.current?.stop?.();
+      setGenealogyVoiceListening(false);
+      return;
+    }
+
+    const SpeechRecognition =
+      typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRecognition) {
+      setGenealogyAiError(t("common.speechUnsupported"));
+      return;
+    }
+
+    const hostname = window.location.hostname;
+    const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+    if (!window.isSecureContext && !isLocalhost) {
+      setGenealogyAiError(t("eventsTasks.errors.speechSecureContextRequired"));
+      return;
+    }
+
+    genealogyRecognitionRef.current?.abort?.();
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = language === "en" ? "en-US" : "vi-VN";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results || [])
+        .map((result) => result?.[0]?.transcript || "")
+        .join(" ");
+      appendGenealogyAiTranscript(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      const errorName = event?.error || "";
+      if (errorName === "not-allowed") {
+        setGenealogyAiError(t("eventsTasks.errors.micBlocked"));
+      } else if (errorName === "service-not-allowed") {
+        setGenealogyAiError(t("eventsTasks.errors.speechSecureContextRequired"));
+      } else if (errorName === "network") {
+        setGenealogyAiError(t("eventsTasks.errors.speechNetworkFailed"));
+      } else if (errorName === "no-speech") {
+        setGenealogyAiError(t("eventsTasks.errors.noSpeechDetected"));
+      } else {
+        setGenealogyAiError(t("eventsTasks.errors.speechConversionFailed"));
+      }
+    };
+
+    recognition.onend = () => {
+      setGenealogyVoiceListening(false);
+      genealogyRecognitionRef.current = null;
+    };
+
+    genealogyRecognitionRef.current = recognition;
+    setGenealogyAiError("");
+    setGenealogyVoiceListening(true);
+    try {
+      recognition.start();
+    } catch {
+      genealogyRecognitionRef.current = null;
+      setGenealogyVoiceListening(false);
+      setGenealogyAiError(t("eventsTasks.errors.speechConversionFailed"));
+    }
+  }, [appendGenealogyAiTranscript, genealogyVoiceListening, language, t]);
+
+  useEffect(() => {
+    return () => {
+      genealogyRecognitionRef.current?.abort?.();
+      genealogyRecognitionRef.current = null;
+    };
+  }, []);
+
+  const submitGenealogyAiExtract = useCallback(async () => {
+    const prompt = genealogyAiPrompt.trim();
+    if (!prompt) {
+      setGenealogyAiError(t("tree.genealogyAi.errors.emptyPrompt"));
+      return;
+    }
+
+    setGenealogyAiLoading(true);
+    setGenealogyAiError("");
+    setGenealogyAiResult(null);
+    try {
+      const result = await extractGenealogyAI({
+        input_source: "text",
+        prompt,
+        clan_id: clan?.id || null,
+        context: {
+          screen: "family_tree_editor",
+        },
+      });
+      setGenealogyAiResult({
+        members: Array.isArray(result?.members) ? result.members : [],
+        relationships: Array.isArray(result?.relationships) ? result.relationships : [],
+        uncertain_items: Array.isArray(result?.uncertain_items) ? result.uncertain_items : [],
+        warnings: Array.isArray(result?.warnings) ? result.warnings : [],
+        summary: result?.summary || {
+          total_members_detected: 0,
+          total_relationships_detected: 0,
+          needs_human_review: true,
+        },
+      });
+      const draftMembers = normalizeAiDraftMembers(result?.members || []);
+      setGenealogyAiDraftMembers(draftMembers);
+      setGenealogyAiDraftRelationships(normalizeAiDraftRelationships(result?.relationships || [], draftMembers));
+    } catch (error) {
+      setGenealogyAiError(friendlyErrorMessage(error, t));
+    } finally {
+      setGenealogyAiLoading(false);
+    }
+  }, [clan?.id, genealogyAiPrompt, t]);
+
+  const saveGenealogyAiDraftToTree = useCallback(async () => {
+    if (!canEditAll || genealogyAiSaving) return;
+
+    const draftMembers = genealogyAiDraftMembers
+      .map((member) => ({
+        ...member,
+        full_name: String(member.full_name || "").trim(),
+        is_living: member.is_living === "1" ? "1" : "0",
+        account_email: String(member.account_email || "").trim(),
+        account_password: String(member.account_password || ""),
+      }))
+      .filter((member) => member.full_name);
+
+    if (!draftMembers.length) {
+      setGenealogyAiError(t("tree.genealogyAi.errors.noMembersToSave"));
+      return;
+    }
+
+    const memberIds = new Set(draftMembers.map((member) => member.temporary_id));
+    const invalidRelation = genealogyAiDraftRelationships.find((relation) => {
+      if (relation.type === "parent_child") {
+        return !memberIds.has(relation.parent) || !memberIds.has(relation.child) || relation.parent === relation.child;
+      }
+      return !memberIds.has(relation.from) || !memberIds.has(relation.to) || relation.from === relation.to;
+    });
+
+    if (invalidRelation) {
+      setGenealogyAiError(t("tree.genealogyAi.errors.invalidRelationship"));
+      return;
+    }
+
+    const draftMemberByTemporaryId = new Map(draftMembers.map((member) => [member.temporary_id, member]));
+    const getDraftOrExistingPerson = (temporaryId) => {
+      const member = draftMemberByTemporaryId.get(temporaryId);
+      if (!member) return null;
+      const existingId = Number(member.existing_person_id);
+      if (Number.isFinite(existingId) && existingId > 0) {
+        return people.find((person) => Number(person.id) === existingId) || member;
+      }
+      return member;
+    };
+    const invalidAgeRelation = genealogyAiDraftRelationships.find((relation) => {
+      if (relation.type !== "parent_child") return false;
+      const parent = getDraftOrExistingPerson(relation.parent);
+      const child = getDraftOrExistingPerson(relation.child);
+      return parentChildAgeConstraintMessage(personBirthValue(child), personBirthValue(parent), t);
+    });
+
+    if (invalidAgeRelation) {
+      const parent = getDraftOrExistingPerson(invalidAgeRelation.parent);
+      const child = getDraftOrExistingPerson(invalidAgeRelation.child);
+      const message = parentChildAgeConstraintMessage(personBirthValue(child), personBirthValue(parent), t);
+      setGenealogyAiError(message);
+      setConstraintNotice(message);
+      return;
+    }
+
+    const incompleteAccount = draftMembers.find((member) => {
+      if (member.is_living !== "1") return false;
+      const selectedExistingId = Number(member.existing_person_id);
+      if (Number.isFinite(selectedExistingId) && selectedExistingId > 0) return false;
+      if (!member.account_password) return false;
+      return !member.account_email || Boolean(passwordPolicyIssue(member.account_password, { email: member.account_email }));
+    });
+
+    if (incompleteAccount) {
+      setGenealogyAiError(t("tree.genealogyAi.errors.incompleteAccount", { name: incompleteAccount.full_name }));
+      return;
+    }
+
+    const existingCount = draftMembers.filter((member) => {
+      const selectedExistingId = Number(member.existing_person_id);
+      return Number.isFinite(selectedExistingId) && selectedExistingId > 0;
+    }).length;
+    const createCount = draftMembers.length - existingCount;
+    const generationByTemporaryId = computeAiDraftGenerationMap(
+      draftMembers,
+      genealogyAiDraftRelationships,
+      existingPeopleByAiName,
+      people,
+    );
+
+    const ok = await confirm({ message: t("tree.genealogyAi.confirmSave", { count: draftMembers.length, createCount, existingCount }) });
+    if (!ok) return;
+
+    setGenealogyAiSaving(true);
+    setGenealogyAiError("");
+    setStatus("");
+
+    try {
+      const idMap = new Map();
+      const createdPeople = [];
+      const baseX = CANVAS_PADDING + Math.max(0, people.length % 8) * 40;
+
+      for (const [index, member] of draftMembers.entries()) {
+        const selectedExistingId = Number(member.existing_person_id);
+        if (Number.isFinite(selectedExistingId) && selectedExistingId > 0) {
+          idMap.set(member.temporary_id, selectedExistingId);
+          continue;
+        }
+
+        const isLiving = member.is_living === "1";
+        const shouldCreateAccount = isLiving && Boolean(member.account_email && !passwordPolicyIssue(member.account_password, { email: member.account_email }));
+        const memberGeneration = generationByTemporaryId.get(member.temporary_id) || 1;
+        const memberX = baseX + (index % 4) * (CARD_WIDTH + 70);
+        const memberY = generationY(memberGeneration);
+        const noteParts = [
+          member.notes,
+          member.birth_year && !member.birth_date ? `${t("tree.genealogyAi.birthYearNote")}: ${member.birth_year}` : null,
+          !isLiving && member.death_year && !member.death_date ? `${t("tree.genealogyAi.deathYearNote")}: ${member.death_year}` : null,
+          t("tree.genealogyAi.aiDraftNote"),
+        ].filter(Boolean);
+
+        const createdResponse = await createPersonAPI({
+          clan_id: clan?.id,
+          display_name: member.full_name,
+          gender: aiGenderToPersonGender(member.gender),
+          is_living: isLiving ? 1 : 0,
+          generation: memberGeneration,
+          birth_date: member.birth_date || null,
+          death_date: isLiving ? null : member.death_date || null,
+          phone: member.phone || null,
+          email: member.account_email || null,
+          account_email: shouldCreateAccount ? member.account_email : null,
+          account_password: shouldCreateAccount ? member.account_password : null,
+          address: member.address || null,
+          note: noteParts.join("\n"),
+          tree_x: memberX,
+          tree_y: memberY,
+        });
+
+        const newPersonId = extractCreatedPersonId(createdResponse);
+        if (!newPersonId) throw new Error(t("tree.genealogyAi.errors.createdIdMissing"));
+        const newAccountId = Number(
+          createdResponse?.account_id ||
+            createdResponse?.data?.account_id ||
+            createdResponse?.account?.id ||
+            createdResponse?.data?.account?.id ||
+            0,
+        );
+        idMap.set(member.temporary_id, newPersonId);
+        createdPeople.push(normalizePerson({
+          id: newPersonId,
+          account_id: Number.isFinite(newAccountId) && newAccountId > 0 ? newAccountId : null,
+          account_email: shouldCreateAccount ? member.account_email : null,
+          account_status: shouldCreateAccount ? "active" : null,
+          role_id: shouldCreateAccount ? 3 : null,
+          display_name: member.full_name,
+          gender: aiGenderToPersonGender(member.gender),
+          is_living: isLiving ? 1 : 0,
+          birth_date: member.birth_date || null,
+          death_date: isLiving ? null : member.death_date || null,
+          phone: member.phone || null,
+          email: member.account_email || null,
+          address: member.address || null,
+          note: noteParts.join("\n"),
+          tree_x: memberX,
+          tree_y: memberY,
+          generation: memberGeneration,
+        }));
+      }
+
+      for (const relation of genealogyAiDraftRelationships) {
+        if (relation.type === "spouse") {
+          await linkRelationsAPI({
+            person_id: idMap.get(relation.from),
+            spouse_person_id: idMap.get(relation.to),
+          });
+        }
+      }
+
+      const parentAssignments = new Map();
+      for (const relation of genealogyAiDraftRelationships) {
+        if (relation.type !== "parent_child") continue;
+        const childId = idMap.get(relation.child);
+        const parentId = idMap.get(relation.parent);
+        const current = parentAssignments.get(childId) || { father_person_id: null, mother_person_id: null };
+        if (relation.parent_role === "mother") {
+          current.mother_person_id = parentId;
+        } else {
+          current.father_person_id = parentId;
+        }
+        parentAssignments.set(childId, current);
+      }
+
+      for (const [childId, parents] of parentAssignments.entries()) {
+        await linkRelationsAPI({
+          person_id: childId,
+          father_person_id: parents.father_person_id,
+          mother_person_id: parents.mother_person_id,
+        });
+      }
+
+      if (createdPeople.length) {
+        setPeople((current) => [...current, ...createdPeople.filter((person) => !current.some((item) => Number(item.id) === Number(person.id)))]);
+      }
+      setStatus(t("tree.genealogyAi.saveSuccess", { count: createdPeople.length, existingCount }));
+      setGenealogyAiOpen(false);
+      setGenealogyAiResult(null);
+      setGenealogyAiDraftMembers([]);
+      setGenealogyAiDraftRelationships([]);
+      await onReload?.();
+    } catch (error) {
+      if (!shouldSuppressInlineRelationError(error)) {
+        setGenealogyAiError(friendlyErrorMessage(error, t));
+      }
+    } finally {
+      setGenealogyAiSaving(false);
+    }
+  }, [canEditAll, clan?.id, existingPeopleByAiName, genealogyAiDraftMembers, genealogyAiDraftRelationships, genealogyAiSaving, onReload, people.length, t]);
+
+  useEffect(() => {
+    if (!validationErrors.size) return;
+    const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
+    setValidationErrors(errors);
+    if (!errors.size) setStatus(t("tree.messages.validationFixed"));
+  }, [canonicalTree.childRows, canonicalTree.families, people, t]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const validationIssueRows = useMemo(() => {
+    if (!validationErrors.size) return [];
+    const peopleById = new Map(people.map((person) => [Number(person.id), person]));
+    return Array.from(validationErrors.entries()).flatMap(([personId, messages]) => {
+      const person = peopleById.get(Number(personId));
+      return asArray(messages).map((message) => ({
+        personId: Number(personId),
+        personName: fullName(person, t("tree.card.fallbackName")),
+        generation: person?.generation || "",
+        message,
+      }));
+    });
+  }, [people, validationErrors, t]);
+
+  const startNodeDrag = useNodeDrag({ scaleRef, snap, canvasRef: treeRef });
+
+  // Phần tử DOM và vị trí gốc của các thẻ chứa những người bị kéo theo.
+  const dragTargetsForPeople = useCallback((personIds) => {
+    const seen = new Set();
+    const targets = [];
+    asArray(personIds).forEach((personId) => {
+      const node = displayNodeByPersonIdRef.current.get(Number(personId));
+      if (!node || seen.has(node.id)) return;
+      seen.add(node.id);
+      const element = document.getElementById(
+        node.type === DISPLAY_NODE_TYPE.SINGLE ? `fte-person-${node.person?.id}` : `fte-display-${node.id}`,
+      );
+      if (element) targets.push({ element, x: toInt(node.x, 0), y: toInt(node.y, 0) });
+    });
+    return targets;
+  }, []);
+
+  const originPositionsOf = useCallback((personIds) => {
+    const ids = new Set(asArray(personIds).map(Number));
+    return new Map(
+      people
+        .filter((item) => ids.has(Number(item.id)))
+        .map((item) => [Number(item.id), { tree_x: toInt(item.tree_x, 0), tree_y: toInt(item.tree_y, 0) }]),
+    );
+  }, [people]);
+
+  // Thả chuột: ghi vị trí mới vào state một lần và xếp hàng lưu.
+  const commitNodeMove = useCallback((originPeople, deltaX, deltaY) => {
+    if (!originPeople.size || (!deltaX && !deltaY)) return;
+    setPeople((current) => current.map((item) => {
+      const origin = originPeople.get(Number(item.id));
+      if (!origin) return item;
+      return { ...item, tree_x: snap(origin.tree_x + deltaX), tree_y: snap(origin.tree_y + deltaY) };
+    }));
+    enqueueLayoutChanges({
+      nodes: Array.from(originPeople.entries()).map(([personId, origin]) => ({
+        person_id: personId,
+        tree_x: snap(origin.tree_x + deltaX),
+        tree_y: snap(origin.tree_y + deltaY),
+      })),
+    });
+  }, [enqueueLayoutChanges]);
+
+  const beginDrag = useCallback((event, person) => {
+    if (event.button != null && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const draggedPersonId = Number(person.id);
+    // Nhánh đang thu gọn đi theo người được kéo (các thẻ đó không hiện nên chỉ cần dời trong state).
+    const collapsedBranchIds = treeViewMode.collapsedIds.has(draggedPersonId)
+      ? getHiddenDescendantIds([draggedPersonId], people, canonicalTree.families, canonicalTree.childRows)
+      : new Set();
+    const originPeople = originPositionsOf([draggedPersonId, ...collapsedBranchIds]);
+
+    startNodeDrag(event, {
+      targets: dragTargetsForPeople([draggedPersonId]),
+      onStart: () => setDraggingId(person.id),
+      onEnd: ({ deltaX, deltaY }) => {
+        setDraggingId(null);
+        if (!deltaX && !deltaY) {
+          // Bấm mà không kéo: chọn người này để tô sáng các đường nối của họ.
+          setSelectedType("person");
+          setSelectedCoupleId(null);
+          setSelectedId(person.id);
+          return;
+        }
+        commitNodeMove(originPeople, deltaX, deltaY);
+      },
+    });
+  }, [canonicalTree.childRows, canonicalTree.families, commitNodeMove, dragTargetsForPeople, originPositionsOf, people, startNodeDrag, treeViewMode.collapsedIds]);
+
+  const beginDisplayNodeDrag = useCallback((event, node, options = {}) => {
+    if (!node || (event.button != null && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const movableIds = asArray(node.personIds).filter((personId) => canEditPerson(personId));
+    // Đang chọn nhiều thẻ ở chế độ dời hàng loạt: kéo một thẻ thì cả nhóm đi theo.
+    const groupNodes = bulkMoveMode && selectedDisplayNodeIds.has(node.id) && selectedDisplayNodeIds.size > 1
+      ? displayNodes.filter((item) => selectedDisplayNodeIds.has(item.id) && asArray(item.personIds).some((personId) => canEditPerson(personId)))
+      : [];
+    const movedPersonIds = groupNodes.length > 1
+      ? groupNodes.flatMap((item) => asArray(item.personIds).map(Number)).filter(Number.isFinite)
+      : movableIds;
+    const originPeople = originPositionsOf(movedPersonIds);
+
+    startNodeDrag(event, {
+      targets: groupNodes.length > 1
+        ? dragTargetsForPeople(movedPersonIds)
+        : (movableIds.length ? dragTargetsForPeople(node.personIds) : []),
+      threshold: 4,
+      onStart: () => setDraggingId(node.id),
+      onEnd: ({ moved, deltaX, deltaY }) => {
+        setDraggingId(null);
+        if (!moved) {
+          options.onClick?.();
+          return;
+        }
+        commitNodeMove(originPeople, deltaX, deltaY);
+      },
+    });
+  }, [bulkMoveMode, canEditPerson, commitNodeMove, displayNodes, dragTargetsForPeople, originPositionsOf, selectedDisplayNodeIds, startNodeDrag]);
+
+  const openPersonEditor = useCallback((person) => {
+    if (!person) return;
+    if (canEditPerson(person.id)) treeRealtime.startEditing(person.id);
+    setCouplePersonAction(null);
+    setSelectedType("person");
+    setSelectedCoupleId(null);
+    setSelectedId(person.id);
+  }, [canEditPerson, treeRealtime]);
+
+  const handleDeletePersonByCard = useCallback(async (person) => {
+    if (!person || !canEditAll) {
+      setStatus(t("tree.messages.noPermissionAction"));
+      return;
+    }
+    const ok = await confirm({ message: t("tree.messages.deleteConfirm", { name: fullName(person) }), tone: "danger" });
+    if (!ok) return;
+    setSaving(true);
+    setStatus("");
+    try {
+      const res = await deletePersonAPI(person.id);
+      setPeople((current) => removePersonById(current, person.id));
+      setSelectedId((current) => clearSelectedIfDeleted(current, person.id));
+      setStatus(res?.message || t("tree.messages.deleteSuccess"));
+      await onReload?.();
+    } catch (error) {
+      setStatus(friendlyErrorMessage(error, t));
+    } finally {
+      setSaving(false);
+    }
+  }, [canEditAll, onReload, t, confirm]);
+
+
+  const requestRelationPreview = useCallback((targetId, options) => {
+    if (!selectedPerson || !relationDialog?.relation) return Promise.resolve(null);
+    const payload = buildLinkPayload(relationDialog.relation, selectedPerson, targetId, options || {}, canonicalTree.families, canonicalTree.childRows);
+    return payload ? previewRelationsAPI(payload) : Promise.resolve(null);
+  }, [canonicalTree.childRows, canonicalTree.families, relationDialog?.relation, selectedPerson]);
+
+  const submitTreeRelationPick = useCallback((targetPerson) => {
+    if (!treeRelationPicker || !targetPerson) return;
+    const relation = treeRelationPicker.relation;
+    const sourcePerson = people.find((item) => Number(item.id) === Number(treeRelationPicker.sourcePersonId));
+    if (!sourcePerson) {
+      setTreeRelationPicker(null);
+      setStatus(t("tree.messages.linkSourceNotFound"));
+      return;
+    }
+    const linkedIds = relationLinkedIds(relation, sourcePerson, canonicalTree.families, canonicalTree.childRows);
+    if (linkedIds.has(Number(targetPerson.id))) {
+      setConstraintNotice(t("tree.messages.linkAlreadyExists"));
+      return;
+    }
+    const candidates = relationCandidates(relation, sourcePerson, people, linkedIds, canonicalTree.families);
+    const allowed = candidates.some((item) => Number(item.id) === Number(targetPerson.id));
+    if (!allowed) {
+      setConstraintNotice(t("tree.messages.linkNotAllowed"));
+      return;
+    }
+    // Mở lại hộp thoại với người vừa chọn để người dùng thấy kết quả kiểm tra và chọn "con với ai" trước khi lưu.
+    setTreeRelationPicker(null);
+    setSelectedType("person");
+    setSelectedCoupleId(null);
+    setSelectedId(sourcePerson.id);
+    setRelationDialog({
+      relation,
+      personId: targetPerson.id,
+      options: treeRelationPicker.options || defaultRelationOptions(relation, sourcePerson, canonicalTree.families, people),
+    });
+  }, [canonicalTree.families, canonicalTree.childRows, people, t, treeRelationPicker]);
+
+  const handleCardPointerDown = useCallback(
+    (event, person) => {
+      if (treeRelationPicker) {
+        event.preventDefault();
+        event.stopPropagation();
+        submitTreeRelationPick(person);
+        return;
+      }
+      if (!canEditPerson(person.id)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setSelectedType("person");
+        setSelectedCoupleId(null);
+        setSelectedId(person.id);
+        if (resolvedPermission.editScope === "limited") {
+          setStatus(t("tree.toolbar.limitedEdit"));
+        }
+        return;
+      }
+      if (bulkMoveMode) {
+        const displayNode = displayNodeByPersonId.get(Number(person.id));
+        if (displayNode) {
+          beginDisplayNodeDrag(event, displayNode, {
+            onClick: () => {
+              setSelectedDisplayNodeIds(new Set([displayNode.id]));
+              setSelectedType("person");
+              setSelectedCoupleId(null);
+              setSelectedId(person.id);
+            },
+          });
+          return;
+        }
+      }
+      beginDrag(event, person);
+    },
+    [beginDisplayNodeDrag, beginDrag, bulkMoveMode, canEditPerson, displayNodeByPersonId, resolvedPermission.editScope, submitTreeRelationPick, treeRelationPicker, t],
+  );
+
+  const handleCouplePointerDown = useCallback((event, node) => {
+    if (!node) return;
+    const personId = Number(event.target?.closest?.("[data-person-id]")?.dataset?.personId);
+    const clickedPerson = Number.isFinite(personId)
+      ? people.find((person) => Number(person.id) === personId)
+      : null;
+    if (bulkMoveMode) {
+      beginDisplayNodeDrag(event, node, {
+        onClick: () => {
+          setSelectedDisplayNodeIds(new Set([node.id]));
+          setCouplePersonAction(null);
+          setSelectedType("couple");
+          setSelectedId(null);
+          setSelectedCoupleId(node.id);
+        },
+      });
+      return;
+    }
+    beginDisplayNodeDrag(event, node, {
+      onClick: () => {
+        if (treeRelationPicker && clickedPerson) {
+          submitTreeRelationPick(clickedPerson);
+          return;
+        }
+        if (clickedPerson) {
+          setSelectedType("person");
+          setSelectedCoupleId(null);
+          setSelectedId(null);
+          setCouplePersonAction({ personId: clickedPerson.id, coupleId: node.id });
+          if (resolvedPermission.editScope === "limited" && !canEditPerson(clickedPerson.id)) {
+            setStatus(t("tree.toolbar.limitedEdit"));
+          }
+          return;
+        }
+        setSelectedType("couple");
+        setCouplePersonAction(null);
+        setSelectedId(null);
+        setSelectedCoupleId(node.id);
+      },
+    });
+  }, [beginDisplayNodeDrag, bulkMoveMode, canEditPerson, people, resolvedPermission.editScope, setStatus, submitTreeRelationPick, t, treeRelationPicker]);
+
+  const beginLineDrag = useCallback((event, controlLine) => {
+    if (!canEditAll || (event.button != null && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const familyId = Number(controlLine.familyId);
+    if (!Number.isFinite(familyId)) return;
+
+    const routeKey = controlLine.routeKey || "baseY";
+    const axis = controlLine.dragAxis === "xy" ? "xy" : controlLine.dragAxis === "x" ? "x" : "y";
+    if (axis === "xy") {
+      const routeKeyX = controlLine.routeKeyX || `${routeKey}X`;
+      const routeKeyY = controlLine.routeKeyY || `${routeKey}Y`;
+      const originX = Number(controlLine.x ?? lineRoutes?.[familyId]?.[routeKeyX]);
+      const originY = Number(controlLine.y ?? lineRoutes?.[familyId]?.[routeKeyY]);
+      const minX = Number(controlLine.minX);
+      const maxX = Number(controlLine.maxX);
+      const minY = Number(controlLine.minY);
+      const maxY = Number(controlLine.maxY);
+      setDraggingLineId(`${familyId}:${routeKey}`);
+      lineDragRef.current = { familyId, routeKeyX, routeKeyY, x: originX, y: originY, axis };
+
+      const handleMove = (moveEvent) => {
+        moveEvent.preventDefault();
+        const scale = scaleRef.current || 1;
+        const nextX = snapLine(clamp(originX + (moveEvent.clientX - event.clientX) / scale, minX, maxX));
+        const nextY = snapLine(clamp(originY + (moveEvent.clientY - event.clientY) / scale, minY, maxY));
+        lineDragRef.current = { familyId, routeKeyX, routeKeyY, x: nextX, y: nextY, axis };
+        setLineRoutes((current) => ({
+          ...current,
+          [familyId]: { ...(current?.[familyId] || {}), [routeKeyX]: nextX, [routeKeyY]: nextY },
+        }));
+      };
+
+      const handleUp = () => {
+        window.removeEventListener("pointermove", handleMove);
+        window.removeEventListener("pointerup", handleUp);
+        setDraggingLineId(null);
+        const finalRoute = lineDragRef.current;
+        lineDragRef.current = null;
+        const finalX = finalRoute?.x ?? originX;
+        const finalY = finalRoute?.y ?? originY;
+        setLineRoutes((current) => {
+          const next = {
+            ...current,
+            [familyId]: { ...(current?.[familyId] || {}), [routeKeyX]: finalX, [routeKeyY]: finalY },
+          };
+          enqueueLayoutChanges({
+            lineRoutes: [
+              { family_id: familyId, route_key: routeKeyX, value: finalX },
+              { family_id: familyId, route_key: routeKeyY, value: finalY },
+            ],
+          });
+          return next;
+        });
+      };
+
+      window.addEventListener("pointermove", handleMove, { passive: false });
+      window.addEventListener("pointerup", handleUp);
+      return;
+    }
+
+    const startClient = axis === "x" ? event.clientX : event.clientY;
+    const originValue = Number((axis === "x" ? controlLine.x : controlLine.y) ?? lineRoutes?.[familyId]?.[routeKey]);
+    const minValue = Number(axis === "x" ? controlLine.minX : controlLine.minY);
+    const maxValue = Number(axis === "x" ? controlLine.maxX : controlLine.maxY);
+    setDraggingLineId(`${familyId}:${routeKey}`);
+    lineDragRef.current = { familyId, routeKey, value: originValue };
+
+    const handleMove = (moveEvent) => {
+      moveEvent.preventDefault();
+      const scale = scaleRef.current || 1;
+      const currentClient = axis === "x" ? moveEvent.clientX : moveEvent.clientY;
+      const nextValue = snapLine(clamp(originValue + (currentClient - startClient) / scale, minValue, maxValue));
+      lineDragRef.current = { familyId, routeKey, value: nextValue };
+      setLineRoutes((current) => ({
+        ...current,
+        [familyId]: { ...(current?.[familyId] || {}), [routeKey]: nextValue },
+      }));
+    };
+
+    const handleUp = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      setDraggingLineId(null);
+      const finalRoute = lineDragRef.current;
+      lineDragRef.current = null;
+        setLineRoutes((current) => {
+          const next = {
+            ...current,
+            [familyId]: { ...(current?.[familyId] || {}), [routeKey]: finalRoute?.value ?? originValue },
+          };
+        enqueueLayoutChanges({
+          lineRoutes: [{
+            family_id: familyId,
+            route_key: routeKey,
+            value: finalRoute?.value ?? originValue,
+          }],
+        });
+        return next;
+      });
+    };
+
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", handleUp);
+  }, [canEditAll, enqueueLayoutChanges, lineRoutes]);
+
+  const resetLineRoutes = useCallback(async () => {
+    if (!canEditAll) {
+      setStatus(t("tree.messages.noPermissionAction"));
+      return;
+    }
+
+    setSaving(true);
+    setStatus("");
+    setMobileTreePanel(null);
+    setLineRoutes({});
+    setCardSizes({});
+    clearLineRoutes(clan?.id);
+    clearCardSizes(clan?.id);
+    try {
+      const nextPeople = autoLayout.people;
+      setPeople(nextPeople);
+      const saved = await persistFullLayout(nextPeople, {}, {});
+      if (saved) await onReload?.();
+      setStatus(saved ? t("tree.messages.saveSuccess") : t("tree.messages.saveLayoutError"));
+    } finally {
+      setSaving(false);
+    }
+  }, [autoLayout.people, canEditAll, clan?.id, onReload, persistFullLayout, t]);
+
+  const resetLocalLayout = useCallback(() => {
+    const removedKeys = clearFamilyTreeLocalStorage();
+    const normalizedSettings = normalizeLayoutSettings(layoutSettings);
+    setLineRoutes(normalizedSettings.line_routes);
+    setCardSizes(normalizedSettings.card_sizes);
+    setTreeStyle(databaseTreeStyle);
+    setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel));
+    setStatus(t("tree.layoutStatus.clearedLocal", { count: removedKeys.length }));
+  }, [databaseTreeStyle, layoutSettings, t]);
+
+  const resetLayoutFromDatabase = useCallback(async () => {
+    clearFamilyTreeLocalStorage();
+    pendingLayoutRef.current = {
+      nodes: new Map(),
+      lineRoutes: new Map(),
+      cardSizes: new Map(),
+    };
+    if (layoutFlushTimerRef.current) {
+      window.clearTimeout(layoutFlushTimerRef.current);
+      layoutFlushTimerRef.current = null;
+    }
+    setTreeStyle(databaseTreeStyle);
+    setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel));
+    setStatus(t("tree.layoutStatus.reloading"));
+    await onReload?.();
+  }, [databaseTreeStyle, onReload, t]);
+
+  const saveLayoutToDatabase = useCallback(async () => {
+    if (!canEditAll) {
+      setStatus(t("tree.messages.noPermissionAction"));
+      return;
+    }
+    setSaving(true);
+    setStatus("");
+    try {
+      await flushLayoutChanges();
+      const saved = await persistFullLayout(people, lineRoutes, cardSizes);
+      if (saved) {
+        await onReload?.();
+        setStatus(t("tree.layoutStatus.saved"));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }, [canEditAll, cardSizes, flushLayoutChanges, lineRoutes, onReload, people, persistFullLayout, t]);
+
+  const openExportDialog = useCallback(() => {
+    setMobileTreePanel(null);
+    setExportDialogOpen(true);
+    setStatus("");
+  }, []);
+
+  const updateTreeStyle = useCallback((patch) => {
+    setTreeStyle((current) => normalizeTreeStyle({ ...current, ...patch }));
+  }, []);
+
+  const handleExport = async (exportChoice, onProgress) => {
+    const payload = prepareTreeExportPayload({
+      people: renderPeople,
+      families: visibleFamilies,
+      childRows: visibleChildRows,
+      options: {
+        ...exportChoice,
+        lineRoutes,
+        directLineagePersonIds: Array.from(bloodLinePersonIds),
+        displayNodes,
+        displayLines: lines,
+        treeStyle,
+      },
+      t,
+    });
+    const result = await exportPreparedTree({ ...payload, t, clan, onProgress });
+    downloadBlob(result.blob, exportFileName(clan?.clan_name, result.extension));
+    const info = result.scaleInfo;
+    if (info?.limited) {
+      setStatus(t("tree.export.scaleLimited", { scale: Math.round(info.scale * 100) / 100, width: info.pixelWidth, height: info.pixelHeight }));
+    } else {
+      setStatus(result.extension === "svg" ? t("tree.export.svgDone") : t("tree.messages.exportSuccess"));
+    }
+  };
+
+  const handleSavePerson = async (form) => {
+    if (!selectedPerson || !canEditPerson(selectedPerson.id)) {
+      setStatus(t("tree.messages.noPermissionAction"));
+      return;
+    }
+    if (isBirthDateInFuture(form.birth_date)) {
+      setConstraintNotice(t("tree.ageConstraint.futureBirth"));
+      return;
+    }
+    const saveFormError = personFormError(form, t);
+    if (saveFormError) {
+      setConstraintNotice(saveFormError);
+      return;
+    }
+
+    setSaving(true);
+    setStatus("");
+    try {
+      // Ngày theo độ chính xác (đủ ngày / chỉ năm / ước lượng / không rõ), âm hoặc dương lịch, ngày giỗ, nguồn.
+      const historical = historicalPayloadFromForm(form);
+      if (historical.error) {
+        setConstraintNotice(t(`tree.historical.errors.${historical.error}`));
+        return;
+      }
+      const wantsCreateAccount = canEditAll && !selectedPerson.account_id && form.role_id === "3";
+      const accountEmail = String(form.account_email || "").trim();
+      const accountPassword = String(form.account_password || "");
+
+      if (wantsCreateAccount && form.is_living !== "1") {
+        setConstraintNotice(t("tree.createModal.fields.incompleteAccountHint"));
+        return;
+      }
+
+      if (wantsCreateAccount && (!accountEmail || passwordPolicyIssue(accountPassword, { email: accountEmail }))) {
+        setConstraintNotice(accountEmail ? passwordPolicyMessage(t, accountPassword, { email: accountEmail }) : t("tree.createModal.fields.incompleteAccountHint"));
+        return;
+      }
+
+      const payload = buildUpdatePersonPayload({
+        form, historicalPayload: historical.payload, selectedPerson, canEditAll, wantsCreateAccount, accountEmail, accountPassword,
+      });
+      const result = await updatePersonAPI(selectedPerson.id, payload);
+      if (result.person) {
+        let nextPeopleForValidation = null;
+        let clearedAllValidationErrors = false;
+        setPeople((current) =>
+          {
+            nextPeopleForValidation = applyUpdatedPerson(current, selectedPerson.id, result.person);
+            return nextPeopleForValidation;
+          },
+        );
+        if (validationErrors.size && nextPeopleForValidation) {
+          const errors = validateTreeData(nextPeopleForValidation, canonicalTree.families, canonicalTree.childRows);
+          setValidationErrors(errors);
+          clearedAllValidationErrors = !errors.size;
+          if (clearedAllValidationErrors) setStatus(t("tree.messages.validationFixed"));
+        }
+        if (!clearedAllValidationErrors) setStatus(t("tree.messages.saveSuccess"));
+      } else {
+        setStatus(t("tree.messages.saveSuccess"));
+      }
+      // Lưu xong thì đóng hồ sơ; toast nổi trên mọi lớp nên không bị modal che.
+      notify(t("tree.messages.saveSuccess"), "success");
+      setSelectedId(null);
+      await onReload?.();
+    } catch (error) {
+      if (!shouldSuppressInlineRelationError(error)) setConstraintNotice(friendlyErrorMessage(error, t));
+    } finally {
+      treeRealtime.stopEditing(selectedPerson.id);
+      setSaving(false);
+    }
+  };
+
+  const handleDeletePerson = async () => {
+    if (!selectedPerson || !canEditAll) {
+      setStatus(t("tree.messages.noPermissionAction"));
+      return;
+    }
+    const ok = await confirm({ message: t("tree.messages.deleteConfirm", { name: fullName(selectedPerson) }), tone: "danger" });
+    if (!ok) return;
+    setSaving(true);
+    setStatus("");
+    try {
+      const res = await deletePersonAPI(selectedPerson.id);
+      setPeople((current) => removePersonById(current, selectedPerson.id));
+      setSelectedId(null);
+      setStatus(res?.message || t("tree.messages.deleteSuccess"));
+      await onReload?.();
+    } catch (error) {
+      setStatus(friendlyErrorMessage(error, t));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openQuickCreateDialog = (person) => {
+  setBillingWarning(null);
+  setMobileTreePanel(null);
+
+  if (!canEditAll) {
+    setStatus(t("tree.inspector.limitedNote"));
+    return;
+  }
+
+  if (!person?.id) {
+    setStatus(t("tree.messages.linkSourceNotFound"));
+    return;
+  }
+
+  // Khi bấm icon thêm liên kết, chỉ mở bảng chọn loại liên kết.
+  // Không chọn/mở panel thông tin thành viên phía sau.
+  setSelectedId(null);
+  setQuickCreateDialog({ sourcePersonId: person.id });
+};
+
+const openCreateDialogFromQuickRelation = (relation) => {
+  const sourcePerson = quickCreateSourcePerson;
+
+  if (!sourcePerson) {
+    setStatus(t("tree.messages.linkSourceNotFound"));
+    setQuickCreateDialog(null);
+    return;
+  }
+
+  const spouse = findSpouse(sourcePerson, canonicalTree.families, people);
+
+  setDialog({
+    relation,
+    sourcePersonId: sourcePerson.id,
+    form: blankCreateForm(relation, sourcePerson, spouse),
+    relationOptions: defaultRelationOptions(relation, sourcePerson, canonicalTree.families, people),
+  });
+
+  setQuickCreateDialog(null);
+};
+
+const openCreateDialogForPerson = (person, relation) => {
+  if (!person?.id) {
+    setStatus(t("tree.messages.linkSourceNotFound"));
+    return;
+  }
+  if (!canEditAll) {
+    setStatus(t("tree.inspector.limitedNote"));
+    return;
+  }
+
+  const spouse = findSpouse(person, canonicalTree.families, people);
+  setDialog({
+    relation,
+    sourcePersonId: person.id,
+    form: blankCreateForm(relation, person, spouse),
+    relationOptions: defaultRelationOptions(relation, person, canonicalTree.families, people),
+  });
+  setCouplePersonAction(null);
+  setSelectedCoupleId(null);
+  setSelectedId(null);
+};
+
+  const openCreateDialog = (relation) => {
+    setBillingWarning(null);
+    setMobileTreePanel(null);
+    if (!canEditAll) {
+      setStatus(t("tree.inspector.limitedNote"));
+      return;
+    }
+    if (relation !== "person" && !selectedPerson) {
+      setStatus(t("tree.messages.linkSourceNotFound"));
+      return;
+    }
+    if (relation !== "person") {
+      const currentIds = relationLinkedIds(relation, selectedPerson, canonicalTree.families, canonicalTree.childRows);
+      setRelationDialog({
+        relation,
+        personId: [...currentIds][0] || "",
+        options: defaultRelationOptions(relation, selectedPerson, canonicalTree.families, people),
+      });
+      setTreeRelationPicker(null);
+      return;
+    }
+    setDialog({
+      relation,
+      form: blankCreateForm(relation, selectedPerson, selectedSpouse),
+    });
+  };
+
+const submitCreateDialog = async () => {
+  if (!canEditAll || !dialog) return;
+
+  const form = dialog.form;
+  const relation = dialog.relation;
+  const sourcePersonId = dialog?.sourcePersonId ? Number(dialog.sourcePersonId) : null;
+
+  const display = String(form.display_name || "").trim();
+  const parts = [form.surname, form.middle_name, form.first_name].filter(Boolean).join(" ").trim();
+
+  if (!display && !parts) {
+    setConstraintNotice(t("tree.formErrors.nameRequired"));
+    return;
+  }
+  const createFormError = personFormError(form, t);
+  if (createFormError) {
+    setConstraintNotice(createFormError);
+    return;
+  }
+
+  if (form.is_living === "1") {
+    const email = String(form.account_email || "").trim();
+    const password = String(form.account_password || "");
+
+    if (password && (!email || passwordPolicyIssue(password, { email }))) { setStatus(email ? passwordPolicyMessage(t, password, { email }) : t("tree.createModal.fields.incompleteAccountHint")); return; }
+  }
+
+  if (isBirthDateInFuture(form.birth_date)) {
+    setConstraintNotice(t("tree.ageConstraint.futureBirth"));
+    return;
+  }
+
+  if (relation === "child" && sourcePersonId && !dialog.relationOptions?.unionKey) {
+    setConstraintNotice(t("tree.relationOptions.chooseUnionHint"));
+    return;
+  }
+
+  setDialogSaving(true);
+  setStatus("");
+
+  try {
+    const historical = historicalPayloadFromForm(form);
+    if (historical.error) {
+      setConstraintNotice(t(`tree.historical.errors.${historical.error}`));
+      return;
+    }
+    const accountEmail = String(form.account_email || "").trim();
+    const accountPassword = String(form.account_password || "");
+    const shouldCreateAccount = form.is_living === "1" && Boolean(accountEmail && !passwordPolicyIssue(accountPassword, { email: accountEmail }));
+    const createBody = buildCreatePersonBody({
+      form, historicalPayload: historical.payload, clanId: clan?.id, accountEmail, accountPassword, shouldCreateAccount,
+    });
+    const relationSource = sourcePersonId ? people.find((person) => Number(person.id) === Number(sourcePersonId)) : null;
+    if (relationSource && relation !== "person") {
+      Object.assign(createBody, buildCreateRelationFields(
+        relation,
+        relationSource,
+        dialog.relationOptions || defaultRelationOptions(relation, relationSource, canonicalTree.families, people),
+        canonicalTree.families,
+        canonicalTree.childRows,
+      ));
+    }
+    const createdResponse = await createPersonAPI(createBody);
+
+    const newPersonId = extractCreatedPersonId(createdResponse);
+    if (createdResponse?.person?.id) {
+      const createdPerson = normalizePerson(createdResponse.person);
+      setPeople((current) => applyCreatedPerson(current, createdPerson));
+    }
+
+    if (sourcePersonId && relation !== "person" && !newPersonId) {
+      throw new Error(t("tree.messages.linkError"));
+    }
+
+    setDialog(null);
+
+    if (sourcePersonId && relation !== "person") {
+      setStatus(t("tree.messages.saveSuccess"));
+    } else {
+      setStatus(t("tree.messages.saveSuccess"));
+    }
+
+    await onReload?.();
+  } catch (error) {
+    const errorCode = error?.code || error?.data?.code;
+    const billing = error?.billing || error?.data?.billing;
+
+    if (errorCode === "PERSON_LIMIT_REACHED") {
+      const currentPeople = billing?.current_people;
+      const personLimit = billing?.person_limit;
+      const planName = billing?.plan_name || t("common.currentPlan");
+      const message =
+        currentPeople != null && personLimit != null
+          ? t("tree.messages.personLimitReached", { current: currentPeople, limit: personLimit, plan: planName })
+          : t("tree.messages.personLimitReached", { current: currentPeople, limit: "?", plan: planName });
+
+      setBillingWarning({ message });
+      setStatus(message);
+      return;
+    }
+
+    if (errorCode === "SUBSCRIPTION_EXPIRED") {
+      const message = t("tree.messages.subscriptionExpired");
+      setBillingWarning({ message });
+      setStatus(message);
+      return;
+    }
+
+    if (!shouldSuppressInlineRelationError(error)) setConstraintNotice(friendlyErrorMessage(error, t));
+  } finally {
+    setDialogSaving(false);
+  }
+};
+
+  const submitRelationDialog = async () => {
+    if (!canEditAll || !relationDialog || !selectedPerson || !relationDialog.personId) return;
+    const relation = relationDialog.relation;
+    const targetId = Number(relationDialog.personId);
+    // Tuổi cha mẹ - con do máy chủ kiểm tra theo độ chính xác của ngày (hộp thoại đã hiện kết quả xem trước).
+
+    setDialogSaving(true);
+    setStatus("");
+    try {
+      const relationOptions = relationDialog.options || defaultRelationOptions(relation, selectedPerson, canonicalTree.families, people);
+      if (relation === "child" && !relationOptions.unionKey) {
+        setConstraintNotice(t("tree.relationOptions.chooseUnionHint"));
+        return;
+      }
+      await linkRelationsAPI(buildLinkPayload(relation, selectedPerson, targetId, relationOptions, canonicalTree.families, canonicalTree.childRows));
+
+      setRelationDialog(null);
+      setStatus(t("tree.messages.linkSuccess", { relation: t(`tree.relations.${relation}`) }));
+      await onReload?.();
+    } catch (error) {
+      if (!shouldSuppressInlineRelationError(error)) setConstraintNotice(friendlyErrorMessage(error, t));
+    } finally {
+      setDialogSaving(false);
+    }
+  };
+
+  const unlinkRelationDialog = async () => {
+    if (!canEditAll || !relationDialog || !selectedPerson) return;
+    const relation = relationDialog.relation;
+    const targetId = Number(relationDialog.personId);
+
+    setDialogSaving(true);
+    setStatus("");
+    try {
+      if (relation === "spouse") {
+        const family = findSpouseFamily(selectedPerson.id, targetId, canonicalTree.families);
+        await linkRelationsAPI({
+          person_id: selectedPerson.id,
+          family_id: family?.id || null,
+          spouse_person_id: null,
+        });
+      }
+
+      if (relation === "child") {
+        const family = asArray(canonicalTree.families).find((item) =>
+          asArray(canonicalTree.childRows).some(
+            (row) => Number(row.family_id) === Number(item.id) && Number(row.person_id) === targetId,
+          ) && (Number(item.father_id) === Number(selectedPerson.id) || Number(item.mother_id) === Number(selectedPerson.id))
+        );
+        if (!family) {
+          setConstraintNotice(t("tree.messages.unlinkError"));
+          return;
+        }
+        const existingChildren = getChildrenForFamily(family.id, canonicalTree.childRows);
+        const childrenIds = existingChildren.filter((id) => Number(id) !== targetId);
+        const childOrders = getChildOrderMapForFamily(family.id, canonicalTree.childRows);
+        delete childOrders[targetId];
+        await linkRelationsAPI({
+          person_id: selectedPerson.id,
+          family_id: family.id,
+          children_person_ids: childrenIds,
+          child_orders: childOrders,
+        });
+      }
+
+      if (relation === "father" || relation === "mother") {
+        const currentParents = findParentFamilyForChild(selectedPerson.id, canonicalTree.families, canonicalTree.childRows);
+        await linkRelationsAPI({
+          person_id: selectedPerson.id,
+          father_person_id: relation === "father" ? null : currentParents?.father_id || null,
+          mother_person_id: relation === "mother" ? null : currentParents?.mother_id || null,
+        });
+      }
+
+      setRelationDialog(null);
+      setStatus(t("tree.messages.unlinkSuccess", { relation: t(`tree.relations.${relation}`) }));
+      await onReload?.();
+    } catch (error) {
+      if (!shouldSuppressInlineRelationError(error)) setConstraintNotice(friendlyErrorMessage(error, t));
+    } finally {
+      setDialogSaving(false);
+    }
+  };
+
+  const founderIds = useMemo(
+    () => findFounderIds(people, canonicalTree.families, canonicalTree.childRows),
+    [people, canonicalTree.families, canonicalTree.childRows],
+  );
+  // Người trực hệ để tô màu thẻ: con cháu có cha mẹ trong cây, cộng thủy tổ ở gốc
+  // (người chồng của cặp gốc, hoặc người gốc không có chồng).
+  const bloodLinePersonIds = useMemo(() => {
+    const result = new Set(directLineagePersonIds);
+    founderIds.forEach((id) => {
+      const isWifeOfFounder = asArray(canonicalTree.families).some((family) => (
+        Number(family.mother_id) === Number(id) && founderIds.has(Number(family.father_id))
+      ));
+      if (!isWifeOfFounder) result.add(Number(id));
+    });
+    return result;
+  }, [canonicalTree.families, directLineagePersonIds, founderIds]);
+
+  const beginCardResize = useCallback((event, person) => {
+    if (!canEditPerson(person.id) || (event.button != null && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const personId = Number(person.id);
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const origin = getCardSize(cardSizes, personId);
+    let latest = origin;
+
+    const handleMove = (moveEvent) => {
+      moveEvent.preventDefault();
+      const scale = scaleRef.current || 1;
+      latest = normalizeCardSize({
+        width: snap(origin.width + (moveEvent.clientX - startX) / scale),
+        height: snap(origin.height + (moveEvent.clientY - startY) / scale),
+      });
+      setCardSizes((current) => ({ ...current, [personId]: latest }));
+    };
+
+    const handleUp = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      setCardSizes((current) => {
+        const next = { ...current, [personId]: latest };
+        enqueueLayoutChanges({
+          cardSizes: [{ person_id: personId, ...latest }],
+        });
+        return next;
+      });
+    };
+
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", handleUp);
+  }, [canEditPerson, cardSizes, enqueueLayoutChanges]);
+
+  // A2.4: hàm ổn định cho thẻ React.memo. A2.5: chỉ vẽ thẻ/đường nối giao với cửa sổ vẽ (vùng nhìn + 1 màn hình).
+  const stableBeginLineDrag = useStableCallback(beginLineDrag);
+  const stableCardHandlers = {
+    onCardPointerDown: useStableCallback(handleCardPointerDown),
+    onCardResizePointerDown: useStableCallback(beginCardResize),
+    onEditPerson: useStableCallback(openPersonEditor),
+    onDeletePerson: useStableCallback(handleDeletePersonByCard),
+    onQuickCreate: useStableCallback(openQuickCreateDialog),
+    onCouplePointerDown: useStableCallback(handleCouplePointerDown),
+    onOpenReference: useStableCallback((personId) => focusPerson(personId, { scale: 1.1 })),
+    onToggleCollapse: useStableCallback(treeViewMode.toggleCollapse),
+    onToggleDescendants: useStableCallback(treeViewMode.toggleDescendantBranch),
+    onToggleAncestors: useStableCallback(treeViewMode.toggleAncestorBranch),
+  };
+  const cardHighlightOptions = useMemo(() => ({
+    onlinePersonIds: treeRealtime.onlinePersonIds,
+    editingPersonIds: treeRealtime.editingPersonIds,
+    searchPersonId: treeSearch.highlightedPersonId,
+    searchPersonIds: pathHighlight ? null : chatHighlightIds,
+    pathPersonIds: pathHighlight?.nodeIds,
+    selfPersonId,
+    validationErrors,
+  }), [chatHighlightIds, pathHighlight, selfPersonId, treeRealtime.editingPersonIds, treeRealtime.onlinePersonIds, treeSearch.highlightedPersonId, validationErrors]);
+  const lineBoundsByLine = useMemo(() => new Map(lines.map((line) => [line, lineBounds(line)])), [lines]);
+  const visibleLines = useMemo(
+    () => filterLinesInWindow(lines, lineBoundsByLine, renderWindow),
+    [lineBoundsByLine, lines, renderWindow],
+  );
+  const visibleNodes = useMemo(() => {
+    // Thẻ đang kéo hoặc đang chọn luôn được giữ để không mất focus bàn phím/thao tác khi ra khỏi cửa sổ.
+    const keepIds = new Set(selectedDisplayNodeIds);
+    const keepPersonIds = [draggingId, selectedId, focusedPersonId].filter((id) => id != null).map(Number);
+    keepPersonIds.forEach((personId) => {
+      const node = displayNodeByPersonId.get(personId);
+      if (node) keepIds.add(node.id);
+    });
+    if (draggingId != null) keepIds.add(draggingId);
+    return filterNodesInWindow(displayNodes, renderWindow, keepIds);
+  }, [displayNodeByPersonId, displayNodes, draggingId, focusedPersonId, renderWindow, selectedDisplayNodeIds, selectedId]);
+
+  const selectedCanEdit = selectedPerson ? canEditPerson(selectedPerson.id) : false;
+  const selectedNotice = selectedPerson
+    ? canEditAll
+      ? ""
+      : selectedCanEdit
+        ? t("tree.inspector.limitedNote")
+        : canEditLimited
+          ? t("tree.toolbar.limitedEdit")
+          : t("tree.inspector.readOnlyNote")
+    : "";
+
+  // Thu phóng vừa các người trên đường quan hệ (sau khi cây vẽ lại với các nhánh được hiện tạm).
+  const fitToPersonIds = useCallback((ids) => {
+    window.setTimeout(() => {
+      const api = transformApiRef.current;
+      const viewport = viewportRef.current;
+      if (!api?.setTransform || !viewport) return;
+      const nodes = ids.map((id) => displayNodeByPersonIdRef.current.get(Number(id))).filter(Boolean);
+      if (!nodes.length) return;
+      const rect = viewport.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const left = Math.min(...nodes.map((node) => toInt(node.x, 0)));
+      const top = Math.min(...nodes.map((node) => toInt(node.y, 0)));
+      const right = Math.max(...nodes.map((node) => toInt(node.x, 0) + node.width));
+      const bottom = Math.max(...nodes.map((node) => toInt(node.y, 0) + node.height));
+      const padding = isTreeMobile ? 36 : 90;
+      const scale = Math.min(1.4, Math.max(0.3, Math.min((rect.width - padding * 2) / Math.max(1, right - left), (rect.height - padding * 2) / Math.max(1, bottom - top))));
+      api.setTransform(rect.width / 2 - ((left + right) / 2) * scale, rect.height / 2 - ((top + bottom) / 2) * scale, scale, motionMs(320));
+    }, 260);
+  }, [isTreeMobile]);
+  useEffect(() => {
+    fitToPersonIdsRef.current = fitToPersonIds;
+  }, [fitToPersonIds]);
+
+  const fitTreeToScreen = useCallback((duration = 320, initial = false) => {
+    const api = transformApiRef.current;
+    const viewport = viewportRef.current;
+    if (!api?.setTransform || !viewport || !displayNodes.length) return false;
+    const rect = viewport.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+
+    const { x, y, scale } = fitTreeViewport(displayNodes, rect, {
+      mobile: isTreeMobile,
+      laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
+      fontSize: initial ? treeStyle.fontSize : undefined,
+      focusNode: initial ? displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
+    });
+    api.setTransform(x, y, scale, motionMs(duration));
+    return scale;
+  }, [accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile, treeStyle.fontSize, treeViewMode.rootPersonId]);
+
+  useEffect(() => {
+    document.body.classList.toggle("fte-bodyFullscreen", treeFullscreen);
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setTreeFullscreen(false);
+      }
+    };
+
+    if (treeFullscreen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+
+    return () => {
+      document.body.classList.remove("fte-bodyFullscreen");
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [treeFullscreen]);
+
+  useEffect(() => {
+    if (!transformReady || loading || !displayNodes.length || draggingId !== null || draggingLineId !== null || draggingTitleLabel) return undefined;
+    if (lastAutoFitKeyRef.current === autoFitSignature) return undefined;
+
+    let verifyTimer = 0;
+    const timer = window.setTimeout(() => {
+      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360, isTreeMobile);
+      if (!targetScale) return;
+      lastAutoFitKeyRef.current = autoFitSignature;
+      if (isTreeMobile) return;
+      // Nếu hoạt ảnh chưa tới đích thì đặt thẳng.
+      verifyTimer = window.setTimeout(() => {
+        const scale = transformApiRef.current?.state?.scale;
+        if (Number.isFinite(scale) && Math.abs(scale - targetScale) > 0.01) fitTreeToScreen(0);
+      }, 520);
+    }, 90);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(verifyTimer);
+    };
+  }, [autoFitSignature, displayNodes.length, draggingId, draggingLineId, draggingTitleLabel, fitTreeToScreen, isTreeMobile, loading, transformReady]);
+
+  const updateTreeTitleLabel = useCallback((patch) => {
+    setTreeTitleLabel((current) => normalizeTreeTitleLabel({ ...current, ...patch }));
+  }, []);
+
+  const resizeTreeTitleLabel = useCallback((delta) => {
+    if (!canEditAll) return;
+    updateTreeTitleLabel({ fontSize: (Number(treeTitleLabel.fontSize) || DEFAULT_TREE_TITLE_LABEL.fontSize) + delta });
+  }, [canEditAll, treeTitleLabel.fontSize, updateTreeTitleLabel]);
+
+  const resetTreeTitleLabel = useCallback(() => {
+    if (!canEditAll) return;
+    updateTreeTitleLabel({ ...DEFAULT_TREE_TITLE_LABEL });
+  }, [canEditAll, updateTreeTitleLabel]);
+
+  const beginTreeTitleDrag = useCallback((event) => {
+    if (!canEditAll || event.button !== 0) return;
+    if (event.target?.closest?.("button, input")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    titleDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: Number(treeTitleLabel.x) || 0,
+      originY: Number(treeTitleLabel.y) || 0,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDraggingTitleLabel(true);
+  }, [canEditAll, treeTitleLabel.x, treeTitleLabel.y]);
+
+  const moveTreeTitleDrag = useCallback((event) => {
+    const drag = titleDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const scale = scaleRef.current || 1;
+    updateTreeTitleLabel({
+      x: drag.originX + (event.clientX - drag.startX) / scale,
+      y: drag.originY + (event.clientY - drag.startY) / scale,
+    });
+  }, [updateTreeTitleLabel]);
+
+  const endTreeTitleDrag = useCallback((event) => {
+    const drag = titleDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    titleDragRef.current = null;
+    setDraggingTitleLabel(false);
+  }, []);
+
+  const busy = loading || saving;
+  const toggleTreeFullscreen = () => {
+    setTreeFullscreen((value) => !value);
+    window.setTimeout(() => fitTreeToScreen(260), 120);
+  };
+  const treeSearchProps = {
+    query: treeSearch.query,
+    onQueryChange: treeSearch.setQuery,
+    onSubmit: treeSearch.submitSearch,
+    onClear: treeSearch.clearSearch,
+    submittedQuery: treeSearch.submittedQuery,
+    results: treeSearch.results,
+    onFindMe: handleFindMe,
+    onResultClick: (person) => {
+      if (!visiblePeople.some((item) => Number(item.id) === Number(person.id))) {
+        treeViewMode.setFullMode();
+      }
+      focusPerson(person.id, { search: true });
+    },
+  };
+  const rootPersonForToolbar = people.find((person) => Number(person.id) === Number(treeViewMode.rootPersonId));
+  const rootSelectorProps = {
+    people,
+    mode: treeViewMode.mode,
+    rootPersonId: treeViewMode.rootPersonId,
+    rootName: rootPersonForToolbar ? fullName(rootPersonForToolbar, "") : "",
+    onFullMode: treeViewMode.setFullMode,
+    onRootMode: (personId) => {
+      treeViewMode.setRootMode(personId);
+      focusPerson(personId);
+    },
+  };
+  const toolbarPrimaryActions = [
+    { key: "add", icon: "person_add", label: t("tree.toolbar.addPerson"), primary: true, onClick: () => openCreateDialog("person"), disabled: busy, hidden: !canEditAll },
+    { key: "auto", icon: "auto_fix_high", label: t("tree.toolbar.autoLayout"), title: t("tree.toolbar.autoLayoutHint"), onClick: applyAutoLayoutAndSave, disabled: busy, hidden: !canEditAll },
+    { key: "save", icon: "save", label: t("tree.toolbar.saveLayout"), onClick: saveLayoutToDatabase, disabled: busy, hidden: !canEditAll },
+    { key: "export", icon: "download", label: t("tree.toolbar.exportPng"), onClick: openExportDialog, disabled: busy },
+  ];
+  const toolbarToolGroups = [
+    {
+      key: "branches",
+      label: t("tree.toolbar.groupBranches"),
+      items: [
+        { key: "expandAll", icon: "unfold_more", label: t("tree.toolbar.expandAll"), onClick: treeViewMode.expandAll },
+        { key: "collapseDefault", icon: "unfold_less", label: t("tree.toolbar.collapseDefault"), onClick: treeViewMode.resetCollapse },
+      ],
+    },
+    {
+      key: "layout",
+      label: t("tree.toolbar.groupLayout"),
+      items: [
+        { key: "resetLines", icon: "alt_route", label: t("tree.toolbar.resetLines"), onClick: resetLineRoutes, disabled: busy, hidden: !canEditAll },
+        { key: "bulk", icon: "select_all", label: bulkMoveMode ? t("tree.toolbar.bulkSelectOff") : t("tree.toolbar.bulkSelect"), onClick: toggleBulkMoveMode, disabled: busy, active: bulkMoveMode, hidden: !canEditAll },
+        { key: "resetTitle", icon: "title", label: t("tree.toolbar.resetTitle"), onClick: resetTreeTitleLabel, disabled: busy, hidden: !canEditAll },
+        { key: "reload", icon: "cloud_sync", label: t("tree.toolbar.reloadLayout"), onClick: resetLayoutFromDatabase, disabled: busy },
+        { key: "clearLocal", icon: "delete_sweep", label: t("tree.toolbar.clearLocalLayout"), onClick: resetLocalLayout, disabled: busy },
+      ],
+    },
+    {
+      key: "data",
+      label: t("tree.toolbar.groupData"),
+      items: [
+        { key: "validate", icon: "rule", label: t("tree.toolbar.validate"), onClick: handleValidateTree, disabled: busy },
+        { key: "ai", icon: "auto_awesome", label: t("tree.genealogyAi.open"), onClick: openGenealogyAiDialog, disabled: busy, hidden: !canEditAll },
+        { key: "archive", icon: "inventory_2", label: t("tree.toolbar.archive"), onClick: () => setArchiveDialogOpen(true), disabled: busy, hidden: !canEditAll },
+      ],
+    },
+  ];
+  // Về thủy tổ: người gốc ở đời nhỏ nhất (nhiều gốc thì lấy id nhỏ nhất); không có thì vừa khít cả cây.
+  const handleGoToFounder = () => {
+    const founder = people
+      .filter((person) => founderIds.has(Number(person.id)))
+      .sort((a, b) => (toInt(a.generation, 0) - toInt(b.generation, 0)) || (Number(a.id) - Number(b.id)))[0];
+    if (!founder || !focusPerson(founder.id, { scale: 1.1 })) fitTreeToScreen(260);
+  };
+
+  const mobileSpeedDialActions = [
+    { key: "add", icon: "person_add", label: t("tree.toolbar.addPerson"), onClick: () => openCreateDialog("person"), disabled: busy, hidden: !canEditAll },
+    { key: "findMe", icon: "my_location", label: t("tree.toolbar.findMe"), onClick: handleFindMe },
+    { key: "auto", icon: "auto_fix_high", label: t("tree.toolbar.autoLayout"), onClick: applyAutoLayoutAndSave, disabled: busy, hidden: !canEditAll },
+    { key: "save", icon: "save", label: t("tree.toolbar.saveLayout"), onClick: saveLayoutToDatabase, disabled: busy, hidden: !canEditAll },
+    { key: "export", icon: "download", label: t("tree.toolbar.exportPng"), onClick: openExportDialog, disabled: busy },
+  ];
+  const cardLayerContext = {
+    selectedRelatedIds, selectedType, selectedId, focusedPersonId, selectedCoupleId, selectedDisplayNodeIds,
+    pathPersonIds: pathHighlight?.nodeIds, draggingId, canEditPerson, canEditAll, bloodLinePersonIds, founderIds,
+    childCountByParentId, lineageControlsByPersonId, collapsedIds: treeViewMode.collapsedIds,
+    hiddenAncestorIds: treeViewMode.hiddenAncestorIds, cardOrientation: treeStyle.cardOrientation,
+    displayMode: treeDisplayMode, fontSize: treeStyle.fontSize, highlightOptions: cardHighlightOptions, ...stableCardHandlers,
+  };
+  const treeStyleControls = <TreeStyleControls treeStyle={treeStyle} onChange={updateTreeStyle} />;
+
+  const canvasTitle = (
+    <TreeCanvasTitle
+      text={defaultTreeTitleText}
+      label={{ ...treeTitleLabel, inputColor: treeTitleLabel.color, color: treeTitleLabel.color === DEFAULT_TREE_TITLE_LABEL.color ? undefined : treeTitleLabel.color }}
+      mobile={isTreeMobile}
+      editable={canEditAll}
+      dragging={draggingTitleLabel}
+      dragHandlers={isTreeMobile ? undefined : { onPointerDown: beginTreeTitleDrag, onPointerMove: moveTreeTitleDrag, onPointerUp: endTreeTitleDrag, onPointerCancel: endTreeTitleDrag }}
+      onUpdate={updateTreeTitleLabel}
+      onResize={resizeTreeTitleLabel}
+      onReset={resetTreeTitleLabel}
+    />
+  );
+  const treeEditorShell = (
+    <section className={`fte-shell fte2 ${treeFullscreen ? "is-fullscreen" : ""} ${isTreeMobile ? "is-mobile" : ""}`} data-tree-theme={treeStyle.theme}
+      style={isTreeMobile ? mobileViewportStyle : undefined}>
+      <TransformWrapper
+        initialScale={isTreeMobile ? 0.68 : 0.85}
+        minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18}
+        maxScale={2.6}
+        centerOnInit={false}
+        limitToBounds={false}
+        panning={{ disabled: bulkMoveMode || draggingId !== null || draggingLineId !== null || draggingTitleLabel, velocityDisabled: false }}
+        doubleClick={{ disabled: true }}
+
+        pinch={{ step: 5 }}
+        velocityAnimation={{ sensitivity: 1.05, animationTime: 260 }}
+        alignmentAnimation={{ sizeX: 0, sizeY: 0, animationTime: 220 }}
+        onInit={(ref) => {
+          transformApiRef.current = ref;
+          syncView(ref?.state);
+          setTransformReady((value) => value + 1);
+        }}
+        onTransform={(_ref, state) => syncView(state)}
+      >
+        {({ zoomIn, zoomOut }) => (
+          <>
+            {isTreeMobile ? null : (
+              <TreeToolbar
+                search={treeSearchProps}
+                rootSelector={rootSelectorProps}
+                displayMode={treeDisplayMode}
+                onDisplayModeChange={setTreeDisplayMode}
+                primaryActions={toolbarPrimaryActions}
+                toolGroups={toolbarToolGroups}
+                styleControls={treeStyleControls}
+                badge={canEditLimited ? t("tree.toolbar.limitedEdit") : ""}
+              />
+            )}
+
+            {billingWarning ? (
+              <div className="fte-billingWarning">
+                <div>
+                  <strong>{t("tree.messages.billingLimit")}</strong>
+                  <p>{billingWarning.message}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href = "/manager/billing";
+                  }}
+                >
+                  <span className="material-symbols-outlined">workspace_premium</span>
+                  {t("tree.messages.billingUpgrade")}
+                </button>
+              </div>
+            ) : null}
+
+            {status ? <div className="fte-status" role="status" aria-live="polite">{status}</div> : null}
+            {validationIssueRows.length ? (
+              <div className="fte-validationPanel" role="status" aria-live="polite">
+                <div className="fte-validationPanelHead">
+                  <strong>{t("tree.messages.validationTitle")}</strong>
+                  <span>{t("tree.messages.validationSummary", { count: validationErrors.size })}</span>
+                </div>
+                <div className="fte-validationList">
+                  {validationIssueRows.slice(0, 12).map((issue, index) => (
+                    <button
+                      key={`${issue.personId}-${index}-${issue.message}`}
+                      type="button"
+                      onClick={() => focusPerson(issue.personId, { scale: 1.2 })}
+                    >
+                      <span className="material-symbols-outlined">warning</span>
+                      <strong>{issue.personName}{issue.generation ? ` - ${t("tree.card.generation", { count: issue.generation })}` : ""}</strong>
+                      <small>{issue.message}</small>
+                    </button>
+                  ))}
+                  {validationIssueRows.length > 12 ? (
+                    <span className="fte-validationMore">{t("tree.messages.validationMore", { count: validationIssueRows.length - 12 })}</span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+            {constraintNotice ? <CenterNoticeDialog message={constraintNotice} onClose={() => setConstraintNotice("")} /> : null}
+            {treeRelationPicker ? (
+              <div className="fte-treePickFloating" role="status" aria-live="polite">
+                <div>
+                  <strong>{t("tree.messages.treePickHint", { relation: t(`tree.relations.${treeRelationPicker.relation}`), name: treeRelationSource ? fullName(treeRelationSource) : t("tree.card.fallbackName") })}</strong>
+                </div>
+                <button type="button" onClick={() => { setTreeRelationPicker(null); setStatus(""); }}>{t("common.cancel")}</button>
+              </div>
+            ) : null}
+
+            <div className="fte-workspace">
+              <div className="fte-viewport" ref={viewportRef} style={treeStyle.backgroundColor ? { "--fte-tree-bg": treeStyle.backgroundColor } : undefined}>
+                {isTreeMobile && !loading && canvasTitle}
+                {loading ? (
+                  <div className="fte-loading">{t("tree.messages.loading")}</div>
+                ) : (
+                  <TransformComponent wrapperClass="fte-transformWrapper" contentClass="fte-transformContent">
+                    <div
+                      id="family-tree"
+                      ref={treeRef}
+                      className={`fte-canvas ${treeRelationPicker ? "is-relation-picking" : ""} ${bulkMoveMode ? "is-bulkMoveMode" : ""} ${zoomLevel === "far" ? "is-zoomFar" : zoomLevel === "mid" ? "is-zoomMid" : ""}`}
+                      style={{ width: canvasSize.width, height: canvasSize.height }}
+                      onPointerDown={beginBulkSelection}
+                    >
+                      {bulkSelectionRect ? (
+                        <div
+                          className="fte-bulkSelectionRect"
+                          style={{
+                            left: bulkSelectionRect.x,
+                            top: bulkSelectionRect.y,
+                            width: bulkSelectionRect.width,
+                            height: bulkSelectionRect.height,
+                          }}
+                        />
+                      ) : null}
+                      {!isTreeMobile && canvasTitle}
+                      {generationLanes.map((lane) => (
+                        <div
+                          key={`lane-${lane.generation}`}
+                          className={`fte2-lane ${lane.striped ? "is-striped" : ""}`}
+                          style={{ left: lane.left, top: lane.top, width: lane.width, height: lane.height }}
+                          aria-hidden="true"
+                        />
+                      ))}
+                      <TreeLinesLayer
+                        width={canvasSize.width}
+                        height={canvasSize.height}
+                        lines={visibleLines}
+                        selectedRelatedIds={selectedRelatedIds}
+                        pathHighlight={pathHighlight}
+                        draggingLineId={draggingLineId}
+                        canEditAll={canEditAll}
+                        onLinePointerDown={stableBeginLineDrag}
+                      />
+                      <TreeNodesLayer nodes={visibleNodes} ctx={cardLayerContext} />
+                      {/* Nhãn "Đời N" nằm trên thẻ và dính mép trái vùng nhìn (--fte-view-left do useTreeViewport ghi). */}
+                      <div className="fte2-laneLabels" ref={laneLabelsRef} aria-hidden="true">
+                        {generationLanes.map((lane) => (
+                          <span key={`lane-label-${lane.generation}`} className="fte2-laneLabel" style={{ "--lane-left": lane.left, left: lane.left, top: lane.top + lane.height / 2 }}>
+                            {t("tree.lanes.generation", { count: lane.generation })}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </TransformComponent>
+                )}
+              </div>
+              {pathHighlight ? (
+                <div className="fte-pathBanner" role="status">
+                  <span className="material-symbols-outlined" aria-hidden="true">route</span>
+                  <span>{t("tree.pathHighlight.banner", { count: pathHighlight.nodeIds.size })}</span>
+                  <button type="button" onClick={clearPathHighlight}>{t("tree.pathHighlight.clear")}</button>
+                </div>
+              ) : null}
+              <TreeZoomControls
+                scaleStore={scaleStore}
+                compact={isTreeMobile}
+                onZoomIn={() => zoomIn(0.16, motionMs(180))}
+                onZoomOut={() => zoomOut(0.16, motionMs(180))}
+                onFit={() => fitTreeToScreen(260)}
+                onGoToMe={handleFindMe}
+                onGoToFounder={handleGoToFounder}
+                fullscreen={treeFullscreen}
+                onToggleFullscreen={toggleTreeFullscreen}
+              />
+              {isTreeMobile ? (
+                <TreeMobileControls
+                  speedDialActions={mobileSpeedDialActions}
+                  search={treeSearchProps}
+                  rootSelector={rootSelectorProps}
+                  displayMode={treeDisplayMode}
+                  onDisplayModeChange={setTreeDisplayMode}
+                  toolGroups={toolbarToolGroups}
+                  styleControls={treeStyleControls}
+                />
+              ) : null}
+            </div>
+          </>
+        )}
+      </TransformWrapper>
+
+      {exportDialogOpen && <TreeExportDialog treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} onClose={() => setExportDialogOpen(false)} onExport={handleExport} />}
+
+      {coupleActionPerson ? (
+        <div className="fte-modalOverlay" role="presentation" onMouseDown={() => setCouplePersonAction(null)}>
+          <div
+            className="fte-modal fte-personActionModal"
+            role="dialog"
+            aria-modal="true"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="fte-modalHeader">
+              <div>
+                <span>{t("tree.coupleChoices.pickAction")}</span>
+                <h3>{fullName(coupleActionPerson, t("tree.card.fallbackName"))}</h3>
+              </div>
+              <button type="button" className="fte-iconButton" onClick={() => setCouplePersonAction(null)} title={t("common.close")} aria-label={t("common.close")}>
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="fte-personActionChoices">
+              <button type="button" className="fte-personActionChoice" disabled={!canEditAll} onClick={() => openCreateDialogForPerson(coupleActionPerson, "spouse")}>
+                <span className="material-symbols-outlined">favorite</span>
+                <strong>{t("tree.coupleChoices.addSpouse")}</strong>
+                <small>{t("tree.coupleChoices.addSpouseHint")}</small>
+              </button>
+              <button type="button" className="fte-personActionChoice" disabled={!canEditAll} onClick={() => openCreateDialogForPerson(coupleActionPerson, "child")}>
+                <span className="material-symbols-outlined">person_add</span>
+                <strong>{t("tree.coupleChoices.addChild")}</strong>
+                <small>{t("tree.coupleChoices.addChildHint")}</small>
+              </button>
+              <button type="button" className="fte-personActionChoice" onClick={() => openPersonEditor(coupleActionPerson)}>
+                <span className="material-symbols-outlined">badge</span>
+                <strong>{t("tree.coupleChoices.info")}</strong>
+                <small>{t("tree.coupleChoices.infoHint")}</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {selectedType === "couple" && selectedCoupleNode ? (
+        <div className="fte-inspectorOverlay" role="presentation" onMouseDown={() => setSelectedCoupleId(null)}>
+          <aside className="fte-inspector fte-coupleInspector" role="dialog" aria-modal="false" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="fte-inspectorHeader">
+              <div>
+                <span>{t("tree.couple.eyebrow")}</span>
+                <h3>{fullName(selectedCoupleNode.husband, t("tree.card.fallbackName"))}</h3>
+                <p>{fullName(selectedCoupleNode.wife, t("tree.card.fallbackName"))}</p>
+              </div>
+              <button
+                type="button"
+                className="fte-iconButton"
+                onClick={() => setSelectedCoupleId(null)}
+                title={t("common.close")} aria-label={t("common.close")}
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="fte-coupleInspectorChildren">
+              <strong>{t("tree.couple.children")}</strong>
+              {selectedCoupleNode.children.length ? (
+                <div>
+                  {selectedCoupleNode.children.map((child) => (
+                    <button key={child.id} type="button" onClick={() => focusPerson(child.id, { scale: 1.1 })}>
+                      {fullName(child, t("tree.card.fallbackName"))}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p>{t("tree.couple.noChildren")}</p>
+              )}
+            </div>
+            <div className="fte-inspectorActions">
+              <button type="button" onClick={() => openPersonEditor(selectedCoupleNode.husband)}>
+                <span className="material-symbols-outlined">man</span>
+                {t("tree.couple.editHusband")}
+              </button>
+              <button type="button" onClick={() => openPersonEditor(selectedCoupleNode.wife)}>
+                <span className="material-symbols-outlined">woman</span>
+                {t("tree.couple.editWife")}
+              </button>
+              <button
+                type="button"
+                disabled={!canEditAll}
+                onClick={() => {
+                  setDialog({
+                    relation: "child",
+                    sourcePersonId: selectedCoupleNode.husband.id,
+                    form: blankCreateForm("child", selectedCoupleNode.husband, selectedCoupleNode.wife),
+                  });
+                  setSelectedCoupleId(null);
+                }}
+              >
+                <span className="material-symbols-outlined">person_add</span>
+                {t("tree.couple.addChild")}
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      {genealogyAiOpen && (
+        <div className="fte-modalOverlay" role="presentation" onMouseDown={() => !genealogyAiLoading && !genealogyAiSaving && setGenealogyAiOpen(false)}>
+          <div className="fte-modal fte-aiModal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="fte-modalHeader">
+              <div>
+                <span>{t("tree.genealogyAi.eyebrow")}</span>
+                <h3>{t("tree.genealogyAi.title")}</h3>
+              </div>
+
+              <button
+                type="button"
+                className="fte-iconButton"
+                onClick={() => setGenealogyAiOpen(false)}
+                disabled={genealogyAiLoading || genealogyAiSaving}
+                title={t("common.close")} aria-label={t("common.close")}
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="fte-aiComposer">
+              <label className="fte-aiPromptField">
+                <span>{t("tree.genealogyAi.promptLabel")}</span>
+                <div className="fte-aiVoiceRow">
+                  <div className="fte-aiVoiceControls">
+                    <button
+                      type="button"
+                      className={`fte-browserVoiceButton ${genealogyVoiceListening ? "is-listening" : ""}`}
+                      onClick={toggleGenealogyAiVoiceInput}
+                      disabled={genealogyAiLoading || genealogyAiSaving}
+                      title={genealogyVoiceListening ? t("common.stopVoice") : t("common.startVoice")}
+                      aria-label={genealogyVoiceListening ? t("common.stopVoice") : t("common.startVoice")}
+                    >
+                      <span className="material-symbols-outlined">{genealogyVoiceListening ? "mic_off" : "mic"}</span>
+                    </button>
+                    <VoiceRecorder
+                      disabled={genealogyAiLoading || genealogyAiSaving}
+                      maxSeconds={180}
+                      onTranscript={appendGenealogyAiTranscript}
+                    />
+                  </div>
+                  <small>{t("tree.genealogyAi.voiceHelp")}</small>
+                </div>
+                <textarea
+                  value={genealogyAiPrompt}
+                  onChange={(event) => setGenealogyAiPrompt(event.target.value)}
+                  placeholder={t("tree.genealogyAi.promptPlaceholder")}
+                  disabled={genealogyAiLoading || genealogyAiSaving}
+                  rows={6}
+                />
+              </label>
+
+              {genealogyAiError ? (
+                <div className="fte-aiError" role="alert">
+                  <span className="material-symbols-outlined">error</span>
+                  <span>{genealogyAiError}</span>
+                </div>
+              ) : null}
+
+              <div className="fte-aiActions">
+                <span>{t("tree.genealogyAi.draftNotice")}</span>
+                <button
+                  type="button"
+                  className="fte-primaryButton"
+                  onClick={submitGenealogyAiExtract}
+                  disabled={genealogyAiLoading || genealogyAiSaving}
+                >
+                  <span className="material-symbols-outlined">{genealogyAiLoading ? "progress_activity" : "auto_awesome"}</span>
+                  {genealogyAiLoading ? t("tree.genealogyAi.extracting") : t("tree.genealogyAi.extract")}
+                </button>
+              </div>
+            </div>
+
+            {genealogyAiResult ? (
+              <div className="fte-aiResult">
+                <div className="fte-aiSummary">
+                  <div>
+                    <strong>{genealogyAiResult.summary?.total_members_detected ?? genealogyAiResult.members.length}</strong>
+                    <span>{t("tree.genealogyAi.members")}</span>
+                  </div>
+                  <div>
+                    <strong>{genealogyAiResult.summary?.total_relationships_detected ?? genealogyAiResult.relationships.length}</strong>
+                    <span>{t("tree.genealogyAi.relationships")}</span>
+                  </div>
+                  <div>
+                    <strong>{genealogyAiResult.summary?.needs_human_review ? t("tree.genealogyAi.yes") : t("tree.genealogyAi.no")}</strong>
+                    <span>{t("tree.genealogyAi.needsReview")}</span>
+                  </div>
+                </div>
+
+                <div className="fte-aiResultGrid">
+                  <section className="fte-aiDraftSection">
+                    <h4>{t("tree.genealogyAi.members")}</h4>
+                    {genealogyAiResult.members.length ? (
+                      <div className="fte-aiDraftList">
+                        {genealogyAiResult.members.map((member) => (
+                          <div className="fte-aiDraftItem" key={member.temporary_id}>
+                            <strong>{member.full_name || t("tree.genealogyAi.unknownName")}</strong>
+                            <span>
+                              {member.temporary_id}
+                              {member.gender ? ` · ${member.gender}` : ""}
+                              {member.birth_year ? ` · ${member.birth_year}` : ""}
+                              {member.death_year ? ` - ${member.death_year}` : ""}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>{t("tree.genealogyAi.emptyMembers")}</p>
+                    )}
+                  </section>
+
+                  <section className="fte-aiDraftSection">
+                    <h4>{t("tree.genealogyAi.relationships")}</h4>
+                    {genealogyAiResult.relationships.length ? (
+                      <div className="fte-aiDraftList">
+                        {genealogyAiResult.relationships.map((relation, index) => (
+                          <div className="fte-aiDraftItem" key={`${relation.type}-${index}`}>
+                            <strong>{aiRelationshipTypeLabel(relation.type, t)}</strong>
+                            <span>
+                              {relation.type === "parent_child"
+                                ? `${relation.parent || "?"} -> ${relation.child || "?"}`
+                                : `${relation.from || "?"} -> ${relation.to || "?"}`}
+                            </span>
+                            {relation.evidence ? <small>{relation.evidence}</small> : null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>{t("tree.genealogyAi.emptyRelationships")}</p>
+                    )}
+                  </section>
+                </div>
+
+                <div className="fte-aiEditableGrid">
+                  <section className="fte-aiDraftSection">
+                    <h4>{t("tree.genealogyAi.editMembers")}</h4>
+                    {genealogyAiDraftMembers.length ? (
+                      <div className="fte-aiDraftList">
+                        {genealogyAiDraftMembers.map((member) => (
+                          <div className="fte-aiDraftItem" key={`edit-${member.temporary_id}`}>
+                            <div className="fte-aiDraftItemHead">
+                              <strong>{member.temporary_id}</strong>
+                              <span>
+                                {genealogyAiExistingMatches.has(member.temporary_id)
+                                  ? t("tree.genealogyAi.existingMatched")
+                                  : `${t("tree.genealogyAi.confidence")}: ${member.confidence || "?"}`}
+                              </span>
+                            </div>
+                            <label>
+                              {t("tree.genealogyAi.fullName")}
+                              <input value={member.full_name} onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { full_name: event.target.value })} disabled={genealogyAiSaving} />
+                            </label>
+                            {(existingPeopleByAiName.get(normalizeAiNameKey(member.full_name)) || []).length ? (
+                              <label>
+                                {t("tree.genealogyAi.existingPerson")}
+                                <select
+                                  value={member.existing_person_id}
+                                  onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { existing_person_id: event.target.value })}
+                                  disabled={genealogyAiSaving}
+                                >
+                                  <option value="">{t("tree.genealogyAi.createNewPerson")}</option>
+                                  {(existingPeopleByAiName.get(normalizeAiNameKey(member.full_name)) || []).map((person) => (
+                                    <option key={person.id} value={person.id}>
+                                      {existingPersonOptionLabel(person, t)}
+                                    </option>
+                                  ))}
+                                </select>
+                                {(existingPeopleByAiName.get(normalizeAiNameKey(member.full_name)) || []).length > 1 && !member.existing_person_id ? (
+                                  <small>{t("tree.genealogyAi.selectExistingHint")}</small>
+                                ) : null}
+                              </label>
+                            ) : null}
+                            <div className="fte-aiDraftFields">
+                              <label>
+                                {t("tree.genealogyAi.gender")}
+                                <select value={member.gender} onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { gender: event.target.value })} disabled={genealogyAiSaving}>
+                                  <option value="">{t("tree.genealogyAi.unknown")}</option>
+                                  <option value="male">{t("tree.genealogyAi.male")}</option>
+                                  <option value="female">{t("tree.genealogyAi.female")}</option>
+                                </select>
+                              </label>
+                              <label>
+                                {t("tree.genealogyAi.status")}
+                                <select
+                                  value={member.is_living || "0"}
+                                  onChange={(event) => {
+                                    const value = event.target.value;
+                                    updateGenealogyAiDraftMember(member.temporary_id, {
+                                      is_living: value,
+                                      ...(value === "1" ? { death_year: "", death_date: "" } : { account_email: "", account_password: "" }),
+                                    });
+                                  }}
+                                  disabled={genealogyAiSaving || genealogyAiExistingMatches.has(member.temporary_id)}
+                                >
+                                  <option value="1">{t("tree.inspector.fields.statusOptions.living")}</option>
+                                  <option value="0">{t("tree.inspector.fields.statusOptions.deceased")}</option>
+                                </select>
+                              </label>
+                            </div>
+                            <div className="fte-aiDraftFields">
+                              <label>
+                                {t("tree.genealogyAi.birthDate")}
+                                <input type="date" value={member.birth_date} onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { birth_date: event.target.value })} disabled={genealogyAiSaving} />
+                              </label>
+                              <label>
+                                {t("tree.genealogyAi.deathDate")}
+                                <input type="date" value={member.death_date} onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { death_date: event.target.value })} disabled={genealogyAiSaving || member.is_living === "1"} />
+                              </label>
+                            </div>
+                            {member.is_living === "1" && !genealogyAiExistingMatches.has(member.temporary_id) ? (
+                              <div className="fte-aiAccountFields">
+                                <label>
+                                  {t("tree.genealogyAi.accountEmail")}
+                                  <input
+                                    type="email"
+                                    value={member.account_email || ""}
+                                    onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { account_email: event.target.value })}
+                                    disabled={genealogyAiSaving}
+                                  />
+                                </label>
+                                <label>
+                                  {t("tree.genealogyAi.accountPassword")}
+                                  <input
+                                    type="password"
+                                    value={member.account_password || ""}
+                                    onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { account_password: event.target.value })}
+                                    disabled={genealogyAiSaving}
+                                    minLength={PASSWORD_MIN_LENGTH}
+                                  />
+                                </label>
+                                <small>{t("tree.genealogyAi.accountCreateHint")}</small>
+                              </div>
+                            ) : null}
+                            <label>
+                              {t("tree.genealogyAi.notes")}
+                              <textarea value={member.notes} onChange={(event) => updateGenealogyAiDraftMember(member.temporary_id, { notes: event.target.value })} disabled={genealogyAiSaving} rows={2} />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>{t("tree.genealogyAi.emptyMembers")}</p>
+                    )}
+                  </section>
+
+                  <section className="fte-aiDraftSection">
+                    <h4>{t("tree.genealogyAi.editRelationships")}</h4>
+                    {genealogyAiDraftRelationships.length ? (
+                      <div className="fte-aiDraftList">
+                        {genealogyAiDraftRelationships.map((relation) => (
+                          <div className="fte-aiDraftItem" key={`edit-${relation.draft_id}`}>
+                            <div className="fte-aiDraftItemHead">
+                              <strong>{relation.draft_id}</strong>
+                              <button type="button" className="fte-aiSmallDanger" onClick={() => removeGenealogyAiDraftRelationship(relation.draft_id)} disabled={genealogyAiSaving} title={t("common.delete")} aria-label={t("common.delete")}>
+                                <span className="material-symbols-outlined">delete</span>
+                              </button>
+                            </div>
+                            <label>
+                              {t("tree.genealogyAi.relationshipType")}
+                              <select value={relation.type} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { type: event.target.value })} disabled={genealogyAiSaving}>
+                                {AI_RELATION_TYPE_OPTIONS.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {t(option.labelKey)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            {relation.type === "parent_child" ? (
+                              <>
+                                <div className="fte-aiDraftFields">
+                                  <label>
+                                    {t("tree.genealogyAi.parent")}
+                                    <select value={relation.parent} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { parent: event.target.value })} disabled={genealogyAiSaving}>
+                                      <option value="">?</option>
+                                      {genealogyAiDraftMembers.map((member) => <option key={member.temporary_id} value={member.temporary_id}>{member.temporary_id} - {member.full_name || t("tree.genealogyAi.unknownName")}</option>)}
+                                    </select>
+                                  </label>
+                                  <label>
+                                    {t("tree.genealogyAi.child")}
+                                    <select value={relation.child} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { child: event.target.value })} disabled={genealogyAiSaving}>
+                                      <option value="">?</option>
+                                      {genealogyAiDraftMembers.map((member) => <option key={member.temporary_id} value={member.temporary_id}>{member.temporary_id} - {member.full_name || t("tree.genealogyAi.unknownName")}</option>)}
+                                    </select>
+                                  </label>
+                                </div>
+                                <label>
+                                  {t("tree.genealogyAi.parentRole")}
+                                  <select value={relation.parent_role} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { parent_role: event.target.value })} disabled={genealogyAiSaving}>
+                                    <option value="father">{t("tree.genealogyAi.father")}</option>
+                                    <option value="mother">{t("tree.genealogyAi.mother")}</option>
+                                  </select>
+                                </label>
+                              </>
+                            ) : (
+                              <div className="fte-aiDraftFields">
+                                <label>
+                                  {t("tree.genealogyAi.from")}
+                                  <select value={relation.from} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { from: event.target.value })} disabled={genealogyAiSaving}>
+                                    <option value="">?</option>
+                                    {genealogyAiDraftMembers.map((member) => <option key={member.temporary_id} value={member.temporary_id}>{member.temporary_id} - {member.full_name || t("tree.genealogyAi.unknownName")}</option>)}
+                                  </select>
+                                </label>
+                                <label>
+                                  {t("tree.genealogyAi.to")}
+                                  <select value={relation.to} onChange={(event) => updateGenealogyAiDraftRelationship(relation.draft_id, { to: event.target.value })} disabled={genealogyAiSaving}>
+                                    <option value="">?</option>
+                                    {genealogyAiDraftMembers.map((member) => <option key={member.temporary_id} value={member.temporary_id}>{member.temporary_id} - {member.full_name || t("tree.genealogyAi.unknownName")}</option>)}
+                                  </select>
+                                </label>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>{t("tree.genealogyAi.emptyRelationships")}</p>
+                    )}
+                  </section>
+                </div>
+
+                {genealogyAiResult.uncertain_items.length || genealogyAiResult.warnings.length ? (
+                  <div className="fte-aiReviewGrid">
+                    <section className="fte-aiDraftSection">
+                      <h4>{t("tree.genealogyAi.uncertain")}</h4>
+                      {genealogyAiResult.uncertain_items.length ? (
+                        <div className="fte-aiDraftList">
+                          {genealogyAiResult.uncertain_items.map((item, index) => (
+                            <div className="fte-aiDraftItem" key={`uncertain-${index}`}>
+                              <strong>{item.reference_id || item.item_type || t("tree.genealogyAi.uncertain")}</strong>
+                              <span>{item.reason || item.field || t("tree.genealogyAi.needsReview")}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p>{t("tree.genealogyAi.emptyUncertain")}</p>
+                      )}
+                    </section>
+
+                    <section className="fte-aiDraftSection">
+                      <h4>{t("tree.genealogyAi.warnings")}</h4>
+                      {genealogyAiResult.warnings.length ? (
+                        <div className="fte-aiDraftList">
+                          {genealogyAiResult.warnings.map((warning, index) => (
+                            <div className="fte-aiDraftItem is-warning" key={`warning-${index}`}>
+                              <strong>{warning.warning_type || t("tree.genealogyAi.warning")}</strong>
+                              <span>{warning.message || t("tree.genealogyAi.needsReview")}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p>{t("tree.genealogyAi.emptyWarnings")}</p>
+                      )}
+                    </section>
+                  </div>
+                ) : null}
+                <div className="fte-aiSaveBar">
+                  <span>{t("tree.genealogyAi.saveNotice")}</span>
+                  <button type="button" className="fte-primaryButton" onClick={saveGenealogyAiDraftToTree} disabled={genealogyAiSaving || genealogyAiLoading}>
+                    <span className="material-symbols-outlined">{genealogyAiSaving ? "progress_activity" : "save"}</span>
+                    {genealogyAiSaving ? t("tree.genealogyAi.saving") : t("tree.genealogyAi.saveToTree")}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      <PersonInspector
+        person={selectedPerson}
+        spouse={selectedSpouse}
+        saving={saving}
+        canEdit={selectedCanEdit}
+        canEditRole={canEditAll && selectedCanEdit}
+        canEditRelations={canEditAll && selectedCanEdit}
+        canDelete={canEditAll && selectedCanEdit}
+        notice={selectedNotice}
+        onClose={() => {
+          if (selectedPerson && selectedCanEdit) treeRealtime.stopEditing(selectedPerson.id);
+          setSelectedId(null);
+          setFocusedPersonId(null);
+        }}
+        onSave={handleSavePerson}
+        onDelete={handleDeletePerson}
+        onCreateRelation={openCreateDialog}
+      />
+
+      <RelationSelectDialog
+        relation={relationDialog?.relation}
+        selectedPerson={selectedPerson}
+        people={people}
+        families={canonicalTree.families}
+        childRows={canonicalTree.childRows}
+        value={relationDialog?.personId}
+        saving={dialogSaving}
+        relationOptions={relationDialog?.options || {}}
+        onRelationOptionsChange={(options) => setRelationDialog((current) => (current ? { ...current, options } : current))}
+        requestPreview={requestRelationPreview}
+        onChange={(personId) => setRelationDialog((current) => (current ? { ...current, personId } : current))}
+        onCancel={() => !dialogSaving && setRelationDialog(null)}
+        onSubmit={submitRelationDialog}
+        onUnlink={unlinkRelationDialog}
+        onPickOnTree={() => {
+          if (!selectedPerson) return;
+          const relation = relationDialog?.relation;
+          setTreeRelationPicker({ relation, sourcePersonId: selectedPerson.id, options: relationDialog?.options });
+          setRelationDialog(null);
+          setSelectedId(null);
+          setStatus("");
+        }}
+      />
+      
+      <QuickCreateRelationDialog
+        sourcePerson={quickCreateSourcePerson}
+        onChoose={openCreateDialogFromQuickRelation}
+        onCancel={() => !dialogSaving && setQuickCreateDialog(null)}
+      />
+
+        <CreatePersonDialog
+          relation={dialog?.relation}
+            form={dialog?.form}
+            selectedPerson={dialogSourcePerson}
+            saving={dialogSaving}
+            families={canonicalTree.families}
+            people={people}
+            relationOptions={dialog?.relationOptions || {}}
+            onRelationOptionsChange={(relationOptions) => setDialog((current) => (current ? { ...current, relationOptions } : current))}
+            onChange={(form) => setDialog((current) => (current ? { ...current, form } : current))}
+            onCancel={() => !dialogSaving && setDialog(null)}
+            onSubmit={submitCreateDialog}
+          />
+        <GenealogyAuditDialog
+          open={auditOpen}
+          clanId={clan?.id}
+          people={people}
+          canManage={canEditAll}
+          onClose={() => setAuditOpen(false)}
+          onFocusPerson={(personId) => {
+            setAuditOpen(false);
+            focusPerson(personId, { scale: 1.2 });
+          }}
+          onAudit={applyAuditResult}
+          onChanged={async () => {
+            await onReload?.();
+          }}
+        />
+        {archiveDialogOpen && (
+          <ArchivedMembersDialog
+            people={people}
+            onClose={() => setArchiveDialogOpen(false)}
+            onReload={async () => {
+              await onReload?.();
+            }}
+          />
+        )}
+    </section>
+  );
+
+  return treeFullscreen ? createPortal(treeEditorShell, document.body) : treeEditorShell;
+}
+
+
+
+
+
+
+//thêm con cho ĐINH VIẾT HOÀI TÊN LÀ ĐINH THỊ TUYẾT,ĐINH THỊ NGUYỆT,ĐINH VIẾT VANG,ĐINH THỊ HOA,ĐINH THỊ HÒE VÀ ĐINH VIẾT KHANG.THÊM CON CHO ĐINH VIẾT THANH TÊN LÀ ĐINH THỊ XUÂN, ĐINH THỊ HUÊ,ĐINH THỊ THẮM,ĐINH VIẾT BẢNG, ĐINH VIẾT ĐẠI , ĐINH VIẾT ĐỒNG, ĐINH VIẾT TÂM.THÊM CON CHO ĐINH VIẾT TÂM  TÊN LÀ ĐINH VIẾT TIẾN VÀ ĐINH THỊ CHÂU ANH. THÊM CON CHO ĐINH VIẾT BẢNG TÊN LÀ ĐINH THỊ LỢI, ĐINH THỊ YẾN VÀ ĐINH THỊ PHƯƠNG. THÊM CON CHO ĐINH THỊ XUÂN TÊN LÀ NGUYỄN NGỌC BA, NGUYỄN NGỌC BÌNH VÀ NGUYỄN NGỌC HAI. THÊM CON CHO ĐINH THỊ HUÊ TÊN LÀ NGUYỄN THỊ NGÂN , NGUYỄN VĂN NGỰ VÀ NGUYỄN VĂN TUẤN. THÊM CON CHO ĐINH THỊ THẮM TÊN LÀ PHAN THỊ ANH , PHAN THỊ NGA, PHAN THỊ DUNG VÀ PHAN THỊ SƯƠNG. THÊM CON CHO ĐINH VIẾT ĐẠI TÊN LÀ ĐINH VIẾT TUẤN VÀ ĐINH VIẾT CƯỜNG.

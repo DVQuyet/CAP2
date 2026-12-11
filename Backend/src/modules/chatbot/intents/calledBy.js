@@ -11,6 +11,13 @@ const { words, isSelf } = require('./accentMatch');
 const ASK_TAIL = '(?:là gì|bằng gì|là chi|bằng chi|thế nào|như thế nào|ra sao|sao)';
 const CALLED_BY = words(`^(?<who>.+?)(?: thì| sẽ| phải)? (?:gọi|kêu|xưng hô với) {self} ${ASK_TAIL}$`);
 const I_CALL = words(`^{self}(?: thì| phải)? (?:gọi|kêu) (?<target>.+?) ${ASK_TAIL}$`);
+// "Vợ của Khôi tôi gọi là gì?": người được gọi đứng trước. Cách gọi đứng ngay trước "tôi" ("… bố tôi gọi là gì")
+// thì "tôi" thuộc cụm đó, không phải người gọi.
+const TARGET_I_CALL = words('^(?<target>.+? của .+?)(?: thì)? {self}(?: phải| nên| sẽ| cần)? (?:gọi|kêu) (?:là gì|bằng gì|là chi|bằng chi)$');
+const endsWithKinTerm = (text) => {
+    const last = splitKinshipTerms(text.split(/ (?:của|cua) /iu).pop());
+    return last.terms.length > 0 && !last.rest.length;
+};
 const THIS_PERSON = words('^(?:người này|người đó|người ấy)$');
 
 // "Ông nội gọi tôi là gì": cách gọi đứng một mình là cách gọi của chính người hỏi ("ông nội tôi").
@@ -34,7 +41,8 @@ function parseCalledByQuestion(message) {
             entities: { personName: makeNameAlternatives(ownedBySelf(who)) },
         };
     }
-    const mine = I_CALL.match(text);
+    const fronted = TARGET_I_CALL.match(text);
+    const mine = I_CALL.match(text) || (fronted && !endsWithKinTerm(fronted.groups.target) ? fronted : null);
     if (!mine) return null;
     const target = mine.groups.target.trim();
     if (!target || isSelf(target) || THIS_PERSON.test(target)) return null;

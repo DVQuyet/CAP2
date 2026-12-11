@@ -5,15 +5,41 @@
 // "quan hệ của người có tên" trong controller đã trả lời trước nên parser này chỉ là đường dự phòng.
 // Trả { intent: 'named_descendants', entities: { personName, terms, chain, readings? } }; handler: namedDescendantsHandler.js.
 const { parseNamedRelationshipExpression } = require('../text/relationshipParser');
-const { words } = require('./accentMatch');
+const { words, isSelf } = require('./accentMatch');
+const { stripQuestionNoise, TITLE_WORDS } = require('./shared');
 
 const DOWN_EDGES = new Set(['child', 'son', 'daughter']);
 // Phần tên còn dính chữ của câu hỏi ("ông Bình có bao nhiêu người"): không phải câu liệt kê con cháu.
-const QUESTION_WORDS = words('\\b(?:bao nhiêu|mấy|có|không|sinh|mất|ở|đâu|nào|gì|ai|nhánh|đời)\\b');
+const QUESTION_WORDS = words('\\b(?:bao nhiêu|mấy|có|không|chưa|sinh|mất|ở|đâu|nào|gì|ai|nhánh|đời)\\b');
 
 const goesDown = (reading) => reading.chain.length > 0 && reading.chain.every((edge) => DOWN_EDGES.has(edge));
 
+// "Cháu gái của ông Hưng là ai?", "Cháu nội trai của bà Hoa": cháu (đời thứ hai bên dưới) lọc theo giới tính.
+const GRANDCHILD = words('^(?:ai là )?(?:các |những )?(?<kin>cháu(?: nội| ngoại)?) (?<gender>trai|gái) (?:của (?<name>.+?)|(?<me>tôi|mình|tui|tớ))(?: là ai| là những ai| gồm (?:những )?ai| gồm có ai| tên (?:là )?gì)?$');
+const GIRL = words('^gái$');
+const PATERNAL = words(' nội$');
+const MATERNAL = words(' ngoại$');
+// Khóa xưng hô luôn có dấu, kể cả khi câu gõ không dấu.
+const grandchildKey = (typed) => (PATERNAL.test(typed) ? 'cháu nội' : MATERNAL.test(typed) ? 'cháu ngoại' : 'cháu');
+
+function parseGrandchildByGender(message) {
+    const found = GRANDCHILD.match(stripQuestionNoise(message));
+    if (!found) return null;
+    const name = (found.groups.me || found.groups.name).trim().replace(TITLE_WORDS, '').trim();
+    const self = Boolean(found.groups.me) || isSelf(name);
+    if (!name || (!self && QUESTION_WORDS.test(name))) return null;
+    const kin = grandchildKey(found.groups.kin);
+    return {
+        intent: 'named_descendants',
+        graphOnly: true,
+        confidence: 0.84,
+        entities: { personName: self ? '' : name, self, terms: [kin], chain: ['child', 'child'], gender: GIRL.test(found.groups.gender) ? 2 : 1 },
+    };
+}
+
 function parseNamedDescendants(message) {
+    const grandchild = parseGrandchildByGender(message);
+    if (grandchild) return grandchild;
     const named = parseNamedRelationshipExpression(message);
     if (!named || !named.personName || QUESTION_WORDS.test(named.personName)) return null;
     const readings = named.readings || [named];

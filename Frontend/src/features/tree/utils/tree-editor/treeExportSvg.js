@@ -2,13 +2,19 @@
 // PNG cũng được rasterize từ chính SVG này nên nét như nhau ở mọi tỉ lệ.
 import { TREE_CARD_ORIENTATION } from "./treeDisplayConfig";
 import { fullName } from "./treePersonUtils";
+import { AVATAR_GRAY_FILTER, avatarSvg } from "./treeExportAvatars";
+import { widenBoundsToFit } from "./treeExportMath";
 import { BODY_FONT, fitText, genderColor, hexToRgba, initialOf, lifeYears, paletteFor, wrapText } from "./treeExportTheme";
 
 const CARD_RADIUS = 12;
 const REFERENCE_RADIUS = 14;
 
+// Ký tự XML không chấp nhận (ký tự điều khiển dán nhầm vào tên…) làm hỏng cả file SVG và không xuất được PNG.
+const XML_INVALID = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+
 export function escapeXml(value) {
   return String(value ?? "")
+    .replace(XML_INVALID, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -46,7 +52,7 @@ function frameSvg(bounds, palette) {
   return out;
 }
 
-export function buildTreeSvg({ nodes = [], lines = [], bounds, treeStyle = {}, options = {}, clan, overview = false, directIds = new Set(), t, fontCss = "", measureCtx }) {
+export function buildTreeSvg({ nodes = [], lines = [], bounds, treeStyle = {}, options = {}, clan, overview = false, directIds = new Set(), t, fontCss = "", measureCtx, avatars = new Map() }) {
   const palette = paletteFor(treeStyle.theme);
   const background = treeStyle.backgroundColor || palette.canvas;
   const nameSize = Math.round((Number(treeStyle.fontSize) || 17) * 0.88);
@@ -81,8 +87,15 @@ export function buildTreeSvg({ nodes = [], lines = [], bounds, treeStyle = {}, o
     if (!overview) {
       const radius = 23;
       const cx = x + padLeft + radius;
-      out += `<circle cx="${cx}" cy="${centerY}" r="${radius}" fill="${hexToRgba(color, 0.14)}" stroke="${deceased ? hexToRgba(palette.muted, 0.8) : color}" stroke-width="2"/>`;
-      out += textEl(cx, centerY + 1, initialOf(name), { size: 19, weight: 800, fill: deceased ? palette.muted : color, anchor: "middle", family: palette.titleFont });
+      const photo = avatars.get(Number(person?.id));
+      const ring = deceased ? hexToRgba(palette.muted, 0.8) : color;
+      if (photo) {
+        out += avatarSvg({ href: photo, cx, cy: centerY, radius, clipId: `a${uid++}`, deceased });
+        out += `<circle cx="${cx}" cy="${centerY}" r="${radius}" fill="none" stroke="${ring}" stroke-width="2"/>`;
+      } else {
+        out += `<circle cx="${cx}" cy="${centerY}" r="${radius}" fill="${hexToRgba(color, 0.14)}" stroke="${ring}" stroke-width="2"/>`;
+        out += textEl(cx, centerY + 1, initialOf(name), { size: 19, weight: 800, fill: deceased ? palette.muted : color, anchor: "middle", family: palette.titleFont });
+      }
       textX = cx + radius + 10;
     }
     const textWidth = x + width - 12 - textX;
@@ -166,17 +179,20 @@ export function buildTreeSvg({ nodes = [], lines = [], bounds, treeStyle = {}, o
     else if (node.person) parts.push(shell(node) + personContent(node.person, node));
   });
 
-  const { x, y, width, height } = bounds;
   const inset = options.includeFrame ? 30 : 0;
+  const clanTitle = String(clan?.clan_name || "Dòng họ").toLocaleUpperCase("vi-VN");
+  measureCtx.font = `800 36px ${palette.titleFont}`;
+  const frame = options.includeTitle ? widenBoundsToFit(bounds, measureCtx.measureText(clanTitle).width, inset + 42) : bounds;
+  const { x, y, width, height } = frame;
   const titleX = options.includeFrame ? x + width / 2 : x + inset + 42;
   const titleAnchor = options.includeFrame ? "middle" : "start";
   const title = options.includeTitle
     ? textEl(titleX, y + inset + 54, tr("tree.title", undefined, "Gia phả").toLocaleUpperCase("vi-VN"), { size: 15, weight: 700, fill: palette.muted, anchor: titleAnchor, family: palette.titleFont, baseline: "alphabetic" })
-      + textEl(titleX, y + inset + 96, String(clan?.clan_name || "Dòng họ").toLocaleUpperCase("vi-VN"), { size: 36, weight: 800, fill: palette.accent, anchor: titleAnchor, family: palette.titleFont, baseline: "alphabetic" })
+      + textEl(titleX, y + inset + 96, clanTitle, { size: 36, weight: 800, fill: palette.accent, anchor: titleAnchor, family: palette.titleFont, baseline: "alphabetic" })
     : "";
   const backgroundRect = options.includeBackground === false ? "" : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeXml(background)}"/>`;
   const style = fontCss ? `<style><![CDATA[${fontCss}]]></style>` : "";
-  const defs = `<defs>${style}<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.12"/></filter></defs>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">${defs}${backgroundRect}${options.includeFrame ? frameSvg(bounds, palette) : ""}${title}${lineSvg}${parts.join("")}</svg>`;
+  const defs = `<defs>${style}${avatars.size ? AVATAR_GRAY_FILTER : ""}<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.12"/></filter></defs>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">${defs}${backgroundRect}${options.includeFrame ? frameSvg(frame, palette) : ""}${title}${lineSvg}${parts.join("")}</svg>`;
   return { svg, width, height };
 }

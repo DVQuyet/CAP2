@@ -24,6 +24,8 @@ test('parser: sự kiện của họ, nhãn luôn có dấu', () => {
     assert.equal(parsePlanEvent('lap ke hoach hop ho cuoi nam').entities.label, 'họp họ');
     assert.equal(parsePlanEvent('Lên kế hoạch đi tảo mộ').entities.kind, 'grave_visit');
     assert.equal(parsePlanEvent('Lên kế hoạch giỗ tổ').entities.kind, 'clan_anniversary');
+    assert.equal(parsePlanEvent('Lên kế hoạch giỗ ông tổ').entities.kind, 'clan_anniversary', 'giỗ ông tổ = giỗ tổ');
+    assert.equal(parsePlanEvent('Chuẩn bị giỗ cụ tổ').entities.kind, 'clan_anniversary');
     assert.equal(parsePlanEvent('Kế hoạch mừng thọ bà nội ngày 20/12').entities.who, 'bà nội');
 });
 

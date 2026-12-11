@@ -64,6 +64,8 @@ const KEY_EDGES = {
     'cháu ngoại': ['daughter', 'child'],
     'cháu': ['child', 'child'],
     'chắt': ['child', 'child', 'child'],
+    'chút': ['child', 'child', 'child', 'child'],
+    'chít': ['child', 'child', 'child', 'child', 'child'],
 };
 
 // Cách viết mang thêm giới tính so với key chung.

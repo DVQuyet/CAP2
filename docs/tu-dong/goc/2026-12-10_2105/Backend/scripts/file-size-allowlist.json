@@ -1,0 +1,33 @@
+{
+    "limit": 400,
+    "files": {
+        "scripts/chatbot-e2e-check.js": 681,
+        "scripts/load-test-family-tree.js": 403,
+        "server.js": 463,
+        "src/modules/admin/admin.controller.js": 1317,
+        "src/modules/ai/ai.controller.js": 562,
+        "src/modules/auth/auth.controller.js": 445,
+        "src/modules/auth/socialAuth.service.js": 456,
+        "src/modules/billing/billing.controller.js": 569,
+        "src/modules/calendar/calendar.controller.js": 1126,
+        "src/modules/chatbot/chatbotController.js": 2525,
+        "src/modules/chatbot/dataIntentHandlers.js": 638,
+        "src/modules/chatbot/relationshipEngine.js": 791,
+        "src/modules/fund/fund.controller.js": 1056,
+        "src/modules/genealogy/core/kinshipGraph.js": 434,
+        "src/modules/genealogy/core/kinshipNaming.js": 453,
+        "src/modules/genealogy/core/relationRules.js": 594,
+        "src/modules/genealogy/familyRelation.service.js": 540,
+        "src/modules/genealogy/relationCommand.service.js": 846,
+        "src/modules/genealogy/tree.controller.js": 1507,
+        "src/modules/invitations/invitation.controller.js": 422,
+        "src/modules/manager/eventTask.controller.js": 1251,
+        "src/modules/manager/member.controller.js": 966,
+        "src/modules/manager/moderation.controller.js": 861,
+        "src/modules/me/me.controller.js": 612,
+        "src/modules/payment/payment.controller.js": 834,
+        "src/modules/site-content/siteContent.service.js": 504,
+        "src/shared/validation/schemas.js": 499,
+        "tests/siteContent.test.js": 415
+    }
+}

@@ -58,6 +58,12 @@ const codes = (issues) => issues.map((issue) => issue.code).sort();
     assert.strictEqual(label(graph, 12, 25, 'south'), 'sui gia');
     assert.strictEqual(label(graph, 4, 16), 'cháu nội');
     assert.strictEqual(label(graph, 13, 16), 'cháu họ');
+    // Chiều ngược của "ông chú / bà cô": người họ gọi mình bằng ông/bà thì mình là "cháu", không phải "chắt".
+    assert.strictEqual(label(graph, 5, 16), 'cháu');
+    assert.strictEqual(label(graph, 6, 16), 'cháu');
+    assert.strictEqual(label(graph, 9, 16), 'cháu chồng');
+    assert.strictEqual(label(graph, 5, 24), 'cháu dâu');
+    assert.strictEqual(label(graph, 1, 16), 'chắt');
 }
 
 // Mẹ kế, cha dượng, con riêng, anh em cột chèo.

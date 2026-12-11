@@ -148,8 +148,8 @@ const loadClanTreeForAdmin = async (clanId) => {
     })), 
     families: visibleTree.familyRows.map(f => ({
       ...f,
-      marriage_date: f.marriage_date ? String(f.marriage_date).slice(0, 10) : null,
-      ended_at: f.ended_at ? String(f.ended_at).slice(0, 10) : null,
+      marriage_date: fmtSqlDate(f.marriage_date),
+      ended_at: fmtSqlDate(f.ended_at),
     })),
     children: visibleTree.childRows,
     layoutSettings,

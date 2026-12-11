@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "Frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "ui-nav-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "../CAP2-wt/ui-nav/Frontend", "exec", "--", "vite", "../CAP2-wt/ui-nav/Frontend", "--port", "5199", "--strictPort"],
+      "port": 5199
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "Backend", "start"],
+      "port": 3000
+    }
+  ]
+}

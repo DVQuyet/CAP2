@@ -56,6 +56,13 @@ export function computeContentBounds(boxes = [], pathTexts = [], padding = EXPOR
   return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
 }
 
+// Cây nhỏ mà tên dòng họ dài: nới khung đều hai bên cho đủ chỗ tiêu đề, không cắt chữ.
+export function widenBoundsToFit(bounds, textWidth, margin = 0) {
+  const needed = Math.ceil((Number(textWidth) || 0) + margin * 2);
+  if (needed <= bounds.width) return bounds;
+  return { ...bounds, x: bounds.x - Math.ceil((needed - bounds.width) / 2), width: needed };
+}
+
 export function exportSlug(value, fallback = "gia-pha") {
   const normalized = String(value || fallback)
     .trim()

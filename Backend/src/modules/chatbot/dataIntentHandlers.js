@@ -8,7 +8,7 @@ const { resolveInfoTarget } = require('./relatedInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
-const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN } = require('./chatbotFormat');
+const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts } = require('./chatbotFormat');
 
 function firstEntity(plan) {
     if (Array.isArray(plan?.entities)) return plan.entities.find(Boolean) || null;
@@ -32,8 +32,8 @@ function formatPersonSummary(person = {}) {
     const details = [
         person.generation ? `đời thứ ${person.generation}` : null,
         person.branch ? `chi/nhánh ${person.branch}` : null,
-        person.birth_date ? `sinh năm ${String(person.birth_date).slice(0, 4)}` : null,
-        person.death_date ? `mất năm ${String(person.death_date).slice(0, 4)}` : null,
+        person.birth_date ? `sinh năm ${dateParts(person.birth_date)?.year}` : null,
+        person.death_date ? `mất năm ${dateParts(person.death_date)?.year}` : null,
         person.role_name ? `vai trò ${person.role_name}` : null,
     ].filter(Boolean);
     return details.length ? ` Người này thuộc ${details.join(', ')}.` : '';

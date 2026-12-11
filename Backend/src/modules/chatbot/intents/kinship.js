@@ -4,15 +4,74 @@ const { sentenceMode } = require('../text/vietnameseText');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, cutTail, isSelf } = require('./accentMatch');
 const { parseKinshipLookup } = require('./kinshipLookup');
+const { splitKinshipTerms } = require('../kinshipTermService');
+const { TITLE_WORDS } = require('./shared');
 
 const PAIR = words(
     '^(?<left>.+?) (?:với|và) (?<right>.+?) (?:là gì của nhau|ai là anh(?: ai là em)?|ai lớn hơn|ai nhỏ hơn|có quan hệ gì'
-    + '|quan hệ (?:thế nào|ra sao|gì)|là họ hàng gì|có họ hàng gì không|có họ với nhau không)(?: với nhau)?$',
+    + '|quan hệ (?:thế nào|ra sao|gì)|là họ hàng gì|có họ hàng gì không|có họ với nhau không'
+    + '|có phải (?:là )?(?:anh em|chị em|anh chị em)(?: ruột| họ)? không)(?: với nhau)?$',
 );
 const RELATION_WORD = words('\\bquan hệ\\b');
 const AND = words(' và ');
 const SURNAME = words('\\b(?:nguyễn|trần|lê|phạm|hoàng|huỳnh|võ|vũ|đặng|bùi|đỗ|ngô|dương)\\b');
 const RELATION_TAIL = words(' có quan hệ gì.*$');
+const NAMED_OF = words('^(?<left>.+?) là gì của (?<right>.+?)$');
+const OF_WORD = words('\\bcủa\\b');
+// "chú tôi", "ba mình": có người hỏi trong vế. "Minh" viết hoa là tên; "minh"/"toi" viết thường coi như "mình"/"tôi".
+const SELF_TOKENS = new Set(['tôi', 'mình', 'tui', 'tớ']);
+const PLAIN_SELF_TOKENS = new Set(['toi', 'minh']);
+const hasSelfWord = (text) => text.split(' ').some((token) => SELF_TOKENS.has(token.toLowerCase()) || PLAIN_SELF_TOKENS.has(token));
+// "chú út", "bác hai": danh xưng + thứ bậc là cách gọi, không phải tên người.
+const TITLE_ORDER = words('^(?:ông|bà|cụ|anh|chị|em|cô|chú|bác|cậu|dì|mợ|thím|dượng) (?:cả|hai|ba|tư|năm|sáu|bảy|tám|chín|mười|út|trưởng)$');
+
+// Một vế là họ tên (có thể kèm danh xưng "ông", "cụ"), không phải "tôi", không phải cách gọi như "bố tôi", "chú út".
+function looksLikeName(value) {
+    const text = String(value || '').trim();
+    if (!text || isSelf(text) || hasSelfWord(text) || OF_WORD.test(text) || TITLE_ORDER.test(text)) return false;
+    // Chỉ xét chữ đầu: tên có thể chứa âm trùng cách gọi khi gõ không dấu ("ly thi mo" có "mo" = mợ).
+    const head = text.replace(TITLE_WORDS, '').split(' ').filter(Boolean);
+    const isTerm = (part) => {
+        const { terms, rest } = splitKinshipTerms(part);
+        return terms.length > 0 && rest.length === 0;
+    };
+    const twoWordTerm = (list) => list.length > 1 && isTerm(list.slice(0, 2).join(' '));
+    // Xét cả câu gốc trước khi bỏ danh xưng: "bà nội", "ông ngoại" là cách gọi.
+    return head.length > 0 && !isTerm(head[0]) && !twoWordTerm(head) && !twoWordTerm(text.split(' '));
+}
+
+// Một vế là cách gọi của người hỏi ("bố tôi", "chú tôi", "bà nội", "con trai của chị gái mẹ tôi"): mỗi từ xưng hô chỉ
+// một nghĩa, phần còn lại chỉ là "tôi/mình". Tên giữ nguyên để resolveNamedPerson tra theo đồ thị (resolveKinshipReference).
+function looksLikeOwnKin(value) {
+    const text = String(value || '').trim();
+    if (!text || isSelf(text) || TITLE_ORDER.test(text)) return false;
+    const { terms, rest } = splitKinshipTerms(text);
+    return terms.length > 0 && terms.every((term) => term.keys.length === 1)
+        && rest.every((word) => SELF_TOKENS.has(word) || PLAIN_SELF_TOKENS.has(word));
+}
+
+// Cách gọi không kèm "tôi" ("bà nội") vẫn là của người hỏi: thêm "tôi" để bước tra theo đồ thị nhận ra.
+const ownKinName = (value) => {
+    const text = String(value).trim();
+    if (hasSelfWord(text)) return text;
+    return `${text} ${/[^\u0000-\u007f]/u.test(text) ? 'tôi' : 'toi'}`; // câu không dấu thêm "toi" cho đồng bộ
+};
+const sideNames = (value) => (looksLikeName(value) ? makeNameAlternatives(value) : looksLikeOwnKin(value) ? [ownKinName(value)] : null);
+
+// "Trần Văn Nam là gì của Phạm Văn Cường?", "Chú tôi là gì của Phạm Văn Cường?": trả lời theo góc nhìn người đứng sau
+// (personA), để câu đầu đọc đúng "Trần Văn Nam là … của Phạm Văn Cường". Vế sau là "tôi" thì để RELATION_TO_ME lo.
+function parseNamedOf(text) {
+    const found = NAMED_OF.match(text);
+    if (!found) return null;
+    const left = sideNames(found.groups.left);
+    const right = sideNames(found.groups.right);
+    if (!left || !right) return null;
+    return {
+        intent: 'compare_relationship',
+        confidence: 0.88,
+        entities: { personAName: right, personBName: left, personASelf: false, personBSelf: false },
+    };
+}
 
 function parseCompareRelationship(message) {
     const text = stripQuestionNoise(message);
@@ -29,6 +88,8 @@ function parseCompareRelationship(message) {
             };
         }
     }
+    const namedOf = parseNamedOf(text);
+    if (namedOf) return namedOf;
     const and = RELATION_WORD.test(text) ? AND.match(text) : null;
     if (!and) return null;
     // "Quan hệ giữa Trần Văn A và ...": bỏ phần trước họ của người thứ nhất.
@@ -50,12 +111,27 @@ function parseCompareRelationship(message) {
 const CALL_TERM = words('\\b(?:gọi|xưng hô) (?<target>.+?) (?:bằng|là) gì');
 const THIS_PERSON = words('^người này$');
 
+const CALLER_FILLER = words(' (?:nên|phải|sẽ|thì|cần|có thể)$');
+
 // "Tôi gọi ông Bình là gì?" Bản cũ chỉ nhận chữ "gì" có dấu, nên câu không dấu vẫn để parser khác xử lý.
+// "Đinh Văn Phúc gọi Đinh Văn Bình là gì?": người gọi không phải "tôi" -> so hai người, trả lời theo góc nhìn người gọi
+// (trước đây trả lời như "tôi gọi …", sai người).
 function parseCallTermQuestion(message) {
     const text = stripQuestionNoise(message);
     const found = sentenceMode(text) === 'accented' ? CALL_TERM.match(text) : null;
     if (!found) return null;
     const target = THIS_PERSON.test(found.groups.target) ? '' : found.groups.target.trim();
+    const caller = cutTail(text.slice(0, found.start).trim(), CALLER_FILLER).trim();
+    if (caller && !isSelf(caller)) {
+        const callerNames = sideNames(caller);
+        const targetNames = target ? sideNames(target) : null;
+        if (!callerNames || !targetNames) return null;
+        return {
+            intent: 'compare_relationship',
+            confidence: 0.84,
+            entities: { personAName: callerNames, personBName: targetNames, personASelf: false, personBSelf: false },
+        };
+    }
     return {
         intent: 'find_relationship',
         confidence: 0.78,

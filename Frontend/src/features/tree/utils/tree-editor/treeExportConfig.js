@@ -81,4 +81,5 @@ export const DEFAULT_TREE_EXPORT_OPTIONS = {
   includeBackground: true,
   includeTitle: true,
   includeFrame: false,
+  includeAvatars: true,
 };

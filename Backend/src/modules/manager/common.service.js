@@ -65,9 +65,12 @@ const fetchPeopleLabelsMap = async(ids) => {
     return m;
 };
 
+// mysql2 trả DATE là nửa đêm giờ địa phương: đọc theo giờ địa phương (toISOString lùi một ngày ở múi giờ +7).
+const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const fmtSqlDate = (d) => {
     if (!d) return null;
-    if (d instanceof Date && !Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    if (d instanceof Date && !Number.isNaN(d.getTime())) return localIsoDate(d);
     const s = String(d);
     return s.length >= 10 ? s.slice(0, 10) : s || null;
 };
@@ -83,7 +86,7 @@ const uniquePositiveIds = (values) =>
 const dateOnlyTime = (value) => {
     if (!value) return null;
     if (value instanceof Date) {
-        return Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
+        return Date.UTC(value.getFullYear(), value.getMonth(), value.getDate());
     }
     const text = String(value).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;

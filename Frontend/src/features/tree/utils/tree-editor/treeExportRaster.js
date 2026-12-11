@@ -86,7 +86,8 @@ export async function waitForExportFonts() {
 function loadImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve(image);
+    // Safari có thể chưa giải mã xong ảnh nhúng trong SVG ở lần vẽ đầu: chờ decode nếu có.
+    image.onload = () => (image.decode ? image.decode().then(() => resolve(image), () => resolve(image)) : resolve(image));
     image.onerror = () => reject(new Error("svg image load failed"));
     image.src = url;
   });

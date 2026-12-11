@@ -4,6 +4,8 @@ const graph = require('./kinshipGraph');
 const lineage = require('./lineage');
 const rules = require('./relationRules');
 const naming = require('./kinshipNaming');
+// describeKinship của kinshipInLaw thêm bước gọi người thân của dâu/rể ("em trai của chị dâu").
+const inLaw = require('./kinshipInLaw');
 
 module.exports = {
     ...dates,
@@ -11,4 +13,5 @@ module.exports = {
     ...lineage,
     ...rules,
     ...naming,
+    ...inLaw,
 };

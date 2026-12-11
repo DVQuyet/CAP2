@@ -606,25 +606,7 @@ async function handleCompareRelationship({ res, clanId, currentMemberId, parsed 
 
 const CHILD_TYPE_NOTES = { adopted: 'con nuôi', heir: 'con thừa tự', step: 'con riêng', foster: 'con nuôi dưỡng' };
 
-// Con của một người, sắp theo thứ tự trong gia phả (sort_order) rồi năm sinh, kèm loại con.
-function orderedChildrenOf(graph, personId) {
-    const id = Number(personId);
-    const rows = [];
-    const seen = new Set();
-    for (const family of graph.families.values()) {
-        if (Number(family.father_id) !== id && Number(family.mother_id) !== id) continue;
-        for (const row of graph.childrenByFamily.get(Number(family.id)) || []) {
-            const person = graph.people.get(Number(row.person_id));
-            if (!person || seen.has(Number(person.id))) continue;
-            seen.add(Number(person.id));
-            rows.push({ person, row, childType: String(row.child_type || 'biological') });
-        }
-    }
-    const order = (item) => (Number(item.row.sort_order) > 0 ? Number(item.row.sort_order) : 999);
-    return rows.sort((a, b) => order(a) - order(b)
-        || String(a.person.birth_date || '9999').localeCompare(String(b.person.birth_date || '9999'))
-        || Number(a.person.id) - Number(b.person.id));
-}
+const { orderedChildrenOf } = require('./childOrder'); // thứ tự con: dùng chung với childOrderHandler.js
 
 function matchesChildFilter(item, filter) {
     if (!filter) return true;
@@ -656,7 +638,7 @@ async function handleListChildren({ res, clanId, currentMemberId, parsed }) {
         if (!picked) {
             return { success: true, intent: parsed.intent, answer: `Theo dữ liệu gia phả hiện tại, chưa đủ dữ liệu con của ${targetName} để xác định.`, confidence: 0.5, people: [] };
         }
-        const orderWord = order === 'first' ? 'con cả' : order === 'last' ? 'con út' : `con thứ ${order}`;
+        const orderWord = `${filter === 'son' || filter === 'daughter' ? word : 'con'} ${order === 'first' ? 'cả' : order === 'last' ? 'út' : `thứ ${order}`}`;
         // Có con trùng tên thì kèm năm sinh để biết là ai.
         const label = (item) => {
             const name = relationshipEngine.personName(item.person);

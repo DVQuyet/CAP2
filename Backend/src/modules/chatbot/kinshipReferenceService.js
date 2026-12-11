@@ -4,6 +4,7 @@ const { restoreAccents } = require('./text/nameMatch');
 const { resolveRelationshipExpression } = require('./relationshipExpressionResolver');
 const { plainTermToKey, splitKinshipTerms } = require('./kinshipTermService');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
+const { resolveKinOfName } = require('./kinOfName');
 
 const SELF_WORDS = new Set(['tôi', 'toi', 'mình', 'minh', 'tui', 'tớ']);
 
@@ -34,8 +35,13 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
         let spoken = null;
         if (expression.needsClarification) {
             const split = splitKinshipTerms(name);
-            const selfOnly = split.rest.length > 0 && split.rest.every((word) => SELF_WORDS.has(word));
-            if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) continue;
+            // Cách gọi đứng một mình ("Ông nội sinh năm nào", "Con của mẹ") là của người hỏi; còn từ lạ ("bà Hoa") thì là tên.
+            const selfOnly = split.rest.every((word) => SELF_WORDS.has(word));
+            if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) {
+                const ofName = await resolveKinOfName({ clanId, name }); // "vợ của chú Nam"
+                if (ofName) return ofName;
+                continue;
+            }
             spoken = split.terms;
             expression = { ...expression, terms: spoken.map((term) => term.text) };
         }

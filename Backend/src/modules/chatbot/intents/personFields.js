@@ -17,7 +17,7 @@ const PERSON_FIELD_WORDS = '(?:thọ bao nhiêu tuổi|tho bao nhieu tuoi|thọ 
 
 // "Trần Văn Nam sinh năm nào", "tran thi nam mat nam nao": chữ "Nam/Năm" đứng ngay trước "sinh/mất + năm/ngày"
 // là tên người, không phải từ "năm" trong "năm sinh". Trả phần tên, hoặc null nếu câu không có dạng này.
-const NAME_THEN_FIELD = /^(.*\s(?:năm|nam))\s+(?:sinh|mất|mat)\s+(?:năm|nam|ngày|ngay|khi|lúc|luc)(?:\s|$)/i;
+const NAME_THEN_FIELD = /^(.*\s(?:năm|nam))\s+(?:sinh|mất|mat)\s+(?:năm|nam|ngày|ngay|tháng|thang|khi|lúc|luc)(?:\s|$)/i;
 
 function nameBeforeField(text) {
     const match = String(text || '').match(NAME_THEN_FIELD);

@@ -12,11 +12,13 @@ export function lifeYears(person) {
   return birth;
 }
 
-// Chữ cái đầu của tên gọi (từ cuối trong họ tên tiếng Việt).
+// Chữ cái đầu của tên gọi (từ cuối trong họ tên tiếng Việt). Bỏ phần chú thích trong ngoặc như "(Cả)", "(Út)".
 export function initialsOf(name) {
-  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
-  const last = words[words.length - 1] || "";
-  return last.charAt(0).toUpperCase() || "?";
+  const full = String(name || "").normalize("NFC");
+  const bare = full.replace(/\([^)]*\)?/g, " ");
+  const words = (/\p{L}/u.test(bare) ? bare : full).split(/\s+/).filter((word) => /\p{L}/u.test(word));
+  const letter = words[words.length - 1]?.match(/\p{L}/u)[0];
+  return letter ? letter.toUpperCase() : "?";
 }
 
 export function genderKey(person) {
