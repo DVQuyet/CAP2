@@ -20,3 +20,7 @@ brain/
 # Agent worktrees / khóa lịch Claude
 .claude/worktrees/
 .claude/scheduled_tasks.lock
+
+# Ban chep tu dong va file ngoai du an
+docs/tu-dong/goc/
+ui_plan/*.xlsx
