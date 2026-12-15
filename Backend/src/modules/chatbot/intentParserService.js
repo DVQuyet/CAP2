@@ -26,6 +26,11 @@ const ACCENT_GROUPS = [
     require('./intents/zodiac'),
     require('./intents/household'),
     require('./intents/ageList'),
+    require('./intents/marriageDate'),
+    require('./intents/lunarDate'),
+    require('./intents/memberList'),
+    require('./intents/personExtra'),
+    require('./intents/siblingRank'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
@@ -34,11 +39,16 @@ const ORDER = [
     'parseSelfIdentity',
     'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats
     'parseClanInfo',
+    'parseLunarDate', // đổi ngày âm/dương: trước câu giỗ và sự kiện "hôm nay"
+    'parseMemberList', // quê quán, con nuôi, thọ nhất, chưa có vợ/chồng: trước câu tra tên người
+    'parsePersonExtra', // sinh nhật còn bao lâu, mất bao lâu, nghề nghiệp, anh em khác mẹ
+    'parseMarriageDate', // "X cưới năm nào": trước câu hỏi cha mẹ, vợ chồng
     'parseFirstAnniversary', // "giỗ đầu của X": đứng trước parsePersonAnniversary (bản đó đọc nhầm tên "đầu của X")
     'parsePersonAnniversary',
     'parseAnniversaryCountdown',
     'parseChildOrder', // "X là con thứ mấy", "X có phải con trưởng không"
     'parseChildStatus',
+    'parseSiblingRank', // "em út của bố tôi", "anh em tôi ai lớn nhất": trước câu thống kê cả họ
     'parseClanHistory',
     'parseAgeList', // "ai trên 80 tuổi", "có ai tuổi Thìn không": trước câu tra tên người
     'parsePersonExists',

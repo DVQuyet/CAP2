@@ -54,6 +54,8 @@ const TYPED_CHILD = words(`^(?:ai là )?con (?:(?<sex>trai|gái) )?(?<kind>nuôi
 const TITLED_CHILD = words('^(?:ai là )?(?<kind>trưởng|út) (?<sex>nam|nữ) của (?<name>.+?)$');
 const TITLED_SEX = words('^nam$');
 const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
+// "Con trai của bố tôi có mấy người?" (trước đây đếm cả dòng họ).
+const COUNT_OF_PARENT = words('^con(?: (?<kind>nuôi|riêng|ruột|trai|gái))? của (?<name>.+?) có (?:mấy|bao nhiêu) (?:người|đứa)$');
 const CHILDREN_OF = [
     words('^con của (?<name>.+?) (?:là ai|gồm ai|là những ai)$'),
     words('^ai là con của (?<name>.+)$'),
@@ -78,11 +80,19 @@ function parseChildren(message) {
         const order = LAST_CHILD.test(ranked.groups.rank) ? 'last' : 'first';
         return { intent: 'list_children', confidence: 0.86, entities: { targetName: makeNameAlternatives(ranked.groups.name), order } };
     }
-    // "Con nuôi/con trưởng/con thứ hai của X là ai"
+    // "Con nuôi/con trưởng/con thứ hai của X là ai". "Con cả/con thứ hai của tôi" cũng nhận; "con nuôi của tôi" để tra xưng hô.
     const typed = TYPED_CHILD.match(withoutAsk(text));
-    if (typed && childFilterOf(typed.groups.kind) && !isSelf(typed.groups.name)) {
+    const kind = typed ? childFilterOf(typed.groups.kind) : null;
+    if (kind && (kind.order || !isSelf(typed.groups.name))) {
         const sex = typed.groups.sex ? childFilterOf(typed.groups.sex) : {};
-        return { intent: 'list_children', confidence: 0.88, entities: { targetName: makeNameAlternatives(typed.groups.name), ...sex, ...childFilterOf(typed.groups.kind) } };
+        const targetName = isSelf(typed.groups.name) ? ['tôi'] : makeNameAlternatives(typed.groups.name);
+        return { intent: 'list_children', confidence: 0.88, entities: { targetName, ...sex, ...kind } };
+    }
+    const countedOf = COUNT_OF_PARENT.match(text);
+    if (countedOf) {
+        const filter = countedOf.groups.kind ? childFilterOf(countedOf.groups.kind) : {};
+        const targetName = isSelf(countedOf.groups.name) ? ['tôi'] : makeNameAlternatives(countedOf.groups.name);
+        return { intent: 'list_children', confidence: 0.88, entities: { targetName, count: true, ...filter } };
     }
     // "X có mấy con nuôi/con trai"
     const counted = COUNT_CHILDREN.match(text);

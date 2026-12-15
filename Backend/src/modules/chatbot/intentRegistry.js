@@ -16,10 +16,15 @@ const HANDLERS = {
     first_anniversary: (ctx) => require('./firstAnniversaryHandler').handleFirstAnniversary(ctx), // giỗ đầu của X
     generation_members: (ctx) => require('./generationMembersHandler').handleGenerationMembers(ctx), // đời thứ N có những ai
     child_order: (ctx) => require('./childOrderHandler').handleChildOrder(ctx), // X là con thứ mấy
+    sibling_rank: (ctx) => require('./siblingRankHandler').handleSiblingRank(ctx), // em út / người lớn nhất trong anh chị em
     age_compare: (ctx) => require('./ageCompareHandler').handleAgeCompare(ctx), // ai lớn tuổi hơn, hơn mấy tuổi
     household: (ctx) => require('./householdHandler').handleHousehold(ctx), // nhà X có mấy người, gồm những ai
     age_list: (ctx) => require('./ageListHandler').handleAgeList(ctx), // ai trên 80 tuổi, ai tuổi Thìn, ai lớn tuổi hơn X
     zodiac: (ctx) => require('./zodiacHandler').handleZodiac(ctx), // X tuổi con gì
+    marriage_date: (ctx) => require('./marriageDateHandler').handleMarriageDate(ctx), // X cưới năm nào
+    lunar_date: (ctx) => require('./lunarDateHandler').handleLunarDate(ctx), // đổi ngày âm/dương, Tết, ngày sinh âm
+    member_list: (ctx) => require('./memberListHandler').handleMemberList(ctx), // quê quán, con nuôi, thọ nhất, độc thân
+    person_extra: (ctx) => require('./personExtraHandler').handlePersonExtra(ctx), // sinh nhật, mất bao lâu, nghề, khác mẹ
     scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
 };
 

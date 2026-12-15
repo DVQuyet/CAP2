@@ -26,12 +26,30 @@ function parseBornIn(text) {
     return { intent: 'scoped_stats', confidence: 0.88, entities: year ? { birthYear: value } : { birthMonth: value } };
 }
 
+// "Có bao nhiêu người họ Lê?" (đếm theo họ của từng người, không phải tổng số cả gia phả).
+const SURNAME_COUNT = words('^(?:trong (?:họ|dòng họ|gia phả) )?(?:có )?(?:bao nhiêu|mấy) người (?:mang )?họ (?<surname>\\p{L}+)(?: trong (?:họ|dòng họ|gia phả))?$');
+const AVERAGE_AGE = words('\\btuổi (?:thọ )?trung bình\\b|\\btrung bình (?:bao nhiêu|mấy) tuổi\\b');
+const LIFESPAN = words('\\btuổi thọ\\b|\\bthọ trung bình\\b');
+
+function parseClanNumbers(text, generation) {
+    const found = SURNAME_COUNT.match(text);
+    const surname = found && found.groups.surname;
+    // Họ viết hoa: "người họ hàng", "người họ mình" không phải câu đếm theo họ.
+    if (surname && surname[0] !== surname[0].toLocaleLowerCase('vi')) {
+        return { intent: 'scoped_stats', confidence: 0.88, entities: { surname } };
+    }
+    if (!AVERAGE_AGE.test(text)) return null;
+    return { intent: 'scoped_stats', confidence: 0.88, entities: { average: LIFESPAN.test(text) ? 'lifespan' : 'age', generation } };
+}
+
 function parseScopedStats(message) {
     const text = stripQuestionNoise(message);
     const born = parseBornIn(text);
     if (born) return born;
     const found = GENERATION.match(text);
     const generation = found ? Number(found.groups.generation) : null;
+    const numbers = parseClanNumbers(text, generation);
+    if (numbers) return numbers;
     const side = (MATERNAL.test(text) && 'maternal') || (PATERNAL.test(text) && 'paternal') || null;
     const rank = (OLDEST.test(text) && 'oldest') || (YOUNGEST.test(text) && 'youngest') || null;
     if (rank) {

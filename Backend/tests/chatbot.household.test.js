@@ -15,7 +15,7 @@ test('câu hỏi gia đình của một người, có dấu và không dấu', (
 });
 
 test('đếm cả dòng họ, nhà thờ, bên nội ngoại, bên vợ không bị coi là gia đình một người', () => {
-    for (const question of ['Dòng họ mình có mấy người?', 'Nhà thờ họ có mấy người?', 'Gia phả có bao nhiêu người?', 'Nhà ngoại tôi có mấy người?', 'Nhà vợ tôi có mấy người?']) {
+    for (const question of ['Dòng họ mình có mấy người?', 'Nhà thờ họ có mấy người?', 'Gia phả có bao nhiêu người?', 'Nhà ngoại tôi có mấy người?']) {
         assert.notStrictEqual(parser.parse(question).intent, 'household', question);
     }
 });

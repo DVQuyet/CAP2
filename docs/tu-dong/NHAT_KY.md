@@ -449,3 +449,124 @@ Theo CLAUDE.md "giao diện trước": soi trình chỉnh sửa cây bằng Chro
 - Trước đó "Ai trên 80 tuổi?", "Ai tuổi Thìn?", "Năm nay ai tròn 70?", "Ai cùng tuổi với tôi?", "Ai lớn tuổi hơn ông Hưng?" đều trả "chưa tìm thấy người này".
 - Làm: ý định mới `age_list` (`intents/ageList.js`, `ageListHandler.js`), đăng ký trong `intentParserService.js`, `intentRegistry.js`; test `tests/chatbot.ageList.test.js`. Chỉ tính người còn sống, nói rõ số người thiếu ngày sinh; con giáp theo năm âm lịch.
 - Kiểm tra: npm test 689/689; e2e 200/200 + 23/23; accent 391/391; hai bộ kiểm tra phụ xanh.
+
+## Lượt 11/12/2026 12:20 (giờ VN; 05:20 UTC)
+
+### Nền
+- Nhánh `origin/tu-dong-2026-12-11` (51a26a6) khớp `.git/index` trên máy (chỉ khác `.gitignore`) nên lấy làm bản làm việc trong
+  môi trường đám mây, không phải ghép file. Số đo nền: Backend 689/689; e2e 200/200 + hội thoại 23/23; accent 391/391;
+  Frontend lint 0 lỗi 14 cảnh báo, test 260/263 (3 `treeScene.snapshot` đỏ từ trước), build đạt.
+- Bản gốc lượt này: `docs/tu-dong/goc/2026-12-11_1225/`. Không commit, không push.
+
+### Kế hoạch (câu trả lời SAI trước, rồi câu chưa hiểu)
+43. "ngày dương" bị sửa thành "ngày dượng".
+44. Đếm sai phạm vi: "nhà vợ tôi", "chi của ông X", "người họ Lê", "tuổi trung bình" đều trả tổng số cả họ.
+45. "X cưới năm nào / bố mẹ tôi cưới ngày nào".
+46. "Đời tôi là đời thứ mấy", "Ai đời thứ nhất".
+47. Hỏi âm lịch: "hôm nay ngày mấy âm", "X sinh ngày bao nhiêu âm lịch".
+48. Danh sách: đã mất, còn sống theo đời, quê quán, con nuôi, thọ nhất, chưa có vợ/chồng.
+49. "Con dâu/con rể/cháu nội của cụ Tổ", "X làm nghề gì", câu không dấu "toi goi vo cua chu nam".
+50. Frontend: tìm nguyên nhân 3 test `treeScene.snapshot` đỏ.
+Bỏ qua (cần người quyết): cha nuôi khi hỏi "cha của X", chắt nội/ngoại, giỗ hết, cháu đích tôn, nâng ngưỡng CI.
+
+### Việc 43 — "ngày dương" bị sửa thành "ngày dượng" — XONG
+- "Giỗ cụ Thành ngày dương…" báo không tìm thấy "Thành ngày dượng". Sửa `text/lexicon/words.js` (giữ "dương"), `intents/events.js`
+  (đuôi "ngày dương/âm lịch" không thuộc tên người; "ông Dương" vẫn là tên). Test mới `tests/chatbot.solarWords.test.js`,
+  file câu đo mới `scripts/chatbot-e2e/casesDaily.js` (nạp trong `casesAccent.js`).
+- Kiểm tra: npm test 691/691; e2e 200/200 + 23/23; accent 392/392; hai kiểm tra tĩnh xanh.
+
+### Việc 44 — Câu đếm có phạm vi trả tổng số cả họ — XONG
+- Trước: "Nhà vợ tôi / Chi của ông Hòa / Có bao nhiêu người họ Lê / Tuổi trung bình" đều trả "Gia phả hiện có N thành viên".
+- Sửa: nhà vợ/chồng = cha mẹ + anh chị em của vợ/chồng (`intents/household.js`, `householdHandler.js`); chi/nhánh của một người =
+  con cháu (`intents/stats.js`); đếm theo họ, tuổi và tuổi thọ trung bình (`intents/scopedStats.js`, `scopedStatsHandler.js`).
+  `tests/chatbot.household.test.js` bỏ câu "Nhà vợ tôi" khỏi danh sách "không phải household" (nay là household bên vợ).
+### Việc 45 — "X cưới năm nào / bố mẹ tôi cưới ngày nào" — XONG
+- Ý định mới `marriage_date` (`intents/marriageDate.js`, `marriageDateHandler.js`, đăng ký ở intentParserService/intentRegistry).
+  Đọc `families.marriage_date` (kèm độ chính xác); chưa ghi thì nói rõ; ghi chú ly hôn/ly thân.
+- Test mới `chatbot.countScope`, `chatbot.marriageDate`; +6 câu đo (casesDaily).
+- Kiểm tra (chung 44–45): npm test 696/696; e2e 200/200 + 23/23; accent 398/398; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Tiếp: việc 46 (đời của tôi / đời thứ nhất), 47 (âm lịch).
+
+### Việc 46 — Đời của một người, danh sách còn sống / đã mất — XONG
+- Trước: "Đời tôi là đời thứ mấy?", "Ai đời thứ nhất?" báo không tìm thấy thành viên tên là cả câu; "Ai còn sống ở đời 2",
+  "Những ai đã mất" không hiểu.
+- Sửa `intents/generationMembers.js`, `generationMembersHandler.js`, `intents/stats.js`; test `tests/chatbot.lifeStatusList.test.js`; +4 câu đo.
+- Kiểm tra: npm test 699/699; e2e 200/200 + 23/23; accent 402/402; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Ghi chú vận hành: `npm test` trong môi trường đám mây mất khoảng 3 phút.
+- Tiếp: việc 47 (âm lịch), 48 (quê quán, con nuôi, thọ nhất, chưa có vợ/chồng).
+
+### Việc 47 — Đổi ngày âm / dương — XONG
+- Trước: "Hôm nay mấy âm lịch?" trả "Không có sự kiện nào hôm nay"; "X sinh ngày bao nhiêu âm lịch?" trả ngày dương.
+- Ý định mới `lunar_date` (`intents/lunarDate.js`, `lunarDateHandler.js`): hôm nay/ngày mai, Tết còn bao lâu, ngày âm <-> dương,
+  ngày sinh âm của một người. Dùng lịch âm sẵn có; "hôm nay" theo giờ Việt Nam. Câu "Rằm tháng 7 là ngày gì" vẫn về kho phong tục.
+- Quyết định để bạn xem lại: các câu lịch không đọc DB (chỉ tính toán) vẫn được trả lời, vì trước đó trợ lý trả lời sai.
+- Test `tests/chatbot.lunarDate.test.js`; +3 câu đo.
+- Kiểm tra: npm test 702/702; e2e 200/200 + 23/23; accent 405/405; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Tiếp: việc 48 (quê quán, con nuôi, thọ nhất, chưa có vợ/chồng), 49.
+
+### Việc 48 — Danh sách theo quê quán, con nuôi, thọ nhất, chưa có vợ/chồng — XONG
+- Trước: không hiểu hoặc báo ngoài phạm vi. Ý định mới `member_list` (`intents/memberList.js`, `memberListHandler.js`).
+  Quê quán đọc thêm cột `hometown` của đúng những người trong đồ thị (đã bỏ người lưu trữ). "Chưa có vợ/chồng" chỉ tính người
+  từ 18 tuổi còn sống và nói là "gia phả chưa ghi" (không suy ra độc thân; không lộ quan hệ nhạy cảm).
+- Test `tests/chatbot.memberList.test.js`; +4 câu đo.
+- Kiểm tra: npm test 704/704; e2e 200/200 + 23/23; accent 409/409; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Không làm "ai mất sớm nhất" (nghĩa mơ hồ: mất trẻ nhất hay mất lâu nhất).
+- Tiếp: việc 49 (con dâu/cháu nội của cụ Tổ, nghề nghiệp, câu không dấu), 50 (treeScene.snapshot).
+
+### Việc 49 — Cách nói thường ngày còn trượt — XONG
+- Đổi về câu đã hiểu (`text/lexicon/typos.js`): "Họ tên mẹ tôi", "Tôi tên gì", "X là ai trong họ", "Kể cho tôi nghe về X",
+  "Mấy đứa em của tôi tên gì", "Nhà tôi có mấy anh em", "A và B ai sinh trước". "Liệt kê tất cả thành viên" (`intents/generationMembers.js`).
+- Ý định mới `person_extra` (`intents/personExtra.js`, `personExtraHandler.js`): còn bao lâu đến sinh nhật, mất bao lâu rồi,
+  nghề nghiệp (nói rõ gia phả không có mục này), anh chị em cùng cha khác mẹ / cùng mẹ khác cha.
+- Test `tests/chatbot.personExtra.test.js`; +5 câu đo.
+- Kiểm tra: npm test 708/708; e2e 200/200 + 23/23; accent 414/414; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Còn trượt: "Cháu gái của bà Mai lấy chồng chưa?" (tìm tên "gái của bà Mai"); "cụ tổ" hỏi lại giữa vợ chồng thủy tổ.
+- Tiếp: việc 50 (treeScene.snapshot đỏ).
+
+### Việc 50 — Điều tra 3 test `treeScene.snapshot` đỏ — KHÔNG SỬA
+- Xác nhận lại: đỏ ngay ở commit 3c347a6 (nơi tạo ảnh chuẩn) trên Linux, Node 22. Chưa tìm được nguyên nhân.
+- Không xem được CI GitHub: phiên theo lịch này không được cấp quyền API cho repo DVQuyet/CAP2.
+- Phát hiện thêm một lỗi thật: `sortChildrenForFamily` cho thứ tự anh chị em khác nhau tùy thứ tự dữ liệu vào khi có người
+  thiếu ngày sinh. Không sửa (sẽ đổi ảnh chuẩn): xem `de-xuat/thu-tu-anh-chi-em-tren-cay.md`.
+
+### Việc 51 — Đếm trùng tên, chữ đầu của tên, quê nội/ngoại, quê gõ không dấu — XONG
+- "Có mấy người tên Hùng?" trước trả tổng số cả họ; "ai tên bắt đầu bằng chữ H" trả "không tìm thấy người tên Bắt Đầu Bằng Chữ H";
+  "Quê nội tôi ở đâu" báo không tìm thấy người.
+- Sửa `intents/person.js`, `intents/memberList.js`, `memberListHandler.js`, `intents/personExtra.js`, `personExtraHandler.js`.
+  Test `tests/chatbot.nameAndSideHome.test.js`; +3 câu đo.
+- Kiểm tra: npm test 710/710; e2e 200/200 + 23/23; accent 417/417; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Lỗi có sẵn chưa sửa: câu không dấu "con cua chu nam la ai" báo "chưa tìm thấy chu của bạn" (cũng ảnh hưởng ngày cưới, nghề).
+- Tiếp: việc 52 (lỗi "chu nam" không dấu), rồi xem Frontend.
+
+### Việc 52 — Đếm con của một người, con cả của "tôi", em út và người lớn nhất trong anh chị em — XONG
+- "Con trai của bố tôi có mấy người?" và "Trong anh em của bố tôi ai trẻ nhất?" trước trả số liệu cả dòng họ;
+  "Em út của tôi", "Con cả của tôi" trước không hiểu.
+- Mới `intents/siblingRank.js`, `siblingRankHandler.js`, `selfTarget.js`; sửa `intents/family.js`, `intentParserService.js`,
+  `intentRegistry.js`, `chatbotController.js` (không dài thêm). Test `tests/chatbot.siblingRank.test.js`; +4 câu đo.
+- Kiểm tra: npm test 713/713; e2e 200/200 + 23/23; accent 421/421; hai kiểm tra tĩnh xanh. Đã ghi về máy.
+- Đã rà chuỗi tiếng Việt viết cứng ở khu vực cây: không cần sửa (tiền tố cảnh báo GEDCOM dùng để tách câu của máy chủ).
+
+### Bàn giao cuối lượt
+- Mọi thay đổi nằm trong thư mục làm việc trên máy, chưa commit, chưa push. Hoàn tác: chép lại từ `docs/tu-dong/goc/2026-12-11_1225/`
+  (file cũ) và bỏ các file mới đã liệt kê ở từng việc.
+- Chưa sửa mã Frontend. Việc cần người dùng: xem mục đầu của `docs/VIEC_CHUA_LAM.md`.
+- Bổ sung việc 53: "Bố tôi có mấy anh em trai?", "Chị em gái của tôi gồm những ai?" (trước không hiểu) — sửa
+  `intents/siblingRank.js`, `siblingRankHandler.js`, test, +1 câu đo. npm test 714/714; e2e 200/200 + 23/23; accent 422/422;
+  hai kiểm tra tĩnh xanh. Đã ghi về máy.
+
+## Lượt 11/12/2026 17:25 (giờ VN; 10:25 UTC)
+
+### Nền
+- Thư mục CAP2 chưa được kết nối sẵn vào lượt chạy; đã xin quyền đúng thư mục này một lần và được chấp thuận.
+- Bản làm việc = `origin/tu-dong-2026-12-11` (51a26a6) + bundle `docs/tu-dong/tu-dong-2026-12-11-chieu.bundle` (a877fb5), khớp máy.
+- Số đo nền: Backend 714/714; e2e 200/200 + hội thoại 23/23; accent 422/422; check-accent-strip, check-file-size xanh.
+- Bản gốc lượt này: `docs/tu-dong/goc/2026-12-11_1730/`. Không commit trên máy, không push.
+
+### Kế hoạch
+54. Câu không dấu "con cua chu nam la ai" báo "chưa tìm thấy chu của bạn".
+55. "Cháu gái của bà Mai lấy chồng chưa?" đi tìm người tên "gái của bà Mai".
+56. Câu không dấu "toi goi vo cua chu nam la gi".
+57. Thử thêm câu tự nhiên, ưu tiên sửa câu trả lời SAI.
+58. Giao diện cây trên Chromium 390x844 và 1280x800 (CLAUDE.md "giao diện trước").
+Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/ngoại, cháu đích tôn, "ai mất sớm nhất", thứ tự anh chị em
+trên cây, chú thích có họ tên người thật trong FamilyTreeEditor, nâng ngưỡng CI.

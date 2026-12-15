@@ -12,6 +12,8 @@ const SUBJECT_AFTER = words(`\\b${DEATH_DAY_WORDS} (?:của )?(?<subject>.+?) ${
 // Nói đảo: "bác Bình giỗ ngày nào", "ông nội tôi giỗ khi nào".
 const SUBJECT_BEFORE = words(`^(?<subject>.+?) (?:giỗ|kỵ nhật|kị nhật) ${TAIL}$`);
 const YEAR_TAIL = words(' (?:năm nay|năm tới|năm sau)$');
+// "giỗ cụ Thành ngày dương (lịch)", "theo lịch âm": nói về cách tính ngày, không thuộc tên người ("ông Dương" giữ nguyên).
+const CALENDAR_TAIL = words(' (?:tính )?(?:(?:theo (?:ngày |lịch )?|ngày |lịch )(?:dương|âm)(?: lịch)?|(?:dương|âm) lịch)$');
 const NOT_A_PERSON = words('^(?:sắp tới|tiếp theo|kế tiếp|gần nhất|này|tiếp)$');
 const FOUNDER = words('^(?:cụ tổ|ông tổ|thủy tổ|cụ thủy tổ|ông bà tổ)$');
 const CLAN_DAY = words('^(?:tổ|họ|dòng họ|tổ họ)$');
@@ -23,7 +25,7 @@ function parsePersonAnniversary(message) {
     if (!DEATH_DAY.test(text)) return null;
     const found = SUBJECT_AFTER.match(text) || SUBJECT_BEFORE.match(text);
     if (!found) return null;
-    const subject = cutTail(found.groups.subject, YEAR_TAIL);
+    const subject = cutTail(cutTail(cutTail(found.groups.subject, YEAR_TAIL), CALENDAR_TAIL), YEAR_TAIL);
     // "Ngày giỗ sắp tới là khi nào" hỏi danh sách sự kiện, không hỏi một người.
     if (!subject || NOT_A_PERSON.test(subject)) return null;
     if (FOUNDER.test(subject)) {

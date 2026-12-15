@@ -1,17 +1,22 @@
 // Parser ý định đọc chữ có dấu (bước L8): đếm con cháu, xếp hạng tuổi và đời, thống kê, cùng đời, tổ tiên, đời thứ mấy.
 // "năm" (năm sinh) và "nam" (giới tính), "chi" (chi họ) và "chị" khác nhau khi câu có dấu.
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
-const { words, cutTail, isSelf } = require('./accentMatch');
+const { words, cutTail, cutHead, isSelf } = require('./accentMatch');
 
-const DESCENDANTS = words('^(?:nhánh|con cháu|hậu duệ|dòng dõi) của (?<name>.+?) có (?:bao nhiêu|mấy) người(?: .*)?$');
+const DESCENDANTS = words('^(?:chi|nhánh|con cháu|hậu duệ|dòng dõi) (?<of>của )?(?<name>.+?) có (?:bao nhiêu|mấy) người(?: .*)?$');
+// Không có "của" thì phải là "nhánh ông Bình"; "chi trưởng có mấy người" không phải tên người.
+const TITLED = words('^(?:cụ|ông|bà|bác|chú) ');
 const BIRTH_NOTE = words(' (?:sinh|sanh|mất) (?:năm|nam) \\d{3,4}$');
 // "Cụ Thành có bao nhiêu con cháu?", "Ông Bình có mấy người hậu duệ" (trước đây unknown).
 const HAS_DESCENDANTS = words('^(?<name>.+?) có (?:bao nhiêu|mấy) (?:người )?(?:con cháu|hậu duệ)(?: tất cả| cả thảy| cả trai lẫn gái)?$');
 
+// Bước sửa dấu đổi "Chi của ông Hòa" thành "Chị của ...": một người chị không "có bao nhiêu người" nên hiểu là chi.
+const CHI_AS_CHI = words('^chị của (?<name>(?:cụ|ông|bà) .+?) có (?:bao nhiêu|mấy) người$');
 // "Nhánh của ông Bình có bao nhiêu người?", "Con cháu của X có bao nhiêu người cả trai lẫn gái?"
 function parseDescendantCount(message) {
     const text = stripQuestionNoise(message);
-    const found = DESCENDANTS.match(text) || HAS_DESCENDANTS.match(text);
+    const listed = DESCENDANTS.match(text);
+    const found = (listed && (listed.groups.of || TITLED.test(listed.groups.name)) ? listed : null) || HAS_DESCENDANTS.match(text) || CHI_AS_CHI.match(text);
     if (!found) return null;
     // Bỏ phần mô tả thêm sau tên: "ông bình sinh năm 1940".
     const name = cutTail(found.groups.name, BIRTH_NOTE).trim();
@@ -43,7 +48,7 @@ function parseGenerationRanking(message) {
 
 const BELONGS_TO_GENERATION = words('\\bthuộc (?:đời|thế hệ)\\b');
 const HOW_MANY_WORD = words('\\bmấy\\b');
-const WHICH_GENERATION = words('\\b(?:đời thứ mấy|thế hệ thứ mấy)\\b');
+const WHICH_GENERATION = words('\\b(?:đời thứ mấy|thế hệ thứ mấy|là (?:đời|thế hệ) mấy)\\b');
 // "sinh nam 1990" trong câu có dấu vẫn là năm sinh: "sinh nam" (sinh con trai) không phải câu hỏi thống kê.
 const YEAR_OF = words('\\b(?:sinh|mất|qua đời) (?:năm|nam)\\b|\\b(?:năm|nam) (?:sinh|mất)\\b');
 const SELF_HAS = words('^(?:tôi|mình|tui) có (?:mấy|bao nhiêu) ');
@@ -154,9 +159,12 @@ function parseAncestors(message) {
     };
 }
 
-const GENERATION_QUESTION = words('\\bđời thứ|\\bthế hệ|generation');
+const GENERATION_QUESTION = words('\\bđời thứ|\\bthế hệ|\\blà đời mấy\\b|generation');
 // Chỉ khi "tôi" đứng ngay đầu cụm; "ông nội tôi thuộc đời thứ mấy" vẫn là hỏi về ông nội.
-const OWN_GENERATION = words('^(?:(?:tôi|tui) (?:thuộc |ở )?(?:đời|thế hệ)\\b|(?:đời|thế hệ) của (?:tôi|tui)\\b)');
+const OWN_GENERATION = words('^(?:(?:tôi|tui) (?:thuộc |ở )?(?:đời|thế hệ)\\b|(?:đời|thế hệ) (?:của )?(?:tôi|tui|mình)\\b)');
+// "Đời (của) chú Nam là đời thứ mấy": bỏ chữ "đời của" ở đầu và "là" ở cuối trước khi lấy tên.
+const GENERATION_HEAD = words('^(?:đời|thế hệ) (?:của )?(?=.+ là (?:đời|thế hệ))');
+const TRAILING_IS = words(' là$');
 const GENERATION_TAIL = words('\\s*(?:thuộc)?\\s*(?:đời|thế hệ)\\s*(?:thứ)?\\s*mấy.*$');
 const THIS_PERSON = words('^người này$');
 
@@ -169,7 +177,7 @@ function parseGeneration(message) {
         return { intent: 'find_generation', confidence: 0.84, entities: { targetName: [], source: 'current_member' } };
     }
 
-    let target = cutTail(text, GENERATION_TAIL).trim();
+    let target = cutTail(cutTail(cutHead(text, GENERATION_HEAD), GENERATION_TAIL).trim(), TRAILING_IS).trim();
     if (THIS_PERSON.test(target) || isSelf(target)) target = '';
     return {
         intent: 'find_generation',

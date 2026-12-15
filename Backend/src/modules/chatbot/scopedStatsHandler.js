@@ -4,6 +4,7 @@ const relationshipEngine = require('./relationshipEngine');
 const { collectSide, parentOf } = require('./familySideHandler');
 const { dateParts, isoDate, formatDateWithPrecision } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
+const { toNFC } = require('./text/vietnameseText');
 
 const SIDE_WORD = { paternal: 'nội', maternal: 'ngoại' };
 
@@ -67,10 +68,46 @@ async function handleBornIn({ clanId, parsed }) {
     };
 }
 
+const surnameOf = (person) => toNFC(person.surname || String(person.display_name || '').trim().split(/\s+/)[0] || '').toLocaleLowerCase('vi');
+
+// Hàm thuần: đếm người theo họ ghi trong gia phả.
+function describeSurname(people, surname) {
+    const key = toNFC(surname).toLocaleLowerCase('vi');
+    const matched = people.filter((person) => surnameOf(person) === key);
+    const title = `${key.charAt(0).toLocaleUpperCase('vi')}${key.slice(1)}`;
+    return `Gia phả ghi ${matched.length} người họ ${title} trong tổng số ${people.length} thành viên.`;
+}
+
+// Hàm thuần: tuổi trung bình của người còn sống, hoặc tuổi thọ trung bình của người đã mất có đủ năm sinh, năm mất.
+function describeAverage(people, average, { generation, thisYear }) {
+    const yearOf = (value, precision) => (precision === 'unknown' ? null : dateParts(value)?.year || null);
+    const lifespan = average === 'lifespan';
+    const group = people.filter((person) => (Number(person.is_living) === 1) !== lifespan);
+    const ages = group.map((person) => {
+        const born = yearOf(person.birth_date, person.birth_date_precision);
+        const end = lifespan ? yearOf(person.death_date, person.death_date_precision) : thisYear;
+        return born && end ? end - born : null;
+    }).filter((age) => age !== null && age >= 0);
+    const who = `${lifespan ? 'người đã mất' : 'người còn sống'}${generation ? ` đời thứ ${generation}` : ''}`;
+    if (!ages.length) return `Gia phả chưa đủ dữ liệu ngày sinh${lifespan ? ', ngày mất' : ''} của ${who} để tính trung bình.`;
+    const mean = Math.round(ages.reduce((sum, age) => sum + age, 0) / ages.length);
+    return `${lifespan ? 'Tuổi thọ' : 'Tuổi'} trung bình của ${who} khoảng ${mean} tuổi, tính theo năm trên ${ages.length}/${group.length} người có đủ dữ liệu.`;
+}
+
+async function handleClanNumbers({ clanId, parsed }) {
+    const { surname, average, generation } = parsed.entities;
+    const graph = await relationshipEngine.loadClanGraph(clanId);
+    let people = [...graph.people.values()];
+    if (generation) people = people.filter((person) => Number(person.generation) === generation);
+    const answer = surname ? describeSurname(people, surname) : describeAverage(people, average, { generation, thisYear: new Date().getFullYear() });
+    return { success: true, intent: parsed.intent, answer, confidence: parsed.confidence || 0.88, people: [] };
+}
+
 async function handleScopedStats({ clanId, currentMemberId, parsed }) {
     const { intent } = parsed;
     const { rank, side, generation, gender, birthYear, birthMonth } = parsed.entities || {};
     if (birthYear || birthMonth) return handleBornIn({ clanId, parsed });
+    if (parsed.entities.surname || parsed.entities.average) return handleClanNumbers({ clanId, parsed });
     if (side && !currentMemberId) return { success: true, intent, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
     const graph = await relationshipEngine.loadClanGraph(clanId);
     let people = [...graph.people.values()];
@@ -98,4 +135,4 @@ async function handleScopedStats({ clanId, currentMemberId, parsed }) {
     };
 }
 
-module.exports = { handleScopedStats, rankByAge, describeRank, describeGender, bornIn, describeBornIn };
+module.exports = { handleScopedStats, rankByAge, describeRank, describeGender, bornIn, describeBornIn, describeSurname, describeAverage };

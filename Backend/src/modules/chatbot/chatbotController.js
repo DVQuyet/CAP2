@@ -619,8 +619,8 @@ function matchesChildFilter(item, filter) {
 }
 
 async function handleListChildren({ res, clanId, currentMemberId, parsed }) {
-    const target = await resolveNamedPerson(res, clanId, parsed.intent, parsed.entities.targetName, currentMemberId);
-    if (!target) return null;
+    const { target, reply } = await require('./selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
+    if (!target) return reply;
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const targetName = relationshipEngine.personName(target);
     const filter = parsed.entities.childFilter || null;

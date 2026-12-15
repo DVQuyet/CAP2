@@ -25,10 +25,14 @@ const NOT_NAME_WORDS = words('\\b(?:có không|không|trong gia phả|gia phả|
 // "Ai trong họ tên Linh?", "Những ai tên Hùng?", "Trong họ ai tên Lan": tra người theo tên (trước đây coi là ngoài phạm vi).
 const WHO_NAMED = words('^(?:trong (?:họ|dòng họ|gia phả|cây) )?(?:ai|những ai|người nào|những người nào) (?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?tên (?:là )?(?<name>.+)$');
 
+// "Có mấy người tên Hùng?": đếm người trùng tên (trước đây trả tổng số thành viên của cả gia phả).
+const COUNT_NAMED = words('^(?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?(?:bao nhiêu|mấy) người (?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?tên (?:là )?(?<name>.+)$');
+
 function parsePersonExists(message) {
     const text = stripQuestionNoise(message);
-    const named = WHO_NAMED.match(text);
-    if (named && !NOT_A_NAME.test(named.groups.name.trim()) && !COUNTING.test(text)) {
+    const counted = COUNT_NAMED.match(text);
+    const named = counted || WHO_NAMED.match(text);
+    if (named && !NOT_A_NAME.test(named.groups.name.trim()) && (counted || !COUNTING.test(text))) {
         const name = EXISTS_TAILS.reduce((rest, tail) => cutTail(rest, tail), named.groups.name.trim()).trim();
         return { intent: 'person_exists', confidence: 0.88, entities: { targetName: makeNameAlternatives(name), rawName: name.toLocaleLowerCase('vi-VN') } };
     }

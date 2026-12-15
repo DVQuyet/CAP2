@@ -10,6 +10,8 @@ const MEMBERS = words(`${HEAD}(?: hiện| thì)? (?:có (?:tất cả |cả th�
 const CHILDREN = words(`${HEAD} có (?:bao nhiêu|mấy) (?:người |đứa )?(?<kind>con trai|con gái|con)${ENDING}`);
 // Không phải gia đình của một người: nhà thờ họ, nhà nội/ngoại, nhà vợ/chồng (bên thông gia), "nhà ta".
 const NOT_PERSON = words('\\bthờ\\b|\\bhọ\\b|^(?:bên )?(?:nội|ngoại)(?: tôi| mình)?$|^(?:vợ|chồng)(?! chồng)\\b|^ta$|\\bdòng\\b');
+// "Nhà vợ tôi có mấy người?": gia đình cha mẹ của vợ/chồng người hỏi (trước đây trả tổng số cả dòng họ).
+const SPOUSE_SIDE = words('^(?<spouse>vợ|chồng)(?: tôi| mình| tui)?$');
 const CHILD_FILTERS = { 'con trai': 'son', 'con gái': 'daughter' };
 
 function parseHousehold(message) {
@@ -17,6 +19,11 @@ function parseHousehold(message) {
     const kids = CHILDREN.match(text);
     const found = kids || MEMBERS.match(text);
     const name = found && found.groups.name.trim();
+    const spouse = !kids && name && SPOUSE_SIDE.match(name);
+    if (spouse) {
+        const person = { self: true, names: [], spouseSide: spouse.groups.spouse.toLocaleLowerCase('vi') };
+        return { intent: 'household', confidence: 0.86, graphOnly: true, entities: { person } };
+    }
     if (!name || NOT_PERSON.test(name)) return null;
     const self = isSelf(name);
     if (!kids) {

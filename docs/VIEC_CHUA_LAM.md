@@ -6,6 +6,27 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt tự động 11/12/2026 (chiều) – trợ lý trả lời thêm nhiều câu hỏi thường ngày
+
+Chi tiết: `docs/tu-dong/NHAT_KY.md`, bản gốc `docs/tu-dong/goc/2026-12-11_1225/`. Không commit, không push.
+
+Đã làm (việc 43–52): "ngày dương" không còn bị hiểu là "dượng"; đếm theo chi, theo họ, tuổi trung bình; ngày cưới; liệt kê
+theo đời, còn sống, đã mất; đổi ngày âm/dương; quê quán, con nuôi, thọ nhất, chưa lập gia đình; sinh nhật, mất bao lâu,
+anh chị em khác mẹ; đếm trùng tên, quê nội/ngoại; "nhà vợ/chồng tôi"; đếm con của một người, con cả của "tôi", em út và
+người lớn nhất trong anh chị em, đếm anh em trai/chị em gái. Số đo: Backend 714/714; e2e 200/200 + 23/23; accent 422/422; check-file-size,
+check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm nào" ở lượt sáng đã xong.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Frontend: 3 test `treeScene.snapshot` (random120/500/2000) vẫn đỏ, kể cả ở commit chụp ảnh chuẩn `3c347a6` trên Linux; chạy `npm test` trên máy để đối chiếu | S |
+| Lỗi thật: thứ tự anh chị em trên cây đổi theo thứ tự dữ liệu vào khi có người thiếu ngày sinh – `docs/tu-dong/de-xuat/thu-tu-anh-chi-em-tren-cay.md` (cần quyết vì đổi ảnh chuẩn) | S |
+| Cuối `Frontend/src/features/tree/components/FamilyTreeEditor.jsx` có chú thích chứa họ tên người thật (danh sách "thêm con cho…") đang nằm trong git; xem có cần nhập vào gia phả rồi bỏ khỏi mã (chưa động vào) | S |
+| Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
+| Câu không dấu "con cua chu nam la ai" báo "chưa tìm thấy chu của bạn" (cũng ảnh hưởng hỏi ngày cưới, nghề) | M |
+| "Cháu gái của bà Mai lấy chồng chưa?" đi tìm người tên "gái của bà Mai"; "Con lớn tên gì" (hỏi tiếp) chưa hiểu | M |
+| Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |
+| Nhóm xem lại: câu đổi ngày âm/dương trả lời bằng tính lịch, không đọc dữ liệu dòng họ | S |
+
 ## Lượt tự động 11/12/2026 (sáng) – ảnh xuất cây, câu hỏi về gia đình
 
 Chi tiết: `docs/tu-dong/NHAT_KY.md`, bản gốc `docs/tu-dong/goc/2026-12-11_0730/`. Không commit, không push.

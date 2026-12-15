@@ -35,6 +35,14 @@ const ABBREVIATIONS = [
     // "ông nội và bà nội tôi", "bố và mẹ tôi": gộp về cụm đã có trong bảng xưng hô (trước đây hiểu là tên một người).
     [re(`${B}ông (nội|ngoại) (?:và|với) bà \\1(?=\\s+(?:tôi|mình|tui|của)${E})`), 'ông bà $1', null, 'kin'],
     [re(`${B}(bố|cha|ba) (?:và|với) (mẹ|má)(?=\\s+(?:tôi|mình|tui|của)${E})`), '$1 $2', null, 'kin'],
+    // Cách nói khác của câu đã hiểu được (cả câu, chỉ câu có dấu): đổi về dạng quen thuộc cho các parser sẵn có.
+    [re(`^(?:họ và tên|họ tên)(?: đầy đủ)?(?: của)? (.+? (?:tôi|mình))(?: là gì)?(?=\\s*[?.!]*$)`, 'iu'), '$1 tên là gì', null, 'sentence'],
+    [re(`^(?:tôi|mình) tên (?:là )?gì(?=\\s*[?.!]*$)`, 'iu'), 'tôi là ai', null, 'sentence'],
+    [re(`^(.+?) là ai trong (?:dòng )?họ(?: mình| ta)?(?=\\s*[?.!]*$)`, 'iu'), '$1 là ai', null, 'sentence'],
+    [re(`^(?:hãy )?kể(?: cho (?:tôi|mình|tui) nghe)? về (?:cuộc đời (?:của )?)?(?!dòng|họ|gia|lịch|sự|kỷ|ngày|giỗ|phong)(.+?)(?=\\s*[?.!]*$)`, 'iu'), '$1 là ai', null, 'sentence'],
+    [re(`^(?:mấy|các) (?:đứa )?(em|anh|chị|con|cháu) (?:của )?(tôi|mình)(?: tên (?:là )?gì| là ai| là những ai)(?=\\s*[?.!]*$)`, 'iu'), '$1 của $2 là ai', null, 'sentence'],
+    [re(`^(?:(?:nhà|gia đình) (?:tôi|mình) có (?:bao nhiêu|mấy) (?:người )?anh (?:chị )?em|anh (?:chị )?em trong (?:nhà|gia đình) (?:tôi|mình)(?: gồm)?(?: có)?(?: những)? ai)(?=\\s*[?.!]*$)`, 'iu'), 'anh chị em của tôi gồm những ai', null, 'sentence'],
+    [re(`^(.+?) (?:và|với) (.+?),? ai (?:sinh|ra đời) trước(?: ai)?(?=\\s*[?.!]*$)`, 'iu'), 'ai lớn tuổi hơn, $1 hay $2', null, 'sentence'],
     // "Ông Hòa có bao nhiêu cháu?", "Bố tôi có mấy anh chị em?" -> hỏi danh sách theo cách gọi (người hỏi là "tôi" thì để
     // parser xưng hô sẵn có lo). Cả câu, chỉ câu có dấu.
     [re(`^(?!(?:tôi|mình|tui)\\s)(.+?) có (?:bao nhiêu|mấy) (?:người )?(anh chị em|anh em|chị em|con dâu|con rể|cháu|chắt)((?: (?:ruột|họ|nội|ngoại|trai|gái))?)(?=\\s*[?.!]*$)`, 'iu'), '$2$3 của $1 gồm những ai', null, 'sentence'],

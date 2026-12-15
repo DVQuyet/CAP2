@@ -60,6 +60,26 @@ function describeHousehold(graph, person, { self = false } = {}) {
     return { answer: [heading, ...lines.filter(Boolean)].join('\n'), members };
 }
 
+// Hàm thuần: nhà vợ/chồng = cha mẹ và anh chị em của vợ/chồng (kể cả chính người đó).
+function describeSpouseSide(graph, person, word) {
+    const gender = word === 'vợ' ? 2 : 1;
+    const spouses = spousesOf(graph, Number(person.id)).filter((spouse) => Number(spouse.gender) === gender);
+    if (!spouses.length) return { answer: `Gia phả chưa ghi ${word} của bạn.`, members: [] };
+    const members = [];
+    const blocks = spouses.map((spouse) => {
+        const { parents, siblings } = birthFamilyOf(graph, Number(spouse.id));
+        const name = relationshipEngine.personName(spouse);
+        if (!parents.length) return `Gia phả chưa ghi cha mẹ của ${word} bạn (${name}) nên tôi chưa biết nhà ${word} gồm những ai.`;
+        members.push(spouse, ...parents, ...siblings);
+        return [
+            `Theo gia phả, nhà ${word} bạn (cha mẹ và anh chị em của ${name}) có ${parents.length + siblings.length + 1} người tính cả ${name}:`,
+            `- cha mẹ: ${parents.map(label).join(', ')}`,
+            siblings.length ? `- ${siblings.length} anh chị em: ${siblings.map(label).join(', ')}` : null,
+        ].filter(Boolean).join('\n');
+    });
+    return { answer: blocks.join('\n'), members };
+}
+
 async function handleHousehold({ res, resolveNamedPerson, clanId, currentMemberId, parsed }) {
     const { intent } = parsed;
     const side = parsed.entities.person;
@@ -70,7 +90,7 @@ async function handleHousehold({ res, resolveNamedPerson, clanId, currentMemberI
     if (!found) return null; // đã hỏi lại chọn người hoặc báo không tìm thấy qua res
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const person = graph.people.get(Number(found.id)) || found;
-    const { answer, members } = describeHousehold(graph, person, { self: side.self });
+    const { answer, members } = side.spouseSide ? describeSpouseSide(graph, person, side.spouseSide) : describeHousehold(graph, person, { self: side.self });
     return {
         success: true,
         intent,
@@ -80,4 +100,4 @@ async function handleHousehold({ res, resolveNamedPerson, clanId, currentMemberI
     };
 }
 
-module.exports = { handleHousehold, describeHousehold };
+module.exports = { handleHousehold, describeHousehold, describeSpouseSide };
