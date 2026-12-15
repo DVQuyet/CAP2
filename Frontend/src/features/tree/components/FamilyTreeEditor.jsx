@@ -12,6 +12,7 @@ import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
 import { TreeLinesLayer, TreeNodesLayer } from "./TreeCanvasLayers";
 import { TreeEmptyState, TreeLoadingState } from "./TreeCanvasState";
 import { shouldSkipNodeDrag } from "../model/touchDrag.js";
+import { resolveNodeDragAction } from "../model/nodeDragEnd.js";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { useTreeSearch } from "../hooks/useTreeSearch";
 import { useNodeDrag } from "../hooks/useNodeDrag";
@@ -1624,16 +1625,14 @@ const coupleActionPerson = useMemo(
     startNodeDrag(event, {
       targets: dragTargetsForPeople([draggedPersonId]),
       onStart: () => setDraggingId(person.id),
-      onEnd: ({ deltaX, deltaY }) => {
+      onEnd: (result) => {
         setDraggingId(null);
-        if (!deltaX && !deltaY) {
-          // Bấm mà không kéo: chọn người này để tô sáng các đường nối của họ.
-          setSelectedType("person");
-          setSelectedCoupleId(null);
-          setSelectedId(person.id);
-          return;
-        }
-        commitNodeMove(originPeople, deltaX, deltaY);
+        const action = resolveNodeDragAction(result, "person");
+        if (action === "cancel") return;
+        if (action === "move") return commitNodeMove(originPeople, result.deltaX, result.deltaY);
+        setSelectedType("person");
+        setSelectedCoupleId(null);
+        setSelectedId(person.id);
       },
     });
   }, [canonicalTree.childRows, canonicalTree.families, commitNodeMove, dragTargetsForPeople, originPositionsOf, people, startNodeDrag, treeViewMode.collapsedIds]);
@@ -1659,13 +1658,12 @@ const coupleActionPerson = useMemo(
         : (movableIds.length ? dragTargetsForPeople(node.personIds) : []),
       threshold: 4,
       onStart: () => setDraggingId(node.id),
-      onEnd: ({ moved, deltaX, deltaY }) => {
+      onEnd: (result) => {
         setDraggingId(null);
-        if (!moved) {
-          options.onClick?.();
-          return;
-        }
-        commitNodeMove(originPeople, deltaX, deltaY);
+        const action = resolveNodeDragAction(result, "display");
+        if (action === "cancel") return;
+        if (action === "move") return commitNodeMove(originPeople, result.deltaX, result.deltaY);
+        options.onClick?.();
       },
     });
   }, [bulkMoveMode, canEditPerson, commitNodeMove, displayNodes, dragTargetsForPeople, originPositionsOf, selectedDisplayNodeIds, startNodeDrag]);
