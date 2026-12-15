@@ -12,7 +12,7 @@ const SELF_WORDS = new Set(['tôi', 'toi', 'mình', 'minh', 'tui', 'tớ']);
 // trong vị trí tên người và tra theo đồ thị gia phả, thay vì tìm người có tên như vậy.
 // Trả về null nếu không có cụm xưng hô nào để bước tìm theo tên xử lý tiếp.
 // chosenTerm(terms): cách đọc đã chọn ở câu hỏi lại trước trong hội thoại ("ba toi" -> 'cha'), hoặc null.
-async function resolveKinshipReference({ clanId, currentMemberId, names = [], chosenTerm = null }) {
+async function resolveKinshipReference({ clanId, currentMemberId, names = [], chosenTerm = null, forced = null }) {
     const sourcePersonId = Number(currentMemberId);
     if (!Number.isFinite(sourcePersonId) || sourcePersonId <= 0) return null;
 
@@ -38,7 +38,7 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
             // Cách gọi đứng một mình ("Ông nội sinh năm nào", "Con của mẹ") là của người hỏi; còn từ lạ ("bà Hoa") thì là tên.
             const selfOnly = split.rest.every((word) => SELF_WORDS.has(word));
             if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) {
-                const ofName = await resolveKinOfName({ clanId, name }); // "vợ của chú Nam"
+                const ofName = await resolveKinOfName({ clanId, name, forced }); // "vợ của chú Nam"
                 if (ofName) return ofName;
                 continue;
             }

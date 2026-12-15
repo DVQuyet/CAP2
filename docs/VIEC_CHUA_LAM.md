@@ -18,12 +18,11 @@ check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm n
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Frontend: 3 test `treeScene.snapshot` (random120/500/2000) vẫn đỏ, kể cả ở commit chụp ảnh chuẩn `3c347a6` trên Linux; chạy `npm test` trên máy để đối chiếu | S |
+| Frontend: 3 test `treeScene.snapshot` (random120/500/2000) đỏ trên Linux, kể cả ở `3c347a6`. Đã đối chiếu ngày 15/12 trên Windows, Node 26.9.0 đạt 263/263. Còn tìm nguyên nhân khác biệt trên Linux. | S |
 | Lỗi thật: thứ tự anh chị em trên cây đổi theo thứ tự dữ liệu vào khi có người thiếu ngày sinh – `docs/tu-dong/de-xuat/thu-tu-anh-chi-em-tren-cay.md` (cần quyết vì đổi ảnh chuẩn) | S |
 | Cuối `Frontend/src/features/tree/components/FamilyTreeEditor.jsx` có chú thích chứa họ tên người thật (danh sách "thêm con cho…") đang nằm trong git; xem có cần nhập vào gia phả rồi bỏ khỏi mã (chưa động vào) | S |
 | Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
-| Câu không dấu "con cua chu nam la ai" báo "chưa tìm thấy chu của bạn" (cũng ảnh hưởng hỏi ngày cưới, nghề) | M |
-| "Cháu gái của bà Mai lấy chồng chưa?" đi tìm người tên "gái của bà Mai"; "Con lớn tên gì" (hỏi tiếp) chưa hiểu | M |
+| 15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động. Cần hỏi lại ý người dùng. “chu nam lam nghe gi” đã hiểu. | M |
 | Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |
 | Nhóm xem lại: câu đổi ngày âm/dương trả lời bằng tính lịch, không đọc dữ liệu dòng họ | S |
 
@@ -37,12 +36,10 @@ trợ lý trả lời "tuổi con gì", "nhà X có mấy người", con theo th
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Frontend: 3 test `treeScene.snapshot` (random120/500/2000) đỏ từ trước; chạy `npm test` trên máy để đối chiếu | S |
 | Thử xuất ảnh có ảnh đại diện trên bản chạy thật (CORS máy chủ ảnh) và trên iPhone/Safari | S |
 | Nhóm xem lại cách hiểu "gia đình X" (vợ/chồng + con; chưa lập gia đình thì cha mẹ + anh chị em) | S |
 | "Nhà ngoại/nhà vợ tôi có mấy người?" còn trả số cả dòng họ | S |
 | "Ai trên 80 tuổi?", "Ai tuổi Thìn?", "Ai cùng tuổi với tôi?" chưa trả lời được | M |
-| "X cưới năm nào?" chưa trả lời được | S |
 
 ## Lượt tự động 11/12/2026 (rạng sáng) – AI hỏi tuổi, người thân của người khác, ngày sinh, xuất ảnh cây
 
@@ -57,10 +54,8 @@ Số đo: Backend 652 → 670 test; e2e chính 200/200 + hội thoại 23/23; ac
 | Việc còn mở | Công sức |
 | --- | --- |
 | **Kiểm tra DB đang dùng:** trước khi sửa (việc 25), hàm `fmtSqlDate` có thể đã lưu ngày sinh/mất/cưới **lùi một ngày** (máy giờ +7). So vài người có giấy tờ; nếu lệch thì sửa dữ liệu (cần quyết, không tự động). | S |
-| Trước khi commit: chạy `npm run lint && npm run build && npm test` ở `Frontend` (lượt này chỉ kiểm riêng các file xuất ảnh). | S |
 | Nâng ngưỡng CI accent lên 391, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md`. | S |
-| Chưa hiểu: "Trong họ có ai quê Hà Tĩnh?", "Chú Nam tuổi con gì?", "Bà cô Năm là ai?", "Cháu gái của bà Hoa lấy chồng chưa?", "Trong họ ai lớn tuổi hơn ông Hưng?". | M |
-| Không dấu: "toi goi vo cua chu nam la gi" chưa hiểu. | S |
+| “Bà cô Năm là ai?” vẫn chưa phân biệt được danh xưng ghép và tên riêng. | M |
 
 ## Lượt tự động 10/12/2026 (tối) – AI hỏi quan hệ: nhãn, thông gia, "A là gì của B", phương ngữ Trung
 
@@ -76,7 +71,7 @@ Số đo: Backend 621 → 652 test; e2e chính 200/200 + hội thoại 21 → 23
 | Việc còn mở | Công sức |
 | --- | --- |
 | ~~Nâng ngưỡng accent lên 362~~ Thay bằng mục 391 ở lượt 11/12. | S |
-| Frontend `tests/treeScene.snapshot.test.js`: ba mẫu random120/500/2000 lệch mã băm ở Node 22.23 và 24.24 trên Linux, kể cả ở commit tạo ảnh chuẩn `3c347a6`. Cần chạy trên máy; nếu đỏ thì CI Node 22 đang đỏ, xem lại cách vẽ rồi mới chạy `treeSceneUpdate.js`. | S |
+| Frontend `tests/treeScene.snapshot.test.js` lệch mã băm trên Linux ở Node 22.23 và 24.24. Kết quả đối chiếu Windows nằm ở mục đầu. | S |
 | ~~"Bố tôi là gì của Trần Văn Hưng?", "Bà nội là gì của X", "Chú tôi là gì của X"~~ Xong (việc 8). Còn "Chú út là gì của X" (danh xưng + thứ bậc) và "ba toi …" không dấu hai nghĩa: đi đường cũ. | M |
 | ~~"Bên nội của bố tôi"~~ Xong (việc 9); còn "ben noi cua ba toi" không dấu hai nghĩa (unknown như cũ). | S |
 | "chắt nội/chắt ngoại": cần thống nhất nghĩa (nhãn describeKinship đời thứ 3 không tách nội/ngoại). | S |
@@ -125,7 +120,6 @@ của text/relationshipParser; đã thử sửa nhãn, không ăn nên hoàn tá
 | ~~Nhãn chiều ngược của `describeKinship` lệch một đời~~ Xong ở lượt tự động 10/12 (tối). | M |
 | ~~Hai người thông gia bị gọi "anh họ"; câu đo "A với B có họ hàng không"~~ Xong ở lượt tự động 10/12 (tối). | M |
 | ~~`typingNormalizer` đổi "là chi" thành "là chị"~~ Xong ở lượt tự động 10/12 (tối) (câu có dấu; câu không dấu "la chi" để nguyên). | S |
-| ~~Lexicon thiếu "mệ nội", "ôn nội"~~ Xong ở lượt tự động 10/12 (tối); còn "chu nam goi toi la gi" không dấu đọc thành "chú năm". | S |
 | ~~"Bên ngoại của Trần Văn A"~~ Xong ở lượt tự động 10/12 (tối). | S |
 
 **Bàn giao:** main local `49324e0`, chưa push. Worktree subagent ở `.claude/worktrees/agent-*` (nhánh đã gộp, có thể dọn).

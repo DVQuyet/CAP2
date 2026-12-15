@@ -1,8 +1,7 @@
 // Chuẩn hóa cách gõ thực tế trước khi phân tích câu hỏi: lời xã giao ("cho mình hỏi ... ạ"),
 // viết tắt (a/c/e, ck/vk, bn, ko), vài lỗi gõ phổ biến. Không đổi tên riêng và không bỏ/thêm dấu cho phần còn lại.
-//
-// Nguyên tắc: thà bỏ sót một từ đệm còn hơn làm hỏng tên người ("Nguyễn Thị Tui", "Đinh Ko", "Trần Văn Với").
 
+const { pattern } = require('./text/pattern');
 const { plainLower } = require('./text/vietnameseText');
 const { orderFromWord } = require('./kinshipBirthOrder');
 const { repairTypos, repairAbbreviations } = require('./text/repair');
@@ -68,9 +67,8 @@ function stripNarrative(text) {
     return text;
 }
 
-// Thứ bậc kiểu Nam Bộ đi sau xưng hô ("chú út", "anh hai", "thím ba") không phải tên người và không đổi quan hệ.
 const ORDER_WORDS = '(?:hai|ba|tư|năm|út|cả|trưởng|sáu|bảy|tám|chín|mười)';
-// Thứ bậc được GIỮ LẠI (kinOrder) để chatbot lọc đúng chú/bác/cô... (xem kinshipBirthOrder.js), không còn bị bỏ hẳn.
+const OWN_ORDER = pattern('^ (?:của )?{self}\\b');
 const NOT_ORDER_FOLLOWER = new Set(['người', 'đời', 'tuổi', 'ngày', 'tháng', 'mươi', 'trăm', 'nghìn', 'con', 'cháu', 'anh', 'chị', 'em', 'nhà', 'họ', 'chi', 'tộc', 'nhánh', 'phòng', 'dòng', 'gia']);
 // "năm" vừa là thứ bậc ("chú năm") vừa là năm tháng: chỉ nhận khi chữ đi sau không phải từ chỉ thời gian.
 const NOT_NAM_FOLLOWER = new Set(['sinh', 'mất', 'nào', 'nay', 'ngoái', 'trước', 'sau', 'qua', 'tới', 'đó', 'ấy', 'vừa', 'xưa']);
@@ -95,8 +93,6 @@ const BARE_KIN_WHO = new RegExp(`^${KIN_AFTER}\\s+${QUESTION_WORD}(?:\\s+trong\\
 const BARE_KIN_CHILDREN = new RegExp(`^${KIN_AFTER}\\s+có\\s+(?:mấy|bao nhiêu)\\s+(?:người\\s+)?con(?:\\s+không)?$`, 'iu');
 const BARE_KIN_SPOUSE = new RegExp(`^${KIN_AFTER}\\s+có\\s+(vợ|chồng)\\s+chưa$`, 'iu');
 
-// Xưng hô miền Nam không kèm "của tôi": "dượng út tên gì" -> "dượng của tôi tên gì". Chỉ đổi khi cả câu đúng mẫu
-// (không có tên riêng đi kèm) nên không ảnh hưởng tên người như "Nguyễn Văn Út".
 function rewriteRegionalKinship(text, plain, info = {}, southHint = false) {
     let hadOrder = false;
     let result = text.replace(KIN_WITH_ORDER, (matched, kin, order, offset, whole) => {
@@ -106,7 +102,6 @@ function rewriteRegionalKinship(text, plain, info = {}, southHint = false) {
         if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return matched;
         const next = (whole.slice(offset + matched.length).match(/^\s+(\S+)/u) || [])[1];
         if (next && (/^\d/.test(next) || NOT_ORDER_FOLLOWER.has(next.toLowerCase()))) return matched;
-        // "ut" không dấu chỉ là thứ bậc khi câu không dấu hoàn toàn; "ba/hai" không dấu quá dễ nhầm nên không xét.
         if (word === 'ut' && !plain) return matched;
         if (!plain && kin.toLowerCase() === 'chi') return matched; // câu có dấu mà còn "chi" không dấu: chi họ (nhánh), không phải chị
         if (!plain && /^(?:ca|truong|tu|sau|bay|tam|chin|muoi|nam)$/.test(word)) return matched;
@@ -117,6 +112,11 @@ function rewriteRegionalKinship(text, plain, info = {}, southHint = false) {
             // "co/di/mo" trùng từ thường (có/đi/mợ): chỉ nhận ở đầu câu hoặc sau "của".
             if (/^(?:co|di|mo)$/.test(kin.toLowerCase()) && prev && prev !== 'cua') return matched;
             if (next && PLAIN_NOT_FOLLOWER.has(next)) return matched;
+            // Giữ cả tên và khả năng chỉ thứ bậc cho đến khi tra gia phả.
+            if (PLAIN_ORDER_ACCENT[word] === 'năm' && !info.preferOrder && !OWN_ORDER.match(whole.slice(offset + matched.length))) {
+                info.possibleOrder = { title: matched, word, order: orderFromWord('năm', PLAIN_KIN_ACCENT[kin], false) };
+                return matched;
+            }
         }
         if (word === 'năm' && next && NOT_NAM_FOLLOWER.has(next.toLowerCase())) return matched;
         hadOrder = true;
@@ -256,14 +256,13 @@ function normalizeCore(message, info) {
     return text.replace(/\s+/g, ' ').trim();
 }
 
-const normalizeTyping = (message) => normalizeCore(message, {});
+const normalizeTyping = (message, preferOrder = false) => normalizeCore(message, { preferOrder });
 
-// Như normalizeTyping nhưng kèm thứ bậc đã nhận ra: { text, kinOrder: { kin, word, kind, n, south } | null }.
 function normalizeTypingDetailed(message) {
     const info = {};
     const text = normalizeCore(message, info);
     const repairs = info.repairs;
-    return { text, kinOrder: info.order || null, meta: { repairs, confidence: 0.95 ** repairs.length } };
+    return { text, kinOrder: info.order || null, possibleOrder: info.possibleOrder, meta: { repairs, confidence: 0.95 ** repairs.length } };
 }
 
 module.exports = { normalizeTyping, normalizeTypingDetailed };

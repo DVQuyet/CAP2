@@ -1,8 +1,5 @@
-// Thông tin của người thân của một người khác: "Vợ của Đinh Văn Lâm sinh năm nào?", "Con trai của Đinh Văn Lâm
-// quê ở đâu?", "vo cua dinh van lam sinh nam nao"; và chuỗi xưng hô của chính người hỏi: "Vợ của ông nội tôi sinh năm nào?".
-// Đọc chữ có dấu (accentMatch), không bỏ dấu.
-// Trả { intent: 'person_info', subtype, entities, relationOf? }: relationOf.keys là chuỗi xưng hô đi từ người chủ
-// ("con trai của vợ của X" -> ['vợ', 'con trai']). Handler thông tin người (dataIntentHandlers) tra và che liên hệ như cũ.
+// Thông tin của người thân trong câu hỏi như "Vợ của Đinh Văn Lâm sinh năm nào?".
+// relationOf.keys đi từ người gốc ra ngoài. Handler thông tin người vẫn kiểm tra quyền xem.
 const { splitKinshipTerms } = require('../kinshipTermService');
 const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words } = require('./accentMatch');
@@ -11,6 +8,7 @@ const { PERSON_FIELDS, personTarget } = require('./person');
 const OF_WORD = words('\\bcủa\\b');
 const COUNTING = words('\\b(?:bao nhiêu|mấy|số lượng|tổng số|thống kê|đếm)\\b');
 const OF_ONLY = words('^của$');
+const ELDEST = words('^con {eldest} của (?<owner>.+?)$');
 const RANKING = words('\\bai\\b.*\\bnhất$'); // "con của X ai nhỏ tuổi nhất": hỏi chọn người, không phải tuổi một người
 const SELF_WORDS = words('^(?:tôi|mình|tui|tớ)$');
 const PRONOUN_WORDS = words('^(?:ấy|đó|này|kia|họ|nó)$');
@@ -39,6 +37,10 @@ function parseRelatedPersonInfo(message) {
     if (!subtype || COUNTING.test(text) || RANKING.test(text)) return null;
     const target = personTarget(text);
     if (!target) return null;
+    const eldest = subtype === 'birth_info' && ELDEST.match(target);
+    if (eldest && !SELF_WORDS.test(eldest.groups.owner)) {
+        return { intent: 'person_info', confidence: 0.84, subtype, entities: makeNameAlternatives(eldest.groups.owner), relationOf: { eldest: true, label: 'con cả' } };
+    }
     const { terms, rest } = splitKinshipTerms(target);
     if (!terms.length || terms.some((term) => term.keys.length !== 1)) return null;
     const hasOf = OF_WORD.test(target);
@@ -66,9 +68,7 @@ function parseRelatedPersonInfo(message) {
     if (!kinOnlyPrefix(target, terms, rest.length)) return null;
     const owner = lastWords(target, rest.length);
     return {
-        intent: 'person_info',
-        confidence: 0.8,
-        subtype,
+        intent: 'person_info', confidence: 0.8, subtype,
         entities: makeNameAlternatives(owner),
         relationOf: { keys: terms.map((term) => term.keys[0]).reverse(), label: terms.map((term) => term.keys[0]).join(' của ') },
     };

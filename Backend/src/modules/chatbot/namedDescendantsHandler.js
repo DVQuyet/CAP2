@@ -1,7 +1,7 @@
 // Trả lời "Chắt của cụ Đinh Công Thành gồm những ai?" (intent named_descendants, parser intents/namedDescendants.js).
 // Tìm người theo tên trong đúng dòng họ (memberSearch: thành viên thường không thấy người bị ẩn), trùng tên thì hỏi lại
 // rồi nhớ lựa chọn; đi xuống theo resolveKinshipChain như câu "<quan hệ> của <tên>".
-// Chỉ trả tên người, không trả thông tin liên hệ.
+const { describeMarriages, childMatches } = require('./descendantMarriages');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const { pickRelationshipReading } = require('./relationshipParsing');
@@ -11,7 +11,6 @@ const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 
 const INTENT = 'relationship_expression';
 const nameOf = (person) => relationshipEngine.personName(person);
-const listNames = (people) => people.map(nameOf).filter(Boolean).join(', ');
 
 // Người gốc: người đã chọn ở lượt hỏi lại (turn.forced) hoặc kết quả tìm theo tên.
 async function findBase({ clanId, personName, turn }) {
@@ -47,11 +46,11 @@ async function selfBase({ clanId, currentMemberId }) {
 }
 
 async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn }) {
-    const { personName, terms, chain, readings, gender, self } = parsed.entities || {};
-    const firstLabel = String((terms || []).join(' của '));
+    const { personName, terms, chain, readings, gender, self, marriage } = parsed.entities || {};
+    const suffix = gender ? (gender === 2 ? ' gái' : ' trai') : '';
     if (self && !currentMemberId) return { success: true, intent: INTENT, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
     const search = self ? await selfBase({ clanId, currentMemberId }) : await findBase({ clanId, personName, turn });
-    if (search.status === 'ambiguous') return askWhichPerson({ clanId, personName, label: firstLabel, candidates: search.candidates });
+    if (search.status === 'ambiguous') return askWhichPerson({ clanId, personName, label: terms.join(' của ') + suffix, candidates: search.candidates });
     if (!search.person) {
         return {
             success: true,
@@ -66,8 +65,8 @@ async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn })
     const baseName = self ? 'bạn' : nameOf(base);
     const ast = await pickRelationshipReading({ terms, chain, readings }, { clanId, currentMemberId: base.id, owner: baseName });
     if (ast.clarification) return ast.clarification;
-    const label = `${ast.terms.join(' của ')}${gender ? (gender === 2 ? ' gái' : ' trai') : ''}`;
-    const found = await relationshipEngine.resolveKinshipChain(base.id, ast.terms.slice().reverse(), { clanId });
+    const label = ast.terms.join(' của ') + suffix;
+    const found = marriage && chain.length === 1 ? await childMatches(base.id, clanId) : await relationshipEngine.resolveKinshipChain(base.id, ast.terms.slice().reverse(), { clanId });
     const all = found.ok ? found.last.map((item) => item.person || item) : [];
     const people = gender ? all.filter((person) => Number(person.gender) === gender) : all;
     if (!people.length) {
@@ -80,10 +79,11 @@ async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn })
             people: [],
         };
     }
+    if (marriage) return describeMarriages(await relationshipEngine.loadClanGraph(clanId), base, label, people, found.last);
     return {
         success: true,
         intent: INTENT,
-        answer: `Theo dữ liệu gia phả hiện tại, ${label} của ${baseName} ${people.length > 1 ? 'gồm' : 'là'}: ${listNames(people)}.`,
+        answer: `Theo dữ liệu gia phả hiện tại, ${label} của ${baseName} ${people.length > 1 ? 'gồm' : 'là'}: ${people.map(nameOf).join(', ')}.`,
         confidence: parsed.confidence || 0.8,
         sourcePerson: { id: base.id, name: baseName },
         people: people.map((person) => ({ id: person.id, name: nameOf(person) })),

@@ -2,7 +2,6 @@
 //   - đại từ "ông ấy/bà ấy/người đó…" -> tên người vừa được hỏi tới (xét giới tính);
 //   - câu lược "Thế còn X?", "Còn con của ông ấy?" -> câu đầy đủ dựa trên câu trước;
 //   - đang hỏi lại vì trùng tên: hiểu "1", "người thứ hai", "sinh 1965", tên người.
-// Mọi hàm ở đây là hàm thuần để dễ kiểm thử.
 
 const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
 const { pattern } = require('./text/pattern');
@@ -18,6 +17,7 @@ const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|không|bao nhiêu|mấy|nă
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
 const LEADING_KIN = pattern('^{kin} của ');
+const { childFollowUp } = require('./childQuestions');
 
 // "Thế còn Đinh Văn Bình?" -> phần còn lại ("Đinh Văn Bình"); null nếu không phải câu lược.
 function detectEllipsis(message) {
@@ -35,9 +35,7 @@ function replaceInsensitive(text, search, replacement) {
     return `${text.slice(0, index)}${replacement}${text.slice(index + search.length)}`;
 }
 
-// "Còn vợ thì sao?": sau "Con của Đinh Văn Lâm là ai?" -> "vợ của Đinh Văn Lâm là ai?";
-// sau "Đinh Văn Lâm sinh năm nào?" -> "vợ của Đinh Văn Lâm sinh năm nào?" (giữ phần hỏi của câu trước);
-// sau "Ông nội tôi là ai?" để thay như thường.
+// "Còn vợ thì sao?": giữ phần hỏi của câu trước, thay người được hỏi bằng vợ của người đó.
 function rewriteBareKin(rawRest, memory) {
     const question = memory?.lastQuestion;
     // "con vo thi sao" sau câu có dấu: ghép "vợ" (một nghĩa) chứ không ghép "vo" vào câu có dấu; "ba" hai nghĩa giữ nguyên.
@@ -51,6 +49,8 @@ function rewriteBareKin(rawRest, memory) {
 
 // Câu lược -> câu đầy đủ. memory.lastQuestion: câu trước (đã thay đại từ); memory.lastFocusText: tên/xưng hô trong câu đó.
 function rewriteEllipsis(message, memory) {
+    const child = childFollowUp(message, memory?.lastSubject);
+    if (child) return child;
     const rest = detectEllipsis(message);
     if (!rest) {
         const connective = CONNECTIVE.match(String(message || '').normalize('NFC').trim());
@@ -64,9 +64,7 @@ function rewriteEllipsis(message, memory) {
     return BARE_KIN.match(rest) && memory?.lastSubject?.name ? { message: `${rest} của ${memory.lastSubject.name} là ai?`, kind: 'relation' } : null;
 }
 
-// Chọn ứng viên khi đang hỏi lại: số thứ tự, "người thứ hai", năm sinh, hoặc tên/mô tả. Trả id hoặc null.
-// So khớp có dấu qua chooseOption (text/vietnameseText, ba mức): "Hóa" khác "Hòa", câu không dấu vẫn chọn được
-// khi chỉ một người khớp; nhiều người khớp như nhau thì null (không đoán).
+// Chọn theo thứ tự, năm sinh hoặc tên. Nhiều người khớp như nhau thì trả null.
 function selectCandidate(message, candidates = []) {
     const options = candidates.map((item) => ({
         id: item.id,

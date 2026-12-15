@@ -20,7 +20,9 @@ const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { resolveViewerPersonId } = require('./viewerPerson');
 const { ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
 const { canSeeSensitiveRelations } = require('../genealogy/treeVisibility');
-const { normalizeTyping, normalizeTypingDetailed } = require('./typingNormalizer');
+const { normalizeTypingDetailed } = require('./typingNormalizer');
+const { resolvePossibleOrder } = require('./possibleOrder');
+const { clarifyChild } = require('./childQuestions');
 const { runWithQuestion } = require('./text/nameMatch');
 const { runWithKinOrder, getKinOrderContext, labelWithOrder } = require('./kinshipBirthOrder');
 const { withTreeFields, fallbackFlag } = require('./chatbotResponseMeta');
@@ -449,10 +451,10 @@ async function resolveNamedPerson(res, clanId, intent, names, currentMemberId = 
             if (person) return person;
         }
     }
-    const kinship = await resolveKinshipReference({ clanId, currentMemberId, names });
+    const kinship = await resolveKinshipReference({ clanId, currentMemberId, names, forced });
     if (kinship?.status === 'resolved') return kinship.person;
     if (kinship?.status === 'ambiguous') {
-        await ambiguityResponse(res, intent, kinship.candidates, Array.isArray(names) ? names[0] : names, clanId);
+        await ambiguityResponse(res, intent, kinship.candidates, kinship.owner || (Array.isArray(names) ? names[0] : names), clanId);
         return null;
     }
     if (kinship?.status === 'not_found') {
@@ -460,7 +462,7 @@ async function resolveNamedPerson(res, clanId, intent, names, currentMemberId = 
             success: false,
             code: 'PERSON_NOT_FOUND',
             intent,
-            answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy ${labelWithOrder(kinship.label)} của bạn.`,
+            answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy ${labelWithOrder(kinship.label)}${kinship.owner ? '' : ' của bạn'}.`,
             confidence: 0,
         };
         body.personIds = [];
@@ -787,7 +789,7 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
             ? `Theo dữ liệu gia phả hiện tại, ${parsed.entities.parentType === 'both' ? 'cha mẹ' : parsed.entities.parentType === 'mother' ? 'mẹ' : 'bố/cha'} của ${isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : targetName} là: ${formatPeopleList(people)}.${parentResult.inferred ? ' Quan hệ này được suy ra từ dữ liệu vợ/chồng của cha hoặc mẹ trong gia phả.' : ''}`
             : `Theo dữ liệu gia phả hiện tại, tôi chưa thấy dữ liệu ${parsed.entities.parentType === 'mother' ? 'mẹ' : parsed.entities.parentType === 'father' ? 'bố/cha' : 'cha mẹ'} của ${isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : targetName}.`,
         confidence: parentResult.inferred ? Math.min(parsed.confidence, 0.72) : parsed.confidence,
-        subjectPerson: { id: target.id, name: targetName },
+        subjectPerson: isSelfReferenceName(parsed.entities.targetName) ? null : { id: target.id, name: targetName },
         people: people.map((person) => ({ id: person.id, name: relationshipEngine.personName(person) })),
         inferred: parentResult.inferred || false,
         inferredFrom: parentResult.inferredFrom || null,
@@ -1922,8 +1924,7 @@ const withKinOrder = (handler) => (req, res) => runWithKinOrder(
     () => runWithQuestion(req.body?.message || '', () => handler(req, res))
 );
 
-// POST /api/chatbot/ask  (trả JSON, các trường chính của câu trả lời):
-//   success, intent, answer, confidence, planner, suggestions[], needsClarification? + candidates[]
+// POST /api/chatbot/ask
 //   messageId     id tin nhắn trả lời đã lưu (null nếu không lưu được) -> dùng cho POST /messages/:id/feedback;
 //                 lịch sử (GET /history) trả cùng id ở `id`
 //   personIds     mọi id người được nhắc trong câu trả lời, người trọng tâm đứng đầu (cho nút "Xem trên cây"); [] nếu không có
@@ -1936,9 +1937,8 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
     try {
         const body = req.body || {};
         const rawMessage = sanitizeMessage(body.message || '');
-        // Câu dùng để trả lời; có thể được viết lại (đại từ, câu lược, chọn người khi hỏi lại).
-        // Đã bỏ lời xã giao và mở rộng viết tắt (ck/vk, a/c/e, bn...); rawMessage giữ nguyên để lưu lịch sử.
-        let message = normalizeTyping(rawMessage) || rawMessage;
+        const normalized = normalizeTypingDetailed(rawMessage);
+        let message = normalized.text || rawMessage;
         const clanId = toPositiveId(body.clanId || body.clan_id || req.user?.clan_id);
         const accountId = toPositiveId(req.user?.id || req.user?.account_id);
         const currentMemberId = await resolveViewerPersonId(accountId, req.user?.person_id, clanId, body.currentMemberId || body.current_member_id);
@@ -1984,11 +1984,11 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
         const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
         if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject };
-        if (resolution.option) {
-            message = resolution.message;
-        } else if (memory) {
-            // "Thế còn X?", "Còn con của ông ấy?" rồi "ông ấy/bà ấy" -> tên người vừa nhắc; sai giới tính/đời thì hỏi lại.
-            message = rewriteEllipsis(message, memory)?.message || message;
+        if (resolution.option) message = resolution.message;
+        else if (memory) {
+            const followUp = rewriteEllipsis(message, memory);
+            message = followUp?.message || message;
+            if (followUp?.subject) turn.forced = { personId: followUp.subject.id, subject: followUp.subject.name };
             if (findPronoun(message)) {
                 const pronounGraph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
                 const rewritten = rewritePronoun(message, memory, (id) => pronounGraph?.people.get(Number(id)) || null, { selfId: currentMemberId });
@@ -1996,8 +1996,9 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
                 if (rewritten) message = rewritten.message;
             }
         }
-        res.locals.chatbotTurn.message = message;
-
+        const order = await resolvePossibleOrder(turn, normalized.possibleOrder, message);
+        turn.message = message = order.message;
+        if (order.candidates) return ambiguityResponse(res, 'kinship_birth_order', order.candidates, normalized.possibleOrder.title, clanId);
         const kinOrderQuestion = await askKinOrderClarification({ res, clanId, currentMemberId, message });
         if (kinOrderQuestion) return kinOrderQuestion;
 
@@ -2060,9 +2061,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             return res.json(responsePayload);
         }
 
-        // Quan hệ của một người có tên ("cha của Đinh Viết Lâm", "vợ của X", "mẹ của vợ của X"):
-        // trả lời thẳng từ đồ thị gia phả, không cần gọi AI lập kế hoạch.
-        const namedRelationshipPayload = await handleNamedRelationshipExpression({ clanId, message, forced: res.locals.chatbotTurn.forced });
+        const namedRelationshipPayload = clarifyChild(message, memory?.lastSubject) || await handleNamedRelationshipExpression({ clanId, message, forced: turn.forced });
         if (namedRelationshipPayload && res.locals.chatbotTurn.forced) res.locals.chatbotTurn.forced = null;
         if (namedRelationshipPayload?.needsClarification) await persistPendingFromPayload(turn, namedRelationshipPayload, message);
         // Yêu cầu tạo sự kiện/lời nhắc ("nhắc tôi giỗ ông nội 15/3 âm lịch"): dựng bản nháp để người dùng bấm lưu.
@@ -2225,7 +2224,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             || responsePayload.targetPerson
             || singlePerson
             || null;
-        const subject = subjectPerson?.id ? { id: Number(subjectPerson.id), name: subjectPerson.name || null } : (memory?.lastSubject || null);
+        const subject = subjectPerson?.id ? { id: Number(subjectPerson.id), name: subjectPerson.name || null } : null;
         const answerPeople = (responsePayload.people || []).filter((item) => item?.id).slice(0, 10).map((item) => ({ id: Number(item.id), name: item.name || null }));
         const entityNames = Array.isArray(parsed.entities) ? parsed.entities : [].concat(parsed.entities?.targetName || []);
         const focusText = findFocusText(message, [subjectPerson?.name, ...entityNames, parsed.entities?.kinshipTerm]);

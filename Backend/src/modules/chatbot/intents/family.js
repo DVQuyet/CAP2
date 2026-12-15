@@ -5,7 +5,7 @@ const { stripQuestionNoise, makeNameAlternatives } = require('./shared');
 const { words, cutTail, cutHead, isSelf } = require('./accentMatch');
 
 // Đuôi hỏi cắt riêng trước khi khớp: tên người đứng cuối mẫu nên đuôi gõ thiếu dấu ("la ai") không bị nuốt vào tên.
-const ASK_END = words(' (?:là ai|là gì|tên gì|là những ai|gồm những ai|gồm ai)$');
+const ASK_END = words(' (?:là ai|là gì|tên (?:là )?gì|là những ai|gồm những ai|gồm ai)$');
 const withoutAsk = (text) => cutTail(text, ASK_END);
 // "Tên vợ chú Nam", "Cho biết tên mẹ của X": bỏ phần "tên" đứng đầu để đọc như câu hỏi người.
 const NAME_HEAD = words('^(?:cho (?:tôi |mình )?biết )?tên (?:của )?(?=(?:vợ|chồng|bố|cha|mẹ)\\s)');
@@ -49,7 +49,8 @@ function childFilterOf(word) {
 
 const HAS_CHILD_WORD = words('\\bcon\\b');
 // "con trai trưởng", "con gái út": giới tính đi kèm thứ bậc (trước đây unknown).
-const TYPED_CHILD = words(`^(?:ai là )?con (?:(?<sex>trai|gái) )?(?<kind>nuôi|riêng|ruột|trưởng|cả|út|đầu lòng|đầu|lớn nhất|lớn|nhỏ nhất|bé nhất|thứ \\S+) của (?<name>.+?)$`);
+const TYPED_CHILD = words(`^(?:ai là )?con (?:(?<sex>trai|gái) )?(?<kind>nuôi|riêng|ruột|{eldest}|út|nhỏ nhất|bé nhất|thứ \\S+) (?:của|nhà) (?<name>.+?)$`);
+const BARE_CHILD = words('^con (?<kind>trai|gái) (?:của )?(?<name>{title} .+?) {ask:who}$');
 // "Trưởng nam / trưởng nữ / út nữ của X" (không có chữ "con").
 const TITLED_CHILD = words('^(?:ai là )?(?<kind>trưởng|út) (?<sex>nam|nữ) của (?<name>.+?)$');
 const TITLED_SEX = words('^nam$');
@@ -57,7 +58,8 @@ const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người
 // "Con trai của bố tôi có mấy người?" (trước đây đếm cả dòng họ).
 const COUNT_OF_PARENT = words('^con(?: (?<kind>nuôi|riêng|ruột|trai|gái))? của (?<name>.+?) có (?:mấy|bao nhiêu) (?:người|đứa)$');
 const CHILDREN_OF = [
-    words('^con của (?<name>.+?) (?:là ai|gồm ai|là những ai)$'),
+    words('^con của (?<name>.+?) (?:là ai|gồm ai|là những ai|tên (?:là )?gì)$'),
+    words('^tên (?:của )?con của (?<name>.+?)(?: là gì)?$'),
     words('^ai là con của (?<name>.+)$'),
     words('^(?<name>.+?) có (?:mấy )?(?:người )?con\\b'),
 ];
@@ -81,7 +83,7 @@ function parseChildren(message) {
         return { intent: 'list_children', confidence: 0.86, entities: { targetName: makeNameAlternatives(ranked.groups.name), order } };
     }
     // "Con nuôi/con trưởng/con thứ hai của X là ai". "Con cả/con thứ hai của tôi" cũng nhận; "con nuôi của tôi" để tra xưng hô.
-    const typed = TYPED_CHILD.match(withoutAsk(text));
+    const typed = TYPED_CHILD.match(withoutAsk(text)) || BARE_CHILD.match(text);
     const kind = typed ? childFilterOf(typed.groups.kind) : null;
     if (kind && (kind.order || !isSelf(typed.groups.name))) {
         const sex = typed.groups.sex ? childFilterOf(typed.groups.sex) : {};
@@ -105,13 +107,7 @@ function parseChildren(message) {
     const target = found ? found.groups.name : '';
     // "Con của tôi", "Tôi có mấy người con": người hỏi là gốc, để tra xưng hô xử lý.
     if (!target || isSelf(target)) return null;
-    return {
-        intent: 'list_children',
-        confidence: 0.88,
-        entities: {
-            targetName: makeNameAlternatives(target),
-        },
-    };
+    return { intent: 'list_children', confidence: 0.88, entities: { targetName: makeNameAlternatives(target) } };
 }
 
 const HUSBAND = words('^chồng$');
@@ -134,7 +130,7 @@ function spouseWithoutOf(text) {
 // "Lý Thị Mơ là vợ ai?", "Trần Văn Nam là chồng của ai?": hỏi người bên kia của hôn nhân.
 const SPOUSE_OF_WHOM = words('^(?<name>.+?) là (?<who>vợ|chồng)(?: của)? (?:ai|người nào)$');
 // "Cô tôi lấy chồng chưa?", "Đinh Văn Lâm có vợ chưa": hỏi vợ/chồng (trước đây trả lời "cô bạn là …").
-const HAS_SPOUSE = words('^(?<name>.+?) (?:đã )?(?:có|lấy) (?<who>vợ|chồng)(?: chưa| hay chưa| rồi chưa)$');
+const HAS_SPOUSE = words('^(?<name>.+?) (?:đã )?(?:(?:có|lấy|cưới) (?<who>vợ|chồng)|{marriage})(?: chưa| hay chưa| rồi chưa)$');
 
 function parseSpouse(message) {
     const text = cutHead(stripQuestionNoise(message), NAME_HEAD);
@@ -150,6 +146,8 @@ function parseSpouse(message) {
     }
     const has = HAS_SPOUSE.match(text);
     if (has && !isSelf(has.groups.name)) {
+        const descendants = require('./descendantMarriage').parseDescendantMarriage(has.groups.name);
+        if (descendants) return descendants;
         return { intent: 'find_spouse', confidence: 0.84, entities: { spouseType: spouseType(has.groups.who), targetName: makeNameAlternatives(has.groups.name) } };
     }
     const ofWhom = SPOUSE_OF_WHOM.match(text);
@@ -182,8 +180,8 @@ function parseSpouse(message) {
 
 // Câu không dấu "ai la ba cua X": giữ cách hiểu của bản cũ (cha).
 const WHO_IS_PARENT = words('^ai là (?<who>cha|bố|ba|mẹ|cha mẹ|bố mẹ) của (?<name>.+)$');
-// Chỉ nhận ở câu có dấu: câu không dấu "ba cua X la ai" (cha hay bà) để parser quan hệ hỏi lại.
-const PARENT_OF = words('^(?<who>cha mẹ|bố mẹ|ba mẹ|ba má|cha|bố|ba|ông già|mẹ|má|bà già) (?:của )?(?<name>.+?) (?:là ai|tên gì)$');
+const PARENT_OF = words('^(?<who>cha mẹ|bố mẹ|ba mẹ|ba má|cha|bố|ba|ông già|mẹ|má|bà già) (?:của )?(?<name>.+?) (?:là ai|tên (?:là )?gì)$');
+const PARENT_PAIR = words('^(?<who>cha mẹ|bố mẹ|ba mẹ|ba má) (?:của )?(?<name>.+?) (?:là ai|tên (?:là )?gì)$');
 const DESCENDANT_WORDS = words('\\b(?:con cháu|hậu duệ)\\b');
 // "Đinh Văn Nam là con của ai?", "Chú Lâm là con nhà ai": hỏi cha mẹ của người đó (trước đây unknown).
 const CHILD_OF = words('^(?<name>.+?) là con (?:trai |gái |nuôi )?(?:của )?(?:ai|nhà ai|người nào|ông bà nào)$');
@@ -224,7 +222,7 @@ function parseParents(message) {
         const targetName = isSelf(childOf.groups.name) ? ['tôi'] : makeNameAlternatives(childOf.groups.name); // "tôi": như "Bố mẹ tôi là ai"
         return { intent: 'find_parents', confidence: 0.86, entities: { parentType: 'both', targetName } };
     }
-    const found = sentenceMode(text) === 'accented' ? PARENT_OF.match(text) : null;
+    const found = sentenceMode(text) === 'accented' ? PARENT_OF.match(text) : PARENT_PAIR.match(text);
     if (!found) return null;
     return {
         intent: 'find_parents',

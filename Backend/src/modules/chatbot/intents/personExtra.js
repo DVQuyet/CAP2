@@ -14,7 +14,7 @@ const HALF = [
     words(`^(?<name>.+?) có ${SIBLING} ${KIND}(?: nào)?(?: không)?${END}`),
     words(`^(?<name>.+?) có (?:bao nhiêu|mấy) (?:người )?${SIBLING} ${KIND}${END}`),
 ];
-// "Quê nội tôi ở đâu?", "Quê ngoại ở đâu?"
+const JOB_OF = words(`^{occupation} (?:của )?(?<name>.+?) (?:là )?gì${END}`);
 const SIDE_HOMETOWN = words(`^quê (?<side>nội|ngoại)(?: (?:của )?(?:tôi|mình|tui))?(?: là| ở)? (?:ở )?(?:đâu|chỗ nào|tỉnh nào)${END}`);
 const MATERNAL = words('^ngoại$');
 const SAME_MOTHER = words('^cùng mẹ');
@@ -31,7 +31,7 @@ function parsePersonExtra(message) {
     const text = stripQuestionNoise(message);
     const home = SIDE_HOMETOWN.match(text);
     if (home) return intent({ kind: 'side_hometown', side: MATERNAL.test(home.groups.side) ? 'maternal' : 'paternal', self: true, targetName: [] });
-    for (const [kind, form] of [['birthday', BIRTHDAY], ['since_death', SINCE_DEATH], ['job', JOB]]) {
+    for (const [kind, form] of [['birthday', BIRTHDAY], ['since_death', SINCE_DEATH], ['job', JOB], ['job', JOB_OF]]) {
         const found = form.match(text);
         if (found) return intent({ kind, ...target(found.groups.name) });
     }

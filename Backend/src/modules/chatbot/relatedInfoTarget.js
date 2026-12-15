@@ -1,15 +1,11 @@
-// Người được hỏi ở nhánh thông tin người (handlePersonInfoIntent):
-//   - cụm xưng hô của người hỏi ("ba toi", "vợ của ông nội tôi"): resolveKinshipReference sẵn có;
-//   - người thân của người khác ("Vợ của Đinh Văn Lâm sinh năm nào?", parser intents/relatedInfo.js): tìm người chủ
-//     theo tên (trùng tên thì hỏi lại, có câu chờ), rồi đi chuỗi xưng hô từ người đó trên đồ thị của đúng dòng họ.
-// Trả { status, person | candidates } như resolveKinshipReference, { reply } khi trả lời thẳng (hỏi lại, chưa ghi
-// người thân), hoặc null để handler tìm theo tên. Đồ thị và tìm tên đã lọc quan hệ nhạy cảm theo người xem.
+// Tra xưng hô hoặc người thân của người có tên. Hỏi lại khi trùng tên và giữ lựa chọn cho lượt sau.
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const { resolveKinshipReference } = require('./kinshipReferenceService');
 const { buildClarificationResponse } = require('./clarificationService');
-const { normalizeAccented } = require('./text/vietnameseText');
+const { normalizeAccented, sentenceMode } = require('./text/vietnameseText');
 const { readingChoicePayload, chosenTermFor } = require('./infoReadingChoice');
+const { orderedChildrenOf } = require('./childOrder');
 
 const sameName = (a, b) => normalizeAccented(a || '') === normalizeAccented(b || '');
 
@@ -47,21 +43,16 @@ async function resolveRelatedOf({ clanId, names, parsed, turn }) {
     }
     const { keys, label } = parsed.relationOf;
     const graph = await relationshipEngine.loadClanGraph(clanId);
-    const chain = await relationshipEngine.resolveKinshipChain(owner.person.id, keys, { clanId });
-    // Chỉ lấy họ hàng ruột khi câu không nói "họ" ("chú của X" không gồm chú họ), như resolveKinshipReference.
-    const lastKey = keys[keys.length - 1];
-    const matches = (chain.ok ? chain.last : []).filter((item) => / họ$/.test(lastKey) || !/(^|\s)họ(\s|$)/.test(String(item.label || '')));
-    const found = matches.map((item) => graph.people.get(Number(item.id))).filter(Boolean);
+    const found = parsed.relationOf.eldest
+        ? orderedChildrenOf(graph, owner.person.id).slice(0, 1).map((row) => row.person)
+        : await relatedPeople(graph, clanId, owner.person.id, keys);
     if (found.length === 1) return { status: 'resolved', person: found[0] };
     if (found.length > 1) return { status: 'ambiguous', candidates: found };
     const ownerName = relationshipEngine.personName(owner.person);
     return {
         reply: {
-            success: true,
-            intent: parsed.intent,
+            success: true, intent: parsed.intent, confidence: 0.4, source: 'database',
             answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy ${label} của ${ownerName}.`,
-            confidence: 0.4,
-            source: 'database',
             subjectPerson: { id: owner.person.id, name: ownerName },
             people: [{ id: owner.person.id, name: ownerName }],
         },
@@ -71,9 +62,18 @@ async function resolveRelatedOf({ clanId, names, parsed, turn }) {
 async function resolveInfoTarget({ clanId, currentMemberId, names, parsed, turn = null }) {
     if (parsed?.relationOf) return resolveRelatedOf({ clanId, names, parsed, turn });
     const kinship = await resolveKinshipReference({ clanId, currentMemberId, names, chosenTerm: chosenTermFor(turn) });
-    // "ba toi" = cha/bà: hỏi lại dạng cách gọi, có câu chờ.
     if (kinship?.expression?.clarification) return { reply: readingChoicePayload(kinship.expression, parsed) };
+    if (!kinship && names.length > 1 && sentenceMode(names[0]) === 'plain') {
+        const owner = await ownerOf({ clanId, names, turn });
+        if (owner.status === 'ambiguous') return { reply: askWhichOwner(parsed.intent, owner, names[0]) };
+        return owner;
+    }
     return kinship;
 }
 
+async function relatedPeople(graph, clanId, id, keys) {
+    const chain = await relationshipEngine.resolveKinshipChain(id, keys, { clanId });
+    const matches = (chain.ok ? chain.last : []).filter((item) => / họ$/.test(keys.at(-1)) || !/(^|\s)họ(\s|$)/.test(String(item.label || '')));
+    return matches.map((item) => graph.people.get(Number(item.id))).filter(Boolean);
+}
 module.exports = { resolveInfoTarget };

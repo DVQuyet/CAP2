@@ -5,7 +5,6 @@ const { KINSHIP_TERMS, EXTRA_PLAIN_READINGS } = require('./kinship');
 const { NAME_TITLES } = require('./words');
 
 const SELF = ['tôi', 'mình', 'tui', 'tớ'];
-// Người hỏi tự xưng theo vai ("ông nội của con là ai").
 const SELF_BY_ROLE = ['em', 'con', 'cháu'];
 
 const ASK = {
@@ -27,7 +26,6 @@ function makeGroup(accented, plainSource = accented) {
 const kinForms = KINSHIP_TERMS.flatMap((entry) => entry.forms);
 // Cách viết không nhận ở câu không dấu vì trùng một từ thường gặp khác (thầy/thay, chị/chi...).
 const kinPlainForms = KINSHIP_TERMS.flatMap((entry) => entry.forms.filter((form) => !(entry.noPlain || []).includes(form)));
-// "ba" (miền Nam, miền Trung) = cha: không nằm trong forms vì còn là thứ bậc ("cô ba"), nhưng mẫu câu phải bắt được.
 const extraKin = EXTRA_PLAIN_READINGS.map(([form]) => form);
 
 const GROUPS = {
@@ -35,14 +33,16 @@ const GROUPS = {
     selfAny: makeGroup([...SELF, ...SELF_BY_ROLE]),
     kin: makeGroup([...kinForms, ...extraKin], [...kinPlainForms, ...extraKin]),
     title: makeGroup(NAME_TITLES),
+    marriage: makeGroup(['kết hôn', 'lập gia đình', 'có gia đình', 'cưới']),
+    occupation: makeGroup(['nghề nghiệp', 'công việc']),
+    eldest: makeGroup(['lớn', 'lớn nhất', 'cả', 'đầu', 'đầu lòng', 'trưởng']),
     of: makeGroup(['của']),
     ...Object.fromEntries(Object.entries(ASK).map(([sub, forms]) => [`ask:${sub}`, makeGroup(forms)])),
     ask: makeGroup(Object.values(ASK).flat()),
 };
 
 module.exports = {
-    SELF,
-    SELF_BY_ROLE,
+    SELF, SELF_BY_ROLE,
     getGroup: (name) => GROUPS[name] || null,
     groupNames: () => Object.keys(GROUPS),
 };

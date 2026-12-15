@@ -57,4 +57,4 @@ function parseNamedDescendants(message) {
     };
 }
 
-module.exports = { parseNamedDescendants };
+module.exports = { parseNamedDescendants, parseGrandchildByGender };

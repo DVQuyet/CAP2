@@ -563,10 +563,10 @@ Bỏ qua (cần người quyết): cha nuôi khi hỏi "cha của X", chắt n�
 - Bản gốc lượt này: `docs/tu-dong/goc/2026-12-11_1730/`. Không commit trên máy, không push.
 
 ### Kế hoạch
-54. Câu không dấu "con cua chu nam la ai" báo "chưa tìm thấy chu của bạn".
-55. "Cháu gái của bà Mai lấy chồng chưa?" đi tìm người tên "gái của bà Mai".
-56. Câu không dấu "toi goi vo cua chu nam la gi".
-57. Thử thêm câu tự nhiên, ưu tiên sửa câu trả lời SAI.
-58. Giao diện cây trên Chromium 390x844 và 1280x800 (CLAUDE.md "giao diện trước").
-Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/ngoại, cháu đích tôn, "ai mất sớm nhất", thứ tự anh chị em
-trên cây, chú thích có họ tên người thật trong FamilyTreeEditor, nâng ngưỡng CI.
+- 54–57. Sửa "con cua chu nam la ai", "Cháu gái của bà Mai lấy chồng chưa?", "toi goi vo cua chu nam la gi" và thử thêm câu tự nhiên, ưu tiên câu trả lời sai.
+- 58. Giao diện cây trên Chromium 390x844 và 1280x800 (CLAUDE.md "giao diện trước").
+Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/ngoại, cháu đích tôn, "ai mất sớm nhất", thứ tự anh chị em trên cây, chú thích có họ tên người thật trong FamilyTreeEditor, nâng ngưỡng CI.
+
+## Lượt 15/12/2026 (Codex)
+- Giữ tên Nam khi gõ không dấu, hỏi lại nếu trùng tên hoặc thứ bậc. Tra hôn nhân từng cháu theo quyền xem và giữ đúng người khi hỏi tiếp “Con lớn tên gì”.
+- Backend 714 → 729/729, e2e 200/200, hội thoại 23 → 31/31, accent 422 → 475/475. Hai kiểm tra tĩnh, test và lint ở gốc, build Frontend đều đạt. Lint còn 14 cảnh báo cũ.
