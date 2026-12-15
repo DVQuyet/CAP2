@@ -15,17 +15,16 @@ export default function TreeMobileControls({ speedDialActions, search, rootSelec
     setDialOpen(false);
     setSheet(name);
   };
-  // "Tìm tôi" đã có trong bảng tìm kiếm nên không lặp ở nút tròn.
   const actions = speedDialActions.filter((action) => !action.hidden && action.key !== "findMe");
 
   return (
     <>
       <div className="tvp-mTop">
-        <button type="button" className="fte2-mSearchFab" onClick={() => openSheet("search")} aria-label={t("tree.toolbar.search")}>
+        <button type="button" className="fte2-mSearchFab" onClick={() => openSheet("search")} aria-haspopup="dialog" aria-expanded={sheet === "search"} aria-label={t("tree.toolbar.search")}>
           <span className="material-symbols-outlined" aria-hidden="true">search</span>
           <span>{t("tree.toolbar.search")}</span>
         </button>
-        <button type="button" className={`fte2-mSearchFab tvp-mChip ${rootSelector.mode === "root" ? "is-active" : ""}`} onClick={() => openSheet("view")}>
+        <button type="button" className={`fte2-mSearchFab tvp-mChip ${rootSelector.mode === "root" ? "is-active" : ""}`} onClick={() => openSheet("view")} aria-haspopup="dialog" aria-expanded={sheet === "view"}>
           <span className="material-symbols-outlined" aria-hidden="true">{rootSelector.mode === "root" ? "account_tree" : "groups"}</span>
           <span className="fte2-chipText">{viewChipLabel(t, rootSelector)}</span>
         </button>

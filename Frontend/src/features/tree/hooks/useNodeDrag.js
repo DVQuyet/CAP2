@@ -1,22 +1,16 @@
 import { useCallback } from "react";
 import { flushSync } from "react-dom";
+import { resolveDragThreshold } from "../model/touchDrag.js";
 
-// Vị trí của thẻ trên canvas đặt bằng transform (không dùng left/top) để di chuyển không gây tính lại layout.
+// Vị trí thẻ đặt bằng transform; kéo bằng ref + requestAnimationFrame (không setState trong pointermove).
 export const nodeTransform = (x, y) => `translate(${Math.round(Number(x) || 0)}px, ${Math.round(Number(y) || 0)}px)`;
 
-// Kéo thẻ không qua state: trong lúc kéo chỉ đổi transform của các phần tử đang kéo, mỗi khung hình một lần.
-// Thả chuột mới trả độ dời cho nơi gọi để ghi vào state và lưu, nên kéo một thẻ không làm thẻ khác render lại.
-//
-// startNodeDrag(event, {
-//   targets: [{ element, x, y }]   phần tử DOM và vị trí gốc (tọa độ canvas) của từng thẻ bị kéo theo
-//   threshold                      số px màn hình phải vượt qua mới tính là kéo (0 = kéo ngay)
-//   onStart()                      gọi một lần khi bắt đầu kéo thật
-//   onEnd({ moved, deltaX, deltaY }) moved=false nghĩa là chỉ bấm; delta đã làm tròn theo lưới, tính theo tọa độ canvas
-// })
 export function useNodeDrag({ scaleRef, snap, canvasRef }) {
   return useCallback((event, { targets = [], threshold = 0, onStart, onEnd }) => {
     const startX = event.clientX;
     const startY = event.clientY;
+    const pointerId = event.pointerId;
+    const effectiveThreshold = resolveDragThreshold(event.pointerType, threshold);
     let started = false;
     let frame = 0;
     let deltaX = 0;
@@ -24,17 +18,24 @@ export function useNodeDrag({ scaleRef, snap, canvasRef }) {
 
     const paint = () => {
       frame = 0;
-      targets.forEach((target) => {
-        if (target.element) target.element.style.transform = nodeTransform(target.x + deltaX, target.y + deltaY);
-      });
+      targets.forEach((target) => { if (target.element) target.element.style.transform = nodeTransform(target.x + deltaX, target.y + deltaY); });
     };
-
+    const cleanup = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleCancel);
+      window.removeEventListener("pointerdown", handleSecondaryTouch);
+      if (frame) window.cancelAnimationFrame(frame);
+      canvasRef?.current?.classList.remove("is-nodeDragging");
+      targets.forEach((target) => { if (target.element) target.element.style.transform = nodeTransform(target.x, target.y); });
+    };
     const handleMove = (moveEvent) => {
+      if (pointerId != null && moveEvent.pointerId !== pointerId) return;
       moveEvent.preventDefault();
       const screenX = moveEvent.clientX - startX;
       const screenY = moveEvent.clientY - startY;
       if (!started) {
-        if (Math.hypot(screenX, screenY) < threshold) return;
+        if (Math.hypot(screenX, screenY) < effectiveThreshold) return;
         started = true;
         canvasRef?.current?.classList.add("is-nodeDragging");
         onStart?.();
@@ -44,23 +45,21 @@ export function useNodeDrag({ scaleRef, snap, canvasRef }) {
       deltaY = snap(screenY / scale);
       if (!frame) frame = window.requestAnimationFrame(paint);
     };
-
-    const handleUp = () => {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-      window.removeEventListener("pointercancel", handleUp);
-      if (frame) window.cancelAnimationFrame(frame);
-      canvasRef?.current?.classList.remove("is-nodeDragging");
-      // Trả DOM về vị trí React đang biết rồi ghi state ngay (flushSync) trong cùng lượt xử lý sự kiện,
-      // để không có khung hình nào thẻ nhảy về chỗ cũ.
-      targets.forEach((target) => {
-        if (target.element) target.element.style.transform = nodeTransform(target.x, target.y);
-      });
+    const handleUp = (upEvent) => {
+      if (pointerId != null && upEvent?.pointerId !== pointerId) return;
+      cleanup();
       flushSync(() => onEnd?.({ moved: started, deltaX, deltaY }));
     };
-
+    const handleCancel = () => {
+      cleanup();
+      flushSync(() => onEnd?.({ moved: false, deltaX: 0, deltaY: 0, cancelled: true }));
+    };
+    const handleSecondaryTouch = (downEvent) => {
+      if (pointerId != null && downEvent.pointerId !== pointerId) handleCancel();
+    };
     window.addEventListener("pointermove", handleMove, { passive: false });
     window.addEventListener("pointerup", handleUp);
-    window.addEventListener("pointercancel", handleUp);
+    window.addEventListener("pointercancel", handleCancel);
+    window.addEventListener("pointerdown", handleSecondaryTouch);
   }, [canvasRef, scaleRef, snap]);
 }

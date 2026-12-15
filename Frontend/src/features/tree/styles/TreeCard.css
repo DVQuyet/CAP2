@@ -56,7 +56,6 @@
 
 :is(.fte-personCard, .fte-coupleCard)[data-static="true"] {
     cursor: pointer;
-    touch-action: auto;
 }
 
 :is(.fte-personCard, .fte-coupleHalf) {
