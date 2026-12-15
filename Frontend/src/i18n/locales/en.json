@@ -2260,6 +2260,12 @@
     }
   },
   "tree": {
+    "empty": {
+      "title": "No members in this family tree yet",
+      "managerBody": "Add the founder or the first member to start building your clan tree.",
+      "memberBody": "This clan does not have family tree data yet. Please reload later or contact your clan manager.",
+      "addFirstPerson": "Add first member"
+    },
     "gedcomImport": {
       "title": "Import GEDCOM",
       "choose": "Choose file",
@@ -3221,7 +3227,18 @@
     "copied": "Copied",
     "copyFailed": "Could not copy, please select the text manually.",
     "relationEyebrow": "Relationship",
-    "clarifyLabel": "Pick the person you mean"
+    "clarifyLabel": "Pick the person you mean",
+    "offlineBanner": "You are offline. Check your connection and try again.",
+    "offlineErrorTitle": "No internet connection",
+    "offlineErrorMessage": "Cannot send your question while offline. Reconnect and press Try again.",
+    "offlinePlaceholder": "You are offline...",
+    "errorTitle": "Could not answer",
+    "composerHint": "Enter to send · Shift+Enter for new line",
+    "scrollToLatest": "Jump to latest",
+    "scrollToLatestUnread": "{{count}} new",
+    "suggestPersonBirth": "When was {{name}} born?",
+    "suggestPersonChildren": "How many children does {{name}} have?",
+    "suggestPersonParents": "Who are {{name}}'s parents?"
   },
   "voice": {
     "title": "Voice Control",

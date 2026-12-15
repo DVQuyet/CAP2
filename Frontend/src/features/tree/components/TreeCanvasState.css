@@ -1,0 +1,202 @@
+/* Trạng thái trống/đang tải và tinh chỉnh chạm/focus cho cây gia phả.
+ * Chỉ dùng biến chủ đề --t-* và token từ tokens.css; không mã hex, không class nút/hộp thoại ngoài ui-. */
+
+.fte2 .fte-viewport,
+.fte2 .fte-transformWrapper {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.fte2-canvasState {
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--t-ink, var(--text));
+}
+
+.fte2-emptyCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(380px, 100%);
+  padding: 24px 20px;
+  border: 1px solid var(--t-border, var(--border-strong));
+  border-radius: var(--radius-2xl);
+  background: var(--t-surface, var(--surface-raised));
+  box-shadow: var(--t-shadow, var(--shadow-soft));
+}
+
+.fte2-emptyEmblem {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--t-border, var(--border-strong));
+  border-radius: var(--radius-round);
+  background: var(--t-accent-soft, var(--surface-hover));
+  color: var(--t-accent, var(--accent));
+}
+
+.fte2-emptyEmblem .material-symbols-outlined {
+  font-size: 26px;
+}
+
+.fte2-stateTitle {
+  margin: 0;
+  color: var(--t-ink, var(--text));
+  font-family: var(--t-font-title, var(--font-display));
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.fte2-stateHint {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--t-muted, var(--text-muted));
+  font-size: var(--fs-base-minus);
+  line-height: 1.5;
+}
+
+/* ---------- Khung skeleton hình cây khi đang tải ---------- */
+.fte2-loadingTree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(320px, 100%);
+}
+
+.fte2-loadingCard {
+  display: grid;
+  gap: 8px;
+  width: 140px;
+  padding: 12px;
+  border: 1px solid var(--t-border, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--t-surface, var(--surface-raised));
+  box-shadow: var(--t-card-shadow, var(--shadow-soft));
+}
+
+.fte2-loadingCard.is-root {
+  width: 168px;
+}
+
+.fte2-loadingStem {
+  width: 2px;
+  height: 22px;
+  background: var(--t-line, var(--border-strong));
+}
+
+.fte2-loadingChildren {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  padding-top: 14px;
+}
+
+.fte2-loadingChildren::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 25%;
+  right: 25%;
+  height: 14px;
+  border-top: 2px solid var(--t-line, var(--border-strong));
+  border-left: 2px solid var(--t-line, var(--border-strong));
+  border-right: 2px solid var(--t-line, var(--border-strong));
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+}
+
+.fte2-loadingChildren .fte2-loadingCard {
+  width: 100%;
+}
+
+.fte2-loadingBar {
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--t-surface-2, var(--surface-sunken)) 0%,
+    var(--t-border, var(--border)) 50%,
+    var(--t-surface-2, var(--surface-sunken)) 100%
+  );
+  background-size: 200% 100%;
+  animation: fte2-shimmer 1.3s linear infinite;
+}
+
+.fte2-loadingBar.is-wide {
+  width: 86%;
+}
+
+.fte2-loadingBar.is-short {
+  width: 54%;
+  height: 8px;
+}
+
+@keyframes fte2-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* ---------- Vòng focus rõ ràng và vùng chạm >= 44px trên màn hẹp ---------- */
+.fte2-toolbar button:focus-visible,
+.fte2-zoom button:focus-visible,
+.fte2-fab:focus-visible,
+.fte2-speedDialAction:focus-visible,
+.fte2-sheetHeader button:focus-visible,
+.fte2-toolItem:focus-visible,
+.fte2-themeChip:focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 2px;
+}
+
+.fte2-zoom button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.fte2 .fte-pathBanner {
+  border: 1px solid var(--t-border);
+  background: var(--t-surface);
+  color: var(--t-ink);
+  box-shadow: var(--t-shadow);
+}
+
+@media (max-width: 760px) {
+  .fte2 .fte-pathBanner {
+    top: 64px;
+  }
+
+  .fte2-sheetHeader button,
+  .fte2-sheet .fte-searchForm .fte-iconButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tvp-picker input[type="search"],
+  .fte2-sheet .fte-searchPanel input[type="search"] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .tvp-list button,
+  .fte2-sheet .fte-searchResults button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fte2-loadingBar {
+    animation: none;
+  }
+}

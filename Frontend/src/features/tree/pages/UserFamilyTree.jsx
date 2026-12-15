@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getMemberDashboard, verifyTreeEditSession } from "../../../api/memberService";
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
+import { TreeEmptyState } from "../components/TreeCanvasState";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { onSocketEvent, connectSocketFromStorage } from "../../../services/socket";
 import { clearTreeEditSession, readTreeEditSession, saveTreeEditSession } from "../../../services/treeEditSession";
@@ -304,20 +305,10 @@ export default function FamilyTreePage() {
       <div className="member-tree-layout member-tree-layout--viewer">
         <section className="member-panel member-tree-main">
           {treeMembers.length === 0 ? (
-            <div className="member-empty">{t("tree.page.emptyTree")}</div>
+            <TreeEmptyState canEditAll={false} onReload={loadTree} />
           ) : (
             <div className="member-tree-editorWrap">
-              <FamilyTreeEditor
-                clan={clan}
-                people={treeMembers}
-                families={families}
-                children={children}
-                layoutSettings={dashboard?.layoutSettings}
-                loading={loading}
-                readOnly={!permission.canEdit}
-                editPermission={permission}
-                onReload={scheduleReloadTree}
-              />
+              <FamilyTreeEditor clan={clan} people={treeMembers} families={families} children={children} layoutSettings={dashboard?.layoutSettings} loading={loading} readOnly={!permission.canEdit} editPermission={permission} onReload={scheduleReloadTree} />
             </div>
           )}
         </section>

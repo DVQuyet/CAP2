@@ -1,26 +1,28 @@
 import { useSyncExternalStore } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
+import { isScaleAtBound } from "../../model/touchDrag.js";
 
 function ZoomValue({ scaleStore }) {
   const scale = useSyncExternalStore(scaleStore.subscribe, scaleStore.get);
-  return <span className="fte2-zoomValue" aria-live="polite">{Math.round(scale * 100)}%</span>;
+  return <span className="fte2-zoomValue">{Math.round(scale * 100)}%</span>;
 }
 
 // Cụm nút zoom nổi ở góc dưới phải vùng vẽ (dùng cho cả máy tính và điện thoại).
-// Mức zoom đọc qua scaleStore ({ get, subscribe }) nên khi zoom chỉ nhãn % vẽ lại.
-export default function TreeZoomControls({ scaleStore, onZoomIn, onZoomOut, onFit, onGoToMe, onGoToFounder, onToggleFullscreen, fullscreen, compact = false }) {
+export default function TreeZoomControls({ scaleStore, minScale = 0.12, maxScale = 2.6, onZoomIn, onZoomOut, onFit, onGoToMe, onGoToFounder, onToggleFullscreen, fullscreen, compact = false }) {
   const { t } = useLanguage();
+  const atMin = useSyncExternalStore(scaleStore.subscribe, () => isScaleAtBound(scaleStore.get(), minScale, maxScale).atMin);
+  const atMax = useSyncExternalStore(scaleStore.subscribe, () => isScaleAtBound(scaleStore.get(), minScale, maxScale).atMax);
+
   return (
     <div className={`fte2-zoom ${compact ? "is-compact" : ""}`} role="group" aria-label={t("tree.toolbar.fitScreen")}>
-      <button type="button" onClick={onZoomIn} title={t("tree.toolbar.zoomIn")} aria-label={t("tree.toolbar.zoomIn")}>
+      <button type="button" onClick={onZoomIn} disabled={atMax} title={t("tree.toolbar.zoomIn")} aria-label={t("tree.toolbar.zoomIn")}>
         <span className="material-symbols-outlined" aria-hidden="true">add</span>
       </button>
       {compact ? null : <ZoomValue scaleStore={scaleStore} />}
-      <button type="button" onClick={onZoomOut} title={t("tree.toolbar.zoomOut")} aria-label={t("tree.toolbar.zoomOut")}>
+      <button type="button" onClick={onZoomOut} disabled={atMin} title={t("tree.toolbar.zoomOut")} aria-label={t("tree.toolbar.zoomOut")}>
         <span className="material-symbols-outlined" aria-hidden="true">remove</span>
       </button>
       <span className="fte2-zoomDivider" aria-hidden="true" />
-      {/* Cụm "đi đâu": về thẻ của tôi, về thủy tổ, vừa khít cả cây. */}
       {onGoToMe ? (
         <button type="button" onClick={onGoToMe} title={t("tree.toolbar.findMe")} aria-label={t("tree.toolbar.findMe")}>
           <span className="material-symbols-outlined" aria-hidden="true">my_location</span>
@@ -35,13 +37,7 @@ export default function TreeZoomControls({ scaleStore, onZoomIn, onZoomOut, onFi
         <span className="material-symbols-outlined" aria-hidden="true">fit_screen</span>
       </button>
       {onToggleFullscreen ? (
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          className={fullscreen ? "is-active" : ""}
-          title={fullscreen ? t("tree.toolbar.exitFullscreen") : t("tree.toolbar.fullscreen")}
-          aria-label={fullscreen ? t("tree.toolbar.exitFullscreen") : t("tree.toolbar.fullscreen")}
-        >
+        <button type="button" onClick={onToggleFullscreen} className={fullscreen ? "is-active" : ""} title={fullscreen ? t("tree.toolbar.exitFullscreen") : t("tree.toolbar.fullscreen")} aria-label={fullscreen ? t("tree.toolbar.exitFullscreen") : t("tree.toolbar.fullscreen")}>
           <span className="material-symbols-outlined" aria-hidden="true">{fullscreen ? "close_fullscreen" : "open_in_full"}</span>
         </button>
       ) : null}

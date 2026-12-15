@@ -570,3 +570,21 @@ Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/n
 ## Lượt 15/12/2026 (Codex)
 - Giữ tên Nam khi gõ không dấu, hỏi lại nếu trùng tên hoặc thứ bậc. Tra hôn nhân từng cháu theo quyền xem và giữ đúng người khi hỏi tiếp “Con lớn tên gì”.
 - Backend 714 → 729/729, e2e 200/200, hội thoại 23 → 31/31, accent 422 → 475/475. Hai kiểm tra tĩnh, test và lint ở gốc, build Frontend đều đạt. Lint còn 14 cảnh báo cũ.
+
+
+## Lượt 15/12/2026 UI (Codex)
+
+- Nhánh làm việc: `d1512-ui` (chỉ sửa trong `Frontend/`, không chạm `Backend/`).
+- **Trợ lý AI (`Frontend/src/features/ai-chat`):**
+  - Tách `ChatComposer.jsx` (textarea tự giãn, `Enter` gửi / `Shift+Enter` xuống dòng, hỗ trợ IME tiếng Việt), `useVisualViewport.js` (co khung theo `visualViewport` trên điện thoại để bàn phím ảo không che ô nhập).
+  - Tách `ChatStatusBanners.jsx`, `MessageErrorRetry.jsx`, `useOnlineStatus.js`, `useChatConversation.js`: phân biệt rõ đang trả lời (nhãn `Đang trả lời` + skeleton), lỗi máy chủ, mất mạng (`wifi_off` + băng thông báo ngoại tuyến) và nút **Thử lại** (gồm cả lỗi tải ngữ cảnh, không nhân đôi câu hỏi người dùng).
+  - Tách `useChatAutoScroll.js` + hàm thuần `model/chatUx.js`: không giật cuộn khi người dùng đang đọc tin cũ, hiện nút nổi **Xuống tin mới** kèm số tin chưa đọc; gợi ý `SuggestionChips` theo ngữ cảnh (ưu tiên API, lọc câu vừa hỏi, sinh câu theo người đang nói tới khi trống), vùng chạm ≥ 44 px kèm viền mờ gợi ý cuộn ngang.
+  - Màn hẹp (≤ 480 px): `FamilyPathVisualizer` chuyển sang chuỗi bước dọc mũi tên xuống tránh cụt mũi tên cuối dòng; tăng tương phản phụ đề header, bổ sung live region `aria-live="polite"` và đóng `confirmClear` trước khi đóng khung bằng `Esc`.
+  - Tách CSS mới vào `AIChatExtras.css` (0 mã hex, 0 class nút/hộp thoại ngoài `ui-*`); `ChatWindow.jsx` giảm 322 → 159 dòng. Test mới: `Frontend/tests/chatUx.test.js`.
+- **Cây gia phả (`Frontend/src/features/tree`):**
+  - Thao tác chạm/zoom: hàm thuần `model/touchDrag.js` + cập nhật `useNodeDrag.js` (theo dõi `pointerId`, hủy kéo ngay khi có ngón thứ hai chụm zoom, ngưỡng dịch 10 px cho cảm ứng, vẫn không `setState` trong `pointermove`); bỏ `touch-action: auto` trên thẻ tĩnh ở `TreeCard.css` và bật `touch-action: none` trên khung nhìn; vô hiệu hóa nút `+`/`-` ở `TreeZoomControls` khi chạm biên zoom.
+  - Thanh công cụ & A11y: thêm `aria-haspopup`/`aria-expanded` ở `TreeMobileControls`, đóng bảng trượt `TreeMobileSheet` bằng `Esc` + đưa focus vào dialog, vòng `:focus-visible` rõ qua `--t-accent`, ô tìm kiếm 16 px và nút/dòng kết quả ≥ 44 px trên màn hẹp, dải `.fte-pathBanner` dùng biến `--t-*` và dịch xuống dưới thanh trên điện thoại.
+  - Trạng thái trống/đang tải: component mới `TreeCanvasState.jsx` + `TreeCanvasState.css` (khung skeleton hình cây + nhắc khởi động chậm; màn hình trống có hướng dẫn và nút thêm người đầu tiên / tải lại, dùng ở cả `FamilyTreeEditor` và `UserFamilyTree`). Test mới: `Frontend/tests/treeTouchUx.test.js`.
+  - Không đổi tọa độ vẽ cây (`treeScene.snapshot.test.js` giữ xanh, không cần chạy lại `treeSceneUpdate.js`).
+- **Ảnh chụp trước/sau:** `docs/anh/ui-1512/{truoc,sau}/{chat,cay}` (390×844 và 1280×800; đối chiếu 15/15 ảnh cây trước/sau đạt ngưỡng 1%).
+- **Kiểm tra:** Frontend `lint` 0 lỗi (14 cảnh báo cũ), `npm test` 271/271, `build` đạt, `check:css` xanh (1793 hex, 253 class btn/modal); gốc repo `npm test` (Backend 714/714 + Frontend 271/271) và `npm run lint` xanh.

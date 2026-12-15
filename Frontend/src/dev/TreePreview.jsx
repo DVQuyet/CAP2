@@ -94,8 +94,9 @@ function generateTree(total) {
   return { people: bigPeople, families: bigFamilies, children: bigChildren };
 }
 
+const previewState = params.get("state");
 const bigCount = Number(params.get("n")) || 0;
-const data = bigCount > 0 ? generateTree(bigCount) : { people, families, children };
+const data = previewState === "empty" ? { people: [], families: [], children: [] } : bigCount > 0 ? generateTree(bigCount) : { people, families, children };
 if (bigCount > 0) localStorage.setItem("auth_user", JSON.stringify({ id: 1, role_id: 2, role_name: "manager", person_id: 1 }));
 const previewClanId = bigCount > 0 ? 1000 + bigCount : 1;
 // Cây lớn (hoặc ?expand=1): mở sẵn mọi nhánh thay cho mặc định "3 đời quanh tôi", để đo với đủ số thẻ.
@@ -113,9 +114,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <div style={{ padding: 16, minHeight: "100vh", boxSizing: "border-box" }}>
         {withProfiler(<FamilyTreeEditor
           clan={{ id: previewClanId, clan_name: "Họ Nguyễn" }}
-          people={data.people}
-          families={data.families}
-          children={data.children}
+          people={data.people} families={data.families} children={data.children}
+          loading={previewState === "loading"}
           readOnly={params.get("readonly") === "1"}
           layoutSettings={{ tree_style: { theme: params.get("theme") || undefined, cardOrientation: params.get("orient") || undefined } }}
           initialDisplayMode={params.get("mode") === "overview" ? "overview" : "detail"}

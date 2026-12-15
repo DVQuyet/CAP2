@@ -10,6 +10,9 @@ import TreeMobileControls from "./TreeToolbarParts/TreeMobileControls";
 import TreeZoomControls from "./TreeToolbarParts/TreeZoomControls";
 import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
 import { TreeLinesLayer, TreeNodesLayer } from "./TreeCanvasLayers";
+import { TreeEmptyState, TreeLoadingState } from "./TreeCanvasState";
+import { shouldSkipNodeDrag } from "../model/touchDrag.js";
+import { resolveNodeDragAction } from "../model/nodeDragEnd.js";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { useTreeSearch } from "../hooks/useTreeSearch";
 import { useNodeDrag } from "../hooks/useNodeDrag";
@@ -1608,7 +1611,7 @@ const coupleActionPerson = useMemo(
   }, [enqueueLayoutChanges]);
 
   const beginDrag = useCallback((event, person) => {
-    if (event.button != null && event.button !== 0) return;
+    if (shouldSkipNodeDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
 
@@ -1622,22 +1625,20 @@ const coupleActionPerson = useMemo(
     startNodeDrag(event, {
       targets: dragTargetsForPeople([draggedPersonId]),
       onStart: () => setDraggingId(person.id),
-      onEnd: ({ deltaX, deltaY }) => {
+      onEnd: (result) => {
         setDraggingId(null);
-        if (!deltaX && !deltaY) {
-          // Bấm mà không kéo: chọn người này để tô sáng các đường nối của họ.
-          setSelectedType("person");
-          setSelectedCoupleId(null);
-          setSelectedId(person.id);
-          return;
-        }
-        commitNodeMove(originPeople, deltaX, deltaY);
+        const action = resolveNodeDragAction(result, "person");
+        if (action === "cancel") return;
+        if (action === "move") return commitNodeMove(originPeople, result.deltaX, result.deltaY);
+        setSelectedType("person");
+        setSelectedCoupleId(null);
+        setSelectedId(person.id);
       },
     });
   }, [canonicalTree.childRows, canonicalTree.families, commitNodeMove, dragTargetsForPeople, originPositionsOf, people, startNodeDrag, treeViewMode.collapsedIds]);
 
   const beginDisplayNodeDrag = useCallback((event, node, options = {}) => {
-    if (!node || (event.button != null && event.button !== 0)) return;
+    if (!node || shouldSkipNodeDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
 
@@ -1657,13 +1658,12 @@ const coupleActionPerson = useMemo(
         : (movableIds.length ? dragTargetsForPeople(node.personIds) : []),
       threshold: 4,
       onStart: () => setDraggingId(node.id),
-      onEnd: ({ moved, deltaX, deltaY }) => {
+      onEnd: (result) => {
         setDraggingId(null);
-        if (!moved) {
-          options.onClick?.();
-          return;
-        }
-        commitNodeMove(originPeople, deltaX, deltaY);
+        const action = resolveNodeDragAction(result, "display");
+        if (action === "cancel") return;
+        if (action === "move") return commitNodeMove(originPeople, result.deltaX, result.deltaY);
+        options.onClick?.();
       },
     });
   }, [bulkMoveMode, canEditPerson, commitNodeMove, displayNodes, dragTargetsForPeople, originPositionsOf, selectedDisplayNodeIds, startNodeDrag]);
@@ -2848,9 +2848,11 @@ const submitCreateDialog = async () => {
 
             <div className="fte-workspace">
               <div className="fte-viewport" ref={viewportRef} style={treeStyle.backgroundColor ? { "--fte-tree-bg": treeStyle.backgroundColor } : undefined}>
-                {isTreeMobile && !loading && canvasTitle}
+                {isTreeMobile && !loading && people.length > 0 && canvasTitle}
                 {loading ? (
-                  <div className="fte-loading">{t("tree.messages.loading")}</div>
+                  <TreeLoadingState />
+                ) : people.length === 0 ? (
+                  <TreeEmptyState canEditAll={canEditAll} onAddFirst={() => openCreateDialog("person")} onReload={onReload} />
                 ) : (
                   <TransformComponent wrapperClass="fte-transformWrapper" contentClass="fte-transformContent">
                     <div
@@ -2910,18 +2912,14 @@ const submitCreateDialog = async () => {
                   <button type="button" onClick={clearPathHighlight}>{t("tree.pathHighlight.clear")}</button>
                 </div>
               ) : null}
-              <TreeZoomControls
-                scaleStore={scaleStore}
-                compact={isTreeMobile}
-                onZoomIn={() => zoomIn(0.16, motionMs(180))}
-                onZoomOut={() => zoomOut(0.16, motionMs(180))}
-                onFit={() => fitTreeToScreen(260)}
-                onGoToMe={handleFindMe}
-                onGoToFounder={handleGoToFounder}
-                fullscreen={treeFullscreen}
-                onToggleFullscreen={toggleTreeFullscreen}
-              />
-              {isTreeMobile ? (
+              {!loading && people.length > 0 ? (
+                <TreeZoomControls
+                  scaleStore={scaleStore} minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18} maxScale={2.6} compact={isTreeMobile}
+                  onZoomIn={() => zoomIn(0.16, motionMs(180))} onZoomOut={() => zoomOut(0.16, motionMs(180))} onFit={() => fitTreeToScreen(260)}
+                  onGoToMe={handleFindMe} onGoToFounder={handleGoToFounder} fullscreen={treeFullscreen} onToggleFullscreen={toggleTreeFullscreen}
+                />
+              ) : null}
+              {isTreeMobile && !loading && people.length > 0 ? (
                 <TreeMobileControls
                   speedDialActions={mobileSpeedDialActions}
                   search={treeSearchProps}
