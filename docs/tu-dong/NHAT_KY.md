@@ -572,7 +572,7 @@ Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/n
 - Backend 714 → 729/729, e2e 200/200, hội thoại 23 → 31/31, accent 422 → 475/475. Hai kiểm tra tĩnh, test và lint ở gốc, build Frontend đều đạt. Lint còn 14 cảnh báo cũ.
 
 
-## Lượt 15/12/2026 UI (Codex)
+## Lượt 15/12/2026 UI (Antigravity)
 
 - Nhánh làm việc: `d1512-ui` (chỉ sửa trong `Frontend/`, không chạm `Backend/`).
 - **Trợ lý AI (`Frontend/src/features/ai-chat`):**
