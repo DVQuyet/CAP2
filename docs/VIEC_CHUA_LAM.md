@@ -6,6 +6,20 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 15/12/2026 UI (Codex) – tối ưu UI/UX Trợ lý AI và Cây gia phả (nhánh `d1512-ui`)
+
+Chi tiết: `docs/tu-dong/NHAT_KY.md`, ảnh trước/sau 390×844 và 1280×800 tại `docs/anh/ui-1512/`.
+
+Đã làm:
+- Trợ lý AI: trạng thái đang trả lời có nhãn + skeleton, báo lỗi/mất mạng rõ ràng kèm nút thử lại (kể cả lỗi tải ngữ cảnh), ô nhập đa dòng tự giãn (`Enter` gửi / `Shift+Enter` xuống dòng) + bám `visualViewport` trên điện thoại, cuộn tự động không giật khi đang đọc tin cũ + nút "Xuống tin mới", gợi ý câu hỏi theo ngữ cảnh (vùng chạm ≥ 44 px, gợi ý cuộn ngang), đường quan hệ dạng bước dọc dễ đọc trên màn hẹp, `aria-live` và điều hướng bàn phím.
+- Cây gia phả: bảo vệ thao tác chụm zoom/chạm thẻ trên màn cảm ứng (`touchDrag.js`, hủy kéo khi có ngón thứ hai, ngưỡng kéo cảm ứng 10 px, `touch-action: none`), khóa nút zoom ở biên, rà thanh công cụ + đóng sheet điện thoại bằng `Esc` + vòng `:focus-visible`, trạng thái đang tải dạng skeleton cây và trạng thái trống có hướng dẫn + nút hành động (`TreeCanvasState`).
+- Số đo: Frontend 271/271 test (máy Windows: 3 mẫu `treeScene.snapshot` random120/500/2000 đều xanh), lint 0 lỗi (14 cảnh báo cũ), build đạt, `check:css` xanh (1793 hex, 253 class btn/modal); gốc repo `npm test` (Backend 714/714 + Frontend 271/271) và `npm run lint` xanh.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Thử nghiệm thực tế trên điện thoại thật (iOS Safari, Android Chrome): bàn phím ảo với `visualViewport` trong Trợ lý AI, thao tác kéo/chụm zoom hai ngón trên Cây gia phả | S |
+| Bổ sung kiểm thử trình duyệt (Playwright/e2e) cho luồng mất mạng/thử lại, cuộn đọc tin cũ + nút "Xuống tin mới" và sheet điện thoại của cây | M |
+
 ## Lượt tự động 11/12/2026 (chiều) – trợ lý trả lời thêm nhiều câu hỏi thường ngày
 
 Chi tiết: `docs/tu-dong/NHAT_KY.md`, bản gốc `docs/tu-dong/goc/2026-12-11_1225/`. Không commit, không push.
