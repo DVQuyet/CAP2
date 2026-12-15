@@ -1,5 +1,5 @@
-/* Chat AI (K6): ba phần kiểu của chat (bộ điều khiển ui-* nạp ở app/main.jsx và các trang xem thử).
- * Phần khung nạp sau cùng vì media query của nó ghi đè hai phần kia. */
+/* Chat AI: danh sách tin, phần trả lời, khung và tối ưu UX/A11y nạp theo thứ tự ưu tiên. */
 @import "./AIChatMessages.css";
 @import "./AIChatAnswer.css";
 @import "./AIChatShell.css";
+@import "./AIChatExtras.css";

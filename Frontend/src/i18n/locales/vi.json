@@ -2260,6 +2260,12 @@
     }
   },
   "tree": {
+    "empty": {
+      "title": "Chưa có thành viên trên cây gia phả",
+      "managerBody": "Hãy thêm thủy tổ hoặc thành viên đầu tiên để bắt đầu dựng cây dòng họ.",
+      "memberBody": "Dòng họ hiện chưa có dữ liệu cây gia phả. Vui lòng thử tải lại sau hoặc liên hệ quản lý họ.",
+      "addFirstPerson": "Thêm người đầu tiên"
+    },
     "gedcomImport": {
       "title": "Nhập GEDCOM",
       "choose": "Chọn tệp",
@@ -3221,7 +3227,18 @@
     "copied": "Đã chép",
     "copyFailed": "Không sao chép được, hãy bôi đen để chép tay.",
     "relationEyebrow": "Quan hệ",
-    "clarifyLabel": "Chọn đúng người bạn muốn hỏi"
+    "clarifyLabel": "Chọn đúng người bạn muốn hỏi",
+    "offlineBanner": "Đang mất kết nối mạng. Kiểm tra kết nối rồi thử lại.",
+    "offlineErrorTitle": "Mất kết nối mạng",
+    "offlineErrorMessage": "Không thể gửi câu hỏi khi đang ngoại tuyến. Hãy kết nối lại rồi bấm Thử lại.",
+    "offlinePlaceholder": "Đang mất kết nối mạng...",
+    "errorTitle": "Không thể trả lời",
+    "composerHint": "Enter để gửi · Shift+Enter để xuống dòng",
+    "scrollToLatest": "Xuống tin mới",
+    "scrollToLatestUnread": "{{count}} tin mới",
+    "suggestPersonBirth": "{{name}} sinh năm nào?",
+    "suggestPersonChildren": "{{name}} có mấy người con?",
+    "suggestPersonParents": "Cha mẹ của {{name}} là ai?"
   },
   "voice": {
     "title": "Điều khiển giọng nói",

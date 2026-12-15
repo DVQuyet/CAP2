@@ -29,7 +29,7 @@ const AIChatGateway = () => {
     return { context, people: peopleData.people || [] };
   }, [fallbackAccountId]);
 
-  const { data, loading: contextLoading, error, setData } = useAsyncData(loadContext, { enabled: open });
+  const { data, loading: contextLoading, error, reload: retryContext, setData } = useAsyncData(loadContext, { enabled: open });
   const context = data?.context ?? null;
   const people = data?.people ?? [];
   const contextError = error ? error.message || t("aiChat.contextError") : "";
@@ -42,10 +42,7 @@ const AIChatGateway = () => {
 
   const handleBindPerson = async (person) => {
     if (!person?.id || !context?.clanId) return;
-    const bound = await setCurrentPerson({
-      personId: person.id,
-      clanId: context.clanId,
-    });
+    const bound = await setCurrentPerson({ personId: person.id, clanId: context.clanId });
     setData((current) => {
       const prev = current?.context;
       return {
@@ -69,6 +66,7 @@ const AIChatGateway = () => {
           context={context}
           contextLoading={contextLoading}
           contextError={contextError}
+          onRetryContext={retryContext}
           people={people}
           peopleLoading={contextLoading}
           onBindPerson={handleBindPerson}

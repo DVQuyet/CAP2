@@ -16,7 +16,7 @@ import { LanguageProvider } from "../i18n/LanguageContext";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
 
 const params = new URLSearchParams(window.location.search);
-const STATES = ["full", "answer", "clarify", "empty", "loading", "select"];
+const STATES = ["full", "answer", "clarify", "empty", "loading", "select", "error"];
 const state = STATES.includes(params.get("state")) ? params.get("state") : "full";
 
 localStorage.setItem("auth_user", JSON.stringify({ id: 3, role_id: 3, role_name: "member", name: "Nguyễn Minh An", person_id: 5 }));
@@ -88,7 +88,8 @@ function respond(url) {
   if (url.includes("/api/chatbot/suggestions")) return { suggestions: state === "select" ? [] : SUGGESTIONS };
   if (url.includes("/api/chatbot/history")) return { messages: HISTORY[state] || [] };
   if (url.includes("/api/chatbot/ask")) {
-    if (state === "loading") return null; // treo để thấy khung chờ
+    if (state === "loading") return null;
+    if (state === "error") return { __error: true };
     return { ...RELATION_ANSWER.metadata, answer: RELATION_ANSWER.message, messageId: Date.now() % 100000 };
   }
   return { success: true };
@@ -100,20 +101,17 @@ window.fetch = (input, init) => {
   if (!url.includes("/api/")) return realFetch(input, init);
   const body = respond(url);
   if (body === null) return new Promise(() => {});
+  if (body.__error) return Promise.reject(new TypeError("Failed to fetch"));
   return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
 };
 
-// Mở chat khi tải trang; trạng thái "loading" bấm câu hỏi mẫu đầu tiên để hiện khung chờ.
 function OpenChatOnLoad() {
   useEffect(() => {
     const open = setTimeout(() => document.querySelector(".ai-chat-btn")?.click(), 200);
-    const ask = state === "loading"
+    const ask = state === "loading" || state === "error"
       ? setTimeout(() => document.querySelector(".ai-welcome-examples .ui-chip")?.click(), 1200)
       : null;
-    return () => {
-      clearTimeout(open);
-      clearTimeout(ask);
-    };
+    return () => { clearTimeout(open); clearTimeout(ask); };
   }, []);
   return null;
 }
