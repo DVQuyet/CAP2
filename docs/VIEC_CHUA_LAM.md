@@ -1,10 +1,26 @@
 # Việc chưa làm — CAP2 (Gia Phả Việt)
 
-Cập nhật 01/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
+Cập nhật 01/12/2026 (thêm lượt UI 22/12), đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
 `nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
 Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
+
+## Lượt 22/12/2026 UI (subagent) – kiểm thử tương tác + sửa UX cây, xuất ảnh, trợ lý AI (nhánh `d2212-ui`)
+
+Chi tiết: `docs/tu-dong/NHAT_KY.md`, ảnh trước/sau 390×844 và 1280×800 tại `docs/anh/ui-2212/`.
+
+Đã làm: bộ thử Playwright không cần DB trên trang xem thử (`e2e/playwright.ui.config.mjs`, `cd e2e && npm run test:ui`, 12 test);
+sửa bảng "Tìm người" điện thoại mất chữ khi gõ (giật focus), bẫy/trả focus cho bảng trượt, hộp thoại "Chọn thao tác" và xuất ảnh
+(tên, Esc, focus, `aria-pressed`, nút 44 px), nhãn nút xoá tìm kiếm, vùng chạm nút "↑" trên thẻ, nhãn nút "Xuống tin mới".
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Đưa `npm run test:ui` (e2e/ui) vào CI: chỉ cần Node + `npx playwright install chromium`, không cần MySQL | S |
+| Công cụ sửa tiêu đề cây (`TreeCanvasTitle`: màu, cỡ chữ, đặt lại) trên điện thoại chỉ ~23 px và hiện khi chạm vào tiêu đề; cần quyết: ẩn trên điện thoại hay làm to | S |
+| Ngày sinh trong kết quả "Tìm người" còn dạng ISO `1920-03-12`; nên hiện `12/03/1920` (dùng chung bộ định dạng ngày của cây) | S |
+| Hộp thoại thêm/sửa người (`CreatePersonDialog`, `PersonInspector`) và `fte-coupleInspector` chưa rà Esc/focus/tên như hai hộp thoại đã sửa | M |
+| `check-file-size.js` báo 1 file Backend đã giảm: chạy `node Backend/scripts/check-file-size.js --update` ở lượt có sửa Backend | S |
 
 ## Lượt 15/12/2026 UI (Codex) – tối ưu UI/UX Trợ lý AI và Cây gia phả (nhánh `d1512-ui`)
 
@@ -18,7 +34,7 @@ Chi tiết: `docs/tu-dong/NHAT_KY.md`, ảnh trước/sau 390×844 và 1280×800
 | Việc còn mở | Công sức |
 | --- | --- |
 | Thử nghiệm thực tế trên điện thoại thật (iOS Safari, Android Chrome): bàn phím ảo với `visualViewport` trong Trợ lý AI, thao tác kéo/chụm zoom hai ngón trên Cây gia phả | S |
-| Bổ sung kiểm thử trình duyệt (Playwright/e2e) cho luồng mất mạng/thử lại, cuộn đọc tin cũ + nút "Xuống tin mới" và sheet điện thoại của cây | M |
+| ~~Bổ sung kiểm thử trình duyệt cho mất mạng/thử lại, "Xuống tin mới", sheet điện thoại của cây~~ — xong 22/12 (`e2e/ui/`, `npm run test:ui`) | ✅ |
 
 ## Lượt tự động 11/12/2026 (chiều) – trợ lý trả lời thêm nhiều câu hỏi thường ngày
 
