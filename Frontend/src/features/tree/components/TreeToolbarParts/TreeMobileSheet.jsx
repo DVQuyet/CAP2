@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDialogFocus } from "../../hooks/useDialogFocus.js";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import TreeSearchPanel from "../TreeSearchPanel";
 import TreeViewPicker from "./TreeViewPicker";
@@ -6,24 +7,19 @@ import { markToolGroups } from "./toolbarGroups";
 import { TREE_DISPLAY_MODE } from "../../utils/tree-editor/treeDisplayConfig";
 import { TreeToolList } from "./TreeToolMenu";
 
-// Bảng trượt từ dưới lên trên điện thoại: đóng bằng Esc/nền mờ, tự đưa focus vào dialog khi mở.
+// Bảng trượt từ dưới lên trên điện thoại: đóng bằng Esc/nền mờ; focus vào bảng khi mở, Tab xoay vòng, đóng trả focus.
 export default function TreeMobileSheet({ sheet, onClose, search, rootSelector, displayMode, onDisplayModeChange, toolGroups, styleControls }) {
   const { t } = useLanguage();
   const sheetRef = useRef(null);
   const title = { search: t("tree.toolbar.search"), view: t("tree.viewMode.title"), tools: t("tree.toolbar.more") }[sheet];
   const closeAfter = (fn) => (value) => { fn?.(value); onClose(); };
 
-  useEffect(() => {
-    sheetRef.current?.focus();
-    const onKeyDown = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  const trapTab = useDialogFocus(sheetRef, onClose);
 
   return (
     <>
       <button type="button" className="fte2-sheetBackdrop" aria-label={t("tree.toolbar.close")} onClick={onClose} />
-      <div ref={sheetRef} tabIndex={-1} className="fte2-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheetRef} tabIndex={-1} className="fte2-sheet" role="dialog" aria-modal="true" aria-label={title} onKeyDown={trapTab}>
         <div className="fte2-sheetHandle" aria-hidden="true" />
         <div className="fte2-sheetHeader">
           <strong>{title}</strong>

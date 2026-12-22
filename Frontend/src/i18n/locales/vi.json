@@ -3235,7 +3235,7 @@
     "errorTitle": "Không thể trả lời",
     "composerHint": "Enter để gửi · Shift+Enter để xuống dòng",
     "scrollToLatest": "Xuống tin mới",
-    "scrollToLatestUnread": "{{count}} tin mới",
+    "scrollToLatestUnread": "Xuống tin mới, {{count}} tin chưa đọc",
     "suggestPersonBirth": "{{name}} sinh năm nào?",
     "suggestPersonChildren": "{{name}} có mấy người con?",
     "suggestPersonParents": "Cha mẹ của {{name}} là ai?"

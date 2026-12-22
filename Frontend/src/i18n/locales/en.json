@@ -3235,7 +3235,7 @@
     "errorTitle": "Could not answer",
     "composerHint": "Enter to send · Shift+Enter for new line",
     "scrollToLatest": "Jump to latest",
-    "scrollToLatestUnread": "{{count}} new",
+    "scrollToLatestUnread": "Jump to latest, {{count}} unread",
     "suggestPersonBirth": "When was {{name}} born?",
     "suggestPersonChildren": "How many children does {{name}} have?",
     "suggestPersonParents": "Who are {{name}}'s parents?"

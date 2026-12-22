@@ -37,7 +37,7 @@
     "src/features/public/pages/HeroBanner.jsx": 2,
     "src/features/public/pages/LegalPage.css": 5,
     "src/features/time-capsule/pages/TimeCapsulePage.css": 92,
-    "src/features/tree/components/FamilyTreeEditor.css": 209,
+    "src/features/tree/components/FamilyTreeEditor.css": 206,
     "src/features/tree/components/FamilyTreeEditor.jsx": 2,
     "src/features/tree/components/FamilyTreeEditor.v2.css": 49,
     "src/features/tree/components/TreeToolbarParts/TreeStyleControls.jsx": 1,
