@@ -1,6 +1,6 @@
 // Trang xem thử chat AI (K6) với dữ liệu giả, không cần backend hay đăng nhập.
 // Chạy `npx vite --port 5199` rồi mở /dev/chat-preview.html
-// Tham số: ?state=full|answer|clarify|empty|loading|select, ?lang=en, ?frame=390 (vẽ trong iframe 390px để chụp màn hẹp).
+// Tham số: ?state=full|answer|clarify|empty|loading|select|error|long (long: lịch sử dài để thử cuộn), ?lang=en, ?frame=390 (vẽ trong iframe 390px để chụp màn hẹp).
 // Không được import từ app chính nên không nằm trong bản build.
 /* eslint-disable react-refresh/only-export-components -- trang dev là điểm vào, không export gì nên fast refresh không áp dụng */
 import React, { useEffect } from "react";
@@ -16,7 +16,7 @@ import { LanguageProvider } from "../i18n/LanguageContext";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
 
 const params = new URLSearchParams(window.location.search);
-const STATES = ["full", "answer", "clarify", "empty", "loading", "select", "error"];
+const STATES = ["full", "answer", "clarify", "empty", "loading", "select", "error", "long"];
 const state = STATES.includes(params.get("state")) ? params.get("state") : "full";
 
 localStorage.setItem("auth_user", JSON.stringify({ id: 3, role_id: 3, role_name: "member", name: "Nguyễn Minh An", person_id: 5 }));
@@ -64,12 +64,12 @@ const EVENT_ANSWER = {
   },
 };
 const user = (id, message) => ({ id, role: "user", message });
-
 const HISTORY = {
   full: [user(1, "Ông Nguyễn Văn Khải là gì của tôi?"), RELATION_ANSWER, user(2, "Chú Hòa sinh năm nào?"), CLARIFY_ANSWER, user(3, "Sắp tới có giỗ ai không?"), EVENT_ANSWER],
   answer: [user(1, "Ông Nguyễn Văn Khải là gì của tôi?"), RELATION_ANSWER],
   clarify: [user(2, "Chú Hòa sinh năm nào?"), CLARIFY_ANSWER],
 };
+HISTORY.long = [0, 1, 2].flatMap((round) => HISTORY.full.map((item) => ({ ...item, id: item.id + round * 1000 })));
 
 const SUGGESTIONS = [
   { id: "s1", text: "Cha của ông Khải là ai?" },

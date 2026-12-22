@@ -2380,36 +2380,12 @@ body.fte-bodyFullscreen {
     stroke: #b76a42;
 }
 
-/* Readable tree view and high-quality export controls. */
-.fte-displayToggle,
-.fte-segmented {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid rgba(183, 106, 66, 0.32);
-    border-radius: var(--radius-sm);
-    background: #fffaf3;
-}
-
-.fte-displayToggle button,
-.fte-segmented button,
+/* Export controls (định dạng/độ nét dùng .fte2-segmented). */
 .fte-pdfStub {
     min-height: 34px;
     padding: 0 10px;
     border-radius: var(--radius-xs);
     font-size: var(--fs-sm-plus);
-}
-
-.fte-displayToggle button.is-active,
-.fte-segmented button.is-active {
-    border-color: #b06a4f;
-    background: #7c9b8a;
-    color: var(--color-white);
-}
-
-.fte-displayToggle span:last-child {
-    white-space: nowrap;
 }
 
 .fte-lineControl {
@@ -2442,6 +2418,7 @@ body.fte-bodyFullscreen {
 .fte-exportGrid section {
     min-width: 0;
     display: grid;
+    align-content: start;
     gap: 8px;
     padding: 12px;
     border: 1px solid #ead9a6;
@@ -2515,10 +2492,6 @@ body.fte-bodyFullscreen {
 }
 
 @media (max-width: 760px) {
-    .fte-displayToggle span:last-child {
-        display: none;
-    }
-
     .fte-exportGrid {
         grid-template-columns: 1fr;
     }

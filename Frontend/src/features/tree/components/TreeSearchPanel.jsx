@@ -42,7 +42,7 @@ export default function TreeSearchPanel({
           />
         </label>
         <button type="submit" className="fte-iconButton" title={t("tree.sidebar.search")} aria-label={t("tree.sidebar.search")}>
-          <span className="material-symbols-outlined">search</span>
+          <span className="material-symbols-outlined" aria-hidden="true">search</span>
         </button>
         {showFindMe ? (
           <button
@@ -52,12 +52,12 @@ export default function TreeSearchPanel({
             disabled={findMeDisabled}
             title={t("tree.sidebar.findMe")} aria-label={t("tree.sidebar.findMe")}
           >
-            <span className="material-symbols-outlined">my_location</span>
+            <span className="material-symbols-outlined" aria-hidden="true">my_location</span>
           </button>
         ) : null}
         {showClear ? (
-          <button type="button" className="fte-iconButton" onClick={onClear} title={t("common.close")} aria-label={t("common.close")}>
-            <span className="material-symbols-outlined">close</span>
+          <button type="button" className="fte-iconButton" onClick={onClear} title={t("a11y.clearSearch")} aria-label={t("a11y.clearSearch")}>
+            <span className="material-symbols-outlined" aria-hidden="true">search_off</span>
           </button>
         ) : null}
       </form>

@@ -73,9 +73,9 @@ function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, messag
         ) : null}
       </div>
       {showScrollLatest ? (
-        <button type="button" className="ai-scroll-latest" onClick={onScrollLatest} aria-label={t("aiChat.scrollToLatest")}>
+        <button type="button" className="ai-scroll-latest" onClick={onScrollLatest} aria-label={scrollLabel}>
           <span className="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
-          <span>{scrollLabel}</span>
+          <span aria-hidden="true">{t("aiChat.scrollToLatest")}</span>
           {unreadCount > 0 ? <span className="ai-scroll-latest-badge" aria-hidden="true">{unreadCount}</span> : null}
         </button>
       ) : null}

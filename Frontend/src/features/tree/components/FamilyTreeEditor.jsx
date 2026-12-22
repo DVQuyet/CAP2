@@ -43,6 +43,7 @@ import TreeCanvasTitle from "./FamilyTreeEditorParts/TreeCanvasTitle.jsx";
 import { blankCreateForm, buildCreateRelationFields, buildLinkPayload, defaultRelationOptions, findParentFamilyForChild, findSpouse, findSpouseFamily, getChildOrderMapForFamily, getChildrenForFamily, relationCandidates, relationLinkedIds } from "../utils/tree-editor/treeRelations";
 import { downloadBlob, exportFileName, exportPreparedTree, prepareTreeExportPayload } from "../utils/tree-editor/treeExport";
 import TreeExportDialog from "./FamilyTreeEditorParts/TreeExportDialog";
+import PersonActionDialog from "./FamilyTreeEditorParts/PersonActionDialog.jsx";
 import { TREE_CARD_ORIENTATION, TREE_DISPLAY_MODE, TREE_THEME, TREE_THEMES, TREE_THEME_BACKGROUNDS } from "../utils/tree-editor/treeDisplayConfig";
 import { DISPLAY_NODE_TYPE } from "../model/scene/cardMetrics.js";
 import { useTreeScene } from "../hooks/useTreeScene";
@@ -2938,42 +2939,7 @@ const submitCreateDialog = async () => {
       {exportDialogOpen && <TreeExportDialog treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} onClose={() => setExportDialogOpen(false)} onExport={handleExport} />}
 
       {coupleActionPerson ? (
-        <div className="fte-modalOverlay" role="presentation" onMouseDown={() => setCouplePersonAction(null)}>
-          <div
-            className="fte-modal fte-personActionModal"
-            role="dialog"
-            aria-modal="true"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="fte-modalHeader">
-              <div>
-                <span>{t("tree.coupleChoices.pickAction")}</span>
-                <h3>{fullName(coupleActionPerson, t("tree.card.fallbackName"))}</h3>
-              </div>
-              <button type="button" className="fte-iconButton" onClick={() => setCouplePersonAction(null)} title={t("common.close")} aria-label={t("common.close")}>
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            <div className="fte-personActionChoices">
-              <button type="button" className="fte-personActionChoice" disabled={!canEditAll} onClick={() => openCreateDialogForPerson(coupleActionPerson, "spouse")}>
-                <span className="material-symbols-outlined">favorite</span>
-                <strong>{t("tree.coupleChoices.addSpouse")}</strong>
-                <small>{t("tree.coupleChoices.addSpouseHint")}</small>
-              </button>
-              <button type="button" className="fte-personActionChoice" disabled={!canEditAll} onClick={() => openCreateDialogForPerson(coupleActionPerson, "child")}>
-                <span className="material-symbols-outlined">person_add</span>
-                <strong>{t("tree.coupleChoices.addChild")}</strong>
-                <small>{t("tree.coupleChoices.addChildHint")}</small>
-              </button>
-              <button type="button" className="fte-personActionChoice" onClick={() => openPersonEditor(coupleActionPerson)}>
-                <span className="material-symbols-outlined">badge</span>
-                <strong>{t("tree.coupleChoices.info")}</strong>
-                <small>{t("tree.coupleChoices.infoHint")}</small>
-              </button>
-            </div>
-          </div>
-        </div>
+        <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} />
       ) : null}
 
       {selectedType === "couple" && selectedCoupleNode ? (

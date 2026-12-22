@@ -602,3 +602,25 @@ Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/n
 - Đo: 40 câu mới (`scripts/chatbot-e2e/casesL22.js`), 6 lượt hội thoại (`conversationL22.js`), test `tests/chatbot.titledKinWork.test.js`.
 - Kết quả: Backend 737/737; e2e 200/200 + hội thoại 37/37; accent 515/515; check-accent-strip, check-file-size xanh; lint gốc 0 lỗi
   (14 cảnh báo cũ). File cũ không dài thêm. Việc còn mở: mục "Lượt 22/12/2026 AI" ở `docs/VIEC_CHUA_LAM.md`.
+
+## Lượt 22/12/2026 UI (subagent)
+
+- Nhánh `d2212-ui`, chỉ sửa `Frontend/`, `e2e/`, `docs/` (không chạm `Backend/`, không dùng DB).
+- **Bộ thử giao diện mới (Playwright, không cần DB):** `e2e/playwright.ui.config.mjs` chỉ bật Vite :5181 trên các trang
+  `Frontend/dev/*-preview.html`, không có `globalSetup` (không gọi `e2e-seed.js`). Chạy `cd e2e && npm ci && npm run test:ui`
+  (máy đã có Chromium 1255 của Playwright 1.65.1). 12 test đạt (390x844 cảm ứng + 1280x800): `ui/chat.spec.mjs` (mất mạng -> Thử lại,
+  cuộn lên -> "Xuống tin mới", Esc), `ui/tree-mobile.spec.mjs` (bảng Tìm người / xem cây / nút +), `ui/tree-dialogs.spec.mjs`
+  (xuất ảnh, "Chọn thao tác"). `ui/shots.spec.mjs` chụp ảnh khi đặt `UI_SHOTS_DIR`. `ChatPreview` thêm `?state=long`.
+- **Lỗi thật tìm được và đã sửa:**
+  1. Bảng "Tìm người" trên điện thoại giật focus về bảng mỗi lần cây vẽ lại: gõ "Bình" chỉ còn "Bì" (effect phụ thuộc `onClose` mới mỗi lần render).
+  2. Bảng trượt: Tab thoát ra sau bảng, đóng xong focus mất; nay Tab xoay vòng, trả focus về nút mở (`tree/hooks/useDialogFocus.js`).
+  3. Hộp thoại "Chọn thao tác" (chạm người trong thẻ đôi): Esc không đóng, focus không vào, không có tên. Tách ra `PersonActionDialog.jsx` (commit riêng, chỉ di chuyển) rồi sửa.
+  4. Hộp thoại xuất ảnh: không có tên, Esc không đóng, không bẫy focus, nút PNG/SVG/1x–4x không có `aria-pressed`, cao 34 px và màu xanh lệch tông; thanh tiến trình không nhãn; chữ biểu tượng "download" lọt vào tên nút.
+  5. Ô tìm người: nút xoá tìm kiếm gắn nhãn "Đóng" ngay cạnh nút đóng bảng; nay "Xóa tìm kiếm" + biểu tượng `search_off`.
+  6. Nút "↑ Hiện các đời tổ tiên" trên thẻ chỉ ~11x19 px khi cây thu nhỏ trên điện thoại: nới vùng chạm (`TreeCardExtras.css`, chỉ `::after`).
+  7. Trợ lý AI: nút "Xuống tin mới" lặp số ("1 tin mới" + huy hiệu 1) và tên trợ năng không có số tin; nay chữ "Xuống tin mới" + huy hiệu, tên "Xuống tin mới, 1 tin chưa đọc".
+- Bỏ CSS chết `.fte-segmented`/`.fte-displayToggle` (không còn JSX nào dùng). Không đổi tọa độ vẽ cây (không cần `treeSceneUpdate.js`);
+  `tree-shots.sh` so với `docs/anh/ui-1512/sau/cay`: 15/15 ảnh đạt ngưỡng 1% (4 ảnh empty/loading không có trong script).
+- **Ảnh:** `docs/anh/ui-2212/{truoc,sau}/` (390 và 1280: chat, chat mất mạng, có tin mới, cây, bảng tìm người, nút +, xuất ảnh).
+- **Kiểm tra:** Frontend lint 0 lỗi (14 cảnh báo cũ), test 273/273, build đạt, `check:css` xanh (1790 hex, 253 class; mốc hạ từ 1793);
+  gốc `npm run lint` xanh; `check-file-size.js` xanh (báo 1 file Backend đã giảm, chưa `--update` vì không sửa Backend).

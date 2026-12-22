@@ -60,11 +60,11 @@
     bottom: auto;
 }
 
-/* Vùng chạm rộng hơn phần nhìn thấy. */
+/* Vùng chạm rộng hơn phần nhìn thấy (điện thoại thu nhỏ cây nên nút chỉ còn ~11 px). */
 .fte-branchBadge::after {
     content: "";
     position: absolute;
-    inset: -8px;
+    inset: -12px -14px;
 }
 
 /* ===== Thanh thao tác nổi: chỉ có trong DOM khi thẻ đang rê chuột, đang focus hoặc đang chọn ===== */
