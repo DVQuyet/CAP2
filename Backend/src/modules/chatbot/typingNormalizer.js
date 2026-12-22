@@ -98,8 +98,8 @@ function rewriteRegionalKinship(text, plain, info = {}, southHint = false) {
     let result = text.replace(KIN_WITH_ORDER, (matched, kin, order, offset, whole) => {
         const word = String(order);
         if (word !== word.toLowerCase()) return matched;
-        const prev = lastToken(whole, offset);
-        if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return matched;
+        const prev = lastToken(whole, offset); // "bà cô út": thứ bậc của danh xưng ghép, để titledKinName đọc
+        if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()) || /^(?:ông|bà|cụ)$/u.test(prev))) return matched;
         const next = (whole.slice(offset + matched.length).match(/^\s+(\S+)/u) || [])[1];
         if (next && (/^\d/.test(next) || NOT_ORDER_FOLLOWER.has(next.toLowerCase()))) return matched;
         if (word === 'ut' && !plain) return matched;

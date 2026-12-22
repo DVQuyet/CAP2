@@ -16,7 +16,7 @@ const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|gi
 const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
-const LEADING_KIN = pattern('^{kin} của ');
+const LEADING_KIN = pattern('^{kin}(?<of> của)? '); // "Vợ của X…" hoặc "Chồng X…" (không "của") khi ngay sau là người được hỏi
 const { childFollowUp } = require('./childQuestions');
 
 // "Thế còn Đinh Văn Bình?" -> phần còn lại ("Đinh Văn Bình"); null nếu không phải câu lược.
@@ -40,9 +40,9 @@ function rewriteBareKin(rawRest, memory) {
     const question = memory?.lastQuestion;
     // "con vo thi sao" sau câu có dấu: ghép "vợ" (một nghĩa) chứ không ghép "vo" vào câu có dấu; "ba" hai nghĩa giữ nguyên.
     const rest = question && hasVietnameseDiacritics(question) && !hasVietnameseDiacritics(rawRest) ? plainTermToKey(rawRest) || rawRest : rawRest;
-    const previous = question ? LEADING_KIN.match(question) : null;
-    if (previous) return `${rest}${question.slice(previous.spans.kin.end)}`;
-    const focus = memory?.lastFocusText;
+    const previous = question ? LEADING_KIN.match(question) : null, focus = memory?.lastFocusText;
+    const ownerNext = previous && !previous.groups.of && focus && question.slice(previous.end).toLocaleLowerCase('vi-VN').startsWith(focus.toLocaleLowerCase('vi-VN'));
+    if (previous && (previous.groups.of || ownerNext)) return `${rest}${previous.groups.of ? '' : ' của'}${question.slice(previous.spans.kin.end)}`;
     if (!question || !focus || BARE_KIN.match(focus)) return null;
     return replaceInsensitive(question, focus, `${rest} của ${focus}`) || `${rest} của ${focus} là ai?`;
 }

@@ -79,12 +79,12 @@ const FIELD_WORDS = `(?:${AGE_PHRASES}|thọ bao nhiêu tuổi|thọ mấy tuổ
     + '|mất khi nào|qua đời|còn sống không|còn sống|đã mất chưa|bao nhiêu tuổi|mấy tuổi|quê quán|quê ở đâu|quê|địa chỉ'
     + '|sống ở đâu|tiểu sử|cuộc đời|ghi chú|thông tin)';
 const NOTE_WORDS = words('\\b(?:thông tin|ghi chú)\\b');
-const OVERVIEW = [words(' là ai$'), words('^(?:giới thiệu|cho tôi biết về) ')];
+const OVERVIEW = [words(' (?:là ai|tên (?:đầy đủ )?(?:là )?gì)$'), words('^(?:giới thiệu|cho tôi biết về) ')]; // "Cô Hạnh tên gì"
 const TARGET_CUTS = [
     [cutHead, words('^(?:cho tôi biết|xem|hỏi|giới thiệu) (?:về )?')],
     [cutHead, words(`^${FIELD_WORDS}(?: (?:của|về))?(?: |$)`)],
     [cutTail, words(` ${FIELD_WORDS}\\b.*$`)],
-    [cutTail, words(' (?:là ai|là gì|ở đâu|là năm nào|là ngày nào|năm nào|khi nào|không)$')],
+    [cutTail, words(' (?:là ai|là gì|ở đâu|là năm nào|là ngày nào|năm nào|khi nào|không|tên (?:đầy đủ )?(?:là )?gì)$')],
     [cutHead, words('^(?:của|về) ')],
 ];
 const CLAN_TARGET = words('\\b(?:nhà thờ|từ đường|dòng họ|gia phả|họ tộc|trưởng họ|trưởng chi|thủy tổ|tổ tiên)\\b');

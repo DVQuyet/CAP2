@@ -90,7 +90,7 @@ async function handlePersonExtra({ res, resolveNamedPerson, clanId, currentMembe
         const result = describeHalfSiblings(graph, graph.people.get(Number(found.id)) || found, entities.shared);
         return reply(result.answer, result.people);
     }
-    if (entities.kind === 'job') return reply(`Gia phả không có mục nghề nghiệp riêng. Bạn xem tiểu sử trong hồ sơ của ${nameOf(found)}.`, [found]);
+    if (entities.kind === 'job' || entities.kind === 'activity') return reply(await require('./personWork').answerWork({ clanId, currentMemberId, person: found, kind: entities.kind, now: entities.now }), [found]);
     const describe = entities.kind === 'birthday' ? describeBirthday : describeSinceDeath;
     return reply(describe(found), [found]);
 }

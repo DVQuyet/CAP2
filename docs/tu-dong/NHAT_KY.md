@@ -588,3 +588,17 @@ Bỏ qua (cần người quyết): cha nuôi trong "cha của X", chắt nội/n
   - Không đổi tọa độ vẽ cây (`treeScene.snapshot.test.js` giữ xanh, không cần chạy lại `treeSceneUpdate.js`).
 - **Ảnh chụp trước/sau:** `docs/anh/ui-1512/{truoc,sau}/{chat,cay}` (390×844 và 1280×800; đối chiếu 15/15 ảnh cây trước/sau đạt ngưỡng 1%).
 - **Kiểm tra:** Frontend `lint` 0 lỗi (14 cảnh báo cũ), `npm test` 271/271, `build` đạt, `check:css` xanh (1793 hex, 253 class btn/modal); gốc repo `npm test` (Backend 714/714 + Frontend 271/271) và `npm run lint` xanh.
+
+## Lượt 22/12/2026 AI (subagent)
+- Nhánh `d2212-ai`, chỉ sửa `Backend/` (chatbot) và docs. Nền: Backend 729/729; e2e 200/200 + hội thoại 31/31; accent 475/475.
+- Danh xưng ghép + tên/thứ bậc: `titledKinName.js` (mới) tra người mang cách gọi "bà cô/ông chú/ông bác/bà dì/ông cậu/bà thím/
+  bà mợ/ông dượng" với người hỏi trên đồ thị đã lọc quyền, rồi lọc theo tên (có dấu so cả dấu) hoặc thứ bậc. Trước: "Bà cô Năm là ai?"
+  → "chưa tìm thấy"; sau: Trần Thị Năm. Không ai khớp thì báo chưa tìm thấy, không trả người cùng tên khác cách gọi (họ Đinh không
+  có bà cô Năm: không trả Đinh Văn Nam). Lexicon thêm "bà thím", "bà mợ", "ông dượng" (hai từ sau không nhận ở câu không dấu).
+- "X làm gì": `intents/personActivity.js` + `personWork.js` (mới). Trước: unknown. Sau: nói rõ gia phả không có nghề nghiệp và
+  không ghi việc đang làm, trích tiểu sử nếu có (che liên hệ với thành viên thường). "chu nam lam gi" vẫn hỏi lại Nam/Năm.
+- Sửa câu trả lời sai: "Còn con thì sao?" sau "Chồng bà ấy là ai?" từng thành "chồng con của Đinh Thị Mai" → "chưa có thông tin";
+  nay trả Phạm Minh Tuấn (`conversationFlowService.js`). Thêm "bố t/của t" = tôi, "Cô Hạnh tên gì?", "Bà cô Mai của tôi là ai?".
+- Đo: 40 câu mới (`scripts/chatbot-e2e/casesL22.js`), 6 lượt hội thoại (`conversationL22.js`), test `tests/chatbot.titledKinWork.test.js`.
+- Kết quả: Backend 737/737; e2e 200/200 + hội thoại 37/37; accent 515/515; check-accent-strip, check-file-size xanh; lint gốc 0 lỗi
+  (14 cảnh báo cũ). File cũ không dài thêm. Việc còn mở: mục "Lượt 22/12/2026 AI" ở `docs/VIEC_CHUA_LAM.md`.

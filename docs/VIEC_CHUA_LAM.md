@@ -6,6 +6,21 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
+
+Chi tiết: `docs/tu-dong/NHAT_KY.md`. Đã làm: "Bà cô Năm", "ông chú Bình", "bà thím Nga", "ông dượng Đức", "bà cô út"
+tra theo cách gọi rồi lọc tên/thứ bậc (`titledKinName.js`); "X làm gì / đang làm gì" nói rõ gia phả không có nghề và việc
+đang làm, trích tiểu sử nếu có (`intents/personActivity.js`, `personWork.js`); "Còn con thì sao?" sau "Chồng bà ấy là ai?";
+"bố t", "của t" = tôi; "Cô Hạnh tên gì?", "Bà cô Mai của tôi là ai?". Số đo: Backend 729 → 737; e2e 200/200, hội thoại 31 → 37;
+accent 475 → 515.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Câu thử còn chưa hiểu: "An là cháu gì của tôi?", "Tôi có mấy đứa cháu?", "a chị e của t gồm những ai" (a/e không có dấu gạch chéo) | S |
+| "Ông cố tôi là ai?" trả cả cụ ông lẫn cụ bà (chưa lọc theo giới) | S |
+| "Bà cô Hạnh" khi Hạnh là cô (không phải bà cô): trả "chưa tìm thấy"; có thể gợi ý "Đinh Thị Hạnh là cô của bạn" | S |
+| Không dấu "bo t", "ba mo", "ong duong" chưa nhận (cố ý: trùng "bà Mơ", "ông Dương"; "t" chỉ nhận sau chữ có dấu) | S |
+
 ## Lượt 15/12/2026 UI (Codex) – tối ưu UI/UX Trợ lý AI và Cây gia phả (nhánh `d1512-ui`)
 
 Chi tiết: `docs/tu-dong/NHAT_KY.md`, ảnh trước/sau 390×844 và 1280×800 tại `docs/anh/ui-1512/`.
@@ -36,7 +51,7 @@ check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm n
 | Lỗi thật: thứ tự anh chị em trên cây đổi theo thứ tự dữ liệu vào khi có người thiếu ngày sinh – `docs/tu-dong/de-xuat/thu-tu-anh-chi-em-tren-cay.md` (cần quyết vì đổi ảnh chuẩn) | S |
 | Cuối `Frontend/src/features/tree/components/FamilyTreeEditor.jsx` có chú thích chứa họ tên người thật (danh sách "thêm con cho…") đang nằm trong git; xem có cần nhập vào gia phả rồi bỏ khỏi mã (chưa động vào) | S |
 | Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
-| 15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động. Cần hỏi lại ý người dùng. “chu nam lam nghe gi” đã hiểu. | M |
+| ~~15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động.~~ Xong 22/12 (xem mục Lượt 22/12/2026 AI). | M |
 | Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |
 | Nhóm xem lại: câu đổi ngày âm/dương trả lời bằng tính lịch, không đọc dữ liệu dòng họ | S |
 
@@ -69,7 +84,7 @@ Số đo: Backend 652 → 670 test; e2e chính 200/200 + hội thoại 23/23; ac
 | --- | --- |
 | **Kiểm tra DB đang dùng:** trước khi sửa (việc 25), hàm `fmtSqlDate` có thể đã lưu ngày sinh/mất/cưới **lùi một ngày** (máy giờ +7). So vài người có giấy tờ; nếu lệch thì sửa dữ liệu (cần quyết, không tự động). | S |
 | Nâng ngưỡng CI accent lên 391, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md`. | S |
-| “Bà cô Năm là ai?” vẫn chưa phân biệt được danh xưng ghép và tên riêng. | M |
+| ~~“Bà cô Năm là ai?” vẫn chưa phân biệt được danh xưng ghép và tên riêng.~~ Xong 22/12 (xem mục Lượt 22/12/2026 AI). | M |
 
 ## Lượt tự động 10/12/2026 (tối) – AI hỏi quan hệ: nhãn, thông gia, "A là gì của B", phương ngữ Trung
 

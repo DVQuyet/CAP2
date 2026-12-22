@@ -5,6 +5,7 @@ const { resolveRelationshipExpression } = require('./relationshipExpressionResol
 const { plainTermToKey, splitKinshipTerms } = require('./kinshipTermService');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { resolveKinOfName } = require('./kinOfName');
+const { resolveTitledName } = require('./titledKinName');
 
 const SELF_WORDS = new Set(['tôi', 'toi', 'mình', 'minh', 'tui', 'tớ']);
 
@@ -16,10 +17,8 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
     const sourcePersonId = Number(currentMemberId);
     if (!Number.isFinite(sourcePersonId) || sourcePersonId <= 0) return null;
 
-    const candidates = (Array.isArray(names) ? names : [names])
-        .map((name) => String(name || '').trim())
-        .filter(Boolean)
-        .sort((a, b) => b.length - a.length);
+    const candidates = (Array.isArray(names) ? names : [names]).map((name) => String(name || '').trim())
+        .filter(Boolean).sort((a, b) => b.length - a.length);
 
     for (const name of candidates) {
         let expression = parseRelationshipExpression(restoreAccents(name));
@@ -38,7 +37,8 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
             // Cách gọi đứng một mình ("Ông nội sinh năm nào", "Con của mẹ") là của người hỏi; còn từ lạ ("bà Hoa") thì là tên.
             const selfOnly = split.rest.every((word) => SELF_WORDS.has(word));
             if (!split.terms.length || !selfOnly || split.terms.some((term) => term.keys.length !== 1)) {
-                const ofName = await resolveKinOfName({ clanId, name, forced }); // "vợ của chú Nam"
+                const ofName = await resolveKinOfName({ clanId, name, forced }) // "vợ của chú Nam"
+                    || await resolveTitledName({ clanId, currentMemberId: sourcePersonId, name }); // "bà cô Năm", "ông chú Bình"
                 if (ofName) return ofName;
                 continue;
             }

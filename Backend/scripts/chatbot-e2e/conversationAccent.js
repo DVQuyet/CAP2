@@ -19,5 +19,5 @@ module.exports = [
     // Câu nối không dấu sau câu có dấu: ghép "vợ" chứ không ghép "vo" (trước đây thành "vo của …" và trả lời câu khác).
     ['Đinh Văn Lâm sinh năm nào?', /1970/],
     ['con vo thi sao', /Ngô Thị Hoa sinh ngày 14\/02\/1972/, /vợ của Đinh Văn Lâm là/],
-    ...require('./conversationChildren'),
+    ...require('./conversationChildren'), ...require('./conversationL22'),
 ];

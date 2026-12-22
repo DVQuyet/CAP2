@@ -34,6 +34,9 @@ const KINSHIP_TERMS = [
     { key: 'bà dì', forms: ['bà dì'], qualifiers: ['họ'] },
     { key: 'ông trẻ', forms: ['ông trẻ'], labels: ['ông chú', 'ông cậu'] },
     { key: 'bà trẻ', forms: ['bà trẻ'], labels: ['bà cô', 'bà dì'] },
+    // Vợ/chồng của anh chị em ông bà (nhãn describeKinship). Không dấu "ba mo", "ong duong" trùng "bà Mơ", "ông Dương".
+    { key: 'bà thím', forms: ['bà thím'], qualifiers: ['họ'] }, { key: 'bà mợ', forms: ['bà mợ'], noPlain: ['bà mợ'], qualifiers: ['họ'] },
+    { key: 'ông dượng', forms: ['ông dượng'], noPlain: ['ông dượng'], qualifiers: ['họ'] },
     // Anh chị em của cha mẹ và vợ/chồng họ
     { key: 'bác', forms: ['bác', 'bác ruột', 'bác trai', 'bác gái'], qualifiers: ['họ', 'trai', 'gái', 'ruột'] },
     { key: 'chú', forms: ['chú', 'chú ruột'], qualifiers: ['họ', 'ruột'] },
@@ -80,12 +83,9 @@ const KINSHIP_TERMS = [
     { key: 'chút', forms: ['chút'], noPlain: ['chút'], qualifiers: ['họ'] },
     { key: 'chít', forms: ['chít'], noPlain: ['chít'], qualifiers: ['họ'] },
     // Dâu rể, nhà chồng/vợ
-    { key: 'chị dâu', forms: ['chị dâu'] },
-    { key: 'em dâu', forms: ['em dâu'] },
-    { key: 'anh rể', forms: ['anh rể'] },
-    { key: 'em rể', forms: ['em rể'] },
-    { key: 'cha chồng', forms: ['cha chồng', 'bố chồng'], labels: ['cha chồng', 'bố chồng'] },
-    { key: 'mẹ chồng', forms: ['mẹ chồng'] },
+    { key: 'chị dâu', forms: ['chị dâu'] }, { key: 'em dâu', forms: ['em dâu'] },
+    { key: 'anh rể', forms: ['anh rể'] }, { key: 'em rể', forms: ['em rể'] },
+    { key: 'cha chồng', forms: ['cha chồng', 'bố chồng'], labels: ['cha chồng', 'bố chồng'] }, { key: 'mẹ chồng', forms: ['mẹ chồng'] },
     { key: 'cha vợ', forms: ['cha vợ', 'bố vợ'], labels: ['cha vợ', 'bố vợ'] },
     { key: 'mẹ vợ', forms: ['mẹ vợ'] },
 ];

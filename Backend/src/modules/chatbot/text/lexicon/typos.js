@@ -16,7 +16,7 @@ const ABBREVIATIONS = [
     [re(`${B}e\\s+(gái|gai)${E}`), 'em $1'],
     [re(`${B}e\\s+(trai)${E}`), 'em $1'],
     [re(`${B}(ko|k0|hok)${E}`), 'không', 'khong', 'lower'],
-    [re(`${B}tui${E}`), 'tôi', 'toi', 'lower'],
+    [re(`${B}(?:tui|(?<=(?:của|bố|mẹ|nội|ngoại|chú|bác|cô|dì|cậu|anh|chị|em|vợ|chồng|cháu)\\s)t)${E}`), 'tôi', 'toi', 'lower'], // "bố t", "của t"
     [re(`${B}(nọi|nôi)${E}`), 'nội', 'noi', 'family'],
     // Lỗi phát âm l/n: chỉ sửa ngay sau ông/bà/họ và chỉ khi viết thường ("Bà Lội" là tên người).
     [re(`${B}lội${E}`), 'nội', 'noi', 'familyLower'],
