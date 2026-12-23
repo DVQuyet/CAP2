@@ -221,7 +221,7 @@
     height: 100dvh;
     max-width: min(340px, 86vw);
     overflow-y: auto;
-    z-index: 80;
+    z-index: var(--z-drawer);
     padding: 1.25rem 1rem 1rem;
     box-shadow: 16px 0 46px rgba(0, 0, 0, 0.36);
   }
@@ -260,7 +260,7 @@
   .portal-sidebar-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 70;
+    z-index: var(--z-drawer-backdrop);
     display: block;
     border: 0;
     padding: 0;

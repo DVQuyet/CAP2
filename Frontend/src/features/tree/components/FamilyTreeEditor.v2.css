@@ -757,7 +757,7 @@
 .fte2-sheetBackdrop {
     position: fixed;
     inset: 0;
-    z-index: 2147483100;
+    z-index: var(--z-overlay);
     border: 0;
     background: rgba(17, 12, 6, 0.4);
     animation: fte2-fade 0.18s ease;
@@ -768,7 +768,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 2147483101;
+    z-index: var(--z-sheet);
     max-height: 82dvh;
     display: flex;
     flex-direction: column;

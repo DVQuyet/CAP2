@@ -18,6 +18,19 @@ function rootDeclarations(css) {
 }
 
 const tokens = rootDeclarations(read("../src/styles/tokens.css"));
+test("thứ tự các lớp từ nội dung đến toast, kể cả chat toàn màn hình và xác nhận lồng nhau", () => {
+  const layers = [
+    "sticky", "fab", "chat", "topbar", "popover", "chat-fullscreen", "drawer-backdrop",
+    "drawer", "tree-fullscreen", "overlay", "sheet", "modal", "confirm", "toast",
+  ];
+  let previous = 0;
+  for (const layer of layers) {
+    const value = Number(tokens.get(`--z-${layer}`));
+    assert.ok(Number.isInteger(value) && value > previous, `--z-${layer} phải lớn hơn ${previous}`);
+    previous = value;
+  }
+});
+
 const uiVars = rootDeclarations(read("../src/styles/ui/base.css"));
 const declared = new Set([...tokens.keys(), ...uiVars.keys()]);
 const references = (value) => [...value.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]);

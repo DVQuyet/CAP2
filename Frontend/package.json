@@ -8,6 +8,7 @@
         "build": "vite build",
         "lint": "eslint .",
         "check:css": "node dev/check-css-budget.mjs",
+        "check:z": "node dev/check-z-index.mjs",
         "test": "node --test \"tests/*.test.js\"",
         "preview": "vite preview"
     },

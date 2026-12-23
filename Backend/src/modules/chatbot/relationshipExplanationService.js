@@ -32,7 +32,8 @@ function describeStep(edgeType, index) {
 }
 
 function buildBreadcrumb(relation) {
-    const path = relation?.relationshipPath || [];
+    const path = relation?.relationshipPath;
+    if (!Array.isArray(path) || !path.length) return [];
     const crumbs = ['Bạn'];
     for (let i = 0; i < path.length; i += 1) {
         crumbs.push(describeStep(path[i], i));
@@ -71,6 +72,7 @@ function explainRelationship(relation, { viewerIsSource = true } = {}) {
 
 function buildPathVisualizer(relation) {
     const breadcrumb = buildBreadcrumb(relation);
+    if (breadcrumb.length < 2) return null;
     return {
         breadcrumb,
         text: breadcrumb.join(' -> '),

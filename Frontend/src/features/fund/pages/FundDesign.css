@@ -429,7 +429,7 @@
 .fund-modal-v2 {
     position: fixed;
     inset: 0;
-    z-index: 99999;
+    z-index: var(--z-overlay);
     display: flex;
     overflow-y: auto;
     padding: 24px;
@@ -448,7 +448,7 @@
     padding: 0;
     overflow: hidden;
     overflow-wrap: anywhere;
-    z-index: 100000;
+    z-index: var(--z-modal);
 }
 
 .modal-header-v2 {

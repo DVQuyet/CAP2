@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../services/api";
@@ -37,11 +37,48 @@ const NOTIFICATION_POLL_INTERVAL_MS = 30000;
 const NOTIFICATION_VISIBLE_STEP = 12;
 const NOTIFICATION_LOAD_MORE_LIMIT = 20;
 
+function useNotificationPanel(open, setOpen, wrapperRef, buttonRef) {
+  useLayoutEffect(() => {
+    if (!open) return;
+    const wrapper = wrapperRef.current;
+    const row = wrapper.parentElement;
+    const positionPanel = () => {
+      const top = Math.max(12, Math.ceil(row.getBoundingClientRect().bottom) + 12);
+      wrapper.style.setProperty("--notification-top", `${top}px`);
+    };
+    const onPointerDown = (event) => {
+      if (!wrapper.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+
+    positionPanel();
+    const observer = new ResizeObserver(positionPanel);
+    observer.observe(wrapper.closest("header") || row);
+    window.addEventListener("scroll", positionPanel, { passive: true });
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", positionPanel);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [open, setOpen, wrapperRef, buttonRef]);
+}
+
 export default function NotificationBell({ role = "member", buttonClassName = "" }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const wrapperRef = useRef(null);
+  const buttonRef = useRef(null);
   const [open, setOpen] = useState(false);
+  useNotificationPanel(open, setOpen, wrapperRef, buttonRef);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -148,19 +185,6 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
     return cleanupNewNotification;
   }, [t]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (!wrapperRef.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [open]);
-
   const markAllRead = async () => {
     try {
       await apiRequest("/api/member/notifications/read-all", { method: "PATCH" });
@@ -190,6 +214,7 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
   return (
     <div className="notification-bell" ref={wrapperRef} data-no-translate="true">
       <button
+        ref={buttonRef}
         type="button"
         className={`notification-bell-button ${buttonClassName}`.trim()}
         title={t("shared.notification.title")}

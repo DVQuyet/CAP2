@@ -23,7 +23,7 @@ export default function ChatStatusBanners({
   const { t } = useTranslation();
 
   return (
-    <>
+    <div className="ai-chat-banners">
       {!isOnline ? (
         <div className="ai-notice is-offline" role="alert">
           <span className="material-symbols-outlined" aria-hidden="true">wifi_off</span>
@@ -74,6 +74,6 @@ export default function ChatStatusBanners({
       {!contextLoading && !contextError && !ready ? (
         <div className="ai-empty-state">{t("aiChat.contextMissing")}</div>
       ) : null}
-    </>
+    </div>
   );
 }

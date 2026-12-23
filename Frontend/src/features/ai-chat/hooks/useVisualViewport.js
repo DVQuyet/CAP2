@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const MOBILE_QUERY = "(max-width: 480px)";
+export const FULLSCREEN_QUERY = "(max-width: 480px), (max-height: 500px)";
 
 // Trên điện thoại: đồng bộ chiều cao và vị trí cửa sổ chat theo visualViewport để bàn phím ảo không che ô nhập.
 export default function useVisualViewport(windowRef) {
@@ -10,7 +10,7 @@ export default function useVisualViewport(windowRef) {
     if (!node || !vv) return undefined;
 
     const sync = () => {
-      if (!window.matchMedia?.(MOBILE_QUERY).matches) {
+      if (!window.matchMedia?.(FULLSCREEN_QUERY).matches) {
         node.style.removeProperty("--ai-vvh");
         node.style.removeProperty("--ai-vv-top");
         return;

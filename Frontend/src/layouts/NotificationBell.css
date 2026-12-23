@@ -32,7 +32,9 @@
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
-  z-index: 6000;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
   width: min(360px, calc(100vw - 28px));
   max-height: min(520px, calc(100vh - 120px));
   overflow: hidden;
@@ -45,6 +47,7 @@
 }
 
 .notification-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,12 +147,6 @@
   font-size: 0.74rem;
 }
 
-@media (max-width: 640px) {
-  .notification-panel {
-    right: -62px;
-  }
-}
-
 .notification-load-more {
   width: 100%;
   padding: 0.7rem 1rem;
@@ -168,11 +165,11 @@
 @media (max-width: 640px) {
   .notification-panel {
     position: fixed;
-    top: 68px;
+    top: var(--notification-top);
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: calc(100dvh - 84px);
+    max-height: calc(100dvh - var(--notification-top) - 12px);
   }
 
   .notification-item {

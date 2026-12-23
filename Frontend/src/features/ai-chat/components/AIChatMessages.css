@@ -29,7 +29,20 @@
   color: var(--ui-danger);
 }
 
-/* Băng thông báo trong danh sách tin (máy chủ đang khởi động, xác nhận xóa lịch sử). */
+/* Ghim dưới đầu khung. Cho phép cuộn riêng khi danh sách chọn người quá dài. */
+.ai-chat-banners {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ai-chat-banners:not(:empty) {
+  padding: 8px 12px 0;
+}
+
+.ai-chat-banners > :last-child {
+  margin-bottom: 0;
+}
+
 .ai-notice {
   display: flex;
   flex-wrap: wrap;

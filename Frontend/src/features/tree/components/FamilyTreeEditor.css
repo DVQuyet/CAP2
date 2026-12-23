@@ -363,7 +363,7 @@
 .fte-modalOverlay {
     position: fixed;
     inset: 0;
-    z-index: 7200;
+    z-index: var(--z-modal);
     background: rgba(31, 41, 55, 0.58);
     display: grid;
     place-items: center;
@@ -1242,7 +1242,7 @@ body.fte-bodyFullscreen {
 .fte-shell.is-fullscreen {
     position: fixed;
     inset: 0;
-    z-index: 2147483000;
+    z-index: var(--z-tree-fullscreen);
     width: 100vw;
     height: 100dvh;
     padding: 12px;
@@ -1271,7 +1271,7 @@ body.fte-bodyFullscreen {
 .fte-shell.is-fullscreen > .fte-centerNoticeOverlay {
     position: fixed !important;
     inset: 0 !important;
-    z-index: 2147483600 !important;
+    z-index: var(--z-modal) !important;
 }
 
 .fte-shell.is-fullscreen > .fte-inspectorOverlay {
@@ -1473,7 +1473,7 @@ body.fte-bodyFullscreen {
 .fte-centerNoticeOverlay {
     position: fixed;
     inset: 0;
-    z-index: 7600;
+    z-index: var(--z-confirm);
     background: rgba(31, 41, 55, 0.36);
     display: grid;
     place-items: center;
