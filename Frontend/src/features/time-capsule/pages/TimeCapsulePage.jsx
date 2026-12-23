@@ -20,9 +20,6 @@ import "./TimeCapsulePage.css";
 const MEMORIES_PAGE_SIZE = 30;
 const EMPTY_PAGE = { memories: [], nextBeforeId: null };
 
-const EMPTY_LIST = [];
-
-// Lỗi tải danh sách người đọc thì giữ danh sách rỗng, không báo lỗi.
 async function loadReaderOptions() {
   const result = await apiRequest("/api/member/memories/reader-options");
   return result.readers || [];
@@ -167,8 +164,9 @@ export default function TimeCapsulePage() {
     [setMemoryPage],
   );
   const [loadingMore, setLoadingMore] = useState(false);
-  const { data: readerOptions } = useAsyncData(loadReaderOptions, { initialData: EMPTY_LIST });
+  const readers = useAsyncData(loadReaderOptions, { initialData: [] });
   const [form, setForm] = useState(emptyForm);
+  const choosingReaders = form.visibility === "selected";
   const [filePreview, setFilePreview] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -625,7 +623,7 @@ export default function TimeCapsulePage() {
       setError(t("timeCapsule.errors.emptySubmit"));
       return;
     }
-    if (form.visibility === "selected" && !(form.readers || []).length) {
+    if (choosingReaders && !(form.readers || []).length) {
       setError(t("timeCapsule.errors.selectReader"));
       return;
     }
@@ -708,10 +706,12 @@ export default function TimeCapsulePage() {
               ))}
             </div>
 
-            {form.visibility === "selected" ? (
+            {choosingReaders && readers.loading && <LoadingState count={2} />}
+            {choosingReaders && readers.error && <ErrorState error={readers.error} onRetry={readers.reload} />}
+            {choosingReaders && !readers.loading && !readers.error && (
               <div className="memory-reader-picker">
-                {readerOptions.length ? (
-                  readerOptions.map((reader) => {
+                {readers.data.length ? (
+                  readers.data.map((reader) => {
                     const selected = (form.readers || []).some((item) => getReaderKey(item) === getReaderKey(reader));
                     return (
                       <label className={selected ? "memory-reader-option is-selected" : "memory-reader-option"} key={getReaderKey(reader)}>
@@ -727,7 +727,7 @@ export default function TimeCapsulePage() {
                   <div className="memory-reader-empty">{t("timeCapsule.postMemory.readerEmpty")}</div>
                 )}
               </div>
-            ) : null}
+            )}
 
             <label className="memory-schedule-field">
               <span>{t("timeCapsule.postMemory.scheduleLabel")}</span>

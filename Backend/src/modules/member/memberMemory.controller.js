@@ -4,6 +4,7 @@ const { normalizeMediaId } = require("../../shared/utils/media");
 const { can } = require("../../config/permissions");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
+const { listMemoryReaders } = require("./memberMemory.service");
 const {
   ensureFamilyMemoriesSchema,
   inferMemoryMediaType,
@@ -95,32 +96,9 @@ exports.getFamilyMemories = async (req, res) => {
 
 exports.getMemoryReaderOptions = async (req, res) => {
   try {
-    await ensureFamilyMemoriesSchema();
-    const context = await getAccountContext(req.user.id);
-    if (!context?.clan_id) return res.status(400).json({ success: false, message: 'Tài khoản chưa liên kết dòng họ' });
-
-    const [rows] = await db.query(
-      `
-        SELECT
-          p.id AS person_id,
-          p.display_name,
-          p.clan_id,
-          COALESCE(a.id, ac.account_id) AS account_id,
-          COALESCE(a.email, aa.email) AS email
-        FROM people p
-        LEFT JOIN accounts a ON a.person_id = p.id
-        LEFT JOIN account_clans ac ON ac.person_id = p.id AND ac.status = 'active'
-        LEFT JOIN accounts aa ON aa.id = ac.account_id
-        WHERE p.clan_id = ?
-          AND COALESCE(CAST(p.is_living AS CHAR), '1') <> '0'
-        GROUP BY p.id, p.display_name, p.clan_id, account_id, email
-        ORDER BY p.display_name ASC, p.id ASC
-        LIMIT 500
-      `,
-      [context.clan_id]
-    );
-
-    return res.json({ success: true, readers: rows });
+    const readers = await listMemoryReaders(req.user.id);
+    if (!readers) return res.status(400).json({ success: false, message: 'Tài khoản chưa liên kết dòng họ' });
+    return res.json({ success: true, readers });
   } catch (error) {
     console.error('getMemoryReaderOptions error:', error);
     return res.status(500).json({ success: false, message: 'Không thể tải danh sách người được đọc' });

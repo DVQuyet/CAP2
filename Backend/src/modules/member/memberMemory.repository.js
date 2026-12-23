@@ -1,0 +1,25 @@
+const db = require("../../config/db");
+
+// Ưu tiên tài khoản liên kết trực tiếp. Chọn một ID trước khi lấy email của tài khoản đó.
+async function findClanReaders(clanId) {
+  const [rows] = await db.query(
+    `SELECT r.person_id, r.display_name, r.clan_id, r.account_id, chosen.email
+     FROM (
+       SELECT p.id AS person_id, p.display_name, p.clan_id,
+              COALESCE(MAX(a.id), MAX(ac.account_id)) AS account_id
+       FROM people p
+       LEFT JOIN accounts a ON a.person_id = p.id
+       LEFT JOIN account_clans ac ON ac.person_id = p.id AND ac.status = 'active'
+       WHERE p.clan_id = ?
+         AND COALESCE(CAST(p.is_living AS CHAR), '1') <> '0'
+       GROUP BY p.id, p.display_name, p.clan_id
+     ) r
+     LEFT JOIN accounts chosen ON chosen.id = r.account_id
+     ORDER BY r.display_name ASC, r.person_id ASC
+     LIMIT 500`,
+    [clanId]
+  );
+  return rows;
+}
+
+module.exports = { findClanReaders };
