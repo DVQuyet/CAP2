@@ -1,0 +1,96 @@
+/* Thanh trên dùng nền phẳng. Thanh bên cũng là ngăn kéo trên màn hẹp. */
+.portal-chrome {
+  background: var(--chrome-bg);
+  color: var(--chrome-text);
+  border: 1px solid var(--chrome-border);
+}
+
+aside.portal-chrome {
+  background: linear-gradient(180deg, var(--chrome-bg), var(--chrome-bg-deep));
+}
+
+.portal-chrome :is(.sidebar-header, .sidebar-footer, .member-sidebar-footer) {
+  border-color: var(--chrome-border);
+}
+
+.portal-chrome .divider {
+  background: var(--chrome-border);
+}
+
+.portal-chrome .sidebar-brand,
+.portal-chrome .header-context h1,
+.portal-chrome .topbar-welcome,
+.portal-chrome .user-details strong,
+.portal-chrome .user-text h4 {
+  color: var(--chrome-text);
+}
+
+.portal-chrome .header-context p {
+  color: var(--chrome-muted);
+}
+
+.portal-chrome :is(.admin-badge-chip, .role-chip, .role-text) {
+  background: var(--chrome-bg);
+  color: var(--chrome-muted);
+}
+
+/* Thẻ tài khoản, nút tiện ích và đăng xuất. */
+.portal-chrome :is(.sidebar-user-section, .sidebar-user-profile, .portal-action) {
+  background: var(--chrome-card);
+  border: 1px solid var(--chrome-border);
+  color: var(--chrome-text);
+}
+
+.portal-chrome button:is(.sidebar-user-section, .sidebar-user-profile, .portal-action):hover {
+  background: var(--chrome-hover);
+  color: var(--chrome-text);
+}
+
+/* Viền nằm trong nút thành viên để giữ nguyên chỗ cho biểu tượng và số thông báo. */
+.portal-chrome :where(.member-topbar-actions) .portal-action {
+  border: 0;
+  outline: 1px solid var(--chrome-border);
+  outline-offset: -1px;
+}
+
+.portal-chrome :is(.admin-avatar-wrapper, .manager-avatar-wrapper) {
+  background: var(--chrome-bg);
+  color: var(--chrome-muted);
+}
+
+.portal-chrome .manager-avatar-wrapper,
+.portal-chrome .user-avatar-circle {
+  border: 2px solid var(--chrome-muted);
+}
+
+.portal-chrome .profile-img-container {
+  background: var(--chrome-border);
+}
+
+.portal-chrome .user-avatar-circle {
+  background: var(--chrome-text);
+}
+
+.portal-chrome .status-indicator {
+  border-color: var(--chrome-bg);
+}
+
+.portal-chrome .topbar-welcome .material-symbols-outlined {
+  color: var(--chrome-active-bg);
+}
+
+.portal-chrome :is(.sidebar-toggle, .member-sidebar-toggle) {
+  background: var(--chrome-active-bg);
+  color: var(--chrome-active-text);
+  border: 1px solid var(--chrome-border);
+}
+
+.portal-chrome :is(.sidebar-toggle, .member-sidebar-toggle):hover {
+  background: var(--chrome-focus);
+}
+
+aside.portal-chrome :is(a, button):focus-visible,
+.portal-chrome :is(.portal-action, .portal-menu-button):focus-visible {
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 2px;
+}

@@ -1,9 +1,6 @@
-/* Design tokens (giá trị gốc, KHÔNG đổi giao diện).
- * Chỉ định nghĩa biến; các file CSS khác dùng var(--...) thay cho giá trị lặp lại đúng bằng token.
- * Nạp đầu tiên ở app/main.jsx. Mã mới dùng lớp ngữ nghĩa (--surface, --text, --accent…) ở cuối file, không dùng
- * thẳng --color-*; chế độ tối (K10) chỉ ghi đè lớp ngữ nghĩa trong :root[data-theme="dark"].
- * Các cụm màu gần giống nhau (brick-1..4, cream-1..4, ink-brown-1..2) CỐ Ý giữ riêng; gộp cần QA trình duyệt
- * (xem docs/UI_TOI_UU_DE_XUAT.md). */
+/* app/main.jsx nạp các biến gốc. Mã mới dùng biến ngữ nghĩa ở cuối file, tránh dùng trực tiếp --color-*.
+ * Chủ đề tối (K10) chỉ ghi đè biến ngữ nghĩa trong :root[data-theme="dark"].
+ * Giữ riêng các màu gần nhau (brick, cream, ink-brown) đến khi QA trình duyệt (docs/UI_TOI_UU_DE_XUAT.md). */
 :root {
   /* Màu */
   --color-white: #ffffff;
@@ -38,7 +35,6 @@
   --color-navy: #1d2b44;
   --color-green-800: #166534;
   --color-amber-800: #92400e;
-
   /* Màu trạng thái (thẻ trên cây, huy hiệu). Mỗi trạng thái một màu cố định ở mọi chủ đề. */
   --color-state-self: #2563eb;
   --color-state-online: #22a55b;
@@ -59,7 +55,6 @@
   --radius-5xl: 24px;
   --radius-pill: 999px;
   --radius-round: 50%;
-
   /* Cỡ chữ */
   --fs-2xs: 0.75rem;
   --fs-xs: 0.78rem;
@@ -73,18 +68,15 @@
   --fs-base: 1rem;
   --fs-13: 13px;
   --fs-14: 14px;
-
   /* Lớp z-index (các lớp phủ). Giá trị 1-80 trong từng component vẫn để cục bộ. */
   --z-overlay: 9000;
   --z-modal: 9999;
   --z-toast: 10000;
   --z-sticky: 1000;
-
   /* Bóng đổ hay lặp (chưa thay thế hàng loạt) */
   --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05);
   --shadow-pop: 0 8px 18px rgba(0, 0, 0, 0.18);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.32);
-
   /* Khoảng cách (thang 4px, dùng cho code mới) */
   --space-1: 4px;
   --space-2: 8px;
@@ -94,8 +86,7 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Lớp ngữ nghĩa (K1): tên theo vai trò, trỏ vào --color-* ở trên. Không chứa mã hex.
-   * tests/tokens.test.js kiểm mọi biến ở đây có giá trị và chỉ trỏ tới biến đã khai báo. */
+  /* Lớp ngữ nghĩa (K1) không chứa mã hex, chỉ trỏ tới biến đã khai báo (tests/tokens.test.js). */
   --surface: var(--color-cream-3);
   --surface-raised: var(--color-white);
   --surface-sunken: var(--color-parchment);
@@ -111,6 +102,18 @@
   --gold: var(--color-gold);
   --gold-hover: var(--color-gold-metal);
   --overlay: color-mix(in srgb, var(--color-ink-brown-1) 55%, transparent);
+
+  /* Thanh bên, ngăn kéo và thanh trên của ba cổng. */
+  --chrome-bg: var(--color-ink-brown-1);
+  --chrome-bg-deep: color-mix(in srgb, var(--chrome-bg) 62%, black);
+  --chrome-text: var(--color-cream-1);
+  --chrome-muted: var(--color-gold-light);
+  --chrome-border: color-mix(in srgb, var(--chrome-muted) 55%, var(--chrome-bg));
+  --chrome-card: color-mix(in srgb, var(--chrome-text) 6%, var(--chrome-bg));
+  --chrome-hover: color-mix(in srgb, var(--chrome-text) 12%, var(--chrome-bg));
+  --chrome-active-bg: var(--color-gold-metal);
+  --chrome-active-text: var(--color-ink-brown-1);
+  --chrome-focus: var(--color-gold-bright);
 
   /* Bốn trạng thái × (nền, viền, chữ): thông báo, huy hiệu, lỗi ô nhập, toast. */
   --info-bg: color-mix(in srgb, var(--color-state-self) 8%, var(--color-white));
@@ -129,7 +132,6 @@
   /* Chữ: tiêu đề và tên người dùng serif; nút, nhãn, ô nhập, bảng dùng Manrope. */
   --font-display: "Noto Serif", Georgia, serif;
   --font-ui: Manrope, "Segoe UI", sans-serif;
-
   /* Bộ điều khiển ui-*: ba cỡ cao, bo góc, vòng focus, thời gian chuyển động. */
   --ui-h-sm: 36px;
   --ui-h-md: 42px;
@@ -140,7 +142,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --ui-motion: 0ms linear;
-  }
+  :root { --ui-motion: 0ms linear; }
 }

@@ -11,7 +11,7 @@
   overflow-y: auto;
   padding: 0.15rem 0.15rem 0.6rem;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-gold-light) 35%, transparent) transparent;
+  scrollbar-color: var(--chrome-border) transparent;
 }
 
 .portal-nav ul {
@@ -29,7 +29,7 @@
   font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.3;
-  color: color-mix(in srgb, var(--color-gold-soft) 85%, transparent);
+  color: var(--chrome-muted);
 }
 
 .portal-nav-link {
@@ -40,7 +40,7 @@
   min-height: 42px;
   padding: 0.45rem 0.75rem;
   border-radius: var(--radius-lg);
-  color: color-mix(in srgb, var(--color-cream-2) 84%, transparent);
+  color: var(--chrome-text);
   font-size: var(--fs-base-minus);
   line-height: 1.25;
   text-decoration: none;
@@ -58,30 +58,16 @@
 }
 
 .portal-nav-link:hover {
-  background: color-mix(in srgb, var(--color-white) 9%, transparent);
-  color: var(--color-white);
+  background: var(--chrome-hover);
 }
 
 .portal-nav-link.is-active {
-  background: var(--color-gold-metal);
-  color: var(--color-ink-brown-1);
+  background: var(--chrome-active-bg);
+  color: var(--chrome-active-text);
   font-weight: 700;
   box-shadow:
     inset 4px 0 0 var(--color-red-900),
     0 6px 14px color-mix(in srgb, var(--color-maroon-deep) 35%, transparent);
-}
-
-/* Focus bàn phím thấy rõ trên nền đỏ son, cho cả các nút của thanh bên. */
-.portal-nav-link:focus-visible,
-.portal-menu-button:focus-visible,
-.admin-sidebar button:focus-visible,
-.admin-sidebar a:focus-visible,
-.manager-sidebar button:focus-visible,
-.manager-sidebar a:focus-visible,
-.member-sidebar button:focus-visible,
-.member-sidebar a:focus-visible {
-  outline: 2px solid var(--color-gold-bright);
-  outline-offset: 2px;
 }
 
 .portal-menu-button-label {
@@ -113,7 +99,7 @@
     padding: 0;
     overflow: hidden;
     font-size: 0;
-    background: color-mix(in srgb, var(--color-gold-light) 30%, transparent);
+    background: var(--chrome-border);
   }
 
   .sidebar-collapsed .portal-nav-link {
@@ -171,7 +157,6 @@
   .manager-portal-container .manager-top-header,
   .member-portal-container .member-topbar {
     z-index: 60;
-    backdrop-filter: none;
   }
 
   .admin-portal-container .portal-menu-button,
@@ -187,10 +172,10 @@
     width: auto;
     height: 52px;
     padding: 0 1.15rem 0 0.95rem;
-    border: 1px solid color-mix(in srgb, var(--color-gold-light) 70%, transparent);
+    border: 1px solid var(--chrome-border);
     border-radius: var(--radius-pill);
-    background: var(--color-gold-metal);
-    color: var(--color-ink-brown-1);
+    background: var(--chrome-active-bg);
+    color: var(--chrome-active-text);
     font-weight: 700;
     box-shadow: var(--shadow-pop);
     transform: none;

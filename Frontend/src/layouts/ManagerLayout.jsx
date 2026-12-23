@@ -12,6 +12,7 @@ import LanguageToggle from "../shared/components/LanguageToggle";
 import ProfileDrawer from "../shared/components/ProfileDrawer";
 import HelpDialog from "../shared/components/HelpDialog";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
+import "./PortalChrome.css";
 import "./ManagerLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MANAGER_MENU } from "./portalMenus";
@@ -29,7 +30,6 @@ export default function ManagerLayout() {
     }
 
     connectSocketFromStorage();
-
     return undefined;
   }, [t]);
 
@@ -84,7 +84,7 @@ export default function ManagerLayout() {
 
   return (
     <div className={`manager-portal-container ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <aside className="manager-sidebar glass-effect" aria-label={t("layout.managerTitle")}>
+      <aside className="manager-sidebar portal-chrome" aria-label={t("layout.managerTitle")}>
         <button
           type="button"
           className="sidebar-toggle"
@@ -126,7 +126,7 @@ export default function ManagerLayout() {
         <PortalNav groups={MANAGER_MENU} label={t("layout.nav.label")} open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <div className="sidebar-footer">
-          <button type="button" onClick={handleLogout} className="logout-btn">
+          <button type="button" onClick={handleLogout} className="logout-btn portal-action">
             <span className="material-symbols-outlined">logout</span>
             <span>{t("common.logout")}</span>
           </button>
@@ -142,19 +142,19 @@ export default function ManagerLayout() {
       ) : null}
 
       <main className="manager-main-content">
-        <header className="manager-top-header glass-effect">
+        <header className="manager-top-header portal-chrome">
           <div className="header-context">
             <h1>{t("layout.managerTitle")}</h1>
             <p>{t("layout.session", { date: formatDate(new Date(), { language: i18n.language }) })}</p>
           </div>
           <div className="header-utils">
             <PortalMenuButton className="util-btn" onOpen={() => setSidebarOpen(true)} />
-            <NotificationBell role="manager" buttonClassName="util-btn" />
-            <LanguageToggle className="util-btn" />
-            <button className="util-btn" title={t("layout.editAccount")} aria-label={t("layout.editAccount")} onClick={openAccountModal}>
+            <NotificationBell role="manager" buttonClassName="util-btn portal-action" />
+            <LanguageToggle className="util-btn portal-action" />
+            <button className="util-btn portal-action" title={t("layout.editAccount")} aria-label={t("layout.editAccount")} onClick={openAccountModal}>
               <span className="material-symbols-outlined">account_circle</span>
             </button>
-            <button className="util-btn" title={t("common.help")} aria-label={t("common.help")} onClick={() => setHelpOpen(true)}>
+            <button className="util-btn portal-action" title={t("common.help")} aria-label={t("common.help")} onClick={() => setHelpOpen(true)}>
               <span className="material-symbols-outlined">help</span>
             </button>
           </div>

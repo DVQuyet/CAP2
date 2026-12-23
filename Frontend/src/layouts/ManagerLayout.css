@@ -18,7 +18,7 @@
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   transition: width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease;
   z-index: 5;
   overflow: visible;
@@ -36,20 +36,13 @@
   right: -18px;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-pill);
-  background: var(--color-gold);
-  color: #1d1208;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   z-index: 2;
-}
-
-.sidebar-toggle:hover {
-  background: #ffd45f;
 }
 
 .sidebar-toggle .material-symbols-outlined {
@@ -61,7 +54,6 @@
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: var(--color-white);
   margin-bottom: 2.25rem;
   min-height: 70px;
   overflow: hidden;
@@ -100,19 +92,11 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
   border-radius: var(--radius-4xl);
   margin-bottom: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: inherit;
   cursor: pointer;
   text-align: left;
   min-width: 0;
-}
-
-.sidebar-user-section:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(201, 154, 44, 0.25);
 }
 
 .sidebar-collapsed .sidebar-user-section {
@@ -124,7 +108,6 @@
 .manager-avatar-wrapper {
   width: 42px;
   height: 42px;
-  background: linear-gradient(135deg, var(--color-gold) 0%, var(--color-maroon) 100%);
   border-radius: 15px;
   display: flex;
   align-items: center;
@@ -135,7 +118,6 @@
 
 .manager-avatar-wrapper .material-symbols-outlined {
   font-size: 1.8rem;
-  color: var(--color-white);
 }
 
 .manager-avatar-img {
@@ -150,7 +132,6 @@
   display: block;
   font-size: var(--fs-base);
   margin-bottom: 0.3rem;
-  color: var(--color-white);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -164,8 +145,6 @@
 
 .role-chip {
   font-size: var(--fs-2xs);
-  background: rgba(0, 0, 0, 0.22);
-  color: var(--color-gold-bright);
   padding: 3px 8px;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -177,9 +156,6 @@
   align-items: center;
   gap: 0.9rem;
   padding: 0.7rem 1rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: var(--color-amber-100);
   border-radius: var(--radius-2xl);
   cursor: pointer;
   font-weight: 600;
@@ -191,11 +167,6 @@
   justify-content: center;
   gap: 0;
   padding: 1rem 0;
-}
-
-.logout-btn:hover {
-  background: rgba(255, 82, 82, 0.1);
-  border-color: rgba(255, 82, 82, 0.2);
 }
 
 .manager-main-content {
@@ -215,21 +186,18 @@
   border-radius: var(--radius-5xl);
   margin-bottom: 2.5rem;
   overflow: visible;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 .header-context h1 {
   font-size: 1.6rem;
   font-weight: 800;
   margin: 0 0 0.5rem 0;
-  background: linear-gradient(to right, var(--color-white), rgba(255, 255, 255, 0.6));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .header-context p {
   margin: 0;
   font-size: var(--fs-base-minus);
-  color: rgba(255, 255, 255, 0.5);
 }
 
 .header-utils {
@@ -243,9 +211,6 @@
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--color-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,7 +220,6 @@
 }
 
 .util-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
   transform: translateY(-3px);
 }
 
@@ -273,13 +237,6 @@
   background: var(--color-gold);
   border-radius: var(--radius-round);
   box-shadow: 0 0 10px var(--color-gold);
-}
-
-.glass-effect {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--color-brick-3) 95%, transparent), color-mix(in srgb, var(--color-red-900) 95%, transparent));
-  border: 1px solid color-mix(in srgb, var(--color-gold-light) 55%, transparent);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 .manager-view-body {
@@ -360,7 +317,7 @@
 .manager-account-section h3 {
   margin: 0;
   font-size: var(--fs-base);
-  color: #ffd45f;
+  color: var(--color-gold-bright);
 }
 
 .manager-account-grid {
@@ -594,11 +551,7 @@
     overflow-y: auto;
     z-index: 80;
     padding: 1.25rem 1rem 1rem;
-    background:
-      linear-gradient(180deg, rgba(71, 19, 15, 0.98), rgba(30, 10, 9, 0.98)) !important;
-    border-right: 1px solid rgba(244, 197, 92, 0.34);
     box-shadow: 16px 0 46px rgba(0, 0, 0, 0.36);
-    backdrop-filter: none;
   }
 
   .manager-sidebar .sidebar-toggle {
@@ -607,25 +560,11 @@
     width: 42px;
     height: 42px;
     border-radius: var(--radius-xl);
-    background: rgba(255, 246, 220, 0.14);
-    color: #ffe6a3;
-    border-color: rgba(255, 222, 140, 0.34);
     box-shadow: none;
   }
 
   .manager-sidebar .sidebar-header {
     padding-top: 3rem;
-  }
-
-  .manager-sidebar .sidebar-user-section,
-  .manager-sidebar .logout-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 224, 151, 0.12);
-  }
-
-  .manager-sidebar .role-chip,
-  .manager-sidebar .user-details strong {
-    color: var(--color-cream-2);
   }
 
   .sidebar-collapsed .manager-sidebar {
@@ -735,7 +674,6 @@
 
 .manager-avatar-wrapper {
   overflow: hidden;
-  border: 2px solid rgba(214, 165, 54, 0.72);
 }
 
 /* Unified Gia Phả Việt logo: full when expanded, G mark when collapsed */

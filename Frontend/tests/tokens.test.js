@@ -5,8 +5,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const tokensCss = read("../src/styles/tokens.css");
-const baseCss = read("../src/styles/ui/base.css");
 
 // Khai báo --tên: giá trị; trong khối :root đầu tiên của file (bỏ chú thích).
 function rootDeclarations(css) {
@@ -19,8 +17,8 @@ function rootDeclarations(css) {
   return map;
 }
 
-const tokens = rootDeclarations(tokensCss);
-const uiVars = rootDeclarations(baseCss);
+const tokens = rootDeclarations(read("../src/styles/tokens.css"));
+const uiVars = rootDeclarations(read("../src/styles/ui/base.css"));
 const declared = new Set([...tokens.keys(), ...uiVars.keys()]);
 const references = (value) => [...value.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]);
 
@@ -28,6 +26,8 @@ const SEMANTIC = [
   "--surface", "--surface-raised", "--surface-sunken", "--surface-hover",
   "--text", "--text-muted", "--border", "--border-strong",
   "--accent", "--accent-hover", "--accent-press", "--accent-ink", "--gold", "--gold-hover", "--overlay",
+  "--chrome-bg", "--chrome-bg-deep", "--chrome-text", "--chrome-muted", "--chrome-border",
+  "--chrome-card", "--chrome-hover", "--chrome-active-bg", "--chrome-active-text", "--chrome-focus",
   ...["info", "success", "warning", "danger"].flatMap((tone) => [`--${tone}-bg`, `--${tone}-border`, `--${tone}-text`]),
   "--font-display", "--font-ui",
   "--ui-h-sm", "--ui-h-md", "--ui-h-lg", "--ui-radius", "--ui-ring", "--ui-motion",

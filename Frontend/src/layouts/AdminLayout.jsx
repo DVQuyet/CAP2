@@ -5,6 +5,7 @@ import { getStoredUser, logout, isAuthenticated } from "../shared/utils/auth";
 import { formatDate } from "../shared/utils/dateFormat";
 import { useResponsiveSidebar } from "../shared/hooks/useResponsiveSidebar";
 import LanguageToggle from "../shared/components/LanguageToggle";
+import "./PortalChrome.css";
 import "./AdminLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { ADMIN_MENU } from "./portalMenus";
@@ -20,7 +21,6 @@ export default function AdminLayout() {
   }, []);
 
   const currentUser = getStoredUser();
-
   if (!isAuthenticated()) {
     return <Navigate to="/" replace />;
   }
@@ -32,7 +32,7 @@ export default function AdminLayout() {
 
   return (
     <div className={`admin-portal-container ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <aside className="admin-sidebar glass-effect">
+      <aside className="admin-sidebar portal-chrome">
         <button
           type="button"
           className="sidebar-toggle"
@@ -61,7 +61,7 @@ export default function AdminLayout() {
         <PortalNav groups={ADMIN_MENU} label={t("layout.nav.label")} open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <div className="sidebar-footer">
-          <button type="button" onClick={handleLogout} className="logout-btn">
+          <button type="button" onClick={handleLogout} className="logout-btn portal-action">
             <span className="material-symbols-outlined">logout</span>
             <span>{t("common.logout")}</span>
           </button>
@@ -77,14 +77,14 @@ export default function AdminLayout() {
       ) : null}
 
       <main className="admin-main-content">
-        <header className="admin-top-header glass-effect">
+        <header className="admin-top-header portal-chrome">
           <div className="header-context">
             <h1>{t("layout.adminTitle")}</h1>
             <p>{currentTime.toLocaleTimeString(i18n.language === "vi" ? "vi-VN" : "en-US")} | {formatDate(currentTime, { language: i18n.language })}</p>
           </div>
           <div className="admin-header-utils">
             <PortalMenuButton className="admin-util-btn" onOpen={() => setSidebarOpen(true)} />
-            <LanguageToggle className="admin-util-btn" />
+            <LanguageToggle className="admin-util-btn portal-action" />
           </div>
         </header>
 

@@ -18,7 +18,7 @@
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   transition: width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease;
   z-index: 5;
 }
@@ -35,21 +35,13 @@
   right: -18px;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-pill);
-  background: var(--color-gold-metal);
-  color: var(--color-red-900);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   z-index: 2;
-}
-
-.sidebar-toggle:hover {
-  background: var(--color-gold-bright);
-  color: var(--color-red-900);
 }
 
 .sidebar-header .sidebar-brand {
@@ -77,11 +69,8 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
   border-radius: var(--radius-4xl);
   margin-bottom: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: inherit;
   cursor: pointer;
   text-align: left;
 }
@@ -89,7 +78,6 @@
 .admin-avatar-wrapper {
   width: 42px;
   height: 42px;
-  background: linear-gradient(135deg, var(--color-red-900) 0%, var(--color-gold-metal) 100%);
   border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
@@ -101,7 +89,6 @@
 .user-details strong {
   display: block;
   font-size: var(--fs-base-plus);
-  color: var(--color-white);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -110,8 +97,6 @@
 
 .admin-badge-chip {
   font-size: 0.7rem;
-  background: rgba(0, 0, 0, 0.22);
-  color: var(--color-amber-100);
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   font-weight: 700;
@@ -128,17 +113,10 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: var(--color-amber-100);
   border-radius: var(--radius-2xl);
   cursor: pointer;
   font-weight: 700;
   transition: all 0.3s;
-}
-
-.logout-btn:hover {
-  background: rgba(255, 107, 107, 0.1);
 }
 
 .admin-main-content {
@@ -154,6 +132,7 @@
   padding: 1.25rem 2.5rem;
   border-radius: var(--radius-5xl);
   margin-bottom: 2rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .admin-header-utils {
@@ -165,18 +144,11 @@
 .admin-util-btn {
   width: 46px;
   height: 46px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-white);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-
-.admin-util-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
 }
 
 .mobile-sidebar-open {
@@ -191,20 +163,11 @@
   font-size: 1.5rem;
   font-weight: 800;
   margin: 0;
-  color: var(--color-white);
 }
 
 .header-context p {
   margin: 0.25rem 0 0;
   font-size: var(--fs-sm);
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.glass-effect {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--color-brick-3) 95%, transparent), color-mix(in srgb, var(--color-red-900) 95%, transparent));
-  border: 1px solid color-mix(in srgb, var(--color-gold-light) 55%, transparent);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .admin-view-body {
@@ -260,11 +223,7 @@
     overflow-y: auto;
     z-index: 80;
     padding: 1.25rem 1rem 1rem;
-    background:
-      linear-gradient(180deg, rgba(71, 19, 15, 0.98), rgba(30, 10, 9, 0.98)) !important;
-    border-right: 1px solid rgba(244, 197, 92, 0.34);
     box-shadow: 16px 0 46px rgba(0, 0, 0, 0.36);
-    backdrop-filter: none;
   }
 
   .admin-sidebar .sidebar-toggle {
@@ -273,25 +232,11 @@
     width: 42px;
     height: 42px;
     border-radius: var(--radius-xl);
-    background: rgba(255, 246, 220, 0.14);
-    color: #ffe6a3;
-    border-color: rgba(255, 222, 140, 0.34);
     box-shadow: none;
   }
 
   .admin-sidebar .sidebar-header {
     padding-top: 3rem;
-  }
-
-  .admin-sidebar .sidebar-user-section,
-  .admin-sidebar .logout-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 224, 151, 0.12);
-  }
-
-  .admin-sidebar .user-details strong,
-  .admin-sidebar .admin-badge-chip {
-    color: var(--color-cream-2);
   }
 
   .sidebar-collapsed .admin-sidebar {

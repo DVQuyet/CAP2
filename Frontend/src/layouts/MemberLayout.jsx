@@ -10,6 +10,7 @@ import NotificationBell from "./NotificationBell";
 import LanguageToggle from "../shared/components/LanguageToggle";
 import ProfileDrawer from "../shared/components/ProfileDrawer";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
+import "./PortalChrome.css";
 import "./MemberLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MEMBER_MENU } from "./portalMenus";
@@ -38,7 +39,6 @@ export default function MemberLayout() {
 
   useEffect(() => {
     if (!isAuthenticated()) return undefined;
-
     let cancelled = false;
 
     apiRequest("/api/member/dashboard")
@@ -84,7 +84,7 @@ export default function MemberLayout() {
 
   return (
     <div className={`member-portal-container ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <aside className="member-sidebar glass-effect" aria-label={t("layout.memberTitle")}>
+      <aside className="member-sidebar portal-chrome" aria-label={t("layout.memberTitle")}>
         <button
           type="button"
           className="member-sidebar-toggle"
@@ -116,7 +116,7 @@ export default function MemberLayout() {
         <PortalNav groups={MEMBER_MENU} label={t("layout.memberNavigation")} open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <div className="member-sidebar-footer">
-          <button type="button" onClick={handleLogout} className="member-logout-link">
+          <button type="button" onClick={handleLogout} className="member-logout-link portal-action">
             <span className="material-symbols-outlined">logout</span>
             <span>{t("common.logout")}</span>
           </button>
@@ -132,7 +132,7 @@ export default function MemberLayout() {
       ) : null}
 
       <main className="member-main-content">
-        <header className="member-topbar glass-effect">
+        <header className="member-topbar portal-chrome">
           <div className="topbar-welcome">
             <span className="material-symbols-outlined">waving_hand</span>
             <span>
@@ -140,11 +140,11 @@ export default function MemberLayout() {
             </span>
           </div>
           <div className="member-topbar-actions">
-            <PortalMenuButton className="top-icon-btn glass-btn" onOpen={() => setSidebarOpen(true)} />
-            <NotificationBell role="member" buttonClassName="top-icon-btn glass-btn" />
-            <LanguageToggle className="top-icon-btn glass-btn" />
+            <PortalMenuButton className="top-icon-btn" onOpen={() => setSidebarOpen(true)} />
+            <NotificationBell role="member" buttonClassName="top-icon-btn portal-action" />
+            <LanguageToggle className="top-icon-btn portal-action" />
             <div className="divider" />
-            <button type="button" className="top-icon-btn glass-btn" onClick={() => setProfileOpen(true)} title={t("common.editProfile")} aria-label={t("common.editProfile")}>
+            <button type="button" className="top-icon-btn portal-action" onClick={() => setProfileOpen(true)} title={t("common.editProfile")} aria-label={t("common.editProfile")}>
               <span className="material-symbols-outlined">settings</span>
             </button>
           </div>
