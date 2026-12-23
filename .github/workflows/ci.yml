@@ -51,6 +51,8 @@ jobs:
       - run: npm run lint
       # K9: số mã hex ngoài tokens.css và số class *btn*/*modal* theo file chỉ được giảm (dev/css-budget.json).
       - run: npm run check:css
+      # Lớp chồng: z-index >= 100 phải lấy từ thang --z-* trong tokens.css; chỗ viết cứng cũ chỉ được giảm (dev/z-index-budget.json).
+      - run: npm run check:z
       - run: npm test
       - run: npm run build
 
