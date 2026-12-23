@@ -25,7 +25,7 @@ import { useTreeViewMode } from "../hooks/useTreeViewMode";
 import { useTreeRealtime } from "../hooks/useTreeRealtime";
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds, getHiddenDescendantIds } from "../utils/treeFilter";
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
-import { validateTreeData } from "../utils/treeValidation";
+import { mergeAuditErrors, validateTreeData } from "../utils/treeValidation";
 import { CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { mobileViewportStyle } from "../model/mobileViewport.js";
 import { fitTreeViewport, MOBILE_MIN_ZOOM } from "../model/viewportFit.js";
@@ -1158,28 +1158,19 @@ const coupleActionPerson = useMemo(
     if (applyChatFocusRef.current(pendingChatFocusRef.current)) pendingChatFocusRef.current = null;
   }, [loading, people.length, applyChatFocus]);
 
-  const handleValidateTree = useCallback(() => {
-    const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
+  // Kết quả kiểm tra quan hệ từ máy chủ (nếu có) gộp vào lỗi hồ sơ: thông báo, thẻ tô đỏ và hộp kiểm tra dùng chung một số.
+  const applyAuditResult = useCallback((result) => {
+    const errors = mergeAuditErrors(validateTreeData(people, canonicalTree.families, canonicalTree.childRows), result,
+      ({ from, to }) => t("tree.audit.generationWrong", { from: from ?? "?", to }));
     setValidationErrors(errors);
     setStatus(errors.size ? t("tree.messages.validationErrorCount", { count: errors.size }) : t("tree.messages.validationSuccess"));
+  }, [canonicalTree.childRows, canonicalTree.families, people, t]);
+
+  const handleValidateTree = useCallback(() => {
+    applyAuditResult(null);
     // Kiểm tra quan hệ toàn cây dùng API quản lý: chỉ mở với người có quyền sửa toàn cây.
     if (clan?.id && canEditAll) setAuditOpen(true);
-  }, [canEditAll, canonicalTree.childRows, canonicalTree.families, clan?.id, people, t]);
-
-  // Gộp vấn đề quan hệ chưa xác nhận từ máy chủ vào phần tô đỏ thẻ trên cây.
-  const applyAuditResult = useCallback((result) => {
-    const merged = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
-    (result?.issues || [])
-      .filter((issue) => !issue.confirmed && issue.severity !== "notice")
-      .forEach((issue) => {
-        (issue.person_ids || []).forEach((personId) => {
-          const id = Number(personId);
-          if (!merged.has(id)) merged.set(id, []);
-          if (!merged.get(id).includes(issue.message)) merged.get(id).push(issue.message);
-        });
-      });
-    setValidationErrors(merged);
-  }, [canonicalTree.childRows, canonicalTree.families, people]);
+  }, [applyAuditResult, canEditAll, clan?.id]);
 
   const openGenealogyAiDialog = useCallback(() => {
     if (!canEditAll) return;
@@ -3438,7 +3429,7 @@ const submitCreateDialog = async () => {
         <GenealogyAuditDialog
           open={auditOpen}
           clanId={clan?.id}
-          people={people}
+          people={people} errors={validationErrors}
           canManage={canEditAll}
           onClose={() => setAuditOpen(false)}
           onFocusPerson={(personId) => {
