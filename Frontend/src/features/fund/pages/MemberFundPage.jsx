@@ -8,6 +8,7 @@ import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import "./FundDesign.css";
+import FundModalClose from "../components/FundModalClose";
 import { notify } from "../../../shared/utils/toast";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 
@@ -152,7 +153,7 @@ export default function MemberFundPage() {
   return (
     <div className="fund-container glass-bg">
       {/* Hero Header */}
-      <header className="glass-card mb-4" style={{ textAlign: 'center', background: 'rgba(17, 20, 32, 0.6)' }}>
+      <header className="glass-card mb-4" style={{ textAlign: 'center', padding: '1.5rem 1rem', background: 'rgba(17, 20, 32, 0.6)' }}>
         <h1 style={{ color: '#fff', fontSize: '2.5rem', marginBottom: '0.5rem' }}>{t("fund.member.hero.title")}</h1>
         <p style={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.6)', maxWidth: '600px', margin: '0 auto 1.5rem' }}>
           {t("fund.member.hero.subtitle")}
@@ -162,13 +163,13 @@ export default function MemberFundPage() {
         </button>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '2rem', marginTop: '3rem' }}>
+      <div className="member-fund-grid">
         {/* Active Campaigns */}
         <section>
           <h2 className="section-title">{t("fund.member.sections.obligations")}</h2>
           {loading && <LoadingState variant="cards" count={2} />}
           {!loading && loadError && <ErrorState error={loadError} onRetry={loadData} />}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <div className="member-campaign-grid">
             {campaigns.filter(c => c.status === 'open').map(c => (
               <div key={c.id} className="glass-card campaign-member-v2">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
@@ -249,7 +250,7 @@ export default function MemberFundPage() {
           <div className="modal-glass" style={{ maxWidth: '850px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header-v2">
               <h3>{t("fund.member.modal.payTitle")}</h3>
-              <button onClick={() => setShowPayModal(false)} className="close-btn">&times;</button>
+              <FundModalClose onClose={() => setShowPayModal(false)} />
             </div>
             <div className="modal-body-v2">
               {successMsg ? (
@@ -338,7 +339,7 @@ export default function MemberFundPage() {
           <div className="modal-glass" style={{ maxWidth: '450px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header-v2">
               <h3>{t("fund.member.actions.voluntaryContribution")}</h3>
-              <button onClick={() => setShowGeneralForm(false)} className="close-btn">&times;</button>
+              <FundModalClose onClose={() => setShowGeneralForm(false)} />
             </div>
             <div className="modal-body-v2">
               {successMsg ? <div className="success-screen"><h3>{successMsg}</h3></div> : (
@@ -369,7 +370,7 @@ export default function MemberFundPage() {
           <div className="modal-glass" style={{ maxWidth: '450px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header-v2">
               <h3>{t("fund.modal.transactionDetail.title")}</h3>
-              <button onClick={() => setSelectedTransaction(null)} className="close-btn">&times;</button>
+              <FundModalClose onClose={() => setSelectedTransaction(null)} />
             </div>
             <div className="modal-body-v2">
               <div className="tx-detail-v3">
@@ -418,8 +419,6 @@ export default function MemberFundPage() {
           </div>
         </div>
       )}
-
-
     </div>
   );
 }

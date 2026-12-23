@@ -10,6 +10,7 @@ import ErrorState from "../../../shared/components/ErrorState";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import "./FundDesign.css";
 import FundAnalytics from "../components/FundAnalytics";
+import FundModalClose from "../components/FundModalClose";
 import { notify } from "../../../shared/utils/toast";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import {
@@ -511,13 +512,11 @@ export default function ClanFundPage() {
                 <p className="modal-subtitle">{t("fund.modal.createCampaign.subtitle")}</p>
               </div>
 
-              <button onClick={() => setShowCampaignModal(false)} className="close-btn">
-                &times;
-              </button>
+              <FundModalClose onClose={() => setShowCampaignModal(false)} />
             </div>
 
             <div className="modal-body-v2">
-              <form onSubmit={handleCreateCampaign} className="premium-form">
+              <form id="fund-create-campaign" onSubmit={handleCreateCampaign} className="premium-form">
                 <div className="form-row-2">
                   <div className="form-group">
                     <label>{t("fund.modal.form.campaignName")}</label>
@@ -543,13 +542,17 @@ export default function ClanFundPage() {
 
                 <div className="form-row-2">
                   <div className="form-group">
-                    <label>{t("fund.modal.form.targetGoal")}</label>
+                    <label htmlFor="fund-target-goal">{t("fund.modal.form.targetGoal")}</label>
                     <input
+                      id="fund-target-goal"
+                      inputMode="numeric"
+                      aria-describedby="fund-target-help"
                       type="text"
                       placeholder={t("fund.modal.placeholders.targetGoal")}
                       value={formatMoneyInput(formData.target_goal)}
                       onChange={(e) => setFormData({ ...formData, target_goal: moneyToNumber(e.target.value) })}
                     />
+                    <small id="fund-target-help">{t("fund.modal.createCampaign.goalHelp")}</small>
                   </div>
 
                   <div className="form-group">
@@ -632,15 +635,6 @@ export default function ClanFundPage() {
                 </div>
 
                 <div className="form-group">
-                  <label>{t("fund.modal.form.targetGoal")} (VND)</label>
-                  <input aria-label={t("fund.modal.form.targetGoal")}
-                    type="text"
-                    value={formData.target_goal}
-                    onChange={(e) => setFormData({ ...formData, target_goal: formatMoneyInput(e.target.value) })}
-                    placeholder={t("fund.modal.placeholders.targetGoal")}
-                  />
-                  <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px', marginBottom: '1rem' }}>{t("fund.modal.createCampaign.goalHelp")}</p>
-
                   <label>{t("fund.modal.form.contributionUnit")}</label>
                   <select aria-label={t("fund.modal.form.contributionUnit")}
                     value={formData.contribution_unit_definition}
@@ -656,21 +650,15 @@ export default function ClanFundPage() {
                     <option value="per_family">{t("fund.modal.form.contributionUnits.per_family")}</option>
                   </select>
                 </div>
-
-                <div className="modal-footer">
-                  <button
-                    type="button"
-                    onClick={() => setShowCampaignModal(false)}
-                    className="btn-premium btn-outline"
-                  >
-                    {t("common.cancel")}
-                  </button>
-
-                  <button type="submit" className="btn-premium btn-green" disabled={submitting}>
-                    {t("fund.actions.newCampaign")}
-                  </button>
-                </div>
               </form>
+            </div>
+            <div className="modal-footer">
+              <button type="button" onClick={() => setShowCampaignModal(false)} className="btn-premium btn-outline">
+                {t("common.cancel")}
+              </button>
+              <button type="submit" form="fund-create-campaign" className="btn-premium btn-green" disabled={submitting}>
+                {t("fund.actions.newCampaign")}
+              </button>
             </div>
           </div>
         </div>
@@ -693,9 +681,7 @@ export default function ClanFundPage() {
                   {t("fund.actions.exportExcel")}
                 </button>
 
-                <button onClick={() => setShowLedgerModal(false)} className="close-btn">
-                  &times;
-                </button>
+                <FundModalClose onClose={() => setShowLedgerModal(false)} />
               </div>
             </div>
 
@@ -851,9 +837,7 @@ export default function ClanFundPage() {
                 <p className="modal-subtitle">{t("fund.modal.approval.subtitle")}</p>
               </div>
 
-              <button onClick={() => setShowApprovalModal(false)} className="close-btn">
-                &times;
-              </button>
+              <FundModalClose onClose={() => setShowApprovalModal(false)} />
             </div>
 
             <div className="modal-body-v2">
@@ -930,9 +914,7 @@ export default function ClanFundPage() {
                 </p>
               </div>
 
-              <button onClick={() => setShowGeneralForm(false)} className="close-btn">
-                &times;
-              </button>
+              <FundModalClose onClose={() => setShowGeneralForm(false)} />
             </div>
 
             <div className="modal-body-v2">
@@ -1148,7 +1130,7 @@ export default function ClanFundPage() {
           <div className="modal-glass" style={{ maxWidth: '450px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header-v2">
               <h3>{t("fund.modal.transactionDetail.title")}</h3>
-              <button onClick={() => setSelectedTransaction(null)} className="close-btn">&times;</button>
+              <FundModalClose onClose={() => setSelectedTransaction(null)} />
             </div>
             <div className="modal-body-v2">
               <div className="tx-detail-v3">
@@ -1262,7 +1244,7 @@ export default function ClanFundPage() {
                 <h3>{t("fund.modal.pending.title")}</h3>
                 <p className="modal-subtitle">{t("fund.modal.pending.subtitle", { count: pendingTransactions.length })}</p>
               </div>
-              <button onClick={() => setShowPendingModal(false)} className="close-btn">&times;</button>
+              <FundModalClose onClose={() => setShowPendingModal(false)} />
             </div>
             <div className="modal-body-v2">
               <div className="ledger-table-wrapper" style={{ maxHeight: '60vh' }}>
@@ -1312,6 +1294,11 @@ export default function ClanFundPage() {
                   </tbody>
                 </table>
               </div>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn-premium btn-outline" onClick={() => setShowPendingModal(false)}>
+                {t("common.close")}
+              </button>
             </div>
           </div>
         </div>
@@ -1595,11 +1582,14 @@ export default function ClanFundPage() {
 
             .fund-filters {
               display: flex;
+              flex-wrap: wrap;
+              min-width: 0;
               gap: 0.75rem;
               align-items: center;
             }
 
-            .filter-item {
+            .fund-filters .filter-item {
+              min-width: 0;
               display: flex;
               align-items: center;
               gap: 0.5rem;
@@ -1615,7 +1605,8 @@ export default function ClanFundPage() {
               color: #a36c09;
             }
 
-            .filter-item select {
+            .fund-filters select {
+              min-width: 0;
               background: transparent;
               border: 0;
               color: #4a1e13;
@@ -1920,19 +1911,6 @@ export default function ClanFundPage() {
               border-radius: 18px;
             }
 
-            .fund-modal-v2 {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 24px 14px 64px;
-  overflow-y: auto;
-  background: rgba(22, 8, 14, 0.62);
-  backdrop-filter: blur(5px);
-}
-
             .modal-glass {
               background:
                 linear-gradient(135deg, rgba(255, 248, 234, 0.96), rgba(246, 232, 203, 0.94));
@@ -1942,100 +1920,28 @@ export default function ClanFundPage() {
             }
 
             .fund-create-modal {
-  width: min(94vw, 920px);
-  max-height: none;
-  overflow: visible;
-  display: block;
-  margin-bottom: 56px;
-}
+              width: min(100%, 920px);
+            }
 
-.ledger-modal {
-  width: min(94vw, 980px);
-  max-height: calc(100vh - 48px);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+            .ledger-modal {
+              width: min(100%, 980px);
+            }
 
             .approval-modal {
-              width: min(94vw, 520px);
-              max-height: calc(100vh - 48px);
-              overflow: hidden;
-              display: flex;
-              flex-direction: column;
+              width: min(100%, 520px);
             }
 
             .cash-expense-modal {
-              width: min(94vw, 720px);
-              max-height: calc(100vh - 48px);
-              overflow: hidden;
-              display: flex;
-              flex-direction: column;
-              border-radius: 28px;
+              width: min(100%, 720px);
             }
 
-            .modal-body-v2 {
-              overflow-y: auto;
-              padding: 20px 22px 24px;
+            .modal-glass > .modal-footer {
+              flex: none;
+              margin: 0;
+              padding: 14px 22px;
+              border-top: 1px solid var(--fund-border);
+              background: var(--color-cream-3);
             }
-
-            .cash-expense-modal .modal-body-v2,
-.ledger-modal .modal-body-v2,
-.approval-modal .modal-body-v2 {
-  max-height: calc(100vh - 145px);
-}
-
-.fund-create-modal .modal-body-v2 {
-  max-height: none;
-  overflow: visible;
-  padding: 20px 26px 34px;
-}
-
-.fund-create-modal .premium-form {
-  padding-bottom: 20px;
-}
-
-/* Màn hình thấp: thanh nút không dính đáy để không che ô cuối ("Hạn chốt"). */
-@media (max-height: 700px) {
-  .fund-create-modal .modal-footer {
-    position: static;
-    background: none;
-  }
-}
-
-/* Màn hình hẹp: tiêu đề nhỏ lại và các cặp ô xếp một cột để không bị cắt/ép. */
-@media (max-width: 640px) {
-  .modal-header-v2 {
-    padding: 16px 16px 12px;
-  }
-
-  .modal-header-v2 h3 {
-    font-size: 1.25rem;
-    overflow-wrap: anywhere;
-  }
-
-  .fund-create-modal .modal-body-v2 {
-    padding: 16px 16px 24px;
-  }
-
-  .form-row-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.fund-create-modal .modal-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
-  margin-top: 18px;
-  padding: 14px 0 0;
-  background: linear-gradient(
-    180deg,
-    rgba(246, 232, 203, 0),
-    rgba(246, 232, 203, 0.98) 35%,
-    rgba(246, 232, 203, 1)
-  );
-}
 
             .modal-header-v2 {
               flex-shrink: 0;
@@ -2059,19 +1965,6 @@ export default function ClanFundPage() {
               color: #8a674f;
               font-weight: 700;
               line-height: 1.4;
-            }
-
-            .close-btn {
-              width: 40px;
-              height: 40px;
-              border-radius: 14px;
-              border: 0;
-              background: rgba(142, 36, 27, 0.1);
-              color: #8e241b;
-              font-size: 1.65rem;
-              cursor: pointer;
-              line-height: 1;
-              flex-shrink: 0;
             }
 
             .premium-form {
@@ -2327,6 +2220,7 @@ export default function ClanFundPage() {
 
             .header-actions-v2 {
               display: flex;
+              flex-wrap: wrap-reverse;
               align-items: center;
               gap: 0.75rem;
             }
@@ -2428,53 +2322,22 @@ export default function ClanFundPage() {
                 max-width: 150px;
               }
 
-              .fund-modal-v2 {
-                padding: 12px;
+              .modal-header-v2 h3 {
+                font-size: 1.25rem;
               }
 
-              .cash-expense-modal,
-.fund-create-modal,
-.ledger-modal,
-.approval-modal {
-  width: 100%;
-  max-height: calc(100vh - 24px);
-  border-radius: 20px;
-}
-
-.fund-create-modal {
-  max-height: none;
-  overflow: visible;
-  display: block;
-  margin-bottom: 44px;
-}
-
-.fund-create-modal .modal-body-v2 {
-  max-height: none;
-  overflow: visible;
-  padding: 16px 16px 28px;
-}
-
-.fund-create-modal .modal-footer {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-
-.fund-create-modal .modal-footer .btn-premium {
-  width: 100%;
-}
-
-              .modal-header-v2 {
-                padding: 18px 18px 14px;
+              .fund-create-modal > .modal-footer {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+                padding: 12px 16px;
               }
 
-              .modal-body-v2 {
-                padding: 16px;
-                max-height: calc(100vh - 125px);
+              .fund-create-modal .btn-premium {
+                white-space: normal;
               }
 
               .form-row-2 {
-                grid-template-columns: 1fr !important;
+                grid-template-columns: minmax(0, 1fr);
               }
 
               .recipient-panel-head {
@@ -2491,8 +2354,9 @@ export default function ClanFundPage() {
               }
 
               .header-actions-v2 {
-                flex-direction: column;
-                align-items: stretch;
+                flex-direction: column-reverse;
+                align-items: flex-end;
+                flex-wrap: nowrap;
               }
 
               .btn-export-v2 {
