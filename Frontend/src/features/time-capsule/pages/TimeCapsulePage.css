@@ -465,13 +465,11 @@
 }
 
 @media (max-width: 920px) {
-  .time-capsule-header,
   .time-capsule-workbench,
   .time-capsule-recorder {
     grid-template-columns: 1fr;
   }
 
-  .time-capsule-header,
   .time-capsule-recorder {
     align-items: stretch;
   }
@@ -481,8 +479,7 @@
   }
 
   .time-capsule-primary,
-  .time-capsule-danger,
-  .time-capsule-refresh {
+  .time-capsule-danger {
     width: 100%;
   }
 }
@@ -812,9 +809,12 @@
 }
 .memory-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+  overflow-wrap: anywhere;
 }
+.memory-card-head > .memory-author-avatar + div { flex: 1 1 min(15rem, 65%); }
 .memory-author-avatar {
   width: 48px;
   height: 48px;
@@ -914,6 +914,7 @@
   .memory-visibility-options {
     grid-template-columns: 1fr;
   }
+  .time-capsule-header,
   .memory-form-head,
   .time-capsule-list-head {
     flex-direction: column;
@@ -1261,6 +1262,7 @@
 
 .memory-album-tabs .material-symbols-outlined {
   font-size: 1.3rem;
+  color: inherit;
 }
 
 .memory-album-tabs strong {
@@ -1363,9 +1365,7 @@
     justify-content: stretch;
   }
 
-  .memory-album-tabs button {
-    flex: 1 1 150px;
-  }
+  .memory-album-tabs button { flex: 1 1 150px; }
 }
 
 /* Nút sửa/xóa kỷ niệm */
@@ -1374,7 +1374,7 @@
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
-  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .memory-card-actions {

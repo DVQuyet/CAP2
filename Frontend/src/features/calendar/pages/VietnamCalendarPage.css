@@ -1,6 +1,6 @@
 .vn-calendar-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 390px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, min(35%, 390px));
   gap: 1.5rem;
   color: #4b2618;
 }
@@ -84,10 +84,13 @@
   padding: 1.25rem;
 }
 
+.vn-calendar-shell {
+  container-type: inline-size;
+}
+
 .vn-calendar-toolbar,
 .vn-toolbar-left,
 .vn-toolbar-actions,
-.vn-date-controls,
 .vn-agenda-header,
 .vn-template-row,
 .vn-event-form-row,
@@ -98,14 +101,21 @@
 }
 
 .vn-calendar-toolbar {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-bottom: 1rem;
+}
+
+.vn-toolbar-left {
+  min-width: 0;
+  text-align: center;
 }
 
 .vn-toolbar-left h2 {
   margin: 0;
   color: #7b1f17;
   font-size: 1.5rem;
+  white-space: nowrap;
 }
 
 .vn-toolbar-left p {
@@ -128,6 +138,11 @@
   padding: 0.65rem 0.9rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+.vn-calendar-toolbar button {
+  flex-shrink: 0;
+  min-width: 40px;
 }
 
 .vn-toolbar-left button {
@@ -159,6 +174,7 @@
 
 .vn-date-controls {
   display: grid;
+  gap: 0.75rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: 1rem;
 }
@@ -194,6 +210,10 @@
 
 .vn-day-cell {
   position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   min-height: 118px;
   padding: 0.75rem;
   border: 1px solid rgba(199, 154, 63, 0.35);
@@ -217,20 +237,23 @@
   background: linear-gradient(135deg, #fff2c7, #f4c95d);
 }
 
-.vn-day-cell.is-today::after {
-  content: attr(data-today-label);
-  position: absolute;
-  top: 0.5rem;
-  right: 0.55rem;
-  color: white;
-  background: #9d2e21;
-  border-radius: var(--radius-pill);
-  padding: 0.15rem 0.5rem;
-  font-size: 0.68rem;
-  font-weight: 800;
+.vn-day-cell.is-today {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.vn-day-cell.is-muted {
+.vn-day-cell.is-today::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+.vn-day-cell.is-muted:not(.is-today) {
   opacity: 0.48;
 }
 
@@ -429,39 +452,6 @@
   color: #c43d2f;
   background: rgba(196, 61, 47, 0.08);
   cursor: pointer;
-}
-
-@media (max-width: 1180px) {
-  .vn-calendar-page {
-    grid-template-columns: 1fr;
-  }
-
-  .vn-agenda-panel {
-    position: static;
-  }
-}
-
-@media (max-width: 720px) {
-  .vn-calendar-hero,
-  .vn-calendar-toolbar,
-  .vn-toolbar-left,
-  .vn-toolbar-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .vn-date-controls {
-    grid-template-columns: 1fr;
-  }
-
-  .vn-day-cell {
-    min-height: 92px;
-    padding: 0.55rem;
-  }
-
-  .solar-day {
-    font-size: 1.2rem;
-  }
 }
 
 .vn-calendar-status {

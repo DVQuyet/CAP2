@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  getAdminLanding,
-  updateLandingSection,
-  reorderLandingSections,
-  resetLandingSection,
-  createLandingItem,
-  updateLandingItem,
-  deleteLandingItem,
-  reorderLandingItems,
-  seedLanding,
+  getAdminLanding, updateLandingSection, reorderLandingSections, resetLandingSection,
+  createLandingItem, updateLandingItem, deleteLandingItem, reorderLandingItems, seedLanding,
 } from "../../../api/landingService";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
+import { useToast } from "../../../shared/components/ui/toastContext.js";
 import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
@@ -24,13 +18,14 @@ import "./LandingManagement.css";
 export default function LandingManagement() {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const toast = useToast();
   const [data, setData] = useState({ sections: [], tableMissing: false });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [activeGroup, setActiveGroup] = useState(LANDING_GROUPS[0].id);
   const [activeKey, setActiveKey] = useState(LANDING_GROUPS[0].keys[0]);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(null); // { type: "ok" | "error", text }
+  const [status, setStatus] = useState(null);
   const [editing, setEditing] = useState(null); // "new" | id mục con đang sửa
 
   const byKey = useMemo(() => Object.fromEntries(data.sections.map((s) => [s.section_key, s])), [data.sections]);
@@ -49,8 +44,10 @@ export default function LandingManagement() {
 
   useEffect(() => { load(); }, [load]);
 
-  const notifyOk = (text) => setStatus({ type: "ok", text });
-  const notifyError = (error) => setStatus({ type: "error", text: friendlyErrorMessage(error, t) });
+  const notify = (type, text) => {
+    setStatus({ type, text });
+    toast[type](text);
+  };
 
   // Chạy một thao tác ghi: khóa nút, tải lại dữ liệu, xóa cache trang chủ để "Xem trước" thấy ngay.
   const run = async (action, okText) => {
@@ -60,10 +57,10 @@ export default function LandingManagement() {
       await action();
       clearLandingCache();
       await load();
-      if (okText) notifyOk(okText);
+      if (okText) notify("success", okText);
       return true;
     } catch (error) {
-      notifyError(error);
+      notify("error", friendlyErrorMessage(error, t));
       return false;
     } finally {
       setBusy(false);
@@ -170,7 +167,7 @@ export default function LandingManagement() {
       </header>
 
       {data.tableMissing && <div className="landing-banner is-warning" role="alert">{t("admin.landing.tableMissing")}</div>}
-      <div className="landing-status" role="status" aria-live="polite">
+      <div className="landing-status">
         {status && <span className={status.type === "error" ? "is-error" : "is-ok"}>{status.text}</span>}
       </div>
 

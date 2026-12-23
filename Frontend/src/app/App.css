@@ -4442,40 +4442,6 @@ input:checked + .slider:before { transform: translateX(26px); }
   gap: 1rem;
 }
 
-.gender-summary {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.gender-summary-item {
-  padding: 0.9rem;
-  border-radius: var(--radius-2xl);
-  background: #fff7ea;
-  border: 1px solid rgba(201, 154, 44, 0.3);
-  display: grid;
-  grid-template-columns: 14px 1fr;
-  column-gap: 0.7rem;
-  align-items: center;
-}
-
-.gender-summary-item span {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-round);
-}
-
-.gender-summary-item strong {
-  color: #7a0707;
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
-.gender-summary-item p {
-  margin: 0.2rem 0 0;
-  color: #6a4520;
-  font-weight: 700;
-}
-
 .dashboard-sections-single {
   grid-template-columns: 1fr;
 }
@@ -4492,17 +4458,8 @@ input:checked + .slider:before { transform: translateX(26px); }
   .gender-chart-layout {
     grid-template-columns: 1fr;
   }
-
-  .gender-summary {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 
-@media (max-width: 640px) {
-  .gender-summary {
-    grid-template-columns: 1fr;
-  }
-}
 .family-chart-card,
 .finance-quarter-card {
   min-height: 390px;
@@ -4726,6 +4683,7 @@ input:checked + .slider:before { transform: translateX(26px); }
 
 .gender-summary {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 0.9rem;
 }
 
@@ -4848,10 +4806,6 @@ input:checked + .slider:before { transform: translateX(26px); }
     grid-template-columns: 1fr;
   }
 
-  .gender-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .chart-card,
   .section-card {
     padding: 1.15rem;
@@ -4859,10 +4813,6 @@ input:checked + .slider:before { transform: translateX(26px); }
 }
 
 @media (max-width: 520px) {
-  .gender-summary {
-    grid-template-columns: 1fr;
-  }
-
   .stat-card {
     min-height: 92px;
   }

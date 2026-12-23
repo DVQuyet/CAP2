@@ -12,6 +12,7 @@ import { useConfirm } from "../../../shared/components/confirmContext.js";
 import { canDraftAnnouncement, postsPathFromCalendarPath, toIsoLocal } from "../../posts/postAiHelpers";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import "./VietnamCalendarPage.css";
+import "./VietnamCalendarResponsive.css";
 
 const EMPTY_LIST = [];
 // Lịch mới mặc định là lịch cá nhân; quản lý tự chọn "cả dòng họ" khi cần (tránh gửi nhắc tới cả họ ngoài ý muốn).
@@ -57,8 +58,6 @@ function getWeekDates(date) {
   return days;
 }
 
-const STORAGE_KEY = "gia_pha_viet_calendar_events_v1";
-// Month names and weekday labels are now retrieved via t() for localization
 function formatVietnamDate(date) {
   if (!date) return "";
   return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
@@ -70,7 +69,6 @@ function getWeekRangeText(date) {
   const end = week[6];
   return `${pad2(start.getDate())}/${pad2(start.getMonth() + 1)} - ${pad2(end.getDate())}/${pad2(end.getMonth() + 1)}/${end.getFullYear()}`;
 }
-
 
 function buildHolidayEvents(date, t) {
   const solarKey = `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
@@ -461,11 +459,12 @@ export default function VietnamCalendarPage() {
                 key={toDateKey(date)}
                 type="button"
                 className={`vn-day-cell ${isOutsideMonth ? "is-muted" : ""} ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}`}
-                data-today-label={t("vnCalendar.today")}
+                aria-current={isToday ? "date" : undefined}
                 onClick={() => setSelectedDate(date)}
               >
                 <span className="solar-day">{date.getDate()}</span>
                 <span className="lunar-day">{lunar.day === 1 ? `${lunar.day}/${lunar.month}` : lunar.day}</span>
+                {isToday && <span className="vn-today-label" aria-hidden="true">{t("vnCalendar.today")}</span>}
                 <span className="event-dots">
                   {dayEvents.slice(0, 3).map((event) => <i key={event.id} className={`dot-${event.type}`} />)}
                 </span>
