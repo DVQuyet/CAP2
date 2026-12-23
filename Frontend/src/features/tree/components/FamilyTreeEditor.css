@@ -288,7 +288,7 @@
 .fte-formGrid label,
 .fte-fieldGroup {
     min-width: 0;
-    display: grid;
+    display: grid; align-content: start;
     gap: 5px;
     color: #5f4730;
     font-size: var(--fs-base-plus);
@@ -904,7 +904,7 @@
     cursor: move;
 }
 
-.fte-lines:hover .fte-lineControl,
+.fte-lineControl[data-hot],
 .fte-lineControl:hover,
 .fte-lineControl.is-dragging {
     opacity: 1;
@@ -976,7 +976,7 @@
     background: rgba(183, 121, 31, 0.35);
 }
 
-.fte-formGrid .is-wide {
+.fte-formGrid :is(.is-wide, .fte-historicalDate) {
     grid-column: 1 / -1;
 }
 
@@ -2097,7 +2097,7 @@ body.fte-bodyFullscreen {
     .fte-searchResults {
         position: static;
         width: 100%;
-        max-height: 180px;
+        max-height: min(45dvh, 360px);
         display: grid;
         grid-template-columns: 1fr;
         gap: 6px;

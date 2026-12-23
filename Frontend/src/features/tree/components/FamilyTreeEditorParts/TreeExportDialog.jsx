@@ -5,6 +5,7 @@ import { DEFAULT_TREE_EXPORT_OPTIONS, TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } fro
 import { EXPORT_SCALES } from "../../utils/tree-editor/treeExportMath";
 import TreeStyleControls from "../TreeToolbarParts/TreeStyleControls";
 import { useDialogFocus } from "../../hooks/useDialogFocus.js";
+import "./TreeExportDialog.css";
 
 const FORMATS = [TREE_EXPORT_FORMAT.PNG, TREE_EXPORT_FORMAT.SVG];
 
@@ -35,7 +36,7 @@ export default function TreeExportDialog({ treeStyle, onTreeStyleChange, onClose
 
   return (
     <div className="fte-modalOverlay" role="presentation" onMouseDown={() => !busy && onClose()}>
-      <div ref={dialogRef} tabIndex={-1} className="fte-modal fte-exportModal" role="dialog" aria-modal="true" aria-labelledby="fte-export-title" onKeyDown={onDialogKeyDown} onMouseDown={(event) => event.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="fte-modal fte-exportModal fte-exportDialog" role="dialog" aria-modal="true" aria-labelledby="fte-export-title" onKeyDown={onDialogKeyDown} onMouseDown={(event) => event.stopPropagation()}>
         <div className="fte-modalHeader">
           <div>
             <span>{t("tree.export.eyebrow")}</span>

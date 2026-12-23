@@ -1,0 +1,23 @@
+/* Hộp xuất ảnh: đầu và chân đứng yên, chỉ phần tùy chọn cuộn, nên nút "Xuất" luôn thấy trên màn thấp. */
+.fte-shell .fte-exportDialog {
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    overflow: hidden;
+}
+
+.fte-exportDialog > * {
+    flex: 0 0 auto;
+}
+
+.fte-exportDialog > .fte-exportGrid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Khối giao diện cao gấp đôi các khối khác: trải hết bề ngang để không chừa nửa hộp trống. */
+.fte-exportGrid > .fte2-exportAppearance {
+    grid-column: 1 / -1;
+}
