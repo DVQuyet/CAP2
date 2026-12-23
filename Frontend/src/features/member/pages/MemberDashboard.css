@@ -908,32 +908,26 @@
   border: 0;
   box-shadow: none;
   padding: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+  filter: none;
+  contain: none;
+  will-change: auto;
 }
 
 .member-tree-layout--viewer .member-tree-editorWrap {
   width: 100%;
-  min-height: 820px;
   padding: 0;
 }
 
-.member-tree-layout--viewer .fte-shell {
-  min-height: 820px;
+.member-tree-layout--viewer .fte-shell.fte2:not(.is-fullscreen) {
+  height: clamp(520px, 100dvh - 98px, 1400px);
 }
 
-.member-tree-layout--viewer .fte-workspace {
-  min-height: 760px;
-}
-
-.member-tree-layout--viewer .fte-viewport,
-.member-tree-layout--viewer .fte-transformWrapper {
-  min-height: 760px !important;
-  height: 760px !important;
-}
-
-.member-tree-layout--viewer .fte-shell.is-fullscreen .fte-viewport,
-.member-tree-layout--viewer .fte-shell.is-fullscreen .fte-transformWrapper {
-  min-height: 0 !important;
-  height: 100% !important;
+/* Chừa góc phải cho nút AI cả khi trang cuộn dở. */
+.member-tree-layout--viewer .fte-shell:not(.is-fullscreen) .fte2-zoom:not(.is-compact) {
+  right: 76px;
 }
 
 .member-tree-layout--viewer .fte-toolbar {
@@ -1016,28 +1010,8 @@
     margin-right: calc(50% - 50vw);
   }
 
-  .member-tree-layout--viewer .member-tree-main,
-  .member-tree-layout--viewer .member-tree-editorWrap,
-  .member-tree-layout--viewer .fte-shell {
-    width: 100%;
-    min-height: calc(100dvh - 98px);
-  }
-
   .member-tree-layout--viewer .member-tree-main {
-    padding: 0;
     border-radius: 0;
-  }
-
-  .member-tree-layout--viewer .member-tree-editorWrap {
-    padding: 0;
-  }
-
-  .member-tree-layout--viewer .fte-workspace,
-  .member-tree-layout--viewer .fte-viewport,
-  .member-tree-layout--viewer .fte-transformWrapper {
-    width: 100% !important;
-    height: calc(100dvh - 98px) !important;
-    min-height: calc(100dvh - 98px) !important;
   }
 
   .member-tree-layout--viewer .fte-viewport {

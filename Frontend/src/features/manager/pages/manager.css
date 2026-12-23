@@ -797,10 +797,10 @@ select.mgr-search.mgr-selectMulti {
         box-shadow: none !important;
     }
 
-    .manager-genealogy-page .panel-card.tree-preview-panel > .panel-header {
-        padding: 0 14px 10px;
+    .manager-genealogy-page .tree-preview-panel > .panel-header { padding: 0 14px 10px; }
+    .manager-genealogy-page .tree-preview-panel > .panel-header > :is(h2, span) {
+        color: var(--color-cream-4);
     }
-
     .manager-genealogy-page .tree-container {
         min-height: calc(100dvh - 98px) !important;
         padding: 0 !important;

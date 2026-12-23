@@ -4,7 +4,7 @@
   --gb-accent: #8a2f1d;
   --gb-paper: #fffdf8;
   --gb-line: #d9ccb8;
-  display: grid;
+  display: grid; grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -20,13 +20,13 @@
   background: var(--gb-paper);
 }
 
+.gb-field, .gb-field select { width: 100%; min-width: 0; max-width: 100%; }
 .gb-field {
-  display: grid;
+  display: grid; grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   font-size: var(--fs-xs-plus);
   font-weight: 700;
   color: var(--gb-muted);
-  min-width: 0;
   flex: 1 1 220px;
 }
 
@@ -37,7 +37,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--gb-ink);
-  max-width: 100%;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 
 .gb-check {
@@ -159,7 +159,7 @@
 
 .gb-people {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -207,9 +207,9 @@
   overflow-wrap: anywhere;
 }
 
+.gb-index { overflow-x: auto; }
 .gb-index ol {
-  margin: 0;
-  padding: 0;
+  margin: 0; padding: 0;
   list-style: none;
   columns: 2 220px;
   column-gap: 28px;

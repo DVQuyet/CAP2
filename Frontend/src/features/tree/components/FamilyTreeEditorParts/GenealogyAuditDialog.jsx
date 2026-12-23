@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
+import { validateTreeData } from "../../utils/treeValidation.js";
 import { recomputeGenerationsAPI, updateGenealogyPolicyAPI } from "../../api";
 import useGenealogyAuditData from "../../hooks/useGenealogyAuditData.js";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
+import "./GenealogyAuditDialog.css";
 
 const SEVERITY_ORDER = ["error", "legal", "warning", "notice"];
 const SEVERITY_ICON = { error: "block", legal: "gavel", warning: "warning", notice: "info" };
@@ -23,23 +25,14 @@ export default function GenealogyAuditDialog(props) {
   return props.open ? <GenealogyAuditDialogBody {...props} /> : null;
 }
 
-function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
+function useAuditActions(clanId, onChanged, { audit, reloadAudit, policy, setPolicy }) {
   const { t } = useLanguage();
   const confirm = useConfirm();
-  const [tab, setTab] = useState("issues");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const { audit, loading, error: loadError, reloadAudit, overrides, policy, setPolicy } = useGenealogyAuditData(clanId, onAudit);
-  const error = loadError ? friendlyErrorMessage(loadError, t) : "";
-  const peopleById = useMemo(() => new Map(people.map((person) => [Number(person.id), person])), [people]);
-
-  const issues = (audit?.issues || []).slice().sort((a, b) =>
-    SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || Number(a.confirmed) - Number(b.confirmed));
-  const generationChanges = audit?.generation_changes || [];
-  const nameOf = (personId) => fullName(peopleById.get(Number(personId)), `#${personId}`);
-
   const fixGenerations = async () => {
-    if (!await confirm({ message: t("tree.audit.fixGenerationsConfirm", { count: generationChanges.length }) })) return;
+    const count = audit?.generation_changes?.length || 0;
+    if (!await confirm({ message: t("tree.audit.fixGenerationsConfirm", { count }) })) return;
     setSaving(true);
     setMessage("");
     try {
@@ -69,170 +62,176 @@ function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onCl
       setSaving(false);
     }
   };
+  return { saving, message, fixGenerations, savePolicy };
+}
 
-  const setPolicyField = (key, value) => setPolicy((current) => ({ ...(current || {}), [key]: value }));
-
+function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
+  const { t } = useLanguage();
+  const [tab, setTab] = useState("issues");
+  const data = useGenealogyAuditData(clanId, onAudit);
+  const { audit, loading, error, reloadAudit, overrides, policy, setPolicy } = data;
+  const { saving, message, fixGenerations, savePolicy } = useAuditActions(clanId, onChanged, data);
   return (
     <div className="fte-modalOverlay" role="presentation" onMouseDown={onClose}>
-      <div className="fte-modal fte-auditModal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="fte-modalHeader">
+      <div className="fte-modal fte-auditModal fte-auditDialog" role="dialog" aria-modal="true" aria-labelledby="fte-audit-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="fte-modalHeader fte-auditHeader">
           <div>
             <span>{t("tree.title")}</span>
-            <h3>{t("tree.audit.title")}</h3>
+            <h3 id="fte-audit-title">{t("tree.audit.title")}</h3>
           </div>
           <button type="button" className="fte-iconButton" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
-
-        <div className="fte-auditTabs" role="tablist">
+        <div className="fte-auditTabs" role="tablist" aria-labelledby="fte-audit-title">
           {["issues", "overrides", "policy"].map((key) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""} onClick={() => setTab(key)}>
+            <button key={key} id={`fte-audit-${key}`} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
               {t(`tree.audit.tabs.${key}`)}
             </button>
           ))}
         </div>
-
-        {message ? <div className="fte-auditMessage">{message}</div> : null}
-        {error ? <div className="fte-auditMessage is-error">{error}</div> : null}
-
-        {tab === "issues" ? (
-          <div className="fte-auditBody">
-            {loading ? <p>{t("tree.audit.loading")}</p> : null}
-            {audit && !loading ? (
-              <>
-                <div className="fte-auditSummary">
-                  {SEVERITY_ORDER.map((severity) => (
-                    <span key={severity} className={`is-${severity}`}>
-                      <span className="material-symbols-outlined">{SEVERITY_ICON[severity]}</span>
-                      {t(`tree.audit.severity.${severity}`)}: {issues.filter((issue) => issue.severity === severity).length}
-                    </span>
-                  ))}
-                </div>
-                {generationChanges.length ? (
-                  <div className="fte-auditGenerations">
-                    <p>{t("tree.audit.generationMismatch", { count: generationChanges.length })}</p>
-                    <small>
-                      {generationChanges.slice(0, 6).map((change) => `${nameOf(change.person_id)}: ${change.from ?? "?"} → ${change.to}`).join("; ")}
-                    </small>
-                    {canManage ? (
-                      <button type="button" className="fte-primaryButton" disabled={saving} onClick={fixGenerations}>
-                        <span className="material-symbols-outlined">stairs</span>
-                        {t("tree.audit.fixGenerations")}
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-                {!issues.length && !generationChanges.length ? <p className="fte-auditOk">{t("tree.audit.allGood")}</p> : null}
-                <ul className="fte-auditList">
-                  {issues.map((issue, index) => (
-                    <li key={`${issue.code}-${index}`} className={`is-${issue.severity} ${issue.confirmed ? "is-confirmed" : ""}`}>
-                      <span className="material-symbols-outlined">{SEVERITY_ICON[issue.severity] || "info"}</span>
-                      <div>
-                        <p>{issue.message}</p>
-                        <div className="fte-auditPeople">
-                          {(issue.person_ids || []).map((personId) => (
-                            <button key={personId} type="button" onClick={() => onFocusPerson?.(personId)}>{nameOf(personId)}</button>
-                          ))}
-                          {issue.severity === "legal" ? (
-                            <em>{issue.confirmed ? t("tree.audit.confirmed") : issue.historical ? t("tree.audit.historicalUnconfirmed") : t("tree.audit.strict")}</em>
-                          ) : null}
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-
-        {tab === "overrides" ? (
-          <div className="fte-auditBody">
-            {!overrides.length ? <p>{t("tree.audit.noOverrides")}</p> : null}
-            <ul className="fte-auditList">
-              {overrides.map((item) => (
-                <li key={item.id} className={`is-${item.severity}`}>
-                  <span className="material-symbols-outlined">history_edu</span>
-                  <div>
-                    <p>{item.message}</p>
-                    <small>
-                      {[
-                        item.created_at ? new Date(item.created_at).toLocaleString("vi-VN") : "",
-                        item.confirmed_by ? t("tree.audit.confirmedBy", { name: item.confirmed_by }) : "",
-                        item.source_type ? t(`tree.historical.sources.${item.source_type}`) : "",
-                        item.source_note || "",
-                      ].filter(Boolean).join(" · ")}
-                    </small>
-                    {item.reason ? <p className="fte-auditReason">{t("tree.audit.reason", { reason: item.reason })}</p> : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {tab === "policy" ? (
-          <div className="fte-auditBody">
-            {!policy ? <p>{t("tree.audit.loading")}</p> : (
-              <div className="fte-formGrid">
-                <label>
-                  {t("tree.audit.policy.lineage")}
-                  <select value={policy.lineage} disabled={!canManage} onChange={(event) => setPolicyField("lineage", event.target.value)}>
-                    <option value="patrilineal">{t("tree.audit.policy.lineages.patrilineal")}</option>
-                    <option value="matrilineal">{t("tree.audit.policy.lineages.matrilineal")}</option>
-                  </select>
-                </label>
-                <label>
-                  {t("tree.audit.policy.region")}
-                  <select value={policy.region} disabled={!canManage} onChange={(event) => setPolicyField("region", event.target.value)}>
-                    {["north", "central", "south"].map((region) => (
-                      <option key={region} value={region}>{t(`tree.audit.policy.regions.${region}`)}</option>
-                    ))}
-                  </select>
-                </label>
-                {NUMBER_FIELDS.map(([key, min, max]) => (
-                  <label key={key}>
-                    {t(`tree.audit.policy.${key}`)}
-                    <input
-                      type="number"
-                      min={min}
-                      max={max}
-                      value={policy[key] ?? ""}
-                      disabled={!canManage}
-                      onChange={(event) => setPolicyField(key, event.target.value)}
-                    />
-                  </label>
-                ))}
-                <label>
-                  {t("tree.audit.policy.sensitiveRelationVisibility")}
-                  <select value={policy.sensitiveRelationVisibility} disabled={!canManage} onChange={(event) => setPolicyField("sensitiveRelationVisibility", event.target.value)}>
-                    <option value="managers">{t("tree.audit.policy.visibility.managers")}</option>
-                    <option value="public">{t("tree.audit.policy.visibility.public")}</option>
-                  </select>
-                </label>
-                <p className="fte-fieldHint is-wide">{t("tree.audit.policy.hint")}</p>
-              </div>
-            )}
-          </div>
-        ) : null}
-
-        <div className="fte-modalFooter">
+        {message && <div className="fte-auditMessage">{message}</div>}
+        {error && <div className="fte-auditMessage is-error">{friendlyErrorMessage(error, t)}</div>}
+        <div key={tab} className="fte-auditBody" role="tabpanel" aria-labelledby={`fte-audit-${tab}`}>
+          {tab === "issues" && loading && <p>{t("tree.audit.loading")}</p>}
+          {tab === "issues" && audit && !loading && (
+            <AuditIssues audit={audit} people={people} onFocusPerson={onFocusPerson} canManage={canManage}
+              saving={saving} fixGenerations={fixGenerations} />
+          )}
+          {tab === "overrides" && <AuditOverrides overrides={overrides} />}
+          {tab === "policy" && <AuditPolicy policy={policy} setPolicy={setPolicy} canManage={canManage} />}
+        </div>
+        <div className="fte-modalFooter fte-auditFooter">
           {tab === "policy" && canManage && policy ? (
             <button type="button" className="fte-primaryButton" disabled={saving} onClick={savePolicy}>
-              <span className="material-symbols-outlined">save</span>
-              {t("tree.audit.savePolicy")}
+              <span className="material-symbols-outlined">save</span> {t("tree.audit.savePolicy")}
             </button>
           ) : null}
           {tab === "issues" ? (
             <button type="button" className="fte-ghostButton" disabled={loading} onClick={reloadAudit}>
-              <span className="material-symbols-outlined">refresh</span>
-              {t("tree.audit.rerun")}
+              <span className="material-symbols-outlined">refresh</span> {t("tree.audit.rerun")}
             </button>
           ) : null}
           <button type="button" className="fte-ghostButton" onClick={onClose}>{t("common.close")}</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function AuditIssues({ audit, people, onFocusPerson, canManage, saving, fixGenerations }) {
+  const { t } = useLanguage();
+  const peopleById = useMemo(() => new Map(people.map((person) => [Number(person.id), person])), [people]);
+  // API kiểm tra quan hệ và đời. Tách lỗi hồ sơ theo người để không cộng lẫn hai đơn vị đếm.
+  const profileIds = useMemo(() => [...validateTreeData(people).keys()], [people]);
+  const issues = (audit?.issues || []).slice().sort((a, b) =>
+    SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || Number(a.confirmed) - Number(b.confirmed));
+  const generationChanges = audit?.generation_changes || [];
+  const nameOf = (personId) => fullName(peopleById.get(Number(personId)), `#${personId}`);
+  const personButton = (id) => <button key={id} type="button" onClick={() => onFocusPerson?.(id)}>{nameOf(id)}</button>;
+  return (
+    <>
+      <div className="fte-auditSummary">
+        {SEVERITY_ORDER.map((severity) => (
+          <span key={severity} className={`is-${severity}`}>
+            <span className="material-symbols-outlined">{SEVERITY_ICON[severity]}</span>
+            {t(`tree.audit.severity.${severity}`)}: {issues.filter((issue) => issue.severity === severity).length}
+          </span>
+        ))}
+      </div>
+      {generationChanges.length ? (
+        <div className="fte-auditGenerations">
+          <p>{t("tree.audit.generationMismatch", { count: generationChanges.length })}</p>
+          <small>
+            {generationChanges.slice(0, 6).map((change) => `${nameOf(change.person_id)}: ${change.from ?? "?"} → ${change.to}`).join("; ")}
+          </small>
+          {canManage ? (
+            <button type="button" className="fte-primaryButton" disabled={saving} onClick={fixGenerations}>
+              <span className="material-symbols-outlined">stairs</span> {t("tree.audit.fixGenerations")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {!issues.length && !generationChanges.length && !profileIds.length ? <p className="fte-auditOk">{t("tree.audit.allGood")}</p> : null}
+      <ul className="fte-auditList">
+        {issues.map((issue, index) => (
+          <li key={`${issue.code}-${index}`} className={`is-${issue.severity} ${issue.confirmed ? "is-confirmed" : ""}`}>
+            <span className="material-symbols-outlined">{SEVERITY_ICON[issue.severity] || "info"}</span>
+            <div>
+              <p>{issue.message}</p>
+              <div className="fte-auditPeople">
+                {(issue.person_ids || []).map(personButton)}
+                {issue.severity === "legal" ? (
+                  <em>{issue.confirmed ? t("tree.audit.confirmed") : issue.historical ? t("tree.audit.historicalUnconfirmed") : t("tree.audit.strict")}</em>
+                ) : null}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {profileIds.length > 0 && (
+        <details className="fte-auditProfiles" open={profileIds.length <= 6}>
+          <summary>{t("tree.messages.validationErrorCount", { count: profileIds.length })}</summary>
+          <div className="fte-auditPeople">{profileIds.map(personButton)}</div>
+        </details>
+      )}
+    </>
+  );
+}
+
+function AuditOverrides({ overrides }) {
+  const { t } = useLanguage();
+  if (!overrides.length) return <p>{t("tree.audit.noOverrides")}</p>;
+  return (
+    <ul className="fte-auditList">
+      {overrides.map((item) => (
+        <li key={item.id} className={`is-${item.severity}`}>
+          <span className="material-symbols-outlined">history_edu</span>
+          <div>
+            <p>{item.message}</p>
+            <small>
+              {[
+                item.created_at ? new Date(item.created_at).toLocaleString("vi-VN") : "",
+                item.confirmed_by ? t("tree.audit.confirmedBy", { name: item.confirmed_by }) : "",
+                item.source_type ? t(`tree.historical.sources.${item.source_type}`) : "",
+                item.source_note || "",
+              ].filter(Boolean).join(" · ")}
+            </small>
+            {item.reason ? <p className="fte-auditReason">{t("tree.audit.reason", { reason: item.reason })}</p> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AuditPolicy({ policy, setPolicy, canManage }) {
+  const { t } = useLanguage();
+  if (!policy) return <p>{t("tree.audit.loading")}</p>;
+  const change = (key) => (event) => {
+    const value = event.target.value;
+    setPolicy((current) => ({ ...current, [key]: value }));
+  };
+  const select = (key, group, options) => (
+    <label>
+      {t(`tree.audit.policy.${key}`)}
+      <select value={policy[key]} disabled={!canManage} onChange={change(key)}>
+        {options.map((value) => <option key={value} value={value}>{t(`tree.audit.policy.${group}.${value}`)}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <div className="fte-formGrid">
+      {select("lineage", "lineages", ["patrilineal", "matrilineal"])}
+      {select("region", "regions", ["north", "central", "south"])}
+      {NUMBER_FIELDS.map(([key, min, max]) => (
+        <label key={key}>
+          {t(`tree.audit.policy.${key}`)}
+          <input type="number" min={min} max={max} value={policy[key] ?? ""} disabled={!canManage} onChange={change(key)} />
+        </label>
+      ))}
+      {select("sensitiveRelationVisibility", "visibility", ["managers", "public"])}
+      <p className="fte-fieldHint is-wide">{t("tree.audit.policy.hint")}</p>
     </div>
   );
 }

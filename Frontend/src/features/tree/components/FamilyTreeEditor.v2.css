@@ -207,6 +207,7 @@
 }
 
 .fte2-chipText {
+    line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -361,28 +362,28 @@
     color: var(--t-ink);
 }
 
+/* Neo dưới toàn bộ thanh công cụ, kể cả khi các nút xuống dòng. */
+.fte2 .fte2-toolbarSearch, .fte2 .fte-searchPanel--compact { position: static; }
 .fte2 .fte-searchPanel--compact .fte-searchResults {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
+    max-width: 100%;
     z-index: 70;
-    max-height: 320px;
-    overflow: auto;
+    max-height: min(60dvh, 420px);
     padding: 6px;
     border: 1px solid var(--t-border);
-    border-radius: var(--radius-lg);
     background: var(--t-surface);
     box-shadow: var(--t-shadow);
 }
-
-.fte2 .fte-searchResults button {
-    color: var(--t-ink);
-}
+.fte2 .fte-searchPanel--compact .fte-searchResults small { flex: none; max-width: 45%; }
 
 /* ===== Menu thả xuống ===== */
-.fte2-menuWrap {
-    position: relative;
+.fte2-menuWrap { position: relative; }
+.fte2-toolbarActions .fte2-menuWrap {
+    position: static;
+}
+.fte2-toolbarActions .fte2-menuWrap:has(> .fte2-menu) { anchor-name: --tree-menu; }
+.fte2-toolbarActions .fte2-menu {
+    right: clamp(0px, anchor(--tree-menu right, 0px), 100% - 300px);
+    width: min(300px, 100%);
 }
 
 .fte2-menu {
@@ -975,7 +976,7 @@
 .fte2 .fte2-toolbar .fte2-chipBtn,
 .fte2 .fte2-toolbar .fte2-primaryBtn {
     font-size: 0.88rem;
-    line-height: 1;
+    line-height: 1.4;
 }
 
 .fte2 .fte2-themeChip {
@@ -1079,13 +1080,12 @@
 }
 
 .fte-historicalDateRow {
-  display: flex;
+  display: flex; flex-wrap: wrap;
+  min-width: 0;
   gap: 6px;
 }
-
-.fte-historicalDateRow > * {
-  min-width: 0;
-}
+.fte-historicalDateRow > select { flex: 1 1 8rem; min-width: min(100%, 8rem); }
+.fte-historicalDateRow > input { flex: 2 1 9rem; min-width: min(100%, 9rem); }
 
 .fte-inlineCheck {
   display: flex !important;

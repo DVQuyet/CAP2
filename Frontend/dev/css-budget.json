@@ -43,10 +43,9 @@
     "src/features/tree/components/TreeToolbarParts/TreeStyleControls.jsx": 1,
     "src/features/voice/components/VoiceRecorder.css": 13,
     "src/index.css": 1,
-    "src/layouts/AdminLayout.css": 1,
     "src/layouts/Header.css": 3,
-    "src/layouts/ManagerLayout.css": 22,
-    "src/layouts/MemberLayout.css": 13,
+    "src/layouts/ManagerLayout.css": 18,
+    "src/layouts/MemberLayout.css": 2,
     "src/layouts/NotificationBell.css": 5,
     "src/shared/components/BiographyDraftDialog.css": 18,
     "src/shared/components/HelpDialog.css": 4,
@@ -85,7 +84,7 @@
     "src/layouts/AdminLayout.css": 2,
     "src/layouts/Header.css": 4,
     "src/layouts/ManagerLayout.css": 4,
-    "src/layouts/MemberLayout.css": 2,
+    "src/layouts/MemberLayout.css": 1,
     "src/shared/components/ImageUpload.css": 1,
     "src/shared/components/ProfileDrawer.css": 1
   }

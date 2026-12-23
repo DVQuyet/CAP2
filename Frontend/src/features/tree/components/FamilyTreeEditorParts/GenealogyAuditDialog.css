@@ -1,0 +1,193 @@
+.fte-shell.fte2 .fte-auditDialog[role="dialog"] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: center;
+  min-width: 0;
+  max-height: min(760px, 100dvh - 36px);
+  background: var(--t-surface);
+  border-color: var(--t-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--t-shadow);
+  color: var(--t-ink);
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.fte-auditDialog .fte-auditHeader,
+.fte-auditDialog .fte-auditFooter {
+  border-color: var(--t-border);
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.fte-auditDialog .fte-auditHeader h3,
+.fte-auditDialog .fte-formGrid label,
+.fte-auditDialog .fte-fieldHint {
+  color: var(--t-ink);
+}
+
+.fte-auditDialog .fte-auditHeader span {
+  color: var(--t-accent);
+}
+
+.fte-auditDialog :is(.fte-ghostButton, .fte-iconButton, input, select) {
+  min-width: 0;
+  color: var(--t-ink);
+  background: var(--t-surface-2);
+  border-color: var(--t-border);
+}
+
+.fte-auditTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  gap: 4px;
+  background: var(--t-surface-2);
+  border-radius: var(--radius-lg);
+}
+
+.fte-auditDialog .fte-auditTabs button,
+.fte-auditDialog .fte-auditPeople button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--t-ink);
+  cursor: pointer;
+  font-size: var(--fs-base-minus);
+  font-weight: 700;
+}
+
+.fte-auditTabs button:hover,
+.fte-auditDialog .fte-auditPeople button {
+  background: var(--t-accent-soft);
+  color: var(--t-accent);
+}
+
+.fte-auditTabs button[aria-selected="true"],
+.fte-auditDialog .fte-auditPeople button:hover,
+.fte-auditDialog .fte-primaryButton {
+  background: var(--t-accent);
+  border-color: var(--t-accent);
+  color: var(--t-accent-ink);
+}
+
+.fte-auditDialog :focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 1px;
+}
+
+.fte-auditBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.fte-auditProfiles summary {
+  cursor: pointer;
+  color: var(--t-accent);
+  font-weight: 700;
+}
+
+.fte-auditList:empty {
+  display: none;
+}
+
+.fte-auditSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fte-auditSummary > span,
+.fte-auditList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--t-border);
+  border-radius: var(--radius-md);
+}
+
+.fte-auditSummary > span {
+  font-weight: 700;
+  font-size: var(--fs-base-minus);
+}
+
+.fte-auditDialog :is(.fte-auditSummary, .fte-auditList) .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--t-accent);
+}
+
+.fte-auditList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fte-auditList li {
+  align-items: start;
+}
+
+.fte-auditList li > div {
+  min-width: 0;
+}
+
+.fte-auditList p,
+.fte-auditGenerations p {
+  margin: 0;
+}
+
+.fte-auditPeople {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fte-auditGenerations,
+.fte-auditMessage {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+  background: var(--t-surface-2);
+  border-radius: var(--radius-md);
+}
+
+.fte-auditMessage.is-error,
+.fte-auditList .is-error {
+  border-inline-start: 4px solid var(--color-state-error);
+}
+
+.fte-auditBody > * + * {
+  margin-top: 12px;
+}
+
+.fte-auditOk {
+  text-align: center;
+  margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+  .fte-auditDialog .fte-auditTabs button,
+  .fte-auditSummary > span {
+    padding: 6px 4px;
+    font-size: var(--fs-sm);
+  }
+
+  .fte-auditDialog .fte-formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fte-auditFooter button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+}
