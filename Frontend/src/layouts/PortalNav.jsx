@@ -1,32 +1,24 @@
-import { useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { isDrawerMode, useDrawerFocus, useNavScroll, useScrolledPast } from "./usePortalNav";
 import "./PortalNav.css";
-
-// Cùng mốc với useResponsiveSidebar: dưới mốc này thanh bên là ngăn kéo phủ lên trang.
-const DRAWER_QUERY = "(max-width: 1100px)";
-const isDrawerMode = () => typeof window !== "undefined" && window.matchMedia(DRAWER_QUERY).matches;
 
 // Menu chung của ba layout: nhóm có tiêu đề, mục đang chọn có aria-current="page" (NavLink tự gắn).
 // Ở chế độ ngăn kéo: chọn một mục hoặc bấm Esc thì đóng ngăn kéo (setOpen là setter của useResponsiveSidebar).
 export default function PortalNav({ groups, label, open, setOpen }) {
   const { t } = useTranslation();
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape" && isDrawerMode()) setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, setOpen]);
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
+  useNavScroll(navRef, pathname, open);
+  useDrawerFocus(navRef, open, setOpen);
 
   const closeDrawer = () => {
     if (isDrawerMode()) setOpen(false);
   };
 
   return (
-    <nav className="portal-nav" aria-label={label}>
+    <nav ref={navRef} className="portal-nav" aria-label={label}>
       {groups.map((group, index) => {
         const headingId = group.labelKey ? `portal-nav-${group.labelKey.split(".").pop()}` : undefined;
         return (
@@ -55,13 +47,23 @@ export default function PortalNav({ groups, label, open, setOpen }) {
   );
 }
 
-// Nút mở menu trên màn hẹp: nằm ở góc dưới bên trái cho ngón cái (CSS ở PortalNav.css), có chữ "Menu" cạnh biểu tượng.
-export function PortalMenuButton({ className = "", onOpen }) {
+// Nút mở menu trên màn hẹp: nằm trong thanh trên; khi thanh trên cuộn khuất thì nổi ở góc dưới bên trái (PortalNav.css).
+export function PortalMenuButton({ open, onOpen }) {
   const { t } = useTranslation();
+  const slotRef = useRef(null);
+  const floating = useScrolledPast(slotRef);
   return (
-    <button type="button" className={`${className} mobile-sidebar-open portal-menu-button`} onClick={onOpen} aria-label={t("layout.openMenu")}>
-      <span className="material-symbols-outlined" aria-hidden="true">menu</span>
-      <span className="portal-menu-button-label">{t("layout.nav.menuButton")}</span>
-    </button>
+    <span className="portal-menu-slot" ref={slotRef}>
+      <button
+        type="button"
+        className={`portal-menu-button${floating ? " is-floating" : ""}`}
+        onClick={onOpen}
+        aria-label={t("layout.openMenu")}
+        aria-expanded={open}
+        title={t("layout.openMenu")}
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">menu</span>
+      </button>
+    </span>
   );
 }

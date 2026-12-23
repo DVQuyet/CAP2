@@ -11,27 +11,21 @@
   width: 264px;
   box-sizing: border-box;
   margin: 1rem;
-  border-radius: 28px;
+  border-radius: var(--radius-5xl);
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1rem;
+  padding: 0.85rem 1rem;
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   transition: width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease;
   z-index: 5;
 }
 
-.sidebar-collapsed .admin-sidebar {
-  width: 88px;
-  padding: 1.5rem 0.75rem;
-  border-radius: var(--radius-5xl);
-}
-
 .sidebar-toggle {
   position: absolute;
-  top: 28px;
+  top: 18px;
   right: -18px;
   width: 36px;
   height: 36px;
@@ -44,166 +38,20 @@
   z-index: 2;
 }
 
-.sidebar-header .sidebar-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  margin-bottom: 2.25rem;
-  min-height: 60px;
-}
-
-.sidebar-header .sidebar-brand img {
-  max-width: 100%;
-  max-height: 50px;
-  transition: width 0.25s ease;
-}
-
-.sidebar-collapsed .sidebar-header .sidebar-brand img {
-  width: 48px;
-}
-
-.sidebar-user-section {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-4xl);
-  margin-bottom: 0.75rem;
-  cursor: pointer;
-  text-align: left;
-}
-
-.admin-avatar-wrapper {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(127, 29, 29, 0.4);
-  flex: 0 0 auto;
-}
-
-.user-details strong {
-  display: block;
-  font-size: var(--fs-base-plus);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 140px;
-}
-
-.admin-badge-chip {
-  font-size: 0.7rem;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  font-weight: 700;
-}
-
-.sidebar-collapsed .user-details,
-.sidebar-collapsed .logout-btn span:last-child {
-  display: none;
-}
-
-.logout-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  border-radius: var(--radius-2xl);
-  cursor: pointer;
-  font-weight: 700;
-  transition: all 0.3s;
-}
-
 .admin-main-content {
   flex-grow: 1;
   padding: 1rem 2rem 2rem 1rem;
   min-width: 0;
 }
 
-.admin-top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem 2.5rem;
-  border-radius: var(--radius-5xl);
-  margin-bottom: 2rem;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.admin-header-utils {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.admin-util-btn {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-xl);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.mobile-sidebar-open {
-  display: none;
-}
-
 .portal-sidebar-backdrop {
   display: none;
-}
-
-.header-context h1 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  margin: 0;
-}
-
-.header-context p {
-  margin: 0.25rem 0 0;
-  font-size: var(--fs-sm);
 }
 
 .admin-view-body {
   padding: 0;
   min-height: calc(100vh - 180px);
   min-width: 0;
-}
-
-/* Unified Gia Phả Việt logo: full when expanded, G mark when collapsed */
-.sidebar-header .sidebar-brand {
-  width: 100%;
-  min-height: 56px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-.sidebar-header .sidebar-brand img {
-  width: min(176px, 100%);
-  max-width: 176px;
-  max-height: 56px;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-}
-.sidebar-collapsed .sidebar-header .sidebar-brand {
-  min-height: 64px;
-  margin-bottom: 1.4rem;
-}
-.sidebar-collapsed .sidebar-header .sidebar-brand img {
-  width: 54px;
-  height: 54px;
-  max-width: 54px;
-  max-height: 54px;
-  object-fit: contain;
 }
 
 @media (max-width: 1100px) {
@@ -235,10 +83,6 @@
     box-shadow: none;
   }
 
-  .admin-sidebar .sidebar-header {
-    padding-top: 3rem;
-  }
-
   .sidebar-collapsed .admin-sidebar {
     transform: translateX(calc(-100% - 18px));
     box-shadow: none;
@@ -251,10 +95,6 @@
 
   .admin-main-content {
     padding: 1rem;
-  }
-
-  .mobile-sidebar-open {
-    display: inline-flex;
   }
 
   .portal-sidebar-backdrop {
@@ -272,41 +112,6 @@
 @media (max-width: 640px) {
   .admin-main-content {
     padding: 0.75rem;
-  }
-
-  .admin-top-header {
-    padding: 0.95rem;
-    align-items: flex-start;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    border-radius: var(--radius-4xl);
-    margin-bottom: 0.9rem;
-  }
-
-  .admin-header-utils {
-    margin-left: auto;
-    gap: 0.55rem;
-  }
-
-  .header-context {
-    min-width: 0;
-  }
-
-  .header-context h1 {
-    font-size: clamp(1.15rem, 7vw, 1.58rem);
-    line-height: 1.12;
-    overflow-wrap: anywhere;
-  }
-
-  .header-context p {
-    font-size: 0.76rem;
-    line-height: 1.45;
-  }
-
-  .admin-util-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
   }
 
   .admin-view-body {

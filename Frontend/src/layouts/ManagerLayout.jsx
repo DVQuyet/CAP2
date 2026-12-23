@@ -13,6 +13,7 @@ import ProfileDrawer from "../shared/components/ProfileDrawer";
 import HelpDialog from "../shared/components/HelpDialog";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
 import "./PortalChrome.css";
+import "./PortalShell.css";
 import "./ManagerLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MANAGER_MENU } from "./portalMenus";
@@ -126,8 +127,8 @@ export default function ManagerLayout() {
         <PortalNav groups={MANAGER_MENU} label={t("layout.nav.label")} open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <div className="sidebar-footer">
-          <button type="button" onClick={handleLogout} className="logout-btn portal-action">
-            <span className="material-symbols-outlined">logout</span>
+          <button type="button" onClick={handleLogout} className="logout-btn portal-action" aria-label={t("common.logout")} title={sidebarOpen ? undefined : t("common.logout")}>
+            <span className="material-symbols-outlined" aria-hidden="true">logout</span>
             <span>{t("common.logout")}</span>
           </button>
         </div>
@@ -143,12 +144,12 @@ export default function ManagerLayout() {
 
       <main className="manager-main-content">
         <header className="manager-top-header portal-chrome">
+          <PortalMenuButton open={sidebarOpen} onOpen={() => setSidebarOpen(true)} />
           <div className="header-context">
             <h1>{t("layout.managerTitle")}</h1>
             <p>{t("layout.session", { date: formatDate(new Date(), { language: i18n.language }) })}</p>
           </div>
           <div className="header-utils">
-            <PortalMenuButton className="util-btn" onOpen={() => setSidebarOpen(true)} />
             <NotificationBell role="manager" buttonClassName="util-btn portal-action" />
             <LanguageToggle className="util-btn portal-action" />
             <button className="util-btn portal-action" title={t("layout.editAccount")} aria-label={t("layout.editAccount")} onClick={openAccountModal}>

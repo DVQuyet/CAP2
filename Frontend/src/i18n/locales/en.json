@@ -214,7 +214,6 @@
     },
     "nav": {
       "label": "Main menu",
-      "menuButton": "Menu",
       "overview": "Overview",
       "genealogy": "Genealogy",
       "familyTree": "Family tree",

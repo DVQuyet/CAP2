@@ -11,10 +11,10 @@
   width: 264px;
   box-sizing: border-box;
   margin: 1rem;
-  border-radius: 28px;
+  border-radius: var(--radius-5xl);
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1rem;
+  padding: 0.85rem 1rem;
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
@@ -24,15 +24,9 @@
   overflow: visible;
 }
 
-.sidebar-collapsed .manager-sidebar {
-  width: 88px;
-  padding: 1.5rem 0.75rem;
-  border-radius: var(--radius-5xl);
-}
-
 .sidebar-toggle {
   position: absolute;
-  top: 28px;
+  top: 18px;
   right: -18px;
   width: 36px;
   height: 36px;
@@ -49,126 +43,6 @@
   font-size: 1.4rem;
 }
 
-.sidebar-header .sidebar-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  margin-bottom: 2.25rem;
-  min-height: 70px;
-  overflow: hidden;
-}
-
-.sidebar-header .sidebar-brand img {
-  width: min(210px, 100%);
-  max-height: 58px;
-  height: auto;
-  object-fit: contain;
-  display: block;
-  transition: width 0.25s ease, max-height 0.25s ease;
-}
-
-.sidebar-collapsed .sidebar-header .sidebar-brand {
-  width: 56px;
-  height: 56px;
-  min-height: 50px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-bottom: 1.25rem;
-  border-radius: var(--radius-xl);
-}
-
-.sidebar-collapsed .sidebar-header .sidebar-brand img {
-  width: 56px;
-  max-width: 100%;
-  height: 56px;
-  max-height: none;
-  object-fit: contain;
-}
-
-.sidebar-user-section {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-4xl);
-  margin-bottom: 0.75rem;
-  cursor: pointer;
-  text-align: left;
-  min-width: 0;
-}
-
-.sidebar-collapsed .sidebar-user-section {
-  justify-content: center;
-  padding: 0.8rem 0;
-  border-radius: var(--radius-3xl);
-}
-
-.manager-avatar-wrapper {
-  width: 42px;
-  height: 42px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 15px rgba(139, 0, 0, 0.3);
-  flex: 0 0 auto;
-}
-
-.manager-avatar-wrapper .material-symbols-outlined {
-  font-size: 1.8rem;
-}
-
-.manager-avatar-img {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-  display: block;
-}
-
-.user-details strong {
-  display: block;
-  font-size: var(--fs-base);
-  margin-bottom: 0.3rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 155px;
-}
-
-.sidebar-collapsed .user-details,
-.sidebar-collapsed .logout-btn span:last-child {
-  display: none;
-}
-
-.role-chip {
-  font-size: var(--fs-2xs);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-}
-
-.logout-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.7rem 1rem;
-  border-radius: var(--radius-2xl);
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.3s;
-  white-space: nowrap;
-}
-
-.sidebar-collapsed .logout-btn {
-  justify-content: center;
-  gap: 0;
-  padding: 1rem 0;
-}
-
 .manager-main-content {
   flex-grow: 1;
   padding: 1rem 2rem 2rem 1rem;
@@ -182,48 +56,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 3rem;
-  border-radius: var(--radius-5xl);
-  margin-bottom: 2.5rem;
   overflow: visible;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-}
-
-.header-context h1 {
-  font-size: 1.6rem;
-  font-weight: 800;
-  margin: 0 0 0.5rem 0;
-}
-
-.header-context p {
-  margin: 0;
-  font-size: var(--fs-base-minus);
 }
 
 .header-utils {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: 1.2rem;
 }
 
-.util-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.3s;
-}
-
-.util-btn:hover {
-  transform: translateY(-3px);
-}
-
-.mobile-sidebar-open,
 .portal-sidebar-backdrop {
   display: none;
 }
@@ -563,10 +404,6 @@
     box-shadow: none;
   }
 
-  .manager-sidebar .sidebar-header {
-    padding-top: 3rem;
-  }
-
   .sidebar-collapsed .manager-sidebar {
     transform: translateX(calc(-100% - 18px));
     box-shadow: none;
@@ -579,10 +416,6 @@
 
   .manager-main-content {
     padding: 1rem;
-  }
-
-  .mobile-sidebar-open {
-    display: inline-flex;
   }
 
   .portal-sidebar-backdrop {
@@ -611,42 +444,6 @@
     padding: 0.75rem;
   }
 
-  .manager-top-header {
-    padding: 1rem;
-    align-items: flex-start;
-    gap: 1rem;
-    flex-wrap: wrap;
-    border-radius: var(--radius-3xl);
-    margin-bottom: 1rem;
-  }
-
-  .header-context {
-    min-width: 0;
-  }
-
-  .header-context h1 {
-    font-size: 1.22rem;
-    overflow-wrap: anywhere;
-  }
-
-  .header-context p {
-    font-size: var(--fs-xs);
-    line-height: 1.45;
-  }
-
-  .header-utils {
-    gap: 0.6rem;
-    margin-left: auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .util-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-lg);
-  }
-
   .manager-account-overlay {
     padding: 0;
   }
@@ -664,48 +461,4 @@
     flex-direction: column;
     align-items: stretch;
   }
-}
-
-/* Unified circular account avatar. */
-.manager-avatar-wrapper,
-.manager-avatar-img {
-  border-radius: 50% !important;
-}
-
-.manager-avatar-wrapper {
-  overflow: hidden;
-}
-
-/* Unified Gia Phả Việt logo: full when expanded, G mark when collapsed */
-.sidebar-header .sidebar-brand,
-.manager-sidebar .sidebar-header .sidebar-brand {
-  width: 100%;
-  min-height: 56px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-.sidebar-header .sidebar-brand img,
-.manager-sidebar .sidebar-header .sidebar-brand img {
-  width: min(176px, 100%);
-  max-width: 176px;
-  max-height: 56px;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-}
-.sidebar-collapsed .sidebar-header .sidebar-brand,
-.sidebar-collapsed .manager-sidebar .sidebar-header .sidebar-brand {
-  min-height: 64px;
-  margin-bottom: 1.4rem;
-}
-.sidebar-collapsed .sidebar-header .sidebar-brand img,
-.sidebar-collapsed .manager-sidebar .sidebar-header .sidebar-brand img {
-  width: 54px;
-  height: 54px;
-  max-width: 54px;
-  max-height: 54px;
-  object-fit: contain;
 }

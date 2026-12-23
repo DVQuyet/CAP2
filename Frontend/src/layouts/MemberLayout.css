@@ -12,27 +12,21 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1rem;
+  padding: 0.85rem 1rem;
   margin: 1rem;
-  border-radius: 28px;
+  border-radius: var(--radius-5xl);
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   transition: width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease;
   z-index: 5;
   overflow: visible;
 }
 
-.sidebar-collapsed .member-sidebar {
-  width: 88px;
-  padding: 1.5rem 0.75rem;
-  border-radius: var(--radius-5xl);
-}
-
 .member-sidebar-toggle {
   position: absolute;
-  top: 28px;
+  top: 18px;
   right: -18px;
   width: 36px;
   height: 36px;
@@ -49,83 +43,6 @@
   font-size: 1.4rem;
 }
 
-.member-sidebar .sidebar-header .sidebar-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  margin-bottom: 2.25rem;
-  min-height: 70px;
-  overflow: hidden;
-}
-
-.member-sidebar .sidebar-header .sidebar-brand img {
-  width: min(210px, 100%);
-  max-height: 58px;
-  height: auto;
-  object-fit: contain;
-  display: block;
-  transition: width 0.25s ease, max-height 0.25s ease;
-}
-
-.member-sidebar .sidebar-header .sidebar-brand span {
-  display: none;
-}
-
-.sidebar-collapsed .member-sidebar .sidebar-header .sidebar-brand {
-  width: 56px;
-  height: 56px;
-  min-height: 50px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-bottom: 1.25rem;
-  border-radius: var(--radius-xl);
-}
-
-.sidebar-collapsed .member-sidebar .sidebar-header .sidebar-brand img {
-  width: 56px;
-  max-width: 100%;
-  height: 56px;
-  max-height: none;
-  object-fit: contain;
-}
-
-.sidebar-user-profile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 3rem;
-  padding-bottom: 2rem;
-  min-width: 0;
-  transition: gap 0.25s ease, margin 0.25s ease, padding 0.25s ease;
-}
-
-.sidebar-collapsed .sidebar-user-profile {
-  gap: 0;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1.25rem;
-}
-
-.profile-img-container {
-  position: relative;
-  padding: 4px;
-  border-radius: var(--radius-round);
-}
-
-.user-avatar-circle {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-round);
-  object-fit: cover;
-  transition: width 0.25s ease, height 0.25s ease;
-}
-
-.sidebar-collapsed .user-avatar-circle {
-  width: 52px;
-  height: 52px;
-}
-
 .status-indicator {
   position: absolute;
   bottom: 5px;
@@ -137,57 +54,6 @@
 }
 
 .status-indicator.online { background: #4caf50; }
-
-.sidebar-collapsed .status-indicator {
-  width: 12px;
-  height: 12px;
-  right: 2px;
-  bottom: 2px;
-}
-
-.user-text {
-  text-align: left;
-  min-width: 0;
-}
-
-.user-text h4 {
-  font-size: 1.1rem;
-  margin: 0;
-  font-weight: 600;
-}
-
-.role-text {
-  font-size: var(--fs-sm);
-}
-
-.sidebar-collapsed .user-text,
-.sidebar-collapsed .member-logout-link span:last-child {
-  display: none;
-}
-
-.member-sidebar-footer {
-  padding-top: 1rem;
-  border-top: 1px solid;
-}
-
-.member-logout-link {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.7rem 1rem;
-  cursor: pointer;
-  border-radius: var(--radius-2xl);
-  font-weight: 600;
-  transition: background 0.3s;
-  white-space: nowrap;
-}
-
-.sidebar-collapsed .member-logout-link {
-  justify-content: center;
-  gap: 0;
-  padding: 1rem 0;
-}
 
 .member-main-content {
   flex-grow: 1;
@@ -203,18 +69,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.2rem 2rem;
-  border-radius: var(--radius-4xl);
-  margin-bottom: 2rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   overflow: visible;
-}
-
-.topbar-welcome {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  font-size: 1.1rem;
 }
 
 .member-topbar-actions {
@@ -222,26 +77,8 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 1rem;
 }
 
-.top-icon-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.3s;
-}
-
-.top-icon-btn:hover {
-  transform: translateY(-2px);
-}
-
-.mobile-sidebar-open,
 .portal-sidebar-backdrop {
   display: none;
 }
@@ -261,11 +98,6 @@
   justify-content: center;
   font-weight: 700;
   border: 2px solid rgba(0, 0, 0, 0.3);
-}
-
-.divider {
-  width: 1px;
-  height: 24px;
 }
 
 .member-page-body {
@@ -301,10 +133,6 @@
     box-shadow: none;
   }
 
-  .member-sidebar .sidebar-header {
-    padding-top: 3rem;
-  }
-
   .sidebar-collapsed .member-sidebar {
     transform: translateX(calc(-100% - 18px));
     box-shadow: none;
@@ -317,10 +145,6 @@
 
   .member-main-content {
     padding: 1rem;
-  }
-
-  .mobile-sidebar-open {
-    display: inline-flex;
   }
 
   .portal-sidebar-backdrop {
@@ -339,155 +163,4 @@
   .member-main-content {
     padding: 0.75rem;
   }
-
-  .member-topbar {
-    padding: 1rem;
-    align-items: flex-start;
-    gap: 1rem;
-    flex-wrap: wrap;
-    border-radius: var(--radius-3xl);
-    margin-bottom: 1rem;
-  }
-
-  .topbar-welcome {
-    min-width: 0;
-    flex: 1 1 180px;
-    font-size: var(--fs-base-plus);
-    line-height: 1.35;
-  }
-
-  .topbar-welcome span:last-child {
-    overflow-wrap: anywhere;
-  }
-
-  .member-topbar-actions {
-    margin-left: auto;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .top-icon-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-lg);
-  }
-
-  .divider {
-    display: none;
-  }
-}
-
-
-/* Profile drawer trigger fixes */
-button.sidebar-user-profile {
-  width: 100%;
-  font: inherit;
-  cursor: pointer;
-}
-
-button.sidebar-user-profile:hover {
-  border-radius: var(--radius-4xl);
-}
-
-/* Unified member sidebar avatar card to match manager style. */
-.member-sidebar .sidebar-user-profile {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 1rem;
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  margin-bottom: 0.75rem;
-  border-radius: 22px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 26px rgba(0, 0, 0, 0.12);
-  text-align: left;
-}
-
-.member-sidebar .profile-img-container {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  padding: 3px;
-  border-radius: var(--radius-round);
-  box-shadow: 0 8px 20px rgba(127, 29, 18, 0.28);
-}
-
-.member-sidebar .user-avatar-circle {
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-round);
-  object-fit: cover;
-  display: block;
-}
-
-.member-sidebar .user-text {
-  min-width: 0;
-  flex: 1;
-}
-
-.member-sidebar .user-text h4 {
-  margin: 0 0 0.25rem;
-  font-weight: 900;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.member-sidebar .role-text {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-2xs);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.member-sidebar .status-indicator {
-  bottom: 3px;
-  right: 3px;
-}
-
-.sidebar-collapsed .member-sidebar .sidebar-user-profile {
-  justify-content: center;
-  padding: 0.75rem 0;
-  margin-bottom: 1.5rem;
-  border-radius: var(--radius-3xl);
-}
-
-.sidebar-collapsed .member-sidebar .profile-img-container {
-  width: 54px;
-  height: 54px;
-}
-
-/* Unified Gia Phả Việt logo: full when expanded, G mark when collapsed */
-.member-sidebar .sidebar-header .sidebar-brand {
-  width: 100%;
-  min-height: 56px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-.member-sidebar .sidebar-header .sidebar-brand img {
-  width: min(176px, 100%);
-  max-width: 176px;
-  max-height: 56px;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-}
-.sidebar-collapsed .member-sidebar .sidebar-header .sidebar-brand {
-  min-height: 64px;
-  margin-bottom: 1.4rem;
-}
-.sidebar-collapsed .member-sidebar .sidebar-header .sidebar-brand img {
-  width: 54px;
-  height: 54px;
-  max-width: 54px;
-  max-height: 54px;
-  object-fit: contain;
 }
