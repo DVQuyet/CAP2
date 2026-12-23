@@ -6,6 +6,8 @@ import { loginAPI } from "../../../api/authService";
 import { buildApiUrl } from "../../../services/api";
 import { persistAuthSession } from "../../../shared/utils/auth";
 import { ensureMediaToken } from "../../../services/mediaToken";
+import FormAlert from "../../../shared/components/FormAlert";
+import PasswordInput from "../../../shared/components/PasswordInput";
 import { safeRedirectPath } from "../../../shared/utils/sessionExpiry";
 
 const initialLoginForm = {
@@ -140,9 +142,8 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
         </div>
 
         <div className="input-field">
-          <input
+          <PasswordInput
             name="password"
-            type="password"
             placeholder={t("auth.login.passwordPlaceholder")}
             value={loginForm.password}
             required
@@ -179,7 +180,7 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
             <p>{t("auth.login.subtitle")}</p>
           </div>
 
-          {error && <div className="error-alert">{error}</div>}
+          <FormAlert className="error-alert" message={error} />
           {successMessage && !error && <div className="success-alert">{successMessage}</div>}
 
           {loginFields}
@@ -212,7 +213,7 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
             <p>{t("auth.login.subtitle")}</p>
           </div>
 
-          {error && <div className="auth-error">{error}</div>}
+          <FormAlert className="auth-error" message={error} />
           {successMessage && !error && <div className="auth-success">{successMessage}</div>}
 
           {loginFields}

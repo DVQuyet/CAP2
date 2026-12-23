@@ -256,7 +256,7 @@ exports.verifyInvitation = async (req, res) => {
     const invitation = rows[0];
 
     if (!invitation) {
-      return res.status(404).json({ success: false, message: "Loi moi khong hop le." });
+      return res.status(404).json({ success: false, message: "Lời mời không hợp lệ." });
     }
 
     const expired = new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired";
@@ -318,7 +318,7 @@ exports.acceptInvitation = async (req, res) => {
 
     if (!invitation) {
       await connection.rollback();
-      return res.status(404).json({ success: false, message: "Loi moi khong hop le." });
+      return res.status(404).json({ success: false, message: "Lời mời không hợp lệ." });
     }
     if (invitation.status === "accepted" || invitation.accepted_at) {
       await connection.rollback();

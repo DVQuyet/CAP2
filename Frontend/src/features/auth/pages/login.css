@@ -70,7 +70,7 @@
 .login-header h2 {
     margin: 0;
     color: var(--auth-gold);
-    font-family: "Cinzel", Lora, serif;
+    font-family: var(--font-display);
     font-size: clamp(26px, 4vw, 34px);
     line-height: 1.18;
     font-weight: 800;
@@ -256,10 +256,12 @@
 
 .login-footer span {
     display: inline-flex;
+    align-items: center;
     gap: 5px;
 }
 
 .login-footer a {
+    padding: 10px 0;
     color: var(--auth-gold);
     font-weight: 800;
     text-decoration: none;
@@ -279,11 +281,6 @@
     color: var(--auth-gold-soft);
     font-size: var(--fs-13);
     line-height: 1.55;
-}
-
-.forgot-hint strong,
-.forgot-hint code {
-    color: var(--auth-gold);
 }
 
 .btn-login-secondary {
@@ -396,7 +393,7 @@
     border-radius: 13px;
     background: transparent;
     color: #ffe8a8;
-    font-family: "Cinzel", Lora, serif;
+    font-family: var(--font-display);
     font-size: 16px;
     font-weight: 800;
     letter-spacing: 0.01em;
@@ -416,7 +413,7 @@
 .auth-modal-card h2 {
     margin: 0;
     color: #ffd64d;
-    font-family: "Cinzel", Lora, serif;
+    font-family: var(--font-display);
     font-size: clamp(26px, 4vw, 34px);
     line-height: 1.15;
     letter-spacing: -0.01em;
@@ -660,13 +657,13 @@
 
 .auth-modal-header {
     text-align: center;
-    margin: 0 8px 22px;
+    margin: 0 30px 22px;
 }
 
 .auth-modal-header h2 {
     margin: 0;
     color: var(--auth-gold);
-    font-family: "Cinzel", Lora, serif;
+    font-family: var(--font-display);
     font-size: clamp(29px, 5vw, 35px);
     line-height: 1.08;
     font-weight: 900;

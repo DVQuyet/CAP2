@@ -3,6 +3,8 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "./register.css";
 import { fetchSocialRegistrationProfileAPI, registerAPI } from "../../../api/authService";
+import FormAlert from "../../../shared/components/FormAlert";
+import PasswordInput from "../../../shared/components/PasswordInput";
 import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
@@ -88,7 +90,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
         }));
         setError("");
       } catch (err) {
-        if (!cancelled) setError(err?.message || "Khong lay duoc thong tin dang ky mang xa hoi.");
+        if (!cancelled) setError(err?.message || t("auth.register.errors.socialProfile"));
       }
     }
 
@@ -96,7 +98,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
     return () => {
       cancelled = true;
     };
-  }, [socialToken]);
+  }, [socialToken, t]);
 
   if (isModal && !isOpen) return null;
 
@@ -214,13 +216,10 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
 
         <div className="info-link">
           {isSocialRegistration
-            ? "Thong tin Google/Facebook da duoc lay san. Vui long bo sung cac truong con lai de tao tai khoan."
+            ? t("auth.register.socialPrefilled")
             : t("auth.register.newClanPrompt")}{" "}
           {!isSocialRegistration && <Link to="/clan-register" onClick={isModal ? onClose : undefined}>{t("auth.register.learnMore")}</Link>}
         </div>
-
-        {error && <div className="error-box">{error}</div>}
-        {successMessage && !error && <div className="success-box">{successMessage}</div>}
 
         <form onSubmit={handleRegister}>
           <div className="input-row input-row--three">
@@ -241,7 +240,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
           </div>
 
           <input name="email" value={form.email} placeholder={t("auth.register.emailPlaceholder")} type="email" autoComplete="username" onChange={handleChange} required readOnly={isSocialRegistration} />
-          <input name="password" value={form.password} type="password" placeholder={t("auth.register.passwordPlaceholder")} autoComplete="new-password" onChange={handleChange} required />
+          <PasswordInput name="password" value={form.password} placeholder={t("auth.register.passwordPlaceholder")} autoComplete="new-password" onChange={handleChange} required />
           <input name="hometown" value={form.hometown} placeholder={t("auth.register.hometownPlaceholder")} onChange={handleChange} required />
 
           <label className="form-field" htmlFor="clan_id">
@@ -277,6 +276,9 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
               <button className="policy-link policy-link-button" type="button" onClick={() => openModal("privacy")}>{t("auth.register.privacy")}</button>
             </label>
           </div>
+
+          <FormAlert className="error-box" message={error} />
+          <FormAlert className="success-box" message={error ? "" : successMessage} />
 
           <button type="submit" className="submit-btn" disabled={loading}>
             {loading ? t("auth.register.submitting") : t("auth.register.submit")}

@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import LandingFamilyTree from "./LandingFamilyTree";
+import LandingLink from "../landing/LandingLink";
 import useLandingContent from "../landing/useLandingContent";
-import { sectionOf, mergeSectionText, mergeItems, itemKey, DEFAULT_FEATURES_IMAGE } from "../landing/landingContent";
+import { sectionOf, mergeSectionText, mergeItems, itemKey, DEFAULT_FEATURES_IMAGE, DEFAULT_DEMO_BUTTONS } from "../landing/landingContent";
 
 export default function LandingFeatureSection() {
   const { t } = useTranslation();
@@ -28,14 +29,12 @@ export default function LandingFeatureSection() {
             <h2>{t("public.features.demo.title")}</h2>
             <p>{t("public.features.demo.desc")}</p>
             <div className="feature-detail-actions">
-              <button type="button">
-                <span className="material-symbols-outlined">image</span>
-                {t("public.features.demo.viewImage")}
-              </button>
-              <button type="button">
-                <span className="material-symbols-outlined">account_tree</span>
-                {t("public.features.demo.createGenerations")}
-              </button>
+              {DEFAULT_DEMO_BUTTONS.map(([id, icon, url]) => (
+                <LandingLink key={id} href={url}>
+                  <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+                  {t(`public.features.demo.${id}`)}
+                </LandingLink>
+              ))}
             </div>
             <ul className="feature-detail-points">
               <li>{t("public.features.demo.point1")}</li>

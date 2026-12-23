@@ -3,6 +3,8 @@ import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "./clanRegister.css";
 import { registerClanManagerAPI } from "../../../api/authService";
+import FormAlert from "../../../shared/components/FormAlert";
+import PasswordInput from "../../../shared/components/PasswordInput";
 import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import termsText from "./terms.txt?raw";
@@ -146,8 +148,6 @@ const ClanRegister = () => {
             <h2>{t("clan.register.newClanTitle")}</h2>
             <p className="subtitle">{t("clan.register.newClanSubtitle")}</p>
 
-            {error && <div className="error-box">{error}</div>}
-
             <form onSubmit={handleClanSubmit}>
               <input
                 name="clan_name"
@@ -156,6 +156,8 @@ const ClanRegister = () => {
                 onChange={(e) => setClanName(e.target.value)}
                 required
               />
+
+              <FormAlert className="error-box" message={error} />
 
               <button type="submit" className="submit-btn">
                 {t("clan.register.nextStep")}
@@ -171,8 +173,6 @@ const ClanRegister = () => {
             <h2>{t("clan.register.managerTitle")}</h2>
             <h2>"{clanName}"</h2>
             <p className="subtitle">{t("clan.register.managerSubtitle")}</p>
-
-            {error && <div className="error-box">{error}</div>}
 
             <form onSubmit={handleManagerSubmit}>
               <input
@@ -228,19 +228,19 @@ const ClanRegister = () => {
                 required
               />
 
-              <input
+              <PasswordInput
                 name="password"
                 value={managerForm.password}
-                type="password"
+                autoComplete="new-password"
                 placeholder={t("auth.register.passwordPlaceholder")}
                 onChange={handleManagerChange}
                 required
               />
 
-              <input
+              <PasswordInput
                 name="confirm_password"
                 value={managerForm.confirm_password}
-                type="password"
+                autoComplete="new-password"
                 placeholder={t("auth.invite.confirmPassword")}
                 onChange={handleManagerChange}
                 required
@@ -257,7 +257,7 @@ const ClanRegister = () => {
               <div className="checkbox-group">
                 <input type="checkbox" id="terms" required />
                 <label htmlFor="terms">
-                  {t("auth.register.agreePrefix")}
+                  {t("auth.register.agreePrefix")}{" "}
                   <a
                     href="#"
                     className="policy-link"
@@ -266,10 +266,9 @@ const ClanRegister = () => {
                       openModal("terms");
                     }}
                   >
-                    {" "}
                     {t("auth.register.terms")}
-                  </a>
-                  {t("auth.register.and")}
+                  </a>{" "}
+                  {t("auth.register.and")}{" "}
                   <a
                     href="#"
                     className="policy-link"
@@ -278,11 +277,12 @@ const ClanRegister = () => {
                       openModal("privacy");
                     }}
                   >
-                    {" "}
                     {t("auth.register.privacy")}
                   </a>
                 </label>
               </div>
+
+              <FormAlert className="error-box" message={error} />
 
               <button type="submit" className="submit-btn" disabled={loading}>
                 {loading ? t("clan.register.processing") : t("clan.register.finish")}

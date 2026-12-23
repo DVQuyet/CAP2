@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AppRoutes from "./routes";
+import ScrollManager from "./ScrollManager";
 import { installEscapeCloseOverlay } from "../shared/utils/escapeCloseOverlay";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import ColdStartBanner from "../shared/components/ColdStartBanner";
@@ -29,6 +30,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
+      <ScrollManager />
       <ToastProvider>
         <ConfirmProvider>
           {mediaReady ? <AppRoutes /> : null}
