@@ -392,26 +392,27 @@
 }
 
 .clan-modal-backdrop {
-    position: fixed;
-    inset: 0;
+    position: fixed; inset: 0;
     z-index: var(--z-overlay);
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow-y: auto;
 }
 
 .clan-modal {
     width: min(520px, 100%);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scroll-padding-bottom: 5rem;
     background: var(--color-white);
     border-radius: 22px;
-    padding: 2rem;
+    padding: 2rem clamp(1rem, 5vw, 2rem) 0;
     position: relative;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
     gap: 1rem;
 }
 
@@ -422,17 +423,14 @@
 }
 
 .clan-modal label {
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
     gap: 0.45rem;
     color: #374151;
     font-size: var(--fs-base-minus);
     font-weight: 700;
 }
 
-.clan-modal label b {
-    color: var(--color-red-600);
-}
+.clan-modal label b { color: var(--color-red-600); }
 
 .clan-modal input,
 .clan-modal textarea {
@@ -462,10 +460,11 @@
 }
 
 .clan-modal-actions {
-    display: flex;
-    justify-content: flex-end;
+    position: sticky; bottom: 0;
+    background: var(--color-white);
+    display: flex; justify-content: flex-end;
     gap: 0.75rem;
-    margin-top: 0.5rem;
+    padding: 0.75rem 0 1rem;
 }
 
 .clan-modal-actions button {

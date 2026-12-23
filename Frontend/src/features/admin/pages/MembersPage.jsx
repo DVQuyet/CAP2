@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { buttonLikeProps } from "../../../shared/utils/a11yClick";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import "./MembersPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
+import { useToast } from "../../../shared/components/ui/toastContext.js";
 import ErrorState from "../../../shared/components/ErrorState";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { accountName, accountMatchesSearch } from "../utils/accountSearch";
@@ -138,17 +139,8 @@ export default function MembersPage() {
   const [currentFolderPage, setCurrentFolderPage] = useState(1);
   const [currentAccountPage, setCurrentAccountPage] = useState(1);
 
-  // Premium State
-  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
+  const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState({ show: false, account: null });
-
-  // Auto-dismiss toast
-  useEffect(() => {
-    if (toast.show) {
-      const timer = setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [toast.show]);
 
   const loadAll = useCallback(async () => {
     const [aRes, cRes] = await Promise.all([getAdminAccounts(), getAdminClans()]);
@@ -277,7 +269,7 @@ export default function MembersPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     const weakPassword = form.password ? passwordPolicyMessage(t, form.password, { email: form.email }) : null;
-    if (weakPassword) { setToast({ show: true, message: weakPassword, type: "error" }); return; }
+    if (weakPassword) { toast.error(weakPassword); return; }
     setSaving(true);
     try {
       const payload = { ...form, role_id: Number(form.role_id), clan_id: Number(form.role_id) === 1 ? null : (form.clan_id || null) };
@@ -287,12 +279,12 @@ export default function MembersPage() {
       } else {
         await createAdminAccount(payload);
       }
-      setToast({ show: true, message: form.account_id ? t("admin.accounts.messages.updated") : t("admin.accounts.messages.created"), type: "success" });
+      toast.success(form.account_id ? t("admin.accounts.messages.updated") : t("admin.accounts.messages.created"));
       setShowModal(false);
       setForm(emptyForm);
       fetchData();
     } catch (err) {
-      setToast({ show: true, message: friendlyErrorMessage(err, t), type: "error" });
+      toast.error(friendlyErrorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -308,10 +300,10 @@ export default function MembersPage() {
     setConfirmDelete({ show: false, account: null });
     try {
       await deleteAdminAccount(account.account_id);
-      setToast({ show: true, message: t("admin.accounts.messages.deleted"), type: "success" });
+      toast.success(t("admin.accounts.messages.deleted"));
       fetchData();
     } catch (err) {
-      setToast({ show: true, message: friendlyErrorMessage(err, t), type: "error" });
+      toast.error(friendlyErrorMessage(err, t));
     }
   };
 
@@ -501,19 +493,6 @@ export default function MembersPage() {
           </form>
         </div>
       )}
-    {/* 🌟 Premium Toast System */}
-    <div className="premium-toast-system">
-        <div className={`premium-toast ${toast.type} ${toast.show ? "show" : ""}`}>
-            <span className="material-symbols-outlined toast-icon">
-                {toast.type === "success" ? "check_circle" : "warning"}
-            </span>
-            <span className="toast-message">{toast.message}</span>
-            <button aria-label={t("common.close")} className="toast-close-btn" onClick={() => setToast(prev => ({ ...prev, show: false }))}>
-                <span className="material-symbols-outlined">close</span>
-            </button>
-        </div>
-    </div>
-
     {/* 🌟 Premium Confirm Modal */}
     {confirmDelete.show && (
         <div className="premium-modal-overlay" onMouseDown={() => setConfirmDelete({ show: false, account: null })}>

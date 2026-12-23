@@ -95,7 +95,6 @@ textarea {
     white-space: nowrap;
   }
 
-  .recharts-wrapper,
   .recharts-responsive-container {
     max-width: 100%;
   }

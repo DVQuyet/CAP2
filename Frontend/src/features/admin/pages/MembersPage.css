@@ -361,46 +361,6 @@
     opacity: 0.5;
 }
 
-/* Premium Toast */
-.premium-toast-system {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    z-index: var(--z-modal);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.premium-toast {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--color-cream-4);
-    border-radius: var(--radius-2xl);
-    padding: 16px 20px;
-    box-shadow: var(--traditional-shadow);
-    border: 1px solid var(--traditional-border);
-    min-width: 300px;
-    transform: translateX(120%);
-    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.premium-toast.show { transform: translateX(0); }
-.premium-toast.success { border-color: rgba(23, 163, 114, 0.5); }
-.premium-toast.error { border-color: rgba(220, 38, 38, 0.5); }
-
-.toast-message { 
-    color: var(--traditional-text); 
-    font-weight: 800; 
-}
-.toast-close-btn { 
-    background: none; 
-    border: none; 
-    color: var(--traditional-text-muted); 
-    cursor: pointer; 
-}
-
 /* Premium Confirm Modal */
 .premium-modal-overlay {
     position: fixed;
@@ -522,15 +482,6 @@
     .premium-table th,
     .premium-table td {
         padding: 12px;
-    }
-    .premium-toast-system {
-        top: 12px;
-        left: 12px;
-        right: 12px;
-    }
-    .premium-toast {
-        min-width: 0;
-        width: 100%;
     }
     .premium-modal-overlay {
         padding: 12px;

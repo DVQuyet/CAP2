@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { buttonLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -8,6 +8,7 @@ import { resolveImageUrl } from "../../../shared/utils/media";
 import "./PostsPage.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
+import { useToast } from "../../../shared/components/ui/toastContext.js";
 import ErrorState from "../../../shared/components/ErrorState";
 
 export default function PostsPage() {
@@ -32,19 +33,8 @@ export default function PostsPage() {
         setPageState({ clanId, page: typeof next === "function" ? next(currentPage) : next });
     const postsPerPage = 10;
 
-    // Premium Custom Feedback State (Toast & Confirm Modal)
-    const [toast, setToast] = useState({ show: false, message: "", type: "success" });
+    const toast = useToast();
     const [confirmDelete, setConfirmDelete] = useState({ show: false, postId: null });
-
-    // Tự động tắt toast sau 3.5 giây
-    useEffect(() => {
-        if (toast.show) {
-            const timer = setTimeout(() => {
-                setToast(prev => ({ ...prev, show: false }));
-            }, 3500);
-            return () => clearTimeout(timer);
-        }
-    }, [toast.show]);
 
     const retryLoad = () => {
         clansQuery.reload();
@@ -59,21 +49,13 @@ export default function PostsPage() {
                     post.id === postId ? { ...post, status: newStatus } : post
                 )
             );
-            setToast({
-                show: true,
-                message: t("admin.posts.messages.statusUpdateSuccess", {
-                    status: newStatus === 'approved' 
-                        ? t("admin.posts.list.table.statuses.approved") 
-                        : t("admin.posts.list.table.statuses.rejected")
-                }),
-                type: "success"
-            });
+            toast.success(t("admin.posts.messages.statusUpdateSuccess", {
+                status: newStatus === 'approved'
+                    ? t("admin.posts.list.table.statuses.approved")
+                    : t("admin.posts.list.table.statuses.rejected")
+            }));
         } catch (err) {
-            setToast({
-                show: true,
-                message: t("admin.posts.messages.statusUpdateError", { error: friendlyErrorMessage(err, t) }),
-                type: "error"
-            });
+            toast.error(t("admin.posts.messages.statusUpdateError", { error: friendlyErrorMessage(err, t) }));
         }
     };
 
@@ -91,17 +73,9 @@ export default function PostsPage() {
             if (currentPage > newMaxPage) {
                 setCurrentPage(newMaxPage);
             }
-            setToast({
-                show: true,
-                message: t("admin.posts.messages.deleteSuccess"),
-                type: "success"
-            });
+            toast.success(t("admin.posts.messages.deleteSuccess"));
         } catch (err) {
-            setToast({
-                show: true,
-                message: t("admin.posts.messages.deleteError", { error: friendlyErrorMessage(err, t) }),
-                type: "error"
-            });
+            toast.error(t("admin.posts.messages.deleteError", { error: friendlyErrorMessage(err, t) }));
         }
     };
 
@@ -286,19 +260,6 @@ export default function PostsPage() {
                     )}
                 </div>
             )}
-
-            {/* 🌟 Premium Glass Toast Notification */}
-            <div className={`premium-glass-toast ${toast.type} ${toast.show ? "show" : ""}`}>
-                <div className="toast-content">
-                    <span className="material-symbols-outlined toast-icon">
-                        {toast.type === "success" ? "check_circle" : "warning"}
-                    </span>
-                    <span className="toast-msg">{toast.message}</span>
-                </div>
-                <button aria-label={t("common.close")} onClick={() => setToast(prev => ({ ...prev, show: false }))} className="toast-close">
-                    <span className="material-symbols-outlined">close</span>
-                </button>
-            </div>
 
             {/* 🌟 Premium Glass Confirm Dialog */}
             {confirmDelete.show && (

@@ -38,6 +38,9 @@ chuỗi mới qua i18n hai ngôn ngữ, kiểu thẻ cây chỉ sửa ở `TreeC
 
 ### Đợt 1 — Lỗi làm hỏng chức năng (nhỏ, ít rủi ro, làm trước)
 
+Trạng thái: ĐÃ SỬA 23/12/2026 trên nhánh `d2312-quet` (Codex Astra 6.3 sửa, Claude kiểm). Kiểm lại trên trình duyệt bằng
+`e2e/scan/kiem-dot1.mjs` (14/14 đạt) và `e2e/scan/kiem-dot1-quy.mjs` (20/20 đạt). Chưa kiểm câu SQL 1.1 trên DB thật.
+
 | # | Lỗi | Chỗ sửa | Cách sửa | Cỡ |
 |---|---|---|---|---|
 | 1.1 ✔ | Kỷ niệm: `GET /api/member/memories/reader-options` trả 500, không chọn được "Người được chọn" | `Backend/src/modules/member/memberMemory.controller.js:102-121` | `GROUP BY` dùng bí danh `account_id`, `email` bị TiDB (`only_full_group_by`) từ chối; viết lại bằng biểu thức đầy đủ hoặc bỏ `GROUP BY` và lọc trùng. Thêm test. | S |

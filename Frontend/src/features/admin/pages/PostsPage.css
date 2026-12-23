@@ -538,81 +538,6 @@
     100% { transform: rotate(360deg); }
 }
 
-/* Premium Toast */
-.premium-glass-toast {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    z-index: var(--z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-width: 320px;
-    max-width: 420px;
-    background: var(--color-cream-4);
-    border-radius: var(--radius-2xl);
-    padding: 16px 20px;
-    box-shadow: var(--traditional-shadow);
-    border: 1px solid var(--traditional-border);
-    transform: translateX(120%);
-    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.premium-glass-toast.show {
-    transform: translateX(0);
-}
-
-.premium-glass-toast.success { border-color: rgba(23, 163, 114, 0.5); }
-.premium-glass-toast.error { border-color: rgba(220, 38, 38, 0.5); }
-
-.toast-content {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.toast-icon {
-    font-size: 24px;
-}
-
-.premium-glass-toast.success .toast-icon {
-    color: #15803d;
-}
-
-.premium-glass-toast.error .toast-icon {
-    color: #b91c1c;
-}
-
-.toast-msg {
-    font-size: var(--fs-base-minus-plus);
-    font-weight: 800;
-    color: var(--traditional-text);
-    line-height: 1.4;
-}
-
-.toast-close {
-    background: transparent;
-    border: none;
-    color: var(--traditional-text-muted);
-    cursor: pointer;
-    padding: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-round);
-    transition: all 0.2s;
-}
-
-.toast-close:hover {
-    background: rgba(146, 48, 35, 0.08);
-    color: var(--traditional-red);
-}
-
-.toast-close .material-symbols-outlined {
-    font-size: 18px;
-}
-
 /* Premium Confirm Modal */
 .premium-confirm-overlay {
     position: fixed;
@@ -745,12 +670,6 @@
     .premium-table th,
     .premium-table td {
         padding: 12px;
-    }
-    .premium-toast {
-        min-width: 0;
-        left: 12px;
-        right: 12px;
-        max-width: none;
     }
     .premium-confirm-modal {
         width: 100%;

@@ -23,6 +23,7 @@ import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { formatDateTimeVN, formatDateVN, isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
+import { useToast } from "../../../shared/components/ui/toastContext.js";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import { asArray } from "../model/taskMembers.js";
@@ -198,6 +199,7 @@ export default function TaskManagementPage({ role = "member" }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const confirm = useConfirm();
+  const feedback = useToast();
   const { requestClose, backdropProps } = useDismissable();
   const { clanId } = useParams();
   const navigate = useNavigate();
@@ -248,9 +250,6 @@ export default function TaskManagementPage({ role = "member" }) {
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
   const [aiTaskCount, setAiTaskCount] = useState(5);
   const [voiceListening, setVoiceListening] = useState(false);
-
-  // Premium Toast & Confirm Modal State
-  const [confirmDelete, setConfirmDelete] = useState({ show: false, eventId: null });
 
   // Tự động tắt toast sau 3.5 giây
   useEffect(() => {
@@ -654,7 +653,23 @@ recognition.onerror = (event) => {
 
   const deleteEvent = async () => {
     if (!selectedEvent) return;
-    setConfirmDelete({ show: true, eventId: selectedEvent.id });
+    const ok = await confirm({
+      title: t("eventsTasks.messages.confirmDeleteEventTitle"),
+      message: t("eventsTasks.messages.confirmDeleteEventSubtitle"),
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
+      tone: "danger",
+    });
+    if (!ok) return;
+    try {
+      await deleteManagerEventAPI(selectedEvent.id, isAdmin && clanId ? { clan_id: Number(clanId) } : {});
+      feedback.success(t("eventsTasks.messages.eventDeleted"), { duration: 3500 });
+      setShowEditEventModal(false);
+      setSelectedEventId("");
+      loadData();
+    } catch (err) {
+      feedback.error(friendlyErrorMessage(err, t), { duration: 3500 });
+    }
   };
 
   const updateTaskStatus = async (taskId, status) => {
@@ -1540,38 +1555,6 @@ const openEvent = (eventId) => {
               <span className="material-symbols-outlined">close</span>
           </button>
       </div>
-
-      {/* 🌟 Premium Glass Confirm Dialog */}
-      {confirmDelete.show && (
-          <div className="premium-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDelete({ show: false, eventId: null }); }}>
-              <div className="premium-confirm-modal">
-                  <div className="modal-warning-icon">
-                      <span className="material-symbols-outlined">warning</span>
-                  </div>
-                  <h2>{t("eventsTasks.messages.confirmDeleteEventTitle")}</h2>
-                  <p>{t("eventsTasks.messages.confirmDeleteEventSubtitle")}</p>
-                  <div className="modal-buttons">
-                      <button className="modal-btn-cancel" onClick={() => setConfirmDelete({ show: false, eventId: null })}>
-                          {t("common.cancel")}
-                      </button>
-                      <button className="modal-btn-danger" onClick={async () => {
-                          const id = confirmDelete.eventId;
-                          setConfirmDelete({ show: false, eventId: null });
-                          try {
-                              await deleteManagerEventAPI(id, isAdmin && clanId ? { clan_id: Number(clanId) } : {});
-                              setToast({ show: true, message: t("eventsTasks.messages.eventDeleted"), type: "success" });
-                              setSelectedEventId("");
-                              loadData();
-                          } catch (err) {
-                              setToast({ show: true, message: friendlyErrorMessage(err, t), type: "error" });
-                          }
-                      }}>
-                          {t("common.delete")}
-                      </button>
-                  </div>
-              </div>
-          </div>
-      )}
 
       {/* Existing Modals */}
       {showAiEventModal && (
