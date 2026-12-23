@@ -121,9 +121,9 @@
 }
 
 .bio-draft-actions button.is-primary {
-  border-color: #b77912;
-  background: #b77912;
-  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .bio-draft-actions button:disabled {

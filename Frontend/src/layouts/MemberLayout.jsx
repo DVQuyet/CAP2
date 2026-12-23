@@ -11,6 +11,7 @@ import LanguageToggle from "../shared/components/LanguageToggle";
 import ProfileDrawer from "../shared/components/ProfileDrawer";
 import AIChatGateway from "../features/ai-chat/components/AIChatGateway";
 import "./PortalChrome.css";
+import "./PortalShell.css";
 import "./MemberLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MEMBER_MENU } from "./portalMenus";
@@ -116,8 +117,8 @@ export default function MemberLayout() {
         <PortalNav groups={MEMBER_MENU} label={t("layout.memberNavigation")} open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <div className="member-sidebar-footer">
-          <button type="button" onClick={handleLogout} className="member-logout-link portal-action">
-            <span className="material-symbols-outlined">logout</span>
+          <button type="button" onClick={handleLogout} className="member-logout-link portal-action" aria-label={t("common.logout")} title={sidebarOpen ? undefined : t("common.logout")}>
+            <span className="material-symbols-outlined" aria-hidden="true">logout</span>
             <span>{t("common.logout")}</span>
           </button>
         </div>
@@ -133,19 +134,18 @@ export default function MemberLayout() {
 
       <main className="member-main-content">
         <header className="member-topbar portal-chrome">
+          <PortalMenuButton open={sidebarOpen} onOpen={() => setSidebarOpen(true)} />
           <div className="topbar-welcome">
-            <span className="material-symbols-outlined">waving_hand</span>
+            <span className="material-symbols-outlined" aria-hidden="true">waving_hand</span>
             <span>
               {t("common.welcome")}, <strong>{getUserName(currentUser, t("layout.familyMember"))}</strong>
             </span>
           </div>
           <div className="member-topbar-actions">
-            <PortalMenuButton className="top-icon-btn" onOpen={() => setSidebarOpen(true)} />
             <NotificationBell role="member" buttonClassName="top-icon-btn portal-action" />
             <LanguageToggle className="top-icon-btn portal-action" />
-            <div className="divider" />
             <button type="button" className="top-icon-btn portal-action" onClick={() => setProfileOpen(true)} title={t("common.editProfile")} aria-label={t("common.editProfile")}>
-              <span className="material-symbols-outlined">settings</span>
+              <span className="material-symbols-outlined">account_circle</span>
             </button>
           </div>
         </header>

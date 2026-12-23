@@ -1,0 +1,292 @@
+/* Kích thước và bố cục khung chung của ba cổng (admin, quản trị họ, thành viên): thanh bên và thanh trên.
+   Khai báo một chỗ để ba cổng giống nhau và không phụ thuộc thứ tự nạp CSS. Màu ở PortalChrome.css. */
+
+/* Thanh bên: bề rộng cố định, không co theo nội dung trang. */
+aside.portal-chrome {
+  flex: 0 0 auto;
+}
+
+aside.portal-chrome .sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  text-decoration: none;
+}
+
+aside.portal-chrome .sidebar-brand img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 172px;
+  max-height: 44px;
+  object-fit: contain;
+}
+
+aside.portal-chrome .sidebar-brand span {
+  display: none;
+}
+
+/* Thẻ tài khoản. */
+aside.portal-chrome :is(.sidebar-user-section, .sidebar-user-profile) {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-3xl);
+  font: inherit;
+  text-align: left;
+}
+
+aside.portal-chrome button:is(.sidebar-user-section, .sidebar-user-profile) {
+  cursor: pointer;
+}
+
+aside.portal-chrome :is(.admin-avatar-wrapper, .manager-avatar-wrapper, .profile-img-container) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+}
+
+aside.portal-chrome :is(.admin-avatar-wrapper, .manager-avatar-wrapper) .material-symbols-outlined {
+  font-size: 1.5rem;
+}
+
+aside.portal-chrome :is(.manager-avatar-img, .user-avatar-circle) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+  object-fit: cover;
+}
+
+aside.portal-chrome .status-indicator {
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+}
+
+aside.portal-chrome :is(.user-details, .user-text) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+aside.portal-chrome :is(.user-details strong, .user-text h4, .admin-badge-chip, .role-chip, .role-text) {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+aside.portal-chrome :is(.user-details strong, .user-text h4) {
+  font-size: var(--fs-base-plus);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+aside.portal-chrome :is(.admin-badge-chip, .role-chip, .role-text) {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Chân thanh bên. */
+aside.portal-chrome :is(.sidebar-footer, .member-sidebar-footer) {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.6rem 0 0;
+  border-top: 1px solid var(--chrome-border);
+}
+
+aside.portal-chrome .portal-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-xl);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+aside.portal-chrome .portal-action .material-symbols-outlined {
+  font-size: 21px;
+}
+
+/* Thanh trên. */
+header.portal-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-height: 84px;
+  box-sizing: border-box;
+  margin-bottom: 1.5rem;
+  padding: 0.9rem 1.5rem;
+  border-radius: var(--radius-5xl);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+header.portal-chrome :is(.header-context, .topbar-welcome) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+header.portal-chrome .header-context h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+header.portal-chrome .header-context p {
+  margin: 0.2rem 0 0;
+  font-size: var(--fs-base-minus);
+  line-height: 1.35;
+}
+
+header.portal-chrome .topbar-welcome {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+header.portal-chrome :is(.admin-header-utils, .header-utils, .member-topbar-actions) {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+header.portal-chrome .portal-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+header.portal-chrome .language-toggle {
+  padding: 0 0.6rem;
+}
+
+@media (min-width: 1101px) {
+  .sidebar-collapsed aside.portal-chrome {
+    width: 88px;
+    padding-inline: 0.75rem;
+  }
+
+  .sidebar-collapsed aside.portal-chrome .sidebar-brand img {
+    max-width: 44px;
+  }
+
+  .sidebar-collapsed aside.portal-chrome :is(.sidebar-user-section, .sidebar-user-profile) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar-collapsed aside.portal-chrome :is(.user-details, .user-text),
+  .sidebar-collapsed aside.portal-chrome .portal-action span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  aside.portal-chrome {
+    padding: 0.85rem 1rem;
+  }
+
+  /* Ngăn kéo đang đóng thì bàn phím và trình đọc màn hình không đi vào được. */
+  .sidebar-collapsed aside.portal-chrome {
+    visibility: hidden;
+  }
+
+  aside.portal-chrome .portal-action {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  header.portal-chrome {
+    gap: 0.6rem;
+    min-height: 0;
+    margin-bottom: 0.9rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-4xl);
+  }
+
+  header.portal-chrome .header-context h1 {
+    font-size: 1.1rem;
+  }
+
+  header.portal-chrome .header-context p {
+    font-size: var(--fs-xs);
+  }
+
+  header.portal-chrome .topbar-welcome {
+    font-size: var(--fs-base-minus);
+  }
+
+  header.portal-chrome .topbar-welcome .material-symbols-outlined {
+    display: none;
+  }
+
+  header.portal-chrome .topbar-welcome strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  header.portal-chrome .topbar-welcome > span:last-child {
+    min-width: 0;
+  }
+
+  header.portal-chrome :is(.admin-header-utils, .header-utils, .member-topbar-actions) {
+    gap: 0.5rem;
+  }
+
+  header.portal-chrome .portal-action {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  /* Quản trị họ có bốn nút nên các nút xuống hàng riêng, tiêu đề đủ chỗ. */
+  header.manager-top-header {
+    flex-wrap: wrap;
+  }
+
+  header.manager-top-header .header-utils {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}

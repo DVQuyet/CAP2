@@ -13,10 +13,6 @@ aside.portal-chrome {
   border-color: var(--chrome-border);
 }
 
-.portal-chrome .divider {
-  background: var(--chrome-border);
-}
-
 .portal-chrome .sidebar-brand,
 .portal-chrome .header-context h1,
 .portal-chrome .topbar-welcome,
@@ -30,7 +26,6 @@ aside.portal-chrome {
 }
 
 .portal-chrome :is(.admin-badge-chip, .role-chip, .role-text) {
-  background: var(--chrome-bg);
   color: var(--chrome-muted);
 }
 
@@ -46,25 +41,13 @@ aside.portal-chrome {
   color: var(--chrome-text);
 }
 
-/* Viền nằm trong nút thành viên để giữ nguyên chỗ cho biểu tượng và số thông báo. */
-.portal-chrome :where(.member-topbar-actions) .portal-action {
-  border: 0;
-  outline: 1px solid var(--chrome-border);
-  outline-offset: -1px;
-}
-
 .portal-chrome :is(.admin-avatar-wrapper, .manager-avatar-wrapper) {
   background: var(--chrome-bg);
   color: var(--chrome-muted);
 }
 
-.portal-chrome .manager-avatar-wrapper,
-.portal-chrome .user-avatar-circle {
+.portal-chrome :is(.admin-avatar-wrapper, .manager-avatar-wrapper, .user-avatar-circle) {
   border: 2px solid var(--chrome-muted);
-}
-
-.portal-chrome .profile-img-container {
-  background: var(--chrome-border);
 }
 
 .portal-chrome .user-avatar-circle {
@@ -93,4 +76,14 @@ aside.portal-chrome :is(a, button):focus-visible,
 .portal-chrome :is(.portal-action, .portal-menu-button):focus-visible {
   outline: 2px solid var(--chrome-focus);
   outline-offset: 2px;
+}
+
+/* Vùng menu cuộn cắt phần tràn ra ngoài, nên viền focus nằm trong thẻ; mục đang chọn nền vàng thì viền nâu sẫm. */
+aside.portal-chrome .portal-nav-link:focus-visible {
+  outline-offset: -2px;
+}
+
+aside.portal-chrome .portal-nav-link.is-active:focus-visible {
+  outline-color: var(--chrome-active-text);
+  outline-offset: -4px;
 }

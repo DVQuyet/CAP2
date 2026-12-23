@@ -23,7 +23,7 @@
   border: 1px solid rgba(201, 154, 44, 0.42);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.48);
   color: #2b1710;
-  padding: 20px;
+  padding: 0 20px 20px; /* không có lề trên: phần đầu ghim sát mép, chữ không lộ ra phía trên khi cuộn */
   animation: profileDrawerIn 0.24s ease-out;
 }
 
@@ -52,11 +52,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  margin: -20px -20px 18px;
+  margin: 0 -20px 18px;
   padding: 20px;
   border-radius: 30px 30px 22px 22px;
-  background: linear-gradient(180deg, var(--color-ink-brown-2) 0%, #261008 100%);
-  color: #fff7ea;
+  background: linear-gradient(180deg, var(--chrome-bg), var(--chrome-bg-deep));
+  color: var(--chrome-text);
   box-shadow: 0 14px 30px rgba(38, 16, 8, 0.22);
 }
 
@@ -107,13 +107,13 @@
 }
 
 .profile-drawer-avatar .material-symbols-outlined {
-  color: var(--color-white);
+  color: var(--chrome-bg);
   font-size: 34px;
 }
 
 .profile-drawer-kicker {
   display: block;
-  color: #e3bd55;
+  color: var(--chrome-muted);
   font-size: 0.74rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -401,6 +401,15 @@
   cursor: pointer;
 }
 
+/* Nút chọn ảnh là thẻ label: thắng luật label { display: grid } của ngăn để biểu tượng nằm cạnh chữ. */
+.profile-drawer-panel .avatar-choose-button {
+  display: inline-flex;
+}
+
+.profile-drawer-panel :is(.avatar-choose-button, .avatar-open-editor-button) {
+  font-size: var(--fs-base-minus);
+}
+
 .avatar-choose-button:hover,
 .avatar-open-editor-button:hover,
 .avatar-remove-button:hover,
@@ -428,6 +437,7 @@
   width: 100%;
   height: 100%;
   display: grid;
+  align-content: center;
   place-items: center;
   text-align: center;
   color: #8a6842;
