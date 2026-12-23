@@ -1,0 +1,47 @@
+import { chromium } from "@playwright/test";
+import fs from "node:fs";
+import { detectLayoutIssues } from "../../detect.js";
+const O="scan/out-tuong-tac/guest/"; const B="http://localhost:5180";
+const VP={m390:{width:390,height:844},d1280:{width:1280,height:800},t768:{width:768,height:1024}};
+const b=await chromium.launch(); const log=(...a)=>console.log(...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
+for(const [v,viewport] of Object.entries(VP)){
+ const m=v!=="d1280"; const c=await b.newContext({viewport,locale:"vi-VN",hasTouch:m,isMobile:m}); const p=await c.newPage();
+ const errs=[];p.on("console",e=>{if(e.type()==="error")errs.push(e.text().slice(0,200))});p.on("pageerror",e=>errs.push("PE "+e.message.slice(0,200)));
+ const go=async r=>{await p.goto(B+r,{waitUntil:"domcontentloaded"});await p.waitForLoadState("networkidle",{timeout:8000}).catch(()=>{});await p.waitForTimeout(900)};
+ const shot=n=>p.screenshot({path:`${O}${v}_${n}.png`});
+ const step=async(n,f)=>{try{await f()}catch(e){log(v,n,"LOI",e.message.split("\n")[0])}};
+ log("=====",v);
+ await step("header",async()=>{for(const r of ["/","/tinh-nang","/loi-ich","/tin-tuc","/huong-dan","/terms"]){await go(r);log(v,r,await p.evaluate(()=>{const n=document.querySelector(".main-nav").getBoundingClientRect(),h=document.querySelector("h1").getBoundingClientRect(),l=document.querySelector(".main-nav-links");return{navBottom:n.bottom|0,h1Top:h.top|0,h1Bottom:h.bottom|0,linksW:l.clientWidth,linksScroll:l.scrollWidth,items:[...l.children].map(a=>a.getBoundingClientRect().height|0)}}))}});
+ await step("neo",async()=>{await go("/tinh-nang");await p.locator(".main-nav-links a").first().click();await p.waitForTimeout(1500);log(v,"bam Ve chung toi tu /tinh-nang:",p.url(),"scrollY",await p.evaluate(()=>scrollY),"dich",await p.evaluate(()=>document.querySelector("#ve-chung-toi").getBoundingClientRect().top|0));await shot("neo_tu_trang_khac");
+  await go("/");await p.locator(".main-nav-links a").first().click();await p.waitForTimeout(1500);log(v,"tu /: scrollY",await p.evaluate(()=>scrollY));
+  await p.goto(B+"/login");await go("/#ve-chung-toi");log(v,"mo thang /#ve-chung-toi scrollY",await p.evaluate(()=>scrollY),"top",await p.evaluate(()=>document.querySelector("#ve-chung-toi").getBoundingClientRect().top|0));await shot("neo_mo_thang");});
+ await step("footer",async()=>{for(const r of ["/","/huong-dan"]){await go(r);await p.evaluate(()=>scrollTo(0,1e6));await p.waitForTimeout(300);await p.locator(".site-footer nav a",{hasText:/Điều khoản/i}).click();await p.waitForTimeout(1200);log(v,"footer->terms tu",r,p.url(),"scrollY",await p.evaluate(()=>scrollY),await p.evaluate(()=>document.documentElement.scrollHeight));}await shot("footer_sang_terms");
+  await go("/huong-dan");await p.evaluate(()=>scrollTo(0,1200));await p.locator(".main-nav-links a",{hasText:"Tính năng"}).click();await p.waitForTimeout(1200);log(v,"giua /huong-dan -> /tinh-nang scrollY",await p.evaluate(()=>scrollY));await shot("doi_trang_giu_cuon")});
+ await step("dead",async()=>{for(const [r,sel] of [["/",".hero-cta button"],["/",".features-section button"],["/tinh-nang",".feature-detail-actions button"],["/tinh-nang",".feature-bottom-actions a"],["/tin-tuc",".news-pagination button"],["/tin-tuc",".subscribe-card button"],["/tin-tuc",".category-card li"],["/tin-tuc",".latest-item"],["/tin-tuc",".news-card"],["/huong-dan",".video-thumb"],["/huong-dan",".support-link"]]){await go(r);const n=await p.locator(sel).count();for(let i=0;i<n;i++){await go(r);const l=p.locator(sel).nth(i);const t=(await l.innerText()).replace(/\s+/g," ").slice(0,30);if(t.startsWith("mail_outline"))continue;await l.scrollIntoViewIfNeeded();const y0=await p.evaluate(()=>scrollY);const h0=await p.evaluate(()=>document.querySelector("#root").innerHTML.length);await l.click({timeout:4000}).catch(e=>log("click loi",t,e.message.split("\n")[0]));await p.waitForTimeout(500);log(v,r,sel,`"${t}"`,"->",p.url().replace(B,""),"doiDOM",h0!==await p.evaluate(()=>document.querySelector("#root").innerHTML.length),"scroll",y0|0,"->",await p.evaluate(()=>scrollY|0))}}});
+ await step("faq",async()=>{await go("/huong-dan");const s=p.locator(".faq-question");const n=await s.count();for(let i=0;i<n;i++)await s.nth(i).click();await p.locator(".guide-faq").scrollIntoViewIfNeeded();await p.locator(".guide-faq").screenshot({path:`${O}${v}_faq.png`});log(v,"faq",await p.evaluate(()=>[...document.querySelectorAll(".faq-item")].map(d=>[d.open,d.offsetHeight,d.scrollHeight])))});
+ await step("news_sidebar",async()=>{await go("/tin-tuc");await p.locator(".subscribe-card").scrollIntoViewIfNeeded();await p.locator(".subscribe-card input").focus();await p.waitForTimeout(300);await shot("tin_tuc_o_email")});
+ const auth=async(tag)=>{
+  await go("/login");await shot(tag+"login");
+  await p.locator("button[type=submit]").click();await p.waitForTimeout(300);await shot(tag+"login_trong");
+  await p.evaluate(()=>document.querySelector("form").noValidate=true);await p.locator("button[type=submit]").click();await p.waitForTimeout(400);await shot(tag+"login_loi");
+  await p.route("**/api/auth/login*",r=>r.fulfill({status:401,contentType:"application/json",body:JSON.stringify({success:false,message:"Email hoặc mật khẩu không đúng."})}));
+  await p.fill("input[name=email]","a@example.com");await p.fill("input[name=password]","saimatkhau1");await p.locator("button[type=submit]").click();await p.waitForTimeout(700);await shot(tag+"login_sai");log(v,"nut hien mat khau login:",await p.locator(".login-box button:not([type=submit])").count(),"(2 = chi google/fb)");
+  await go("/register");await shot(tag+"register");await p.locator("button[type=submit]").click();await p.waitForTimeout(400);await shot(tag+"register_trong");
+  await p.evaluate(()=>document.querySelector("form").noValidate=true);await p.locator("button[type=submit]").click();await p.waitForTimeout(500);const eb=await p.locator(".error-box").boundingBox();log(v,tag,"register error-box",eb,"viewport",viewport.height,await p.locator(".error-box").innerText());await shot(tag+"register_loi");
+  await go("/register");await p.evaluate(()=>{const e=document.querySelector(".register-container");e.scrollTop=1e5});await p.waitForTimeout(300);await shot(tag+"register_cuoi");
+  const tb=p.locator(".register-container form button[type=button], .register-container form label a, .register-container form .link-btn");log(v,"nut dieu khoan",await tb.allInnerTexts());
+  if(await tb.count()){await tb.first().click();await p.waitForTimeout(500);await shot(tag+"register_dieu_khoan")}
+  await go("/clan-register");await p.locator("button[type=submit]").click();await p.waitForTimeout(400);await shot(tag+"clan_trong");await p.evaluate(()=>document.querySelector("form").noValidate=true);await p.locator("button[type=submit]").click();await p.waitForTimeout(500);await shot(tag+"clan_loi");log(v,"clan url",p.url());
+  await p.route("**/api/auth/*forgot*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,message:"Nếu email tồn tại, mã đã được gửi."})}));await p.route("**/api/auth/*reset*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,message:"Nếu email tồn tại, mã đã được gửi."})}));
+  await go("/forgot");await shot(tag+"forgot");await p.locator("button[type=submit]").click();await p.waitForTimeout(400);await shot(tag+"forgot_trong");
+ };
+ await step("auth",()=>auth(""));
+ await step("modal",async()=>{await go("/");await p.locator(".nav-btn-login").click();await p.waitForTimeout(500);await shot("hop_dang_nhap");log(v,"modal login",await p.evaluate(()=>{const c=document.querySelector(".auth-modal-card").getBoundingClientRect();const x=document.elementFromPoint(innerWidth/2,60);return{card:[c.left|0,c.top|0,c.width|0,c.height|0],phanTuTren:x?.className}}));log(v,"detect",(await p.evaluate(detectLayoutIssues)).covered?.slice(0,6));await p.keyboard.press("Escape");await p.waitForTimeout(300);log(v,"esc dong",await p.locator(".auth-modal-card").count());
+  await p.locator(".nav-btn-register").click();await p.waitForTimeout(500);await shot("hop_dang_ky");log(v,"reg card",await p.locator(".register-container").boundingBox(),"tren cung",await p.evaluate(()=>document.elementFromPoint(innerWidth/2,60)?.outerHTML.slice(0,80)));});
+ await step("en",async()=>{await go("/");await p.locator(".nav-language-toggle").click();await p.waitForTimeout(1200);await shot("en_home");await p.screenshot({path:`${O}${v}_en_home_full.png`,fullPage:true});
+  for(const r of ["/","/tinh-nang","/loi-ich","/tin-tuc","/huong-dan","/privacy-policy","/login","/register","/clan-register","/forgot","/waiting","/account-disabled","/invite/accept","/khong-co"]){await go(r);const d=await p.evaluate(detectLayoutIssues);await p.screenshot({path:`${O}${v}_en${r.replace(/\W+/g,"_")}.png`});
+   const vi=await p.evaluate(()=>{const o=[];const w=document.createTreeWalker(document.body,4);while(w.nextNode()){const s=w.currentNode.data.trim();if(/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(s)&&w.currentNode.parentElement.offsetParent!==null)o.push(s.slice(0,50))}return o});
+   log(v,"EN",r,"ovf",d.overflowX,"off",d.offscreen?.length,"clip",d.clippedText?.filter(x=>!/material/.test(x.el)).slice(0,4),"conTiengViet",vi.slice(0,8),vi.length)}});
+ log(v,"console",[...new Set(errs)]);await c.close();
+}
+await b.close();

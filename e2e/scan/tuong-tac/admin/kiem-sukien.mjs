@@ -1,0 +1,19 @@
+import { chromium } from "@playwright/test"; import path from "node:path"; import { fileURLToPath } from "node:url";
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../out-tuong-tac/admin");
+const events = [{ id: 700, title: "Lễ giỗ tổ họ Trần", description: "Chuẩn bị", start_date: "2027-01-10", end_date: "2027-01-12", status: "upcoming", clan_id: 90001 }];
+const b = await chromium.launch();
+for (const [w, h, m] of [[1280, 800, false], [768, 1024, true], [390, 844, true], [390, 844, false]]) { const c = await b.newContext({ baseURL: "http://localhost:5180", storageState: process.env.ADMIN_STATE, viewport: { width: w, height: h }, isMobile: m, hasTouch: m, locale: "vi-VN" }); const p = await c.newPage(); p.setDefaultTimeout(5000);
+  const ghi = []; await p.route(/\/api\//, (r) => { if (["GET", "OPTIONS"].includes(r.request().method())) return r.fallback(); ghi.push(r.request().method()); return r.abort(); });
+  await p.route(/\/api\/.*events(\?|$)/, (r) => r.fulfill({ json: { events, next_before_id: null } }));
+  await p.goto("/dashboard/tasks/clan/90001"); await p.locator(".premium-table tbody tr").first().click(); await p.waitForTimeout(800);
+  console.log("==", w, h, m, JSON.stringify(await p.evaluate(() => { const q = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.width), getComputedStyle(e).gridTemplateColumns]; }; return { iw: innerWidth, vv: visualViewport.width, sw: document.documentElement.scrollWidth, items: [".event-workspace-grid", ".ai-task-panel", ".event-assigned-column", ".ai-inline-prompt", ".ai-prompt-input-wrap"].map(q) }; })));
+  await p.screenshot({ path: `${OUT}/x_sk_${w}_${m}.png` });
+  try { await p.locator(".event-action-buttons .task-btn-ghost").nth(1).click(); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/x_suask_${w}_${m}.png` }); await p.locator(".task-modal-card .task-btn-danger").click(); await p.waitForTimeout(800);
+    console.log("bấm Xóa sự kiện -> hộp xác nhận trong DOM:", await p.locator(".premium-confirm-modal, [role=alertdialog]").count(), "lệnh ghi:", ghi);
+    await p.locator(".task-modal-head .task-icon-btn").click(); await p.waitForTimeout(300); console.log("đóng form sửa -> xác nhận:", await p.locator(".premium-confirm-modal").count());
+    await p.locator(".breadcrumb-link").click(); await p.waitForTimeout(500); console.log("về danh sách -> xác nhận:", await p.locator(".premium-confirm-modal").count()); await p.screenshot({ path: `${OUT}/x_xoask_ve_ds_${w}_${m}.png` }); } catch (e) { console.log("ERR", e.message.slice(0, 200)); }
+  if (w === 1280) { await p.goto("/dashboard/tasks/clan/90001"); await p.locator(".event-toolbar-actions .task-btn-primary").click(); console.log(await p.evaluate(() => [getComputedStyle(document.querySelector(".quick-event-form label span")).color, getComputedStyle(document.querySelector(".quick-event-form")).backgroundImage.slice(0, 120), getComputedStyle(document.querySelector(".event-toolbar-actions .task-btn-primary .material-symbols-outlined")).color]));
+    await p.goto("/dashboard/calendar"); await p.waitForTimeout(1500); await p.getByRole("button", { name: "Ngày", exact: true }).click(); await p.waitForTimeout(400); const t = p.getByRole("button", { name: "Tháng", exact: true }); const bx = await t.boundingBox(); console.log("nút Tháng", bx, await p.evaluate(([x, y]) => document.elementFromPoint(x, y).className, [bx.x + bx.width - 6, bx.y + 15]), await p.evaluate(() => document.querySelector(".vn-calendar-toolbar").parentElement.getBoundingClientRect().right));
+    await p.goto("/dashboard"); await p.waitForTimeout(3000); await p.locator(".donut-chart-layout").scrollIntoViewIfNeeded(); await p.waitForTimeout(2500); await p.screenshot({ path: `${OUT}/x_donut.png` }); }
+  await c.close(); }
+await b.close();
