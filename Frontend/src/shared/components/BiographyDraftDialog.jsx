@@ -117,7 +117,7 @@ export default function BiographyDraftDialog({ personId, isDeceased = false, onU
 
         <div className="bio-draft-actions">
           <button type="button" data-modal-close onClick={onClose}>{t("biographyDraft.close")}</button>
-          <button type="button" onClick={generate} disabled={status === "loading"}>
+          <button type="button" className={status === "done" ? undefined : "is-primary"} onClick={generate} disabled={status === "loading"}>
             {status === "done" || status === "error" ? t("biographyDraft.regenerate") : t("biographyDraft.generate")}
           </button>
           {status === "done" ? (
