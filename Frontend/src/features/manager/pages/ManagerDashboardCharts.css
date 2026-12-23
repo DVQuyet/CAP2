@@ -64,7 +64,7 @@
   overflow: visible !important;
 }
 
-.manager-dashboard .gender-summary { display: flex; flex-direction: column; gap: 8px !important; }
+.manager-dashboard .gender-summary { gap: 8px; }
 
 .manager-dashboard .gender-summary-item {
   border: 1px solid rgb(239, 216, 173);
@@ -151,7 +151,7 @@
 
 .manager-dashboard .chart-empty,
 .manager-dashboard .activity-item {
-  min-height: 120px; display: flex;
+  padding: 1rem; min-height: 0; display: flex;
   align-items: center; justify-content: center;
   text-align: center; color: rgb(123, 93, 70);
   font-weight: 700;
@@ -209,29 +209,15 @@
   font-size: 12px !important;
 }
 
-.manager-dashboard .finance-quarter-card .chart-title-row,
-.manager-dashboard .manager-task-card .chart-title-row {
-  height: 48px !important;
-  margin-bottom: 4px !important;
-  align-items: flex-start !important;
+.manager-dashboard .chart-card:has(> .chart-empty, > .manager-task-list > .activity-item) {
+  align-self: start;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
 }
 
-.manager-dashboard .finance-quarter-card .chart-title-row h2,
-.manager-dashboard .manager-task-card .chart-title-row h2 {
-  font-size: 20px !important;
-  line-height: 1.1 !important;
-  margin: 0 0 4px !important;
-}
-
-.manager-dashboard .finance-quarter-card .chart-title-row p,
-.manager-dashboard .manager-task-card .chart-title-row p {
-  font-size: 12.5px !important;
-  line-height: 1.1 !important;
-  margin: 0 !important;
-}
-
-@media (max-width: 768px) {
-  .manager-dashboard .gender-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 520px) {
+  .manager-dashboard .gender-chart-layout { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
 @media (max-width: 1100px) {

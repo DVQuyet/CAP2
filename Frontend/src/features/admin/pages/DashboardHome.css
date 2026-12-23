@@ -241,7 +241,7 @@
 
 .donut-chart-layout {
   display: grid;
-  grid-template-columns: minmax(230px, 0.95fr) minmax(210px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   align-items: center;
   gap: 1rem;
 }
@@ -278,6 +278,7 @@
 .plan-legend-list {
   display: flex;
   flex-direction: column;
+  overflow-wrap: anywhere;
   gap: 0.75rem;
 }
 
@@ -589,7 +590,6 @@
     line-height: 1.25;
   }
 
-  .donut-chart-layout,
   .upgrade-meter-group {
     grid-template-columns: 1fr;
   }
