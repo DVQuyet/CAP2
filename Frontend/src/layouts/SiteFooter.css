@@ -64,3 +64,22 @@
   border-radius: var(--radius-round);
   border: 1px solid var(--color-gold-soft);
 }
+
+/* Màn hình cảm ứng nhỏ: link chân trang cao tối thiểu 44px. */
+@media (max-width: 900px) {
+  .site-footer .footer-wrap nav {
+    gap: 0 1.2rem;
+  }
+
+  .site-footer nav a,
+  .site-footer .footer-contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-footer .footer-social a {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,191 +1,238 @@
-﻿.header-top {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    margin-bottom: 20px;
+/* Header trang công khai. Mọi kiểu của header nằm ở file này.
+   --header-h là chiều cao thật của header; trang nào nằm dưới header thì chừa chỗ theo biến này. */
+:root {
+  --header-h: 128px;
+}
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: var(--header-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 1rem;
+  background: transparent;
+  transition: background var(--ui-motion);
+}
+
+.site-header.is-solid {
+  background: var(--chrome-bg);
+  box-shadow: 0 1px 0 var(--chrome-border), var(--shadow-pop);
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1200px, 100%);
+  margin: 0 auto;
+}
+
+.brand {
+  display: inline-flex;
+}
+
+.brand-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+
+.header-tools {
+  display: none;
 }
 
 .main-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    width: 100%;
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 16px 28px;
-    background: rgba(70, 20, 10, 0.9);
-    border: 2px solid #d4a017;
-    border-radius: var(--radius-4xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(1200px, 100%);
+  height: 58px;
+  margin: 0 auto;
+  padding: 0 14px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--radius-2xl);
+  background: var(--chrome-bg-deep);
 }
 
 .main-nav-links {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 34px;
-    flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.2vw, 34px);
+  flex: 1;
 }
 
-.main-nav-links a {
-    color: var(--color-gold-bright);
-    text-decoration: none;
-    font-size: 18px;
-    font-weight: 700;
-    white-space: nowrap;
-    display: inline-block;
-    transition: transform 0.25s ease, color 0.25s ease, text-shadow 0.25s ease;
+.main-nav a {
+  color: var(--color-gold-metal);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.4vw, 18px);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--ui-motion);
 }
 
-.main-nav-links a:hover {
-    transform: translateY(-4px);
-    color: #ffd95e;
-    text-shadow: 0 6px 14px rgba(243, 198, 63, 0.28);
+.main-nav a:hover {
+  color: var(--color-gold-bright);
 }
 
-.main-nav-links a:active {
-    transform: translateY(-1px);
+.site-header :is(a, button):focus-visible {
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .main-nav-auth {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nav-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-btn,
+.nav-language-toggle,
+.header-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-gold-bright);
+  cursor: pointer;
+  transition: background var(--ui-motion), border-color var(--ui-motion);
 }
 
 .nav-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 18px;
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    white-space: nowrap;
-}
-
-.nav-btn-register {
-    background: transparent;
-    color: var(--color-gold-bright);
-    border: 1px solid var(--color-gold-bright);
-}
-
-.nav-btn-register:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
-}
-
-.nav-btn-login {
-    background: transparent;
-    color: var(--color-gold-bright);
-    border: 1px solid var(--color-gold-bright);
-}
-
-.nav-btn-login:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
-}
-
-.nav-btn-logout {
-    background: var(--color-gold-bright);
-    color: #4a1208;
-    border: 1px solid var(--color-gold-bright);
-}
-
-.auth-user {
-    color: var(--color-gold-bright);
-    font-weight: 600;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .nav-language-toggle {
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-gold-bright);
-    background: transparent;
-    color: var(--color-gold-bright);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+  width: 40px;
 }
 
-.nav-language-toggle:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+.nav-btn:hover,
+.nav-language-toggle:hover,
+.header-tool:hover {
+  border-color: var(--color-gold-bright);
+  background: var(--chrome-hover);
 }
 
+.nav-btn-login,
+.nav-btn-login:hover {
+  border-color: var(--chrome-active-bg);
+  background: var(--chrome-active-bg);
+  color: var(--chrome-active-text);
+}
+
+.auth-user {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--chrome-text);
+  font-size: var(--fs-base-minus);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Đã đăng nhập trên màn hình hẹp: bỏ lời chào để menu không tràn khung. */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .auth-user {
+    display: none;
+  }
+}
+
+/* Điện thoại và máy tính bảng: một hàng, menu mở xuống dưới header. */
 @media (max-width: 900px) {
-    .site-header {
-        padding: 0.6rem 0.75rem 0.8rem;
-    }
+  :root {
+    --header-h: 64px;
+  }
 
-    .main-nav {
-        gap: 12px;
-        padding: 12px;
-        border-radius: var(--radius-2xl);
-        align-items: stretch;
-    }
+  .brand-logo {
+    height: 40px;
+  }
 
-    .main-nav-links {
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
-        gap: 10px;
-        overflow-x: auto;
-        padding: 2px 0 6px;
-        scroll-snap-type: x proximity;
-    }
+  .header-tools {
+    display: flex;
+    gap: 8px;
+  }
 
-    .main-nav-links a {
-        font-size: var(--fs-14);
-        padding: 8px 10px;
-        border-radius: var(--radius-md);
-        background: rgba(255, 255, 255, 0.06);
-        scroll-snap-align: start;
-    }
+  .header-tool {
+    width: 44px;
+    height: 44px;
+    background: color-mix(in srgb, var(--chrome-bg) 70%, transparent);
+  }
 
-    .main-nav-auth {
-        margin-left: auto;
-        gap: 8px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-    }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - var(--header-h));
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+    padding: 8px 1rem 16px;
+    border: 0;
+    border-top: 1px solid var(--chrome-border);
+    border-radius: 0;
+    background: var(--chrome-bg);
+    box-shadow: var(--shadow-pop);
+  }
 
-    .nav-btn {
-        min-height: 40px;
-        padding: 8px 12px;
-        font-size: var(--fs-13);
-    }
+  .is-open .main-nav {
+    display: flex;
+  }
 
-    .auth-user {
-        max-width: 140px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
+  .main-nav-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .main-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font-size: 17px;
+  }
+
+  .main-nav-links a {
+    border-bottom: 1px solid var(--chrome-hover);
+  }
+
+  .main-nav-auth {
+    flex-wrap: wrap;
+  }
+
+  .nav-language-toggle {
+    display: none;
+  }
+
+  .nav-btn {
+    flex: 1 1 0;
+    min-height: 46px;
+  }
 }
-
-@media (max-width: 520px) {
-    .main-nav {
-        padding: 10px;
-    }
-
-    .main-nav-auth {
-        width: 100%;
-    }
-
-    .nav-btn {
-        flex: 1 1 auto;
-    }
-
-    .nav-language-toggle {
-        width: 40px;
-        height: 40px;
-    }
-}
-
