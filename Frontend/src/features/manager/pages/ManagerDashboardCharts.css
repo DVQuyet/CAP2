@@ -1,0 +1,252 @@
+.manager-dashboard .dashboard-chart-area,
+.manager-dashboard .dashboard-chart-area-clean {
+  margin-top: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+}
+
+.manager-dashboard .chart-card {
+  min-height: unset;
+  padding: 15px 18px !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 22px rgba(65, 25, 15, 0.14) !important;
+  overflow: visible !important;
+}
+
+.manager-dashboard .chart-title-row {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 12px;
+  margin-bottom: 4px !important;
+}
+
+.manager-dashboard .chart-title-row h2 {
+  color: rgb(155, 0, 0); margin: 0 0 4px !important;
+  font-size: 20px !important;
+  line-height: 1.1 !important;
+}
+
+.manager-dashboard .chart-title-row p {
+  margin: 0; font-weight: 700; color: rgb(109, 60, 38);
+  font-size: 12.5px !important;
+  line-height: 1.15 !important;
+}
+
+.manager-dashboard .chart-badge {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgb(255, 245, 217);
+  border: 1px solid rgb(229, 189, 88); color: rgb(179, 123, 0);
+  font-size: 12px; font-weight: 800;
+  white-space: nowrap;
+}
+
+.manager-dashboard .gender-chart-card {
+  min-height: 285px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  grid-column: 1 / 2 !important;
+  grid-row: 1 !important;
+}
+
+.manager-dashboard .gender-chart-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 135px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 205px !important;
+}
+
+.manager-dashboard .gender-chart-card .recharts-responsive-container {
+  height: 205px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.manager-dashboard .gender-summary { display: flex; flex-direction: column; gap: 8px !important; }
+
+.manager-dashboard .gender-summary-item {
+  border: 1px solid rgb(239, 216, 173);
+  background: rgb(255, 248, 234); display: flex;
+  align-items: center; gap: 10px;
+  border-radius: 12px !important;
+  min-height: 48px !important;
+  padding: 8px 10px !important;
+}
+
+.manager-dashboard .gender-summary-item > span {
+  width: 12px; height: 12px;
+  border-radius: var(--radius-round);
+  min-width: 12px;
+}
+
+.manager-dashboard .gender-summary-item strong {
+  line-height: 1; color: rgb(155, 0, 0);
+  font-size: 17px !important;
+}
+
+.manager-dashboard .gender-summary-item p {
+  margin: 4px 0 0; font-weight: 700;
+  color: rgb(78, 42, 28); font-size: 11.5px !important;
+  margin-top: 2px !important;
+}
+
+.manager-dashboard .family-chart-card {
+  min-height: 285px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  grid-column: 2 / 3 !important;
+  grid-row: 1 !important;
+}
+
+.manager-dashboard .family-chart-card .recharts-responsive-container {
+  height: 210px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.manager-dashboard .finance-quarter-card { grid-column: 1 / 2 !important; grid-row: 2 !important; }
+
+.manager-dashboard .finance-quarter-card .recharts-responsive-container {
+  height: 205px !important;
+  max-height: 205px !important;
+}
+
+.manager-dashboard .manager-task-card { grid-column: 2 / 3 !important; grid-row: 2 !important; }
+
+.manager-dashboard .manager-task-list {
+  display: flex; flex-direction: column;
+  gap: 7px !important;
+  max-height: 210px !important;
+  overflow-y: auto !important;
+  padding-right: 4px !important;
+}
+
+.manager-dashboard .quick-stat-item {
+  background: rgb(251, 242, 228); display: flex;
+  align-items: center;
+  justify-content: space-between; gap: 12px;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 7px 12px !important;
+  border-radius: 11px !important;
+}
+
+.manager-dashboard .quick-stat-item span {
+  font-weight: 700; color: rgb(61, 33, 24);
+  font-size: 13px !important;
+  line-height: 1.15 !important;
+}
+
+.manager-dashboard .status-badge {
+  border-radius: var(--radius-pill);
+  background: rgb(255, 232, 166); color: rgb(155, 106, 0);
+  font-weight: 900; text-transform: uppercase;
+  white-space: nowrap;
+  font-size: 10px !important;
+  padding: 4px 9px !important;
+}
+
+.manager-dashboard .chart-empty,
+.manager-dashboard .activity-item {
+  min-height: 120px; display: flex;
+  align-items: center; justify-content: center;
+  text-align: center; color: rgb(123, 93, 70);
+  font-weight: 700;
+}
+
+.manager-dashboard .recharts-wrapper { margin: 0 auto; }
+
+.manager-dashboard .recharts-legend-wrapper { font-size: var(--fs-13); }
+
+.manager-dashboard .finance-quarter-card,
+.manager-dashboard .manager-task-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 300px !important;
+  min-height: 300px !important;
+  max-height: 300px !important;
+  overflow: hidden !important;
+}
+
+.manager-dashboard .quick-stat-item:hover {
+  transform: translateX(4px);
+  background: rgb(255, 242, 214);
+  box-shadow: 0 6px 14px rgba(91, 42, 20, 0.14);
+}
+
+.manager-dashboard .gender-chart-card .recharts-wrapper {
+  transform: translateY(-4px) scale(0.88) !important;
+  transform-origin: center center !important;
+  overflow: visible !important;
+}
+
+.manager-dashboard .manager-task-list::-webkit-scrollbar { width: 5px; }
+
+.manager-dashboard .manager-task-list::-webkit-scrollbar-track {
+  background: rgba(236, 217, 188, 0.45);
+  border-radius: var(--radius-pill);
+}
+
+.manager-dashboard .manager-task-list::-webkit-scrollbar-thumb {
+  background: rgba(150, 78, 43, 0.45);
+  border-radius: var(--radius-pill);
+}
+
+.manager-dashboard .gender-chart-card .recharts-legend-wrapper {
+  bottom: -2px !important;
+  font-size: 12px !important;
+}
+
+.manager-dashboard .family-chart-card .recharts-wrapper { overflow: visible !important; }
+
+.manager-dashboard .family-chart-card .recharts-cartesian-axis-tick text { font-size: 12px !important; }
+
+.manager-dashboard .finance-quarter-card .recharts-legend-wrapper {
+  bottom: -4px !important;
+  font-size: 12px !important;
+}
+
+.manager-dashboard .finance-quarter-card .chart-title-row,
+.manager-dashboard .manager-task-card .chart-title-row {
+  height: 48px !important;
+  margin-bottom: 4px !important;
+  align-items: flex-start !important;
+}
+
+.manager-dashboard .finance-quarter-card .chart-title-row h2,
+.manager-dashboard .manager-task-card .chart-title-row h2 {
+  font-size: 20px !important;
+  line-height: 1.1 !important;
+  margin: 0 0 4px !important;
+}
+
+.manager-dashboard .finance-quarter-card .chart-title-row p,
+.manager-dashboard .manager-task-card .chart-title-row p {
+  font-size: 12.5px !important;
+  line-height: 1.1 !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .manager-dashboard .gender-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1100px) {
+  .manager-dashboard .dashboard-chart-area,
+  .manager-dashboard .dashboard-chart-area-clean {
+    grid-template-columns: 1fr !important;
+  }
+  .manager-dashboard .gender-chart-card,
+  .manager-dashboard .family-chart-card,
+  .manager-dashboard .finance-quarter-card,
+  .manager-dashboard .manager-task-card {
+    grid-column: 1 / 2 !important;
+    grid-row: auto !important;
+    height: auto !important;
+    min-height: 260px !important;
+    max-height: none !important;
+  }
+}

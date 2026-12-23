@@ -12,6 +12,8 @@ import { Trans } from "react-i18next";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
+import "./ManagerDashboard.css";
+import "./ManagerDashboardCharts.css";
 
 // Biểu đồ (recharts ~118KB gzip) tải riêng để số liệu hiện trước.
 const ManagerDashboardCharts = lazy(() => import("../components/ManagerDashboardCharts"));
@@ -57,8 +59,7 @@ export default function ManagerDashboard() {
   const { data: dashboard, loading, error, reload: loadDashboard } = useAsyncData(fetchManagerDashboard, {
     initialData: EMPTY_DASHBOARD,
   });
-  const { stats, pendingUsers, pendingPosts, pendingProfiles, tasks, members, fundOverview, fundTransactions, families } =
-    dashboard;
+  const { stats, pendingUsers, pendingPosts, pendingProfiles, tasks, members, fundOverview, fundTransactions, families } = dashboard;
 
   const formatMoney = (value) =>
     new Intl.NumberFormat("vi-VN", {
@@ -72,8 +73,7 @@ export default function ManagerDashboard() {
     [tasks]
   );
 
-  const totalPending =
-    pendingUsers.length + pendingPosts.length + pendingProfiles.length;
+  const totalPending = pendingUsers.length + pendingPosts.length + pendingProfiles.length;
 
   const billingUsage = stats?.billing_usage || null;
   const formatLimit = (current, limit) => {
