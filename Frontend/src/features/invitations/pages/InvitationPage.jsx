@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { createInvitation, listInvitations } from "../../../api/invitationService";
@@ -48,8 +48,6 @@ export default function InvitationPage() {
     reload: loadInvitations,
   } = useAsyncData(fetchInvitationList, { initialData: [] });
   const listErrorText = listError ? friendlyErrorMessage(listError, t) : "";
-  const sortedInvitations = useMemo(() => invitations || [], [invitations]);
-
 
   useEffect(() => {
     if (isAdmin) {
@@ -116,7 +114,7 @@ export default function InvitationPage() {
   return (
     <section className="invite-management-page">
       <div className="invite-management-header">
-        <div>
+        <div className="page-heading-on-dark">
           <span>{t("invitation.kicker")}</span>
           <h2>{t("invitation.title")}</h2>
           <p>{t("invitation.description")}</p>
@@ -197,25 +195,27 @@ export default function InvitationPage() {
 
         <div className="invite-management-card">
           <h3>{t("invitation.recentTitle")}</h3>
-          <div className="invite-table">
-            <div className="invite-table-head">
-              <span>Email</span>
-              <span>{t("invitation.table.generation")}</span>
-              <span>{t("invitation.roleLabel")}</span>
-              <span>{t("invitation.table.status")}</span>
-              <span>{t("invitation.table.expires")}</span>
-            </div>
-            {sortedInvitations.map((invite) => (
-              <div className="invite-table-row" key={invite.id}>
-                <span>{invite.email}</span>
-                <span>{invite.generation || "-"}</span>
-                <span>{roleLabel(invite.role, t)}</span>
-                <span>{statusLabel(invite.status, t)}</span>
-                <span>{invite.expires_at ? new Date(invite.expires_at).toLocaleString(i18n.language === "en" ? "en-US" : "vi-VN") : "-"}</span>
-              </div>
-            ))}
-            {!sortedInvitations.length ? <p className="invite-empty">{t("invitation.empty")}</p> : null}
-          </div>
+          <table className="invite-table ui-table-cards">
+            <thead><tr>
+              <th>{t("common.email")}</th>
+              <th>{t("invitation.table.generation")}</th>
+              <th>{t("invitation.roleLabel")}</th>
+              <th>{t("invitation.table.status")}</th>
+              <th>{t("invitation.table.expires")}</th>
+            </tr></thead>
+            <tbody>
+              {invitations.map((invite) => (
+                <tr key={invite.id}>
+                  <td data-label={t("common.email")}>{invite.email}</td>
+                  <td data-label={t("invitation.table.generation")}>{invite.generation || "-"}</td>
+                  <td data-label={t("invitation.roleLabel")}>{roleLabel(invite.role, t)}</td>
+                  <td data-label={t("invitation.table.status")}>{statusLabel(invite.status, t)}</td>
+                  <td data-label={t("invitation.table.expires")}>{invite.expires_at ? new Date(invite.expires_at).toLocaleString(i18n.language === "en" ? "en-US" : "vi-VN") : "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!invitations.length && <p className="invite-empty">{t("invitation.empty")}</p>}
         </div>
       </div>
     </section>

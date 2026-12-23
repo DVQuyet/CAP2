@@ -1,12 +1,12 @@
-.dup-page { display: grid; gap: 14px; padding: 16px; max-width: 980px; margin: 0 auto; }
+@import "../../../styles/page-surfaces.css";
+.dup-page { color: var(--text); display: grid; gap: 14px; padding: 16px; max-width: 980px; margin: 0 auto; }
 .dup-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .dup-head h1 { margin: 0 0 4px; font-size: 1.4rem; }
-.dup-head p { margin: 0; color: #6b5b4d; font-size: 14px; }
-.dup-error { color: #a12a2a; }
-.dup-count { margin: 0; color: #6b5b4d; font-size: 14px; }
+.dup-head p, .dup-count { margin: 0; font-size: 14px; color: var(--chrome-muted); }
+.dup-error { background: var(--surface); color: var(--accent); padding: 12px; border-radius: var(--radius-md); }
+.dup-page .ui-btn { white-space: normal; overflow-wrap: anywhere; padding-block: 8px; }
 .dup-card { display: grid; gap: 10px; padding: 12px; border: 1px solid #e3d8c8; border-radius: 10px; background: var(--color-white); }
 .dup-cardHead { display: grid; gap: 6px; }
-.dup-score { font-weight: 700; }
 .dup-score.is-high { color: #a12a2a; }
 .dup-score.is-medium { color: #8a5a00; }
 .dup-score.is-low { color: #4b5563; }

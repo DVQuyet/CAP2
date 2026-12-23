@@ -1,0 +1,90 @@
+table.ui-table-cards {
+  width: 100%;
+}
+
+.ui-table-cards :is(.author-avatar, .user-avatar-circle) {
+  flex-shrink: 0;
+}
+
+.ui-table-cards .ui-card-action {
+  display: none;
+}
+
+@media (width < 768px) {
+  table.ui-table-cards {
+    display: block;
+    overflow-wrap: anywhere;
+    border: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  /* Giữ hàng tiêu đề trong cây trợ năng. */
+  .ui-table-cards > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ui-table-cards > tbody,
+  .ui-table-cards > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ui-table-cards > tbody > tr {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface-raised);
+    color: var(--text);
+    gap: 10px;
+  }
+
+  .ui-table-cards > tbody > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 4px;
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .ui-table-cards td[data-label] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ui-table-cards td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--fs-xs-plus);
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .ui-table-cards td > :is(.action-buttons, .action-buttons-grid, .metric-badges) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ui-table-cards td button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .ui-table-cards td .ui-card-action {
+    display: inline-flex;
+    width: 100%;
+    margin-top: 6px;
+  }
+}

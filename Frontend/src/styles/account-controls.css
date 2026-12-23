@@ -1,0 +1,67 @@
+.member-manager-pro,
+.member-manager-pro .ui-account-overlay {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.member-manager-pro .member-pro-filter-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.member-manager-pro .mgr-field,
+.member-manager-pro .account-field {
+  min-width: 0;
+}
+
+.member-manager-pro .account-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 6px;
+  color: var(--text);
+  font-size: var(--fs-base-minus);
+  font-weight: 700;
+}
+
+.member-manager-pro .member-pro-header button .material-symbols-outlined {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0;
+}
+
+.member-manager-pro .member-pro-table {
+  display: block;
+  text-align: left;
+  border-spacing: 0;
+}
+
+.member-pro-table > thead {
+  display: block;
+}
+
+.member-pro-table :is(th, td) {
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.member-pro-table .member-pro-person > div:last-child {
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .member-pro-table .member-pro-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member-pro-table .member-pro-person :is(strong, span, small),
+  .member-pro-table .member-pro-hometown {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (width < 768px) {
+  .member-pro-table .member-pro-table-head { display: grid; }
+}

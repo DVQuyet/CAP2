@@ -1,3 +1,5 @@
+@import "../../../styles/page-surfaces.css";
+@import "../../../styles/table-cards.css";
 /* PostsPage.css - Premium Traditional Warm Cream UI */
 
 :root {
@@ -50,14 +52,6 @@
 
 .breadcrumb-nav .separator {
     color: rgba(124, 54, 32, 0.2);
-}
-
-.page-header h1 {
-    font-family: 'Playfair Display', serif;
-    color: var(--traditional-burgundy);
-    font-size: clamp(1.8rem, 2.5vw, 2.4rem);
-    margin: 0.5rem 0 1.5rem;
-    font-weight: 900;
 }
 
 /* Clan Folder Grid */
@@ -585,7 +579,7 @@
 }
 
 .premium-confirm-modal h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--font-display);
     color: var(--traditional-burgundy);
     margin: 0 0 0.75rem;
     font-size: 1.6rem;

@@ -313,7 +313,7 @@ export default function MembersPage() {
 
   return (
     <section className="account-management-page">
-      <header className="page-header">
+      <header className="page-header page-heading-on-dark">
         <div className="breadcrumb-nav">
           <Link to="/dashboard">{t("layout.adminMenu.overview")}</Link>
           <span className="separator">/</span>
@@ -373,11 +373,11 @@ export default function MembersPage() {
       ) : (
         <>
           <div className="premium-toolbar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="page-heading-on-dark" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <button type="button" className="action-btn-circle" onClick={backToClanFolders} title={t("admin.accounts.actions.back")} aria-label={t("admin.accounts.actions.back")}>
                     <span className="material-symbols-outlined">arrow_back</span>
                 </button>
-                <h2 style={{ margin: 0, color: '#4a160f', fontSize: '1.4rem' }}>{selectedClanName}</h2>
+                <h2 style={{ margin: 0, fontSize: '1.4rem' }}>{selectedClanName}</h2>
             </div>
             
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -403,7 +403,7 @@ export default function MembersPage() {
 
       {selectedClan !== null && (
       <div className="premium-dark-glass">
-        <table className="premium-table">
+        <table className="premium-table ui-table-cards">
           <thead>
             <tr>
               <th>{t("admin.accounts.table.cols.account")}</th>
@@ -416,7 +416,7 @@ export default function MembersPage() {
           <tbody>
             {pagedAccounts.map((a) => (
               <tr key={a.account_id}>
-                <td>
+                <td data-label={t("admin.accounts.table.cols.account")}>
                   <div className="user-cell">
                     <div className="user-avatar-circle">{accountName(a, t).charAt(0).toUpperCase()}</div>
                     <div className="user-info-text">
@@ -425,10 +425,10 @@ export default function MembersPage() {
                     </div>
                   </div>
                 </td>
-                <td><span className="role-tag">{roleLabel(a.role_id, t)}</span></td>
-                <td><span className={`status-pill ${a.status || "active"}`}>{statusLabel(a.status, t)}</span></td>
-                <td>{a.created_at ? formatDate(a.created_at, i18n) : "-"}</td>
-                <td className="text-right">
+                <td data-label={t("admin.accounts.table.cols.role")}><span className="role-tag">{roleLabel(a.role_id, t)}</span></td>
+                <td data-label={t("admin.accounts.table.cols.status")}><span className={`status-pill ${a.status || "active"}`}>{statusLabel(a.status, t)}</span></td>
+                <td data-label={t("admin.accounts.table.cols.createdAt")}>{a.created_at ? formatDate(a.created_at, i18n) : "-"}</td>
+                <td data-label={t("admin.accounts.table.cols.actions")} className="text-right">
                   <div className="action-buttons-grid">
                     <button className="action-btn-circle" title={t("admin.accounts.actions.edit")} aria-label={t("admin.accounts.actions.edit")} onClick={() => openEdit(a)}>
                       <span className="material-symbols-outlined">edit</span>
@@ -463,13 +463,13 @@ export default function MembersPage() {
 
       {showModal && (
         <div className="admin-modal-backdrop" {...backdropProps(closeFormModal, isFormDirty)}>
-          <form className="admin-account-modal" onSubmit={handleSave} onMouseDown={(e) => e.stopPropagation()}>
+          <form className="admin-account-modal" role="dialog" aria-modal="true" aria-labelledby="admin-account-title" onSubmit={handleSave} onMouseDown={(e) => e.stopPropagation()}>
             <div className="admin-modal-head">
               <div>
-                <h3>{form.account_id ? t("admin.accounts.modal.editTitle") : t("admin.accounts.modal.addTitle")}</h3>
+                <h3 id="admin-account-title">{form.account_id ? t("admin.accounts.modal.editTitle") : t("admin.accounts.modal.addTitle")}</h3>
                 <p>{form.account_id ? t("admin.accounts.modal.editSubtitle") : t("admin.accounts.modal.addSubtitle")}</p>
               </div>
-              <button type="button" className="modal-close-btn" onClick={() => requestClose(closeFormModal, isFormDirty)}>×</button>
+              <button type="button" className="modal-close-btn" aria-label={t("common.close")} onClick={() => requestClose(closeFormModal, isFormDirty)}>×</button>
             </div>
 
             <div className="admin-form-grid">

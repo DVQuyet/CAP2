@@ -8,13 +8,14 @@ import {
   updateMemberByManager,
 } from "../../../api/managerService";
 import { getStoredUser } from "../../../shared/utils/auth";
-import { formatLunarFullFromSolar } from "../../../shared/utils/lunarCalendar";
-import DateInput from "../../../shared/components/DateInput";
+import MemberAccountDialog from "../components/MemberAccountDialog";
 import { isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { compactPayload, fullName } from "../utils/managerData";
 import { Trans } from "react-i18next";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import "./manager.css";
+import "../../../styles/table-cards.css";
+import "../../../styles/account-controls.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
@@ -105,17 +106,6 @@ const toEditForm = (member) => ({
 });
 
 const idText = (value) => (value == null || value === "" ? "" : String(value));
-
-function LunarDateHint({ value, label }) {
-  const text = formatLunarFullFromSolar(value);
-  if (!text) return null;
-
-  return (
-    <small className="mgr-lunarHint">
-      {label}: {text}
-    </small>
-  );
-}
 
 export default function AccountPage() {
   const { t } = useLanguage();
@@ -369,8 +359,7 @@ export default function AccountPage() {
     loadRelationDetails(accountId);
   };
 
-  const submitCreate = async (event) => {
-    event.preventDefault();
+  const submitCreate = async () => {
     const weakPassword = createForm.password ? passwordPolicyMessage(t, createForm.password, { email: createForm.email }) : null;
     if (weakPassword) { setError(weakPassword); return; }
     setSaving(true); setMessage(""); setError("");
@@ -588,6 +577,7 @@ export default function AccountPage() {
 
                 <button
                   className="member-pro-icon-btn"
+                  aria-label={t("common.close")}
                   type="button"
                   onClick={() => setRelationOpen(false)}
                 >
@@ -755,136 +745,14 @@ export default function AccountPage() {
       )}
 
       {createOpen && (
-        <div
-          className="mgr-modalOverlay"
-          role="presentation"
-          onClick={() => !saving && setCreateOpen(false)}
-        >
-          <form
-            className="mgr-modal member-pro-modal member-pro-create-modal"
-            role="dialog"
-            aria-modal="true"
-            onSubmit={submitCreate}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="mgr-modalClose"
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              disabled={saving}
-            >
-              &times;
-            </button>
-
-            <h2 className="mgr-modalTitle">{t("manager.accounts.form.createTitle")}</h2>
-            <p className="mgr-modalMeta">{t("manager.accounts.form.createDescription")}</p>
-
-            <div className="member-pro-form-grid">
-              <input
-                className="mgr-field"
-                name="email"
-                type="email"
-                value={createForm.email}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderEmail")}
-              />
-
-              <input
-                className="mgr-field"
-                name="password"
-                type="password"
-                value={createForm.password}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderPassword")}
-              />
-
-              <input
-                className="mgr-field"
-                name="surname"
-                value={createForm.surname}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderSurname")}
-              />
-
-              <input
-                className="mgr-field"
-                name="middle_name"
-                value={createForm.middle_name}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderMiddleName")}
-              />
-
-              <input
-                className="mgr-field"
-                name="first_name"
-                value={createForm.first_name}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderFirstName")}
-                required
-              />
-
-              <select aria-label={t("common.gender")}
-                className="mgr-field"
-                name="gender"
-                value={createForm.gender}
-                onChange={updateCreateField}
-              >
-                <option value="1">{t("manager.accounts.form.genderMale")}</option>
-                <option value="2">{t("manager.accounts.form.genderFemale")}</option>
-                <option value="">{t("manager.accounts.form.genderUnknown")}</option>
-              </select>
-
-              <input
-                className="mgr-field"
-                name="generation"
-                type="number"
-                min="1"
-                value={createForm.generation}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderGeneration")}
-              />
-
-              <div className="mgr-dateField">
-                <DateInput
-                  className="mgr-field"
-                  name="birth_date"
-                  value={createForm.birth_date}
-                  onChange={updateCreateField}
-                />
-                <LunarDateHint value={createForm.birth_date} label={t("manager.accounts.form.placeholderBirthDate") + " (L)"} />
-              </div>
-
-              <input
-                className="mgr-field member-pro-full"
-                name="hometown"
-                value={createForm.hometown}
-                onChange={updateCreateField}
-                placeholder={t("manager.accounts.form.placeholderHometown")}
-              />
-
-              {isAdmin && (
-                <input
-                  className="mgr-field"
-                  name="clan_id"
-                  type="number"
-                  value={createForm.clan_id}
-                  onChange={updateCreateField}
-                  placeholder="clan_id"
-                />
-              )}
-            </div>
-
-            <div className="mgr-modalActions">
-              <button className="mgr-btnPrimary" type="submit" disabled={saving}>
-                {saving ? t("manager.accounts.actions.saving") : t("manager.accounts.actions.addMember")}
-              </button>
-
-              <button className="mgr-btnGhost" type="button" onClick={() => setCreateOpen(false)} disabled={saving}>
-                {t("common.close")}
-              </button>
-            </div>
-          </form>
-        </div>
+        <MemberAccountDialog
+          form={createForm}
+          onChange={updateCreateField}
+          onSubmit={submitCreate}
+          onClose={() => setCreateOpen(false)}
+          saving={saving}
+          isAdmin={isAdmin}
+        />
       )}
 
       <div className="member-pro-main-panel">
@@ -966,161 +834,95 @@ export default function AccountPage() {
           </select>
         </div>
 
-        <div className="member-pro-table">
-          <div className="member-pro-table-head">
-            <span>{t("common.member")}</span>
-            <span>{t("manager.accounts.form.placeholderGeneration")} / {t("manager.accounts.form.branch")}</span>
-            <span>{t("common.status.title")}</span>
-            <span>{t("common.hometown")}</span>
-            <span>{t("common.actions")}</span>
-          </div>
+        <table className="member-pro-table ui-table-cards">
+          <thead>
+            <tr className="member-pro-table-head">
+              <th>{t("common.member")}</th>
+              <th>{t("manager.accounts.form.placeholderGeneration")} / {t("manager.accounts.form.branch")}</th>
+              <th>{t("common.status.title")}</th>
+              <th>{t("common.hometown")}</th>
+              <th>{t("common.actions")}</th>
+            </tr>
+          </thead>
 
-          <div className="member-pro-table-body">
+          <tbody className="member-pro-table-body">
             {loading ? (
-              <div className="mgr-empty">{t("common.loading")}</div>
+              <tr><td colSpan={5} className="mgr-empty">{t("common.loading")}</td></tr>
             ) : filteredMembers.length ? (
               filteredMembers.map((member) => (
-                <div className="member-pro-row" key={member.account_id || `person-${member.person_id}`}>
-                  <div className="member-pro-person">
-                    <div className="member-pro-avatar">
-                      {fullName(member).charAt(0).toUpperCase() || "T"}
+                <tr className="member-pro-row" key={member.account_id || `person-${member.person_id}`}>
+                  <td data-label={t("common.member")}>
+                    <div className="member-pro-person">
+                      <div className="member-pro-avatar">
+                        {fullName(member).charAt(0).toUpperCase() || "T"}
+                      </div>
+
+                      <div>
+                        <strong>{fullName(member)}</strong>
+                        <span>{member.email || t("manager.accounts.status.noAccount")}</span>
+                        <small>ID: {member.person_id || member.account_id}</small>
+                      </div>
                     </div>
+                  </td>
 
-                    <div>
-                      <strong>{fullName(member)}</strong>
-                      <span>{member.email || t("manager.accounts.status.noAccount")}</span>
-                      <small>ID: {member.person_id || member.account_id}</small>
+                  <td data-label={t("manager.accounts.form.placeholderGeneration") + " / " + t("manager.accounts.form.branch")}>
+                    <div className="member-pro-meta">
+                      <strong>{t("manager.accounts.form.placeholderGeneration")} {member.generation || "?"}</strong>
+                      <span>{t("manager.accounts.form.branch")} {member.branch || "?"}</span>
                     </div>
-                  </div>
+                  </td>
 
-                  <div className="member-pro-meta">
-                    <strong>{t("manager.accounts.form.placeholderGeneration")} {member.generation || "?"}</strong>
-                    <span>{t("manager.accounts.form.branch")} {member.branch || "?"}</span>
-                  </div>
+                  <td data-label={t("common.status.title")}>
+                    <div className="member-pro-status-stack">
+                      <span className={`member-pro-pill ${member.status || "unknown"}`}>
+                        {getStatusLabel(member.status)}
+                      </span>
+                      <span className="member-pro-soft-pill">
+                        {getGenderLabel(member.gender)} · {getLivingLabel(member)}
+                      </span>
+                    </div>
+                  </td>
 
-                  <div className="member-pro-status-stack">
-                    <span className={`member-pro-pill ${member.status || "unknown"}`}>
-                      {getStatusLabel(member.status)}
-                    </span>
-                    <span className="member-pro-soft-pill">
-                      {getGenderLabel(member.gender)} · {getLivingLabel(member)}
-                    </span>
-                  </div>
+                  <td data-label={t("common.hometown")}>
+                    <div className="member-pro-hometown">
+                      {member.hometown || t("manager.accounts.form.noInfo")}
+                    </div>
+                  </td>
 
-                  <div className="member-pro-hometown">
-                    {member.hometown || t("manager.accounts.form.noInfo")}
-                  </div>
-
-                  <div className="member-pro-actions">
-                    {member.account_id ? (
-                      <button
-                        className="mgr-btnGhost"
-                        type="button"
-                        onClick={() => openEdit(member.account_id)}
-                      >
-                        {t("common.edit")}
-                      </button>
-                    ) : (
-                      <span className="member-pro-no-account">{t("manager.accounts.status.profileOnly")}</span>
-                    )}
-                  </div>
-                </div>
+                  <td data-label={t("common.actions")}>
+                    <div className="member-pro-actions">
+                      {member.account_id ? (
+                        <button
+                          className="mgr-btnGhost"
+                          type="button"
+                          onClick={() => openEdit(member.account_id)}
+                        >
+                          {t("common.edit")}
+                        </button>
+                      ) : (
+                        <span className="member-pro-no-account">{t("manager.accounts.status.profileOnly")}</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
               ))
             ) : (
-              <div className="mgr-empty">{t("manager.accounts.messages.empty")}</div>
+              <tr><td colSpan={5} className="mgr-empty">{t("manager.accounts.messages.empty")}</td></tr>
             )}
-          </div>
-        </div>
+          </tbody>
+        </table>
       </div>
 
       {editAccountId && (
-        <div
-          className="mgr-modalOverlay"
-          role="presentation"
-          onClick={() => !saving && setEditAccountId(null)}
-        >
-          <div
-            className="mgr-modal member-pro-modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="mgr-modalClose"
-              type="button"
-              onClick={() => setEditAccountId(null)}
-              disabled={saving}
-            >
-              ×
-            </button>
-
-            <h2 className="mgr-modalTitle">{t("manager.accounts.form.editTitle")} #{editAccountId}</h2>
-            <p className="mgr-modalMeta">{t("manager.accounts.form.editDescription")}</p>
-
-            <div className="mgr-overviewFormGrid mgr-modalGrid">
-              <input className="mgr-field" name="email" type="email" value={editForm.email} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderEmail")} />
-
-              <select aria-label={t("a11y.status")} className="mgr-field" name="status" value={editForm.status} onChange={updateEditField}>
-                <option value="active">{t("common.status.active")}</option>
-                <option value="pending">{t("common.status.pending")}</option>
-                <option value="rejected">{t("common.status.rejected")}</option>
-              </select>
-
-              {canAssignManager && (
-                <select aria-label={t("a11y.role")} className="mgr-field" name="role_id" value={editForm.role_id} onChange={updateEditField}>
-                  <option value="3">Member</option>
-                  <option value="2">Manager</option>
-                </select>
-              )}
-
-              <input className="mgr-field" name="new_password" type="password" value={editForm.new_password} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderPassword") + " (optional)"} />
-              <input className="mgr-field" name="surname" value={editForm.surname} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderSurname")} />
-              <input className="mgr-field" name="middle_name" value={editForm.middle_name} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderMiddleName")} />
-              <input className="mgr-field" name="first_name" value={editForm.first_name} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderFirstName")} />
-
-              <select aria-label={t("common.gender")} className="mgr-field" name="gender" value={editForm.gender} onChange={updateEditField}>
-                <option value="1">{t("manager.accounts.form.genderMale")}</option>
-                <option value="2">{t("manager.accounts.form.genderFemale")}</option>
-                <option value="">{t("manager.accounts.form.genderUnknown")}</option>
-              </select>
-
-              <div className="mgr-dateField">
-                <DateInput className="mgr-field" name="birth_date" value={editForm.birth_date} onChange={updateEditField} />
-                <LunarDateHint value={editForm.birth_date} label={t("manager.accounts.form.placeholderBirthDate") + " (L)"} />
-              </div>
-
-              <div className="mgr-dateField">
-                <DateInput className="mgr-field" name="death_date" value={editForm.death_date} onChange={updateEditField} disabled={editForm.is_living === "1"} />
-                <LunarDateHint value={editForm.death_date} label={t("manager.accounts.form.placeholderDeathDate") + " (L)"} />
-              </div>
-
-              <select aria-label={t("a11y.living")} className="mgr-field" name="is_living" value={editForm.is_living} onChange={updateEditField}>
-                <option value="1">{t("manager.accounts.form.statusLiving")}</option>
-                <option value="0">{t("manager.accounts.form.statusDead")}</option>
-              </select>
-
-              <input className="mgr-field" name="generation" type="number" min="1" value={editForm.generation} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderGeneration")} />
-              <input className="mgr-field" name="branch" type="number" value={editForm.branch} onChange={updateEditField} placeholder={t("manager.accounts.form.branch")} />
-              <input className="mgr-field" name="hometown" value={editForm.hometown} onChange={updateEditField} placeholder={t("manager.accounts.form.placeholderHometown")} />
-              <input className="mgr-field" name="phone" value={editForm.phone} onChange={updateEditField} placeholder={t("common.phone")} />
-              <input className="mgr-field" name="people_email" type="email" value={editForm.people_email} onChange={updateEditField} placeholder={t("common.email") + " (alt)"} />
-              <input className="mgr-field" name="address" value={editForm.address} onChange={updateEditField} placeholder={t("common.address")} />
-              <input className="mgr-field" name="avatar_url" value={editForm.avatar_url} onChange={updateEditField} placeholder="Avatar URL" />
-              <textarea className="mgr-field mgr-fieldTextarea" name="bio" value={editForm.bio} onChange={updateEditField} placeholder="Bio" />
-              <textarea className="mgr-field mgr-fieldTextarea" name="note" value={editForm.note} onChange={updateEditField} placeholder={t("manager.accounts.form.note")} />
-            </div>
-
-            <div className="mgr-modalActions">
-              <button className="mgr-btnPrimary" type="button" onClick={saveEdit} disabled={saving}>
-                {saving ? t("manager.accounts.actions.saving") : t("common.saveChanges")}
-              </button>
-
-              <button className="mgr-btnGhost" type="button" onClick={() => setEditAccountId(null)} disabled={saving}>
-                {t("common.close")}
-              </button>
-            </div>
-          </div>
-        </div>
+        <MemberAccountDialog
+          accountId={editAccountId}
+          form={editForm}
+          onChange={updateEditField}
+          onSubmit={saveEdit}
+          onClose={() => setEditAccountId(null)}
+          saving={saving}
+          canAssignManager={canAssignManager}
+        />
       )}
     </section>
   );

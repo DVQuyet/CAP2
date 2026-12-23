@@ -1,3 +1,5 @@
+@import "../../../styles/page-surfaces.css";
+@import "../../../styles/table-cards.css";
 :root {
   --task-ink: var(--color-ink-brown-1);
   --task-muted: var(--color-brown-mid);
@@ -323,6 +325,7 @@
   line-height: 1.2;
 }
 
+.quick-event-form label,
 .task-form label,
 .task-field {
   display: grid;
@@ -585,6 +588,7 @@
 
 .task-item {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
   border: 1px solid var(--task-border);
@@ -594,11 +598,14 @@
 }
 
 .task-item-main {
+  flex: 1 1 24rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .task-item-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
@@ -654,7 +661,7 @@
 
 .task-actions {
   display: flex;
-  flex: 0 0 auto;
+  max-width: 100%;
   flex-wrap: wrap;
   gap: 8px;
   align-content: flex-start;
@@ -763,6 +770,8 @@
 }
 
 @media (max-width: 780px) {
+
+  .task-item-main { flex-basis: auto; }
 
   .task-hero,
   .task-item {
@@ -1783,7 +1792,7 @@
 }
 
 /* --- Tối ưu hóa thanh Breadcrumb cho môi trường nền sáng ấm --- */
-.breadcrumb-nav {
+.task-page-admin .breadcrumb-nav {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1798,8 +1807,8 @@
   backdrop-filter: blur(4px);
 }
 
-.breadcrumb-nav a,
-.breadcrumb-nav .breadcrumb-link {
+.task-page-admin .breadcrumb-nav a,
+.task-page-admin .breadcrumb-nav .breadcrumb-link {
   text-decoration: none;
   color: var(--color-brown-mid);
   transition: color 0.2s, transform 0.2s;
@@ -1810,35 +1819,24 @@
   cursor: pointer;
 }
 
-.breadcrumb-nav a:hover,
-.breadcrumb-nav .breadcrumb-link:hover {
+.task-page-admin .breadcrumb-nav a:hover,
+.task-page-admin .breadcrumb-nav .breadcrumb-link:hover {
   color: var(--color-brick-4);
   transform: translateX(-1px);
 }
 
-.breadcrumb-nav .active {
+.task-page-admin .breadcrumb-nav .active {
   color: var(--color-brick-4);
   font-weight: 700;
   text-shadow: none !important;
 }
 
-.breadcrumb-nav .separator {
+.task-page-admin .breadcrumb-nav .separator {
   color: rgba(125, 91, 67, 0.4);
 }
 
-.page-header h1 {
-  font-family: 'Playfair Display', serif !important;
-  color: var(--color-cream-1) !important;
-  font-size: clamp(1.8rem, 2.5vw, 2.4rem);
-  margin: 0.5rem 0 1.5rem;
-  text-shadow: none !important;
-}
-
 /* --- 🌟 PREMIUM CHAMPAGNE GOLDEN PAPER CORE (BRIGHT WARM HERITAGE) --- */
-.task-page-admin .premium-dark-glass,
-.task-page .premium-dark-glass,
-.member-tasks-modal .premium-dark-glass,
-.premium-dark-glass {
+.task-page-admin .premium-dark-glass {
   background: rgba(255, 250, 241, 0.96) !important;
   border: 1px solid rgba(211, 168, 82, 0.42) !important;
   border-radius: var(--radius-5xl);
@@ -1855,58 +1853,20 @@
 }
 
 /* Định nghĩa màu chữ tương phản sắc nét cho các phần tử con */
-.task-page-admin .premium-dark-glass p,
-.task-page-admin .premium-dark-glass span,
-.task-page-admin .premium-dark-glass label,
-.task-page-admin .premium-dark-glass td,
-.task-page-admin .premium-dark-glass li,
-.task-page .premium-dark-glass p,
-.task-page .premium-dark-glass span,
-.task-page .premium-dark-glass label,
-.task-page .premium-dark-glass td,
-.task-page .premium-dark-glass li,
-.premium-dark-glass p,
-.premium-dark-glass span,
-.premium-dark-glass label,
-.premium-dark-glass td,
-.premium-dark-glass li {
+.task-page-admin .premium-dark-glass :is(p, span, label, td, li) {
   color: var(--color-ink-brown-1) !important;
 }
 
-.task-page-admin .premium-dark-glass strong,
-.task-page-admin .premium-dark-glass h1,
-.task-page-admin .premium-dark-glass h2,
-.task-page-admin .premium-dark-glass h3,
-.task-page-admin .premium-dark-glass h4,
-.task-page .premium-dark-glass strong,
-.task-page .premium-dark-glass h1,
-.task-page .premium-dark-glass h2,
-.task-page .premium-dark-glass h3,
-.task-page .premium-dark-glass h4,
-.premium-dark-glass strong,
-.premium-dark-glass h1,
-.premium-dark-glass h2,
-.premium-dark-glass h3,
-.premium-dark-glass h4 {
+.task-page-admin .premium-dark-glass :is(strong, h1, h2, h3, h4) {
   color: var(--color-ink-brown-1) !important;
   text-shadow: none !important;
 }
 
-.task-page-admin .premium-dark-glass small,
-.task-page-admin .premium-dark-glass .task-note,
-.task-page-admin .premium-dark-glass .ai-count-notice-body p,
-.task-page .premium-dark-glass small,
-.task-page .premium-dark-glass .task-note,
-.task-page .premium-dark-glass .ai-count-notice-body p,
-.premium-dark-glass small,
-.premium-dark-glass .task-note,
-.premium-dark-glass .ai-count-notice-body p {
+.task-page-admin .premium-dark-glass :is(small, .task-note, .ai-count-notice-body p) {
   color: var(--color-brown-mid) !important;
 }
 
-.task-page-admin .premium-dark-glass .material-symbols-outlined,
-.task-page .premium-dark-glass .material-symbols-outlined,
-.premium-dark-glass .material-symbols-outlined {
+.task-page-admin .premium-dark-glass .material-symbols-outlined {
   color: var(--color-brick-3) !important;
   text-shadow: none !important;
 }
@@ -1920,24 +1880,15 @@
   text-shadow: 0 0 10px rgba(201, 154, 44, 0.4) !important;
 }
 
-/* Các biểu tượng bên trong nút bấm chính có màu chữ trắng kem đồng bộ */
-.task-btn-primary .material-symbols-outlined {
-  color: var(--color-cream-1) !important; /* Trùng với màu chữ nút chính */
+.task-page-admin .task-btn .material-symbols-outlined,
+.task-page-admin .author-avatar .material-symbols-outlined,
+.task-page-admin .ai-voice-btn .material-symbols-outlined {
+  color: inherit !important;
   text-shadow: none !important;
 }
 
-/* Biểu tượng trong nút AI giọng nói tự động nhận màu theo trạng thái */
-.ai-voice-btn .material-symbols-outlined {
-  color: inherit !important;
-}
-
 /* Tối ưu hóa khối gợi ý trống (Empty state) của AI */
-.task-page-admin .premium-dark-glass .ai-empty,
-.task-page-admin .premium-dark-glass .task-empty,
-.task-page .premium-dark-glass .ai-empty,
-.task-page .premium-dark-glass .task-empty,
-.premium-dark-glass .ai-empty,
-.premium-dark-glass .task-empty {
+.task-page-admin .premium-dark-glass :is(.ai-empty, .task-empty) {
   background: rgba(255, 255, 255, 0.45) !important;
   border: 1px dashed rgba(211, 168, 82, 0.58) !important;
   color: var(--color-brown-mid) !important;
@@ -1945,14 +1896,14 @@
 }
 
 /* --- Folder Grid Chọn Dòng Họ --- */
-.clan-folder-grid {
+.task-page-admin .clan-folder-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 1.5rem;
   margin-top: 1rem;
 }
 
-.clan-folder-card {
+.task-page-admin .clan-folder-card {
   background: rgba(255, 250, 241, 0.96);
   border-radius: var(--radius-4xl);
   padding: 1.75rem;
@@ -1967,14 +1918,14 @@
   backdrop-filter: blur(12px);
 }
 
-.clan-folder-card:hover {
+.task-page-admin .clan-folder-card:hover {
   transform: translateY(-8px);
   border-color: var(--color-gold);
   background: linear-gradient(135deg, rgba(255, 250, 241, 0.96), rgba(250, 236, 209, 0.9));
   box-shadow: 0 20px 40px rgba(83, 34, 16, 0.14);
 }
 
-.folder-icon {
+.task-page-admin .folder-icon {
   width: 84px;
   height: 84px;
   background: rgba(211, 168, 82, 0.15);
@@ -1989,17 +1940,17 @@
   transition: all 0.3s;
 }
 
-.clan-folder-card:hover .folder-icon {
+.task-page-admin .clan-folder-card:hover .folder-icon {
   background: var(--color-gold);
   color: #fff7df;
   transform: scale(1.05) rotate(3deg);
 }
 
-.folder-icon .material-symbols-outlined {
+.task-page-admin .folder-icon .material-symbols-outlined {
   font-size: 3.2rem;
 }
 
-.count-badge {
+.task-page-admin .count-badge {
   position: absolute;
   top: -6px;
   right: -6px;
@@ -2019,28 +1970,32 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
-.folder-info h3 {
-  font-family: 'Playfair Display', serif;
+.task-page-admin .folder-info h3 {
+  font-family: var(--font-display);
   margin: 0 0 0.4rem;
   color: var(--color-ink-brown-1);
   font-size: 1.25rem;
 }
 
-.folder-info p {
+.task-page-admin .folder-info p {
   font-size: var(--fs-sm);
   color: var(--color-brown-mid);
   margin: 0;
 }
 
 /* --- PREMIUM TABLE DESIGN --- */
-.premium-table {
+.task-page-admin .event-list-panel {
+  overflow-x: auto;
+  padding: clamp(12px, 3vw, 32px);
+}
+
+.task-page-admin .premium-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0 8px;
-  margin-top: -8px;
 }
 
-.premium-table th {
+.task-page-admin .premium-table th {
   color: var(--color-brick-4);
   /* Đỏ di sản nổi bật */
   font-weight: 800;
@@ -2053,7 +2008,7 @@
   opacity: 0.9;
 }
 
-.premium-table td {
+.task-page-admin .premium-table td {
   padding: 18px 20px;
   color: var(--color-ink-brown-1);
   /* Chữ đỏ nâu */
@@ -2066,32 +2021,34 @@
   transition: all 0.2s;
 }
 
-.premium-table td:first-child {
+.task-page-admin .premium-table td:where(:first-child) {
   border-top-left-radius: 12px;
   border-bottom-left-radius: 12px;
   border-left: 1px solid rgba(211, 168, 82, 0.18);
 }
 
-.premium-table td:last-child {
+.task-page-admin .premium-table td:where(:last-child) {
   border-top-right-radius: 12px;
   border-bottom-right-radius: 12px;
   border-right: 1px solid rgba(211, 168, 82, 0.18);
 }
 
-.premium-table tbody tr:hover td {
+.task-page-admin .premium-table tbody tr:where(:hover) td {
   background: rgba(211, 168, 82, 0.15);
   /* Nền vàng kem ấm hover */
   color: var(--color-ink-brown-1) !important;
   border-color: rgba(211, 168, 82, 0.35);
 }
 
-.author-cell {
+.task-page-admin .post-preview p { margin: 0; }
+
+.task-page-admin .author-cell {
   display: flex;
   align-items: center;
   gap: 0.85rem;
 }
 
-.author-avatar {
+.task-page-admin .author-avatar {
   width: 36px;
   height: 36px;
   background: linear-gradient(135deg, #8f1717, #4b0b0b);
@@ -2104,7 +2061,7 @@
   font-weight: 700;
 }
 
-.status-badge {
+.task-page-admin .status-badge {
   padding: 0.35rem 0.85rem;
   border-radius: var(--radius-4xl);
   font-size: 0.72rem;
@@ -2114,21 +2071,21 @@
   align-items: center;
 }
 
-.status-badge.approved {
+.task-page-admin .status-badge.approved {
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #065f46 !important;
   /* Xanh lá thẫm tương phản cao */
 }
 
-.status-badge.pending {
+.task-page-admin .status-badge.pending {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.3);
   color: #92400e !important;
   /* Cam nâu thẫm tương phản cao */
 }
 
-.status-badge.rejected {
+.task-page-admin .status-badge.rejected {
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: var(--color-red-800) !important;
@@ -2136,13 +2093,14 @@
 }
 
 /* 🌟 Premium Metrics Badges */
-.metric-badges {
+.task-page-admin .metric-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
 
-.metric-badge {
+.task-page-admin .metric-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2153,13 +2111,13 @@
   transition: all 0.24s;
 }
 
-.metric-badge.open {
+.task-page-admin .metric-badge.open {
   background: rgba(201, 154, 44, 0.12);
   color: var(--color-gold);
   border: 1px solid rgba(201, 154, 44, 0.3);
 }
 
-.metric-badge.done {
+.task-page-admin .metric-badge.done {
   background: rgba(16, 185, 129, 0.12);
   color: #065f46;
   border: 1px solid rgba(16, 185, 129, 0.25);
@@ -2244,7 +2202,7 @@
 }
 
 /* Assigned task edit/delete actions */
-.assigned-task-item {
+.assigned-task-item.is-manageable {
   position: relative;
   padding-right: 92px;
 }
@@ -2298,7 +2256,7 @@
 }
 
 @media (max-width: 700px) {
-  .assigned-task-item {
+  .assigned-task-item.is-manageable {
     padding-right: 16px;
   }
 

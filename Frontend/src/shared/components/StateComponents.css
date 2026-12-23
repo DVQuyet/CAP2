@@ -1,4 +1,4 @@
-/* Trạng thái chờ / trống / lỗi dùng chung. Dùng currentColor + nền mờ để hợp cả nền sáng lẫn nền tối. */
+/* Trạng thái chờ / trống / lỗi dùng chung. */
 .state-sr-only {
   position: absolute;
   width: 1px;
@@ -54,15 +54,16 @@
   justify-items: center;
   gap: 8px;
   padding: 28px 16px;
-  border: 1px dashed rgba(127, 127, 127, 0.45);
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: var(--radius-2xl);
   text-align: center;
-  color: inherit;
+  color: var(--text);
 }
 
 .state-box.is-error {
   border-color: rgba(220, 38, 38, 0.5);
-  background: rgba(220, 38, 38, 0.07);
+  background: color-mix(in srgb, var(--color-red-600) 6%, var(--surface));
 }
 
 .state-icon {
@@ -75,9 +76,7 @@
   opacity: 1;
 }
 
-.state-title {
-  font-size: var(--fs-base);
-}
+.state-title { font-size: var(--fs-base); }
 
 .state-hint {
   margin: 0;
@@ -93,8 +92,8 @@
   padding: 8px 20px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-gold);
-  color: var(--color-white);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 800;
   cursor: pointer;
 }

@@ -64,12 +64,12 @@
 .url-sep {
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--color-slate-500);
+  color: inherit;
   white-space: nowrap;
 }
 
 .url-field {
-  flex: 1;
+  flex: 1; min-width: 0;
   border: 1px solid var(--color-slate-200);
   border-radius: var(--radius-md);
   padding: 8px 12px;

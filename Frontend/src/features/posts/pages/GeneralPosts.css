@@ -77,7 +77,7 @@
   font-size: var(--fs-base);
 }
 
-.feed-mini-card span,
+.feed-mini-card > span,
 .feed-mini-card p {
   margin: 0;
   color: #76533d;
@@ -146,9 +146,11 @@
   padding-top: 0.75rem;
 }
 
+.feed-composer-actions button,
+.post-type-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .feed-composer-actions button {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
   border: 0;
   border-radius: var(--radius-lg);
   background: rgba(146, 48, 35, 0.08);
@@ -302,6 +304,7 @@
   transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
+.post-primary-btn .material-symbols-outlined { color: inherit; }
 .post-primary-btn {
   min-height: 42px;
   padding: 0 16px;
@@ -681,11 +684,7 @@
   box-shadow: 0 10px 22px rgba(74, 22, 15, 0.18);
 }
 
-.post-type-tabs .material-symbols-outlined {
-  vertical-align: middle;
-  margin-right: 6px;
-  font-size: 20px;
-}
+.post-type-tabs .material-symbols-outlined { font-size: 20px; }
 
 .feed-post-media video,
 .feed-post-video,
@@ -740,7 +739,7 @@
 }
 
 /* AI soạn giúp bài đăng */
-.post-ai { display: grid; gap: 8px; }
+.post-ai { display: grid; gap: 8px; margin-block: 16px; }
 .post-ai-toggle,
 .post-ai-run {
   display: inline-flex;
