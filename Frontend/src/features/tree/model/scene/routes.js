@@ -27,7 +27,9 @@ export function resolveRouteAxis(route, parentNode, childNodes) {
   const configured = String(route?.axis || "").toLowerCase();
   if (configured === "horizontal" || configured === "vertical") return configured;
 
-  if (childNodes.length <= 1) {
+  if (childNodes.length === 1) {
+    // Con ở hàng dưới vẫn vào từ mép trên, dù nhánh khác đẩy thẻ ra xa theo chiều ngang.
+    if (topY(childNodes[0]) >= bottomY(parentNode)) return "horizontal";
     const dx = Math.abs(centerX(childNodes[0]) - centerX(parentNode));
     const dy = Math.abs(centerY(childNodes[0]) - centerY(parentNode));
     return dy >= dx * 0.7 ? "horizontal" : "vertical";

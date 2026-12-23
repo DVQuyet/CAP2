@@ -1,5 +1,6 @@
 // Ghi lại ảnh chuẩn của lõi vẽ cây sau khi CỐ Ý đổi cách vẽ:  node tests/fixtures/treeSceneUpdate.js
 // In ra phần nào của mẫu nào đổi mã băm để người sửa kiểm lại trước khi commit.
+// Đợt 2.7: con duy nhất ở hàng dưới nối vào mép trên, tách nhánh của vợ ba khỏi đường hôn nhân.
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { SAMPLE_NAMES, buildSample } from "./treeSamples.js";
@@ -11,7 +12,14 @@ const previous = JSON.parse(readFileSync(file, "utf8"));
 const next = {};
 const changed = [];
 for (const name of SAMPLE_NAMES) {
-  next[name] = digestSample(captureSample(treeSceneApi, buildSample(name)));
+  const sample = buildSample(name);
+  const capture = captureSample(treeSceneApi, sample);
+  const { references, ...digests } = digestSample(capture);
+  next[name] = {
+    people: sample.people.length, families: sample.families.length,
+    nodes: capture.screen.nodes.length, lines: capture.screen.lines.length,
+    references, ...digests,
+  };
   Object.keys(next[name]).forEach((key) => {
     if (previous[name]?.[key] !== next[name][key]) changed.push(`${name}.${key}`);
   });

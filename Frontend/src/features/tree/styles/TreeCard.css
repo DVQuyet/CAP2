@@ -9,6 +9,7 @@
     --tc-name-size: calc(var(--fte-card-name-size, 17px) * 0.92);
     --tc-name-weight: 700;
     --tc-name-leading: 1.3;
+    --tc-far-name-max: 52px;
     --tc-meta-size: 12px;
     --tc-meta-weight: 500;
     --tc-surface: var(--t-surface);
@@ -68,6 +69,7 @@
 
 .fte-coupleHalf {
     position: relative;
+    min-height: 0;
     cursor: inherit;
     transition: background-color var(--tc-motion);
 }
@@ -146,12 +148,15 @@
 .fte2-cardText {
     flex: 1 1 auto;
     min-width: 0;
+    max-height: 100%;
+    overflow: hidden;
     display: grid;
     gap: 2px;
     text-align: left;
 }
 
-.fte-shell.is-mobile :is(.fte-personCard, .fte-coupleCard):not(.is-overview) {
+.fte-shell.is-mobile :is(.fte-personCard, .fte-coupleCard):not(.is-overview),
+.fte-canvas.is-zoomFar :is(.fte-personCard, .fte-coupleCard) {
     --tc-name-display: block;
     --tc-name-space: nowrap;
     --tc-call-name-display: inline;
@@ -204,13 +209,12 @@
 /* ===== Thẻ vợ chồng: hai nửa cùng chiều cao, nút thắt ở giữa ===== */
 .fte-coupleCard {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
     padding: 0;
 }
 
 .fte-coupleCard.is-vertical {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
 }
 
 .fte-coupleHalf:first-child {
@@ -384,16 +388,12 @@
     display: none;
 }
 
-.fte-canvas.is-zoomFar .fte2-cardText {
-    text-align: center;
-}
-
 .fte-canvas.is-zoomFar .fte-cardName {
-    font-size: calc(var(--tc-name-size) * var(--fte2-zoom-comp, 1));
+    font-size: min(var(--tc-far-name-max), calc(var(--tc-name-size) * var(--fte2-zoom-comp, 1)));
     line-height: 1.15;
 }
 
-.fte-shell.fte2.is-mobile .fte-cardName {
+.fte-shell.fte2.is-mobile .fte-canvas:not(.is-zoomFar) .fte-cardName {
     font-size: max(var(--tc-name-size), min(calc(var(--fte-card-name-size, 17px) * var(--tc-mobile-name-boost)),
         calc(var(--tc-mobile-name-min) * var(--fte-inv-scale, 1))));
 }

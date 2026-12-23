@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fitTreeViewport } from "../src/features/tree/model/viewportFit.js";
+import { MOBILE_TREE_NAME } from "../src/features/tree/model/config.js";
+import { buildSample } from "./fixtures/treeSamples.js";
+import { treeSceneApi } from "./fixtures/treeSceneApi.js";
 
 const phone = { width: 358, height: 680 };
 const card = (x, y, width = 240) => ({ x, y, width, height: 100 });
@@ -27,4 +30,32 @@ test("khung máy tính vẫn giữ khoảng lề và phần dành cho nhãn đ�
   assert.equal(x, 92);
   assert.equal(scale, (1280 - 184) / 1200);
   assert.equal(y + 150 * scale, 400);
+});
+
+test("Vừa màn hình thu đủ 120 người ở cả hai cỡ, không hạ mức zoom khi mở cây", () => {
+  const sample = buildSample("random120");
+  const { people, references } = treeSceneApi.layout(sample.people, sample.families, sample.childRows);
+  const { nodes } = treeSceneApi.buildDisplayTree(people, sample.families, sample.childRows, { referencePlacements: references });
+  for (const viewport of [phone, { width: 1280, height: 800 }]) {
+    const mobile = viewport === phone;
+    const options = { mobile, fontSize: 17, laneGutter: mobile ? 0 : 120 };
+    const initial = fitTreeViewport(nodes, viewport, options);
+    const { x, y, scale } = fitTreeViewport(nodes, viewport, { ...options, fitAll: true });
+    assert.equal(initial.scale, mobile ? MOBILE_TREE_NAME.minPx / (17 * MOBILE_TREE_NAME.maxBoost) : 0.2);
+    assert.ok(scale > 0 && scale < (mobile ? 0.08 : 0.18));
+    const side = mobile ? 16 : 92;
+    for (const node of nodes) {
+      assert.ok(x + (node.x - options.laneGutter) * scale >= side - 0.001);
+      assert.ok(x + (node.x + node.width) * scale <= viewport.width - side + 0.001);
+      assert.ok(y + node.y * scale >= (mobile ? MOBILE_TREE_NAME.titleClearance : 92) - 0.001);
+      assert.ok(y + (node.y + node.height) * scale <= viewport.height - (mobile ? MOBILE_TREE_NAME.dockClearance : 92) + 0.001);
+    }
+  }
+});
+
+test("Vừa màn hình cũng thu theo chiều cao khi cây hẹp nhưng có nhiều đời", () => {
+  const nodes = [card(0, 0), card(0, 7900)];
+  const { scale, y } = fitTreeViewport(nodes, phone, { mobile: true, fitAll: true });
+  assert.equal(scale, (phone.height - MOBILE_TREE_NAME.titleClearance - MOBILE_TREE_NAME.dockClearance) / 8000);
+  assert.equal(y, MOBILE_TREE_NAME.titleClearance);
 });

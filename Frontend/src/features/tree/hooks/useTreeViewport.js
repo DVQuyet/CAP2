@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { nextRenderWindow, viewRectFromTransform, zoomLevelFor } from "../utils/tree-editor/treeViewport";
+import { nextRenderWindow, viewRectFromTransform } from "../utils/tree-editor/treeViewport.js";
+import { cardMiddleName, cardZoomLevel } from "../model/cardLabels.js";
 import { MOBILE_TREE_NAME } from "../model/config.js";
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -11,22 +12,28 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRef, initialScale, farZoomTextTarget }) {
   const listenersRef = useRef(new Set());
   const windowRef = useRef(null);
-  const [zoomLevel, setZoomLevel] = useState(() => zoomLevelFor(initialScale));
+  const [zoomLevel, setZoomLevel] = useState(() => cardZoomLevel(initialScale));
   const [renderWindow, setRenderWindow] = useState(null);
 
   const applyCanvasVars = useCallback(() => {
     const element = canvasRef.current;
     if (!element) return;
-    const scale = Math.max(scaleRef.current || 1, 0.12);
+    const scale = scaleRef.current || 1;
     // Khi thu nhỏ, phóng chữ trên thẻ để tên vẫn đọc được (thu phóng theo ngữ nghĩa).
     element.style.setProperty("--fte2-zoom-comp", clamp(farZoomTextTarget / scale, 1, 3).toFixed(3));
     element.style.setProperty("--tc-mobile-meta-display", scale * MOBILE_TREE_NAME.metaPx < MOBILE_TREE_NAME.minPx ? "none" : "block");
     element.style.setProperty("--fte-inv-scale", (1 / scale).toFixed(3));
   }, [canvasRef, farZoomTextTarget, scaleRef]);
 
-  // Canvas có thể được gắn lại (sau khi tải xong): mỗi lần render ghi lại biến CSS, rất rẻ.
+  // Canvas có thể được gắn lại sau khi tải xong, thẻ đổi theo cửa sổ vẽ.
   useLayoutEffect(() => {
     applyCanvasVars();
+    // Chỉ bổ sung tên đệm cho nhãn có sẵn khi React dựng thẻ, không đo DOM lúc kéo/zoom.
+    if (zoomLevel !== "far" || !canvasRef.current) return;
+    for (const label of canvasRef.current.querySelectorAll(".fte-cardCallName")) {
+      const middle = cardMiddleName(label.previousElementSibling?.textContent ?? "");
+      if (label.dataset.middle !== middle) label.dataset.middle = middle;
+    }
   });
 
   const setScale = useCallback((scale) => {
@@ -34,7 +41,7 @@ export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRe
     if (next === scaleRef.current) return;
     scaleRef.current = next;
     applyCanvasVars();
-    setZoomLevel(zoomLevelFor(next));
+    setZoomLevel(cardZoomLevel(next));
     listenersRef.current.forEach((listener) => listener());
   }, [applyCanvasVars, initialScale, scaleRef]);
 
@@ -47,7 +54,8 @@ export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRe
     const viewport = viewportRef.current;
     if (!viewport) return;
     const view = viewRectFromTransform(state, viewport.clientWidth, viewport.clientHeight);
-    const next = nextRenderWindow(windowRef.current, view);
+    // Dưới sàn 1% của viewRectFromTransform, nút vừa màn hình cần vẽ cả cây.
+    const next = state.scale < 0.01 ? null : nextRenderWindow(windowRef.current, view);
     if (next === windowRef.current) return;
     windowRef.current = next;
     setRenderWindow(next);

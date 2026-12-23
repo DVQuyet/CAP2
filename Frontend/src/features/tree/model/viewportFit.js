@@ -5,7 +5,7 @@ import { mobileFocusPosition } from "./mobileViewport.js";
 
 export const MOBILE_MIN_ZOOM = 0.12;
 
-export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter = 0, fontSize, focusNode }) {
+export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter = 0, fontSize, focusNode, fitAll = false }) {
   const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (const node of nodes) {
     const x = toInt(node.x);
@@ -30,14 +30,15 @@ export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter =
   const fitScale = Math.min(usableWidth / treeWidth, usableHeight / treeHeight);
 
   const floor = readable ? MOBILE_TREE_NAME.minPx / (fontSize * MOBILE_TREE_NAME.maxBoost) : MOBILE_MIN_ZOOM;
-  if (mobile && (readable ? fitScale : usableWidth / treeWidth) < floor) {
+  if (!fitAll && mobile && (readable ? fitScale : usableWidth / treeWidth) < floor) {
     const anchor = focusNode || findTopCard(nodes, bounds.top, treeCenterX, readable);
     const scale = clamp(Math.min(usableWidth / anchor.width, usableHeight / anchor.height), MOBILE_MIN_ZOOM, readable ? floor : 0.3);
     return readable ? mobileFocusPosition(nodes, anchor, { width, scale, padding: horizontalPadding, top: topPadding, usableHeight })
       : { x: width / 2 - centerX(anchor) * scale, y: topPadding - bounds.top * scale, scale };
   }
 
-  const scale = clamp(fitScale, mobile ? MOBILE_MIN_ZOOM : 0.2, 1);
+  // setTransform cho phép thu cả cây dưới minScale của cử chỉ và nút zoom tay.
+  const scale = fitAll ? Math.min(fitScale, 1) : clamp(fitScale, mobile ? MOBILE_MIN_ZOOM : 0.2, 1);
   const y = treeHeight * scale > usableHeight
     ? topPadding - bounds.top * scale
     : centerScreenY - (bounds.top + treeHeight / 2) * scale;

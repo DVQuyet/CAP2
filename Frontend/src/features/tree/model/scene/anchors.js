@@ -94,7 +94,7 @@ export function buildUnionAnchors({ nodes, nodeByPersonId, nodeByFamilyId, model
       ...(beside || packed ? {} : { key: `${first.id}:${second.id}` }),
       d: union.d,
     });
-    unionAnchors.set(familyId, union.anchor);
+    unionAnchors.set(familyId, beside || packed ? union.anchor : { ...union.anchor, belowCards: true });
   });
   return { unionAnchors, unionConnectors };
 }

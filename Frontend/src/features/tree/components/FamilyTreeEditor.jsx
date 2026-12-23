@@ -2542,7 +2542,7 @@ const submitCreateDialog = async () => {
     fitToPersonIdsRef.current = fitToPersonIds;
   }, [fitToPersonIds]);
 
-  const fitTreeToScreen = useCallback((duration = 320, initial = false) => {
+  const fitTreeToScreen = useCallback((duration = 320, { initial, fitAll } = {}) => {
     const api = transformApiRef.current;
     const viewport = viewportRef.current;
     if (!api?.setTransform || !viewport || !displayNodes.length) return false;
@@ -2550,7 +2550,7 @@ const submitCreateDialog = async () => {
     if (!rect.width || !rect.height) return false;
 
     const { x, y, scale } = fitTreeViewport(displayNodes, rect, {
-      mobile: isTreeMobile,
+      mobile: isTreeMobile, fitAll,
       laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
       fontSize: initial ? treeStyle.fontSize : undefined,
       focusNode: initial ? displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
@@ -2584,7 +2584,7 @@ const submitCreateDialog = async () => {
 
     let verifyTimer = 0;
     const timer = window.setTimeout(() => {
-      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360, isTreeMobile);
+      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360, { initial: isTreeMobile });
       if (!targetScale) return;
       lastAutoFitKeyRef.current = autoFitSignature;
       if (isTreeMobile) return;
@@ -2916,7 +2916,7 @@ const submitCreateDialog = async () => {
               {!loading && people.length > 0 ? (
                 <TreeZoomControls
                   scaleStore={scaleStore} minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18} maxScale={2.6} compact={isTreeMobile}
-                  onZoomIn={() => zoomIn(0.16, motionMs(180))} onZoomOut={() => zoomOut(0.16, motionMs(180))} onFit={() => fitTreeToScreen(260)}
+                  onZoomIn={() => zoomIn(0.16, motionMs(180))} onZoomOut={() => zoomOut(0.16, motionMs(180))} onFit={() => fitTreeToScreen(260, { fitAll: true })}
                   onGoToMe={handleFindMe} onGoToFounder={handleGoToFounder} fullscreen={treeFullscreen} onToggleFullscreen={toggleTreeFullscreen}
                 />
               ) : null}

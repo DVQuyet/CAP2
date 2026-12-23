@@ -73,6 +73,9 @@
     z-index: 30;
     top: -20px;
     right: 6px;
+    scale: max(1, var(--fte-inv-scale, 1));
+    transform-origin: right bottom;
+    width: max-content;
     display: flex;
     align-items: center;
     gap: 2px;
@@ -82,6 +85,16 @@
     background: var(--tc-surface);
     box-shadow: var(--tc-shadow-raised);
     animation: fte-cardToolbarIn 0.14s ease;
+}
+
+.fte-canvas.is-zoomFar .fte-cardToolbar {
+    right: 50%;
+    translate: 50% 0;
+    transform-origin: center bottom;
+}
+
+:is(.fte-personCard, .fte-coupleCard):has(.fte-cardToolbar) {
+    z-index: 3;
 }
 
 @keyframes fte-cardToolbarIn {
@@ -176,7 +189,21 @@
     color: var(--t-muted);
 }
 
-/* ===== Mức chi tiết theo zoom (canvas: is-zoomMid 35–70%, is-zoomFar dưới 35% ở TreeCard.css) ===== */
+/* Xếp tên gọi trước, rồi thêm tên đệm bên trái. Nếu thiếu chỗ chỉ tên đệm xuống hàng và bị ẩn. */
+.fte-canvas.is-zoomFar .fte-cardCallName {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    place-content: start center;
+    gap: 1em 0.25em;
+    height: 1lh;
+    overflow: hidden;
+}
+
+.fte-canvas.is-zoomFar .fte-cardCallName[data-middle]:not([data-middle=""])::after {
+    content: attr(data-middle);
+}
+
+/* ===== Mức chi tiết theo zoom ===== */
 .fte-canvas.is-zoomMid .fte2-avatar,
 .fte-canvas.is-zoomMid .fte-cornerBadge,
 .fte-canvas.is-zoomMid .fte-coupleStatus {

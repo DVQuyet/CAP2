@@ -1,6 +1,6 @@
 // Đường nối của cây: đường hôn nhân giữa các thẻ riêng và đường từ cha mẹ xuống con.
 // Mỗi phần tử là một đường vẽ ({ d, ... }) hoặc một tay nắm chỉnh đường (type "route-control", có x, y thay cho d).
-import { CHILD_LINE_COLOR } from "../config.js";
+import { CHILD_LINE_COLOR, UNION_CONNECTOR_STEP } from "../config.js";
 import { asArray, averageOf, bottomY, centerX, centerY, leftX, rightX, roundedElbow, topY } from "../geometry.js";
 import { isAdoptiveChildType, isStepChildType } from "../unions.js";
 import { boundedRoute, resolveParentAnchor, resolveRouteAxis } from "./routes.js";
@@ -82,9 +82,12 @@ function routeHorizontal(ctx, write) {
   const childXs = childNodes.map(centerX);
   const minChildTop = Math.min(...childNodes.map(topY));
   const parentAnchor = resolveParentAnchor(route, parentNode, { x: centerX(parentNode), y: parentBottom });
-  const minBusY = parentBottom + 30;
+  // Nhánh con duy nhất đi trong khe giữa đường hôn nhân vòng dưới và thanh ngang của các con khác.
+  const underUnion = parentNode.belowCards && childNodes.length === 1;
+  const minBusY = parentBottom + (underUnion ? UNION_CONNECTOR_STEP : 30);
   const maxBusY = Math.max(minBusY, minChildTop - 28);
-  const naturalBusY = Math.round(parentBottom + Math.max(34, (minChildTop - parentBottom) * 0.46));
+  const drop = underUnion ? UNION_CONNECTOR_STEP * 1.5 : Math.max(34, (minChildTop - parentBottom) * 0.46);
+  const naturalBusY = Math.round(parentBottom + drop);
   const busY = boundedRoute(route, "baseY", "childJoinY", naturalBusY, minBusY, maxBusY);
   const childLeft = Math.min(...childXs);
   const childRight = Math.max(...childXs);
@@ -92,7 +95,7 @@ function routeHorizontal(ctx, write) {
   const minTrunkX = Math.min(parentAnchor.x, childLeft) - reach;
   const maxTrunkX = Math.max(parentAnchor.x, childRight) + reach;
   // Một người con lệch tâm ít (do làm tròn theo lưới): kẻ thẳng xuống thay vì gấp khúc.
-  const straightDown = childNodes.length === 1 && Math.abs(childXs[0] - parentAnchor.x) <= 24;
+  const straightDown = !underUnion && childNodes.length === 1 && Math.abs(childXs[0] - parentAnchor.x) <= 24;
   const trunkX = boundedRoute(route, "trunkX", "parentBranchX", straightDown ? childXs[0] : parentAnchor.x, minTrunkX, maxTrunkX);
   const branches = childNodes.map((childNode, index) => {
     const routeKey = `childX:${childNode.id}`;
