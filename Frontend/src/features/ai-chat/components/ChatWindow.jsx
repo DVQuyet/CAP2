@@ -8,7 +8,7 @@ import { buildContextualSuggestions, getLatestAssistantAnnouncement } from "../m
 import useChatAutoScroll from "../hooks/useChatAutoScroll";
 import useChatConversation from "../hooks/useChatConversation";
 import useOnlineStatus from "../hooks/useOnlineStatus";
-import useVisualViewport from "../hooks/useVisualViewport";
+import useVisualViewport, { FULLSCREEN_QUERY } from "../hooks/useVisualViewport";
 import ChatComposer from "./ChatComposer";
 import ChatStatusBanners from "./ChatStatusBanners";
 import MessageBubble from "./MessageBubble";
@@ -17,7 +17,6 @@ import TypingIndicator from "./TypingIndicator";
 
 const MAX_RENDERED_MESSAGES = 120;
 const COLD_START_DELAY_MS = 5000;
-const MOBILE_QUERY = "(max-width: 480px)";
 
 function ChatHeader({ hasMessages, confirmClear, onToggleClear, onClose }) {
   const { t } = useTranslation();
@@ -61,8 +60,8 @@ function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, messag
   const scrollLabel = unreadCount > 0 ? t("aiChat.scrollToLatestUnread", { count: unreadCount }) : t("aiChat.scrollToLatest");
   return (
     <div className="ai-chat-body">
+      <ChatStatusBanners {...bannersProps} />
       <div className="ai-chat-messages" ref={listRef} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">
-        <ChatStatusBanners {...bannersProps} />
         {showWelcome ? <ChatWelcome onPick={onPick} /> : null}
         {messages.map((message) => (
           <MessageBubble key={message.id} message={message} loading={loading} onCandidatePick={onCandidatePick} onRetry={onRetry} onViewOnTree={onViewOnTree} />
@@ -121,7 +120,7 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
     if (isTreePath(location.pathname) && url.startsWith(location.pathname)) {
       window.dispatchEvent(new CustomEvent(TREE_FOCUS_EVENT, { detail: { focus: personIds[0], highlight: personIds, path: pathIds } }));
     } else navigate(url);
-    if (window.matchMedia?.(MOBILE_QUERY).matches) onClose?.();
+    if (window.matchMedia?.(FULLSCREEN_QUERY).matches) onClose?.();
   };
   const handleCandidatePick = (candidate) => {
     const label = candidate.label || candidate.description || `${candidate.name}${candidate.generation ? t("aiChat.generationParen", { n: candidate.generation }) : ""}`;

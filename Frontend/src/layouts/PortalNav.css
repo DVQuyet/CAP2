@@ -156,7 +156,7 @@
   .admin-portal-container .admin-top-header,
   .manager-portal-container .manager-top-header,
   .member-portal-container .member-topbar {
-    z-index: 60;
+    z-index: var(--z-topbar);
   }
 
   .admin-portal-container .portal-menu-button,
@@ -165,7 +165,7 @@
     position: fixed;
     left: max(16px, env(safe-area-inset-left));
     bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 65;
+    z-index: var(--z-fab);
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;

@@ -1,7 +1,7 @@
 .profile-drawer-layer {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: var(--z-overlay);
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
@@ -454,7 +454,7 @@
 .avatar-editor-modal {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: 1.5rem;

@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-export default function FamilyPathVisualizer({ pathVisualizer }) {
+export default function FamilyPathVisualizer({ crumbs }) {
   const { t } = useTranslation();
-  const crumbs = pathVisualizer?.breadcrumb || [];
-  if (!crumbs.length) return null;
 
   return (
     <ol className="ai-path-visualizer" aria-label={t("aiChat.pathLabel")}>

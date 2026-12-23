@@ -15,7 +15,7 @@ const ensureCenteredNoticeStyles = () => {
     .genealogy-notice-overlay {
       position: fixed;
       inset: 0;
-      z-index: 2147483000;
+      z-index: var(--z-confirm);
       display: flex;
       align-items: center;
       justify-content: center;

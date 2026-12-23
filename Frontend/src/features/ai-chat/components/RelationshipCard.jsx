@@ -9,7 +9,9 @@ export default function RelationshipCard({ message }) {
   const source = metadata.sourcePerson?.name;
   const target = metadata.targetPerson?.name;
 
-  if (!label && !metadata.pathVisualizer) return null;
+  const crumbs = metadata.pathVisualizer?.breadcrumb;
+  if (Array.isArray(metadata.relationshipPath) && !metadata.relationshipPath.length) return null;
+  if (!Array.isArray(crumbs) || crumbs.length < 2) return null;
 
   return (
     <section className="ai-relationship-card" aria-label={t("aiChat.relationEyebrow")}>
@@ -20,7 +22,7 @@ export default function RelationshipCard({ message }) {
           {source && target ? <small className="ai-relationship-sub">{t("aiChat.relationOf", { target, source })}</small> : null}
         </header>
       ) : null}
-      <FamilyPathVisualizer pathVisualizer={metadata.pathVisualizer} />
+      <FamilyPathVisualizer crumbs={crumbs} />
     </section>
   );
 }

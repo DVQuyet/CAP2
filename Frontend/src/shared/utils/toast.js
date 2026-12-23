@@ -5,7 +5,7 @@ const STYLE_ID = "app-toast-style";
 const DURATION_MS = 4500;
 
 const STYLE = `
-#${CONTAINER_ID}{position:fixed;top:16px;right:16px;z-index:100000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px));pointer-events:none}
+#${CONTAINER_ID}{position:fixed;top:16px;right:16px;z-index:var(--z-toast);display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px));pointer-events:none}
 .app-toast{pointer-events:auto;padding:12px 14px;border-radius:10px;background:#1f2937;color:#fff;font-size:14px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.2);border-left:4px solid #6b7280;cursor:pointer;animation:app-toast-in .18s ease-out;word-break:break-word}
 .app-toast--success{border-left-color:#16a34a}
 .app-toast--error{border-left-color:#dc2626}

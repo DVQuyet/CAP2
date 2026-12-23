@@ -68,11 +68,21 @@
   --fs-base: 1rem;
   --fs-13: 13px;
   --fs-14: 14px;
-  /* Lớp z-index (các lớp phủ). Giá trị 1-80 trong từng component vẫn để cục bộ. */
-  --z-overlay: 9000;
-  --z-modal: 9999;
-  --z-toast: 10000;
+  /* Thanh trên chứa chuông và nút Menu. Chat toàn màn hình che thanh trên nhưng vẫn dưới ngăn kéo. */
   --z-sticky: 1000;
+  --z-fab: 2000;
+  --z-chat: 3000;
+  --z-topbar: 4000;
+  --z-popover: 5000;
+  --z-chat-fullscreen: 5500;
+  --z-drawer-backdrop: 6000;
+  --z-drawer: 7000;
+  --z-tree-fullscreen: 8000;
+  --z-overlay: 9000;
+  --z-sheet: 9100;
+  --z-modal: 9500;
+  --z-confirm: 9900;
+  --z-toast: 10000;
   /* Bóng đổ hay lặp (chưa thay thế hàng loạt) */
   --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05);
   --shadow-pop: 0 8px 18px rgba(0, 0, 0, 0.18);

@@ -231,13 +231,6 @@
 
 /* ---------- Đường quan hệ dễ đọc trên màn hẹp (<= 480px): dạng bước dọc không cụt mũi tên ---------- */
 @media (max-width: 480px) {
-  .ai-chat-widget .ai-chat-window,
-  body:has(.fte-mobileTreeBar) .ai-chat-widget .ai-chat-window {
-    top: var(--ai-vv-top, 0px);
-    bottom: auto;
-    height: var(--ai-vvh, 100dvh);
-  }
-
   .ai-composer-hint {
     display: none;
   }
