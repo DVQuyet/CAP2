@@ -7,6 +7,17 @@ import CoupleCard from "./CoupleCard";
 import ReferenceCard from "./ReferenceCard";
 import TreeNodeCard from "./TreeNodeCard";
 
+// Núm chỉnh chỉ hiện cho đường đang rê. Đánh dấu thẳng trên DOM để rê chuột không làm React vẽ lại lớp đường nối.
+const TRUNK_KEYS = new Set(["parentAnchor", "trunkX", "parentBranchY"]);
+const hoverKey = (line) => `${Number(line.familyId)}:${TRUNK_KEYS.has(line.routeKey) ? "trunk" : line.routeKey}`;
+function markHoveredLine(event) {
+  const svg = event.currentTarget;
+  const key = event.type === "pointerleave" ? "" : event.target.dataset?.line ?? event.target.closest?.("[data-line]")?.dataset.line ?? "";
+  if ((svg.dataset.hover || "") === key) return;
+  svg.dataset.hover = key;
+  svg.querySelectorAll(".fte-lineControl").forEach((control) => control.toggleAttribute("data-hot", key !== "" && control.dataset.line === key));
+}
+
 const lineDragKey = (line) => `${Number(line.familyId)}:${line.routeKey || "baseY"}`;
 
 function lineClassName(line, { selectedRelatedIds, pathHighlight, canEditAll, draggingLineId }) {
@@ -51,12 +62,14 @@ export const TreeLinesLayer = memo(function TreeLinesLayer({
 }) {
   const classContext = { selectedRelatedIds, pathHighlight, canEditAll, draggingLineId };
   return (
-    <svg className="fte-lines" width={width} height={height} aria-hidden={false}>
+    <svg className="fte-lines" width={width} height={height} aria-hidden={false}
+      onPointerOver={canEditAll ? markHoveredLine : undefined} onPointerLeave={canEditAll ? markHoveredLine : undefined}>
       {lines.filter((line) => line.type !== "route-control").map((line, index) => (
         <path
           key={line.id || `${line.type}-${index}`}
           className={lineClassName(line, classContext)}
           d={line.d}
+          data-line={canEditAll && line.dragAxis ? hoverKey(line) : undefined}
           style={line.color ? { "--line-color": line.color } : undefined}
           onPointerDown={canEditAll && line.dragAxis ? (event) => onLinePointerDown(event, line) : undefined}
         />
@@ -66,6 +79,7 @@ export const TreeLinesLayer = memo(function TreeLinesLayer({
           key={line.id}
           className={`fte-lineControl ${line.dragAxis ? `is-axis-${line.dragAxis}` : ""} ${draggingLineId === lineDragKey(line) ? "is-dragging" : ""}`}
           transform={`translate(${line.x}, ${line.y})`}
+          data-line={hoverKey(line)}
           onPointerDown={(event) => onLinePointerDown(event, line)}
         >
           <RouteControlGlyph axis={line.dragAxis} />

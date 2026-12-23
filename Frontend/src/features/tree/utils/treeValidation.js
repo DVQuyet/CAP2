@@ -60,6 +60,25 @@ function add(errors, personId, message) {
   errors.get(id).push(message);
 }
 
+// Người còn sống chưa có tài khoản: việc nên làm, không phải lỗi dữ liệu nên không tính vào số lỗi của cây.
+export function peopleWithoutAccount(people = []) {
+  return asArray(people).filter((person) => Number(person.is_living) !== 0 && !toId(person.account_id));
+}
+
+// Nguồn số lỗi duy nhất của trang cây và hộp "Kiểm tra gia phả": lỗi hồ sơ tính tại chỗ cộng vấn đề máy chủ báo
+// (bỏ mục đã xác nhận và mục gợi ý) và người lệch đời. Trả Map<id người, danh sách lỗi>.
+export function mergeAuditErrors(errors, audit, generationMessage) {
+  const merged = new Map([...errors].map(([id, messages]) => [id, [...messages]]));
+  const addOnce = (personId, message) => {
+    if (!merged.get(toId(personId))?.includes(message)) add(merged, personId, message);
+  };
+  asArray(audit?.issues)
+    .filter((issue) => !issue.confirmed && issue.severity !== "notice")
+    .forEach((issue) => asArray(issue.person_ids).forEach((id) => addOnce(id, issue.message)));
+  asArray(audit?.generation_changes).forEach((change) => addOnce(change.person_id, generationMessage(change)));
+  return merged;
+}
+
 export function validateTreeData(people = [], families = [], childRows = []) {
   const errors = new Map();
   const peopleById = new Map(asArray(people).map((person) => [Number(person.id), person]));
@@ -69,7 +88,6 @@ export function validateTreeData(people = [], families = [], childRows = []) {
     const name = person?.display_name || [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim();
     if (!String(name || "").trim()) add(errors, person.id, "Thiếu tên");
     if (![1, 2].includes(Number(person.gender))) add(errors, person.id, "Thiếu hoặc sai giới tính");
-    if (Number(person.is_living) !== 0 && !toId(person.account_id)) add(errors, person.id, "Chưa liên kết tài khoản");
     const futureBirth = birthDateFutureMessage(person);
     if (futureBirth) add(errors, person.id, futureBirth);
   });

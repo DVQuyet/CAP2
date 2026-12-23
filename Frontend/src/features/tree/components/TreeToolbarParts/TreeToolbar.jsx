@@ -22,7 +22,7 @@ export default function TreeToolbar({ search, rootSelector, displayMode, onDispl
   return (
     <div className="fte2-toolbar" role="toolbar" aria-label={t("tree.toolbar.actions")}>
       <div className="fte2-toolbarSearch">
-        <TreeSearchPanel variant="compact" showFindMe showClear={Boolean(search.submittedQuery)} {...search} />
+        <TreeSearchPanel variant="compact" showFindMe={false} showClear={Boolean(search.submittedQuery)} {...search} />
       </div>
 
       <div className="tvp-group" role="group" aria-label={t("tree.viewMode.title")}>
@@ -51,11 +51,16 @@ export default function TreeToolbar({ search, rootSelector, displayMode, onDispl
         </div>
 
         <div className="fte2-segmented" role="group" aria-label={t("tree.toolbar.viewMode")}>
-          {[TREE_DISPLAY_MODE.OVERVIEW, TREE_DISPLAY_MODE.DETAIL].map((mode) => (
-            <button key={mode} type="button" className={displayMode === mode ? "is-active" : ""} aria-pressed={displayMode === mode} onClick={() => onDisplayModeChange(mode)}>
-              {t(mode === TREE_DISPLAY_MODE.OVERVIEW ? "tree.toolbar.overview" : "tree.toolbar.detail")}
-            </button>
-          ))}
+          {[TREE_DISPLAY_MODE.OVERVIEW, TREE_DISPLAY_MODE.DETAIL].map((mode) => {
+            const overview = mode === TREE_DISPLAY_MODE.OVERVIEW;
+            const label = t(overview ? "tree.toolbar.overview" : "tree.toolbar.detail");
+            return (
+              <button key={mode} type="button" className={displayMode === mode ? "is-active" : ""} aria-pressed={displayMode === mode} aria-label={label} title={label} onClick={() => onDisplayModeChange(mode)}>
+                <span className="material-symbols-outlined tvp-modeIcon" aria-hidden="true">{overview ? "grid_view" : "badge"}</span>
+                <span className="tvp-modeLabel">{label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

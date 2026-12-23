@@ -2458,7 +2458,7 @@
       "hiddenOldKey": "Old key cannot be displayed",
       "keyCreatedAt": "Created: {{value}}",
       "keyExpiresAt": "Expires: {{value}}",
-      "managerDescription": "Parent, spouse, and child relationships are loaded directly from people, families, and children tables.",
+      "managerDescription": "Add and edit members and their parent, spouse and child relationships directly on the tree.",
       "editorTitle": "Family tree editor",
       "memberCount": "{{count}} members",
       "generatedKeysTitle": "Generated keys",
@@ -2499,7 +2499,7 @@
     },
     "sidebar": {
       "title": "Find Person",
-      "placeholder": "Name, gen, birth date, year",
+      "placeholder": "Name, gen, birth year",
       "findMe": "Find me",
       "search": "Search",
       "noResults": "No matching person found."
@@ -2820,11 +2820,11 @@
       "linkNotAllowed": "This member is not suitable or already linked. Please choose another.",
       "noAccountLinked": "Your account is not linked to a person in the tree yet. Ask the clan manager to link your profile.",
       "validationTitle": "Tree Data Errors",
-      "validationSummary": "{{count}} nodes need fix",
+      "validationSummary": "{{count}} people to fix",
       "validationSuccess": "Tree check: no data errors found.",
-      "validationErrorCount": "Tree check: {{count}} nodes with data errors.",
+      "validationErrorCount": "Tree check: {{count}} people with data errors to fix.",
       "validationFixed": "Tree check: data errors have been resolved.",
-      "validationMore": "{{count}} other errors. Click red nodes to see tooltips.",
+      "validationMore": "{{count}} other errors. People outlined in red on the tree need fixing; hover a card to see why.",
       "constraintViolation": "Constraint Violation Warning",
       "constraintHint": "Click outside to close.",
       "billingLimit": "Usage Limit Reached",
@@ -2836,7 +2836,7 @@
       "genericError": "Operation failed.",
       "multipleFamiliesError": "Please select a specific family/marriage to add a child.",
       "noFamilyError": "A family must be created before adding a child.",
-      "validationRequiresKey": "Please enter the temporary edit key provided by the Manager to use tree validation."
+      "validationRequiresKey": "Please enter the temporary edit key given by your clan manager to check the tree."
     },
     "relations": {
       "spouse": "spouse",
@@ -3003,7 +3003,9 @@
       "confirmed": "đã xác nhận",
       "historicalUnconfirmed": "dữ liệu lịch sử, chưa xác nhận",
       "strict": "người còn sống",
-      "generationMismatch": "{{count}} người có đời chưa khớp với cha mẹ.",
+      "generationMismatch": "{{count}} people have a generation that does not match their parents.",
+      "generationWrong": "Recorded as generation {{from}}, should be {{to}} based on parents",
+      "withoutAccount": "{{count}} living people without a linked account",
       "fixGenerations": "Fix generations from parents",
       "fixGenerationsConfirm": "Cập nhật đời cho {{count}} người theo cha mẹ?",
       "fixGenerationsDone": "Đã cập nhật đời.",

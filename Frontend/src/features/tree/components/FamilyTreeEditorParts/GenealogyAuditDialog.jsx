@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
-import { validateTreeData } from "../../utils/treeValidation.js";
+import { peopleWithoutAccount } from "../../utils/treeValidation.js";
 import { recomputeGenerationsAPI, updateGenealogyPolicyAPI } from "../../api";
 import useGenealogyAuditData from "../../hooks/useGenealogyAuditData.js";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
@@ -65,7 +65,7 @@ function useAuditActions(clanId, onChanged, { audit, reloadAudit, policy, setPol
   return { saving, message, fixGenerations, savePolicy };
 }
 
-function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
+function GenealogyAuditDialogBody({ clanId, people = [], errors, canManage = false, onClose, onFocusPerson, onAudit, onChanged }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState("issues");
   const data = useGenealogyAuditData(clanId, onAudit);
@@ -95,7 +95,7 @@ function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onCl
         <div key={tab} className="fte-auditBody" role="tabpanel" aria-labelledby={`fte-audit-${tab}`}>
           {tab === "issues" && loading && <p>{t("tree.audit.loading")}</p>}
           {tab === "issues" && audit && !loading && (
-            <AuditIssues audit={audit} people={people} onFocusPerson={onFocusPerson} canManage={canManage}
+            <AuditIssues audit={audit} people={people} errors={errors} onFocusPerson={onFocusPerson} canManage={canManage}
               saving={saving} fixGenerations={fixGenerations} />
           )}
           {tab === "overrides" && <AuditOverrides overrides={overrides} />}
@@ -119,11 +119,12 @@ function GenealogyAuditDialogBody({ clanId, people = [], canManage = false, onCl
   );
 }
 
-function AuditIssues({ audit, people, onFocusPerson, canManage, saving, fixGenerations }) {
+function AuditIssues({ audit, people, errors, onFocusPerson, canManage, saving, fixGenerations }) {
   const { t } = useLanguage();
   const peopleById = useMemo(() => new Map(people.map((person) => [Number(person.id), person])), [people]);
-  // API kiểm tra quan hệ và đời. Tách lỗi hồ sơ theo người để không cộng lẫn hai đơn vị đếm.
-  const profileIds = useMemo(() => [...validateTreeData(people).keys()], [people]);
+  // `errors` là đúng Map mà trang cây đang dùng, nên số người có lỗi ở hai nơi luôn bằng nhau.
+  const errorRows = [...(errors || new Map())];
+  const unlinked = useMemo(() => peopleWithoutAccount(people), [people]);
   const issues = (audit?.issues || []).slice().sort((a, b) =>
     SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || Number(a.confirmed) - Number(b.confirmed));
   const generationChanges = audit?.generation_changes || [];
@@ -131,6 +132,9 @@ function AuditIssues({ audit, people, onFocusPerson, canManage, saving, fixGener
   const personButton = (id) => <button key={id} type="button" onClick={() => onFocusPerson?.(id)}>{nameOf(id)}</button>;
   return (
     <>
+      <p className={`fte-auditTotal ${errorRows.length ? "is-error" : ""}`} role="status">
+        {errorRows.length ? t("tree.messages.validationErrorCount", { count: errorRows.length }) : t("tree.audit.allGood")}
+      </p>
       <div className="fte-auditSummary">
         {SEVERITY_ORDER.map((severity) => (
           <span key={severity} className={`is-${severity}`}>
@@ -152,7 +156,6 @@ function AuditIssues({ audit, people, onFocusPerson, canManage, saving, fixGener
           ) : null}
         </div>
       ) : null}
-      {!issues.length && !generationChanges.length && !profileIds.length ? <p className="fte-auditOk">{t("tree.audit.allGood")}</p> : null}
       <ul className="fte-auditList">
         {issues.map((issue, index) => (
           <li key={`${issue.code}-${index}`} className={`is-${issue.severity} ${issue.confirmed ? "is-confirmed" : ""}`}>
@@ -169,10 +172,20 @@ function AuditIssues({ audit, people, onFocusPerson, canManage, saving, fixGener
           </li>
         ))}
       </ul>
-      {profileIds.length > 0 && (
-        <details className="fte-auditProfiles" open={profileIds.length <= 6}>
-          <summary>{t("tree.messages.validationErrorCount", { count: profileIds.length })}</summary>
-          <div className="fte-auditPeople">{profileIds.map(personButton)}</div>
+      {errorRows.length > 0 && (
+        <details className="fte-auditProfiles" open={errorRows.length <= 6}>
+          <summary>{t("tree.messages.validationSummary", { count: errorRows.length })}</summary>
+          <ul className="fte-auditList">
+            {errorRows.map(([id, messages]) => (
+              <li key={id}><div><div className="fte-auditPeople">{personButton(id)}</div><small>{messages.join(" · ")}</small></div></li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {unlinked.length > 0 && (
+        <details className="fte-auditProfiles">
+          <summary>{t("tree.audit.withoutAccount", { count: unlinked.length })}</summary>
+          <div className="fte-auditPeople">{unlinked.map((person) => personButton(person.id))}</div>
         </details>
       )}
     </>

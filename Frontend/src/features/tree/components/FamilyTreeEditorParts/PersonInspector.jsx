@@ -255,15 +255,12 @@ export default function PersonInspector({
             </div>
           ) : null}
 
-          <div className="fte-fieldGroup is-wide">
-            <span className="fte-fieldLabel">{t("tree.inspector.fields.avatarUrl")}</span>
-            <ImageUpload
-              value={form.avatar_url}
-              onUploadSuccess={(url) => setField("avatar_url", url)}
-              disabled={!canEdit}
-              usageType="avatar"
-            />
-          </div>
+          {canEdit ? (
+            <div className="fte-fieldGroup is-wide">
+              <span className="fte-fieldLabel">{t("tree.inspector.fields.avatarUrl")}</span>
+              <ImageUpload value={form.avatar_url} onUploadSuccess={(url) => setField("avatar_url", url)} usageType="avatar" />
+            </div>
+          ) : null}
 
           <label className="is-wide">
             {t("tree.inspector.fields.bio")}

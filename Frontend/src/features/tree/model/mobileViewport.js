@@ -8,6 +8,11 @@ export const mobileViewportStyle = Object.freeze({
   "--fte-dock-clearance": `${MOBILE_TREE_NAME.dockClearance}px`,
 });
 
+// Thẻ cao nhất (tọa độ khung vẽ firstCardY) đã trôi lên tới mép dưới chữ tiêu đề chưa.
+export function titleOverlapsCards({ positionY = 0, scale = 1 }, firstCardY, titleBottom) {
+  return positionY + firstCardY * scale < titleBottom;
+}
+
 export function mobileFocusPosition(nodes, anchor, { width, scale, padding, top, usableHeight }) {
   const x = width / 2 - centerX(anchor) * scale;
   const y = top + Math.max(anchor.height * scale / 2, usableHeight / 4) - centerY(anchor) * scale;

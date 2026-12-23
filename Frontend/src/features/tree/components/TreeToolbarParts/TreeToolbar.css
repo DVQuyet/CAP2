@@ -203,10 +203,62 @@
     outline-offset: 2px;
 }
 
-/* Máy tính hẹp: nút phụ chỉ còn icon (vẫn có title) để thanh không xuống dòng */
-@media (max-width: 1180px) {
-    .fte2-toolbarActions .fte2-chipBtn .tvp-btnLabel {
+/* Thanh co theo bề rộng thật của chính nó (cột danh sách, sidebar chiếm chỗ khác nhau ở từng cổng): nút chỉ còn
+   icon (vẫn có title) trước khi phải xuống dòng, ô tìm luôn đủ chỗ cho chữ gợi ý. */
+.fte2 .fte2-toolbar {
+    container: tree-toolbar / inline-size;
+}
+
+.fte2 .tvp-modeIcon {
+    display: none;
+    font-size: 18px;
+}
+
+/* Đã có nút xóa tìm kiếm riêng; dấu × sẵn của trình duyệt chỉ lấn chỗ gõ chữ. */
+.fte2 .fte2-toolbarSearch input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+}
+
+@container tree-toolbar (max-width: 920px) {
+    .fte2-toolbarActions .fte2-chipBtn .tvp-btnLabel,
+    .fte2-toolbarActions .fte2-menuWrap .fte2-chipText,
+    .fte2-toolbarActions .tvp-caret,
+    .tvp-chip > .material-symbols-outlined:first-child {
         display: none;
+    }
+
+    .fte2 .fte2-toolbarSearch {
+        flex-basis: 184px;
+    }
+
+    .fte2 .fte2-toolbarSpacer {
+        margin-inline: -10px 0;
+    }
+}
+
+@container tree-toolbar (max-width: 740px) {
+    .fte2-toolbarActions .tvp-btnLabel,
+    .tvp-chip > .tvp-caret,
+    .fte2 .tvp-modeLabel {
+        display: none;
+    }
+
+    .fte2 .fte2-toolbarActions > button,
+    .fte2 .fte2-toolbarActions .fte2-chipBtn,
+    .fte2 .fte2-segmented button {
+        padding-inline: 9px;
+    }
+
+    .fte2 .tvp-modeIcon {
+        display: inline;
+    }
+}
+
+/* Quản trị ở máy tính bảng: ô tìm chiếm trọn hàng đầu, mọi nút nằm chung hàng thứ hai. */
+@container tree-toolbar (max-width: 460px) {
+    .fte2 .fte2-toolbarSearch {
+        flex-basis: 100%;
+        max-width: none;
     }
 }
 

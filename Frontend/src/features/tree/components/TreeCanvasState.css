@@ -200,3 +200,13 @@
     animation: none;
   }
 }
+
+/* Điện thoại: tiêu đề cây nhường chỗ khi thẻ trôi tới dưới nó (useTreeViewport ghi data-covered). */
+.fte2 .fte-viewport > .fte-canvasTitle {
+  transition: opacity 0.16s ease, visibility 0.16s;
+}
+
+.fte2 .fte-viewport > .fte-canvasTitle[data-covered] {
+  opacity: 0;
+  visibility: hidden;
+}

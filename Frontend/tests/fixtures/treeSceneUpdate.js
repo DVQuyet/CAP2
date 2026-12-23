@@ -1,6 +1,7 @@
 // Ghi lại ảnh chuẩn của lõi vẽ cây sau khi CỐ Ý đổi cách vẽ:  node tests/fixtures/treeSceneUpdate.js
 // In ra phần nào của mẫu nào đổi mã băm để người sửa kiểm lại trước khi commit.
-// Đợt 2.7: con duy nhất ở hàng dưới nối vào mép trên, tách nhánh của vợ ba khỏi đường hôn nhân.
+// Đợt 2.7: con ở hàng dưới nối vào mép trên thẻ con. Người có nhiều vợ/chồng: mỗi cuộc hôn nhân một thanh ngang
+// riêng (scene/rails.js), thân đường xuống con chạm đường hôn nhân thay vì lơ lửng dưới khe giữa hai thẻ.
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { SAMPLE_NAMES, buildSample } from "./treeSamples.js";
