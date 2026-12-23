@@ -29,6 +29,8 @@ export const UNION_MEMBER_GAP = 56;
 // Khoảng hạ đường nối hôn nhân xuống dưới thẻ khi hai vợ chồng không đứng cạnh nhau.
 export const UNION_CONNECTOR_DROP = 22;
 export const UNION_CONNECTOR_STEP = 12;
+// Khoảng cách giữa các thanh ngang xuống con của những cuộc hôn nhân chung một người.
+export const UNION_RAIL_GAP = 18;
 
 export const LINE_ROUTE_STORAGE_PREFIX = "family-tree-line-routes:";
 export const CARD_SIZE_STORAGE_PREFIX = "family-tree-card-sizes:";

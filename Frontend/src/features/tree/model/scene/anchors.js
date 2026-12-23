@@ -26,7 +26,7 @@ function standSideBySide(first, second, nodes) {
     && leftX(node) >= rightX(first) - 1 && rightX(node) <= leftX(second) + 1);
 }
 
-// Đường nối ngang giữa hai thẻ đứng cạnh nhau; con cái thả xuống từ giữa đường nối.
+// Đường nối ngang giữa hai thẻ đứng cạnh nhau; con cái thả xuống từ giữa đường nối (stemTop: chỗ chạm đường nối).
 function besideUnion(familyId, first, second, personIds) {
   const y = Math.round((centerY(first) + centerY(second)) / 2);
   const top = Math.min(topY(first), topY(second));
@@ -38,6 +38,9 @@ function besideUnion(familyId, first, second, personIds) {
       y: top,
       width: 2,
       height: Math.max(bottomY(first), bottomY(second)) - top,
+      stemTop: y,
+      gapLeft: rightX(first),
+      gapRight: leftX(second),
       personIds,
     },
   };
@@ -77,7 +80,7 @@ export function buildUnionAnchors({ nodes, nodeByPersonId, nodeByFamilyId, model
     if (!parents.length) return;
     if (parents.length === 1 || parents[0].node === parents[1].node) {
       const rect = packed ? parents[0].node : personSlot(parents[0].node, parents[0].personId);
-      unionAnchors.set(familyId, { ...rect, personIds: [parents[0].personId] });
+      unionAnchors.set(familyId, { ...rect, personIds: [parents[0].personId], ...(packed ? {} : { hubIds: [parents[0].node.id] }) });
       return;
     }
     const [first, second] = parents.map((item) => item.node).sort((a, b) => leftX(a) - leftX(b));
@@ -94,7 +97,8 @@ export function buildUnionAnchors({ nodes, nodeByPersonId, nodeByFamilyId, model
       ...(beside || packed ? {} : { key: `${first.id}:${second.id}` }),
       d: union.d,
     });
-    unionAnchors.set(familyId, beside || packed ? union.anchor : { ...union.anchor, belowCards: true });
+    unionAnchors.set(familyId, packed ? union.anchor
+      : { ...union.anchor, hubIds: [first.id, second.id], belowUnionY: beside ? undefined : bottomY(union.anchor) });
   });
   return { unionAnchors, unionConnectors };
 }

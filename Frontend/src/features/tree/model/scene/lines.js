@@ -1,8 +1,9 @@
 // Đường nối của cây: đường hôn nhân giữa các thẻ riêng và đường từ cha mẹ xuống con.
 // Mỗi phần tử là một đường vẽ ({ d, ... }) hoặc một tay nắm chỉnh đường (type "route-control", có x, y thay cho d).
-import { CHILD_LINE_COLOR, UNION_CONNECTOR_STEP } from "../config.js";
+import { CHILD_LINE_COLOR } from "../config.js";
 import { asArray, averageOf, bottomY, centerX, centerY, leftX, rightX, roundedElbow, topY } from "../geometry.js";
 import { isAdoptiveChildType, isStepChildType } from "../unions.js";
+import { assignRails } from "./rails.js";
 import { boundedRoute, resolveParentAnchor, resolveRouteAxis } from "./routes.js";
 
 const numericIds = (ids) => ids.map(Number).filter(Number.isFinite);
@@ -75,6 +76,16 @@ function parentAnchorControl(write, parentNode, parentAnchor) {
   });
 }
 
+// Hai thẻ vợ chồng đứng cạnh nhau: thân bắt đầu ngay trên đường hôn nhân ở khe giữa hai thẻ, không lơ lửng dưới khe.
+// Người dùng đã dời điểm nối hoặc thân ra khỏi khe thì đi từ khe xuống mép dưới thẻ rồi mới rẽ.
+function trunkPoints(parentNode, anchor, trunkX, busY) {
+  const { stemTop, gapLeft, gapRight } = parentNode;
+  const turn = [anchor, { x: trunkX, y: anchor.y }, { x: trunkX, y: busY }];
+  if (stemTop == null || anchor.y <= stemTop) return turn;
+  if (trunkX > gapLeft && trunkX < gapRight) return [{ x: trunkX, y: stemTop }, { x: trunkX, y: busY }];
+  return [{ x: anchor.x, y: stemTop }, ...turn];
+}
+
 // Con nằm dưới cha mẹ: thân đi xuống tới thanh ngang, từ thanh ngang rẽ xuống từng con.
 function routeHorizontal(ctx, write) {
   const { parentNode, childNodes, route } = ctx;
@@ -82,12 +93,10 @@ function routeHorizontal(ctx, write) {
   const childXs = childNodes.map(centerX);
   const minChildTop = Math.min(...childNodes.map(topY));
   const parentAnchor = resolveParentAnchor(route, parentNode, { x: centerX(parentNode), y: parentBottom });
-  // Nhánh con duy nhất đi trong khe giữa đường hôn nhân vòng dưới và thanh ngang của các con khác.
-  const underUnion = parentNode.belowCards && childNodes.length === 1;
-  const minBusY = parentBottom + (underUnion ? UNION_CONNECTOR_STEP : 30);
+  // railY: thanh ngang riêng của cuộc hôn nhân này khi một người có nhiều vợ/chồng (xem rails.js).
+  const naturalBusY = ctx.railY ?? Math.round(parentBottom + Math.max(34, (minChildTop - parentBottom) * 0.46));
+  const minBusY = Math.min(parentBottom + 30, ctx.railY ?? Infinity);
   const maxBusY = Math.max(minBusY, minChildTop - 28);
-  const drop = underUnion ? UNION_CONNECTOR_STEP * 1.5 : Math.max(34, (minChildTop - parentBottom) * 0.46);
-  const naturalBusY = Math.round(parentBottom + drop);
   const busY = boundedRoute(route, "baseY", "childJoinY", naturalBusY, minBusY, maxBusY);
   const childLeft = Math.min(...childXs);
   const childRight = Math.max(...childXs);
@@ -95,7 +104,7 @@ function routeHorizontal(ctx, write) {
   const minTrunkX = Math.min(parentAnchor.x, childLeft) - reach;
   const maxTrunkX = Math.max(parentAnchor.x, childRight) + reach;
   // Một người con lệch tâm ít (do làm tròn theo lưới): kẻ thẳng xuống thay vì gấp khúc.
-  const straightDown = !underUnion && childNodes.length === 1 && Math.abs(childXs[0] - parentAnchor.x) <= 24;
+  const straightDown = childNodes.length === 1 && Math.abs(childXs[0] - parentAnchor.x) <= 24;
   const trunkX = boundedRoute(route, "trunkX", "parentBranchX", straightDown ? childXs[0] : parentAnchor.x, minTrunkX, maxTrunkX);
   const branches = childNodes.map((childNode, index) => {
     const routeKey = `childX:${childNode.id}`;
@@ -108,7 +117,7 @@ function routeHorizontal(ctx, write) {
   const trunk = { routeKey: "trunkX", dragAxis: "x", x: trunkX, y: Math.round((parentBottom + busY) / 2), minX: minTrunkX, maxX: maxTrunkX };
   const bus = { routeKey: "baseY", dragAxis: "y", x: Math.round((busLeft + busRight) / 2), y: busY, minY: minBusY, maxY: maxBusY };
 
-  write.edge("parent", { ...trunk, d: roundedElbow([parentAnchor, { x: trunkX, y: parentAnchor.y }, { x: trunkX, y: busY }]) });
+  write.edge("parent", { ...trunk, d: roundedElbow(trunkPoints(parentNode, parentAnchor, trunkX, busY)) });
   parentAnchorControl(write, parentNode, parentAnchor);
   write.edge("bus", { ...bus, d: `M ${Math.round(busLeft)} ${busY} L ${Math.round(busRight)} ${busY}` });
   write.control("trunk-control", trunk);
@@ -196,11 +205,14 @@ export function buildDisplayTreeLines(displayTree, families = [], childRows = []
 
   const lines = asArray(displayTree?.unionConnectors).map(unionLine);
   if (!displayTree?.unionAnchors) return lines;
-  asArray(families).forEach((family) => {
-    const ctx = familyRouteContext(family, displayTree, childRowsByFamily.get(Number(family.id)), lineRoutes);
-    if (!ctx) return;
+  const contexts = asArray(families)
+    .map((family) => familyRouteContext(family, displayTree, childRowsByFamily.get(Number(family.id)), lineRoutes))
+    .filter(Boolean);
+  const isVertical = (ctx) => resolveRouteAxis(ctx.route, ctx.parentNode, ctx.childNodes) === "vertical";
+  assignRails(contexts.filter((ctx) => !isVertical(ctx)), displayTree.unionAnchors);
+  contexts.forEach((ctx) => {
     const write = familyWriter(lines, ctx, withControls);
-    if (resolveRouteAxis(ctx.route, ctx.parentNode, ctx.childNodes) === "vertical") routeVertical(ctx, write);
+    if (isVertical(ctx)) routeVertical(ctx, write);
     else routeHorizontal(ctx, write);
   });
   return lines;
