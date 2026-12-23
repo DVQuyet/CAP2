@@ -900,3 +900,9 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Ghi nhận quy ước:** commit L13 `9bb3b37` vừa chuyển phần đại từ sang file mới vừa đổi hành vi (viết lại, không tách được rõ).
 - **Chưa thử trên trình duyệt:** ArchivedMembersDialog, ClanFundPage, MembersPage, RelationSelectDialog, ManagerGenealogy (đổi cách tải/chọn).
 - ~~`npx eslint .` ở Frontend còn 8 lỗi có sẵn trong tests/ và vite.config.js~~ Xong ở `d1012-fe`; `npm run lint` giờ quét cả thư mục. **S**
+
+## Bàn giao đợt 24/12 (sửa giao diện sau đợt quét)
+
+- **Nhánh `d2312-quet`** (chưa push, chưa gộp vào `tu-dong-2026-12-11`): Đợt 1–4 của `docs/KE_HOACH_SUA_GIAO_DIEN.md` đã sửa và kiểm trên trình duyệt; số đo và danh sách còn mở ở mục 6 của file đó.
+- **Chưa làm:** Đợt 5 (sửa bộ dò, dữ liệu thử lớn cho `cap2_test`); chụp lại bộ ảnh mẫu `docs/anh/cay-0112`; thử điện thoại thật, Safari, Firefox.
+

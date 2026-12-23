@@ -59,6 +59,10 @@ Trạng thái: ĐÃ SỬA 23/12/2026 trên nhánh `d2312-quet` (Codex Astra 6.3 
 
 ### Đợt 2 — Cây và sổ gia phả (trọng tâm sản phẩm)
 
+Trạng thái: ĐÃ SỬA 24/12/2026 trên nhánh `d2312-quet`. Codex sửa lượt đầu; subagent Claude kiểm trên trình duyệt với cây 48 và 120
+người (dữ liệu giả ở trình duyệt), thấy 2.7, 2.10 chưa đạt và 2.9 đạt một phần, đã sửa nốt cùng các mục 2.13. Ảnh mẫu `docs/anh/cay-0112`
+lệch 1,4–4,0% ở 11/15 ảnh (cây thấp hơn vài px, thanh công cụ bỏ nút trùng): chưa chụp lại bộ mẫu, chờ duyệt giao diện mới.
+
 Đổi cách vẽ phải chạy lại `tests/fixtures/treeSceneUpdate.js`, chụp `Frontend/dev/tree-shots.sh` ở 390x844 và 1280x800, so `docs/anh/`.
 
 | # | Lỗi | Chỗ sửa | Cách sửa | Cỡ |
@@ -79,6 +83,10 @@ Trạng thái: ĐÃ SỬA 23/12/2026 trên nhánh `d2312-quet` (Codex Astra 6.3 
 
 ### Đợt 3 — Khung sườn và các lớp đè nhau
 
+Trạng thái: ĐÃ SỬA 24/12/2026. Thang lớp `--z-*` trong `tokens.css` + `npm run check:z` (đã thêm vào `ci.yml`); màu khung dùng
+`--chrome-*` cho cả ba cổng và header công khai. Đo lại chat và chuông ở 390x844, 360x640, 844x390, 1280x800, 1366x620
+(`e2e/scan/kiem-lop.mjs`), khung sườn bằng `e2e/scan/kiem-khung.mjs`.
+
 | # | Lỗi | Chỗ sửa | Cách sửa | Cỡ |
 |---|---|---|---|---|
 | 3.1 | Thang lớp chung (R1) | `styles/tokens.css:78-81` + 20 chỗ đặt số ≥1000 (`AIChatShell.css:12`, `ManagerLayout.css:210`, `MemberLayout.css:228`, `NotificationBell.css:35`, `FundDesign.css:433,446`, `ProfileDrawer.css:4,457`, `HelpDialog.css:4`, `BiographyDraftDialog.css:4`, `MembersPage.css:410`, `PostsPage.css:622`, `FamilyTreeEditor.css:366,1246,1275,1477`, `FamilyTreeEditor.v2.css:759,770`, `App.css:3464`, `StateComponents.css:117`) | Thêm mức còn thiếu vào tokens (thanh trên, ngăn kéo, nút nổi, toàn màn hình cây), thay số bằng biến; thêm script CI đếm z-index viết cứng "chỉ được giảm" | M |
@@ -93,6 +101,9 @@ Trạng thái: ĐÃ SỬA 23/12/2026 trên nhánh `d2312-quet` (Codex Astra 6.3 
 | 3.10 ✔ | Menu "Về chúng tôi" không cuộn tới mục; đổi trang giữ nguyên vị trí cuộn cũ | `layouts/Header.jsx:7`, `app/main.jsx:39` | Thêm một component xử lý hash và cuộn về đầu khi đổi route; `scroll-margin-top` theo `--header-h` | S |
 
 ### Đợt 4 — Từng trang
+
+Trạng thái: ĐÃ SỬA 24/12/2026. Kiểm bằng `e2e/scan/kiem-lich.mjs`, `kiem-trang.mjs` và ảnh của từng nhánh. Bảng trên điện thoại
+thành thẻ có nhãn (`styles/table-cards.css`); nút công khai không có đích đã gắn link hoặc ẩn theo mục 5.
 
 | # | Lỗi | Chỗ sửa | Cỡ |
 |---|---|---|---|
@@ -112,6 +123,9 @@ Trạng thái: ĐÃ SỬA 23/12/2026 trên nhánh `d2312-quet` (Codex Astra 6.3 
 | 4.14 | Nhẹ còn lại: ảnh Unsplash hỏng ở Tin tức (`landingContent.js:107`); 3 thẻ quá hẹp ở 1024 (`App.css:984`); nút 404 màu tím (`App.css:3327` đè `:2830`); nút × đè tiêu đề hộp đăng ký (`register.css:298`); thiếu khoảng trắng "Điều khoản sử dụngvà" (`ClanRegister.jsx:271`); không có nút hiện/ẩn mật khẩu; vùng chạm nhỏ (link menu 31px, chân trang 17px, phân trang 24px); ngăn hồ sơ lộ chữ phía trên phần ghim (`ProfileDrawer.css:14-60`); hộp "AI soạn tiểu sử" hai nút giống nhau; nút Đăng xuất khi thu gọn sidebar thiếu `aria-label`; hộp tự viết thiếu `role="dialog"`; avatar bảng bị bóp; nhãn "Open/Done" viết cứng (`TaskManagementPage.jsx:1502`) | — | M |
 
 ### Đợt 5 — Chống tái phát
+
+Trạng thái: MỚI XONG MỘT PHẦN. Đã có: bộ quét giữ trong `e2e/scan`, `check:z` trong CI. Chưa làm: sửa bộ dò (còn báo nhầm trên icon
+và nhãn ẩn 1x1), dữ liệu thử lớn cho `cap2_test`, đếm `.close-btn`/`.btn-primary` khai báo trùng.
 
 - Đưa bộ quét `e2e/scan` thành bước kiểm tra chạy tay trước mỗi lần gộp (đăng nhập một lần rồi dùng lại phiên: backend giới hạn 20 lần đăng nhập/15 phút).
 - Sửa bộ dò: so bề rộng trang với cỡ khung nhìn đã đặt (đang bỏ sót tràn ngang ở Quỹ và Sổ gia phả); bỏ báo nhầm trên icon.
@@ -137,3 +151,28 @@ Anh Quyết trả lời: mục 1, 2, 4 để người làm tự quyết; mục 3
    `/huong-dan`); phần chưa có tính năng thì ẩn (phân trang tĩnh, ô nhận tin, ô video chưa có link, "Chat trực tiếp").
 3. Vợ của thủy tổ mang huy hiệu "Thủy tổ": CHỦ Ý, không sửa.
 4. Bảng trên điện thoại: dưới 768px đổi sang dạng thẻ, mỗi giá trị có nhãn, nút thao tác luôn thấy.
+
+## 6. Kết quả sau khi sửa (24/12/2026, nhánh `d2312-quet`, chưa push)
+
+Sáu nhánh con (3 Codex Astra 6.3, 3 subagent Claude) đã gộp vào `d2312-quet`. Số đo trên bản gộp, DB `cap2_test`:
+
+- Backend: test 742/742; chatbot 200 câu + hội thoại và bộ có dấu 515 câu đạt; kiểm bỏ dấu và cỡ file xanh.
+- Frontend: lint 0 lỗi (14 cảnh báo cũ), test 315/315, build được, `check:css` và `check:z` xanh.
+- Gốc repo: `npm test`, `npm run lint` xanh. Playwright `test:ui`: 12 đạt, 8 bỏ qua (bằng mốc trước khi sửa).
+- Quét lại 96 lượt trang (390x844 và 1280x800, 4 vai; `e2e/scan/out` so với `out3`): phần tử ra ngoài màn hình 42 → 0, bị che 48 → 2
+  (nút AI nổi trên một ô lịch khi cuộn), vùng chạm nhỏ 123 → 17, nút không tên 96 → 32, ảnh hỏng 2 → 0, lỗi console và mạng 16 → 0.
+  "Chữ bị cắt" 124 → 139 là báo nhầm của bộ dò (icon dạng chữ, nhãn ẩn 1x1 của lịch).
+
+Còn mở:
+
+- Chưa thử trên điện thoại thật, Safari, Firefox; chưa quét lại ở 360, 768, 1024, 1920 trên bản gộp (từng nhánh đã chụp riêng).
+- Cây trên điện thoại: `FamilyTreeEditor.v2.css:132` cắt cứng vùng cây (chủ ý từ `0a393d5`), ở 360px với nhiều dòng họ vùng cây còn khoảng 230px.
+- Ảnh xuất của người nhiều vợ dùng đường tính riêng (`model/scene/displayTree.js`), chưa kiểm.
+- Ngăn kéo menu trên điện thoại dồn menu xuống nửa dưới (chủ ý từ `3587b25`); cổng admin ít mục nên trông như có khoảng trống.
+- Cổng thành viên: chưa có nút Trợ giúp; menu không có mục "Tổng quan"; nút xanh lá và thẻ tím lạnh ở `MemberDashboard.css` còn lệch tông.
+- `invitation.controller.js` còn chuỗi không dấu (dòng 97, 252, 267, 270, 273, 325, 329, 334); lỗi trong `tree/utils/treeValidation.js` viết cứng
+  tiếng Việt; nhóm `tree.audit` ở `en.json` còn câu tiếng Việt.
+- Ô nhận tin đã gỡ khỏi `/tin-tuc` nên mục `news_subscribe` ở trang admin hết tác dụng; `/huong-dan` dùng email khác chân trang, cần xác nhận.
+- Nút Sửa/Xóa dòng họ ở admin từ 768 trở lên rộng 28px; bút chì sửa ảnh trong ngăn hồ sơ chạm chữ "Chưa chọn ảnh".
+- Commit `f001fbe` vừa tách `MemberAccountDialog.jsx` vừa thêm nhãn (không tách được thành hai commit).
+
