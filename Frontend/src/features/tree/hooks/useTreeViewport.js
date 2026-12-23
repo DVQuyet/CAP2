@@ -2,7 +2,16 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { nextRenderWindow, viewRectFromTransform } from "../utils/tree-editor/treeViewport.js";
 import { cardMiddleName, cardZoomLevel } from "../model/cardLabels.js";
 import { MOBILE_TREE_NAME } from "../model/config.js";
+import { titleOverlapsCards } from "../model/mobileViewport.js";
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+// Đọc từ style đã ghi trên thẻ (không đo layout) khi React dựng thẻ; lúc kéo/zoom chỉ dùng lại số này.
+function firstCardY(canvas) {
+  const tops = [...(canvas?.querySelectorAll(".fte-personCard, .fte-coupleCard") ?? [])]
+    .map((card) => Number(/translate(?:3d)?\([^,]+,\s*(-?[\d.]+)px/.exec(card.style.transform)?.[1] ?? NaN))
+    .filter(Number.isFinite);
+  return tops.length ? Math.min(...tops) : 0;
+}
 
 // Mức zoom và vùng nhìn của cây mà không render lại cả trình sửa theo từng khung hình:
 // - mức zoom nằm trong ref; biến CSS phụ thuộc zoom ghi thẳng lên phần tử canvas;
@@ -12,6 +21,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRef, initialScale, farZoomTextTarget }) {
   const listenersRef = useRef(new Set());
   const windowRef = useRef(null);
+  const firstCardYRef = useRef(0);
   const [zoomLevel, setZoomLevel] = useState(() => cardZoomLevel(initialScale));
   const [renderWindow, setRenderWindow] = useState(null);
 
@@ -28,6 +38,7 @@ export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRe
   // Canvas có thể được gắn lại sau khi tải xong, thẻ đổi theo cửa sổ vẽ.
   useLayoutEffect(() => {
     applyCanvasVars();
+    firstCardYRef.current = firstCardY(canvasRef.current);
     // Chỉ bổ sung tên đệm cho nhãn có sẵn khi React dựng thẻ, không đo DOM lúc kéo/zoom.
     if (zoomLevel !== "far" || !canvasRef.current) return;
     for (const label of canvasRef.current.querySelectorAll(".fte-cardCallName")) {
@@ -53,6 +64,12 @@ export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRe
     laneLabelsRef?.current?.style.setProperty("--fte-view-left", String(-(Number(state.positionX) || 0) / Math.max(Number(state.scale) || 1, 0.01)));
     const viewport = viewportRef.current;
     if (!viewport) return;
+    // Điện thoại: tiêu đề cây đứng yên trên khung, thẻ trôi tới dưới nó thì ẩn tiêu đề (ghi thẳng DOM, không setState).
+    const title = viewport.querySelector(":scope > .fte-canvasTitle");
+    if (title) {
+      const name = title.querySelector("strong") || title;
+      title.toggleAttribute("data-covered", titleOverlapsCards(state, firstCardYRef.current, title.offsetTop + name.offsetTop + name.offsetHeight));
+    }
     const view = viewRectFromTransform(state, viewport.clientWidth, viewport.clientHeight);
     // Dưới sàn 1% của viewRectFromTransform, nút vừa màn hình cần vẽ cả cây.
     const next = state.scale < 0.01 ? null : nextRenderWindow(windowRef.current, view);
