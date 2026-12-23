@@ -104,7 +104,7 @@ export const DEFAULT_NEWS = [
   ["f0", "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=900&q=80"],
   ["f1", "https://images.unsplash.com/photo-1505798577917-a65157d3320a?auto=format&fit=crop&w=900&q=80"],
   ["f2", "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=900&q=80"],
-  ["f3", "https://images.unsplash.com/photo-1525920980995-f8a1b3cbbf0f?auto=format&fit=crop&w=900&q=80"],
+  ["f3", "/backgroundbanner.webp"],
 ];
 export const DEFAULT_NEWS_LATEST = [
   ["l0", "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=220&q=80"],
@@ -129,8 +129,8 @@ export const DEFAULT_BENEFIT_REASONS = [
   ["storage", "history_edu"],
 ];
 export const DEFAULT_DEMO_BUTTONS = [
-  ["viewImage", "image"],
-  ["createGenerations", "account_tree"],
+  ["viewImage", "image", "/register"],
+  ["createGenerations", "account_tree", "/clan-register"],
 ];
 export const DEFAULT_VIDEOS = ["v1", "v2", "v3"];
 // Email liên hệ hiện có trong chân trang (của chủ website, công khai).
@@ -163,7 +163,7 @@ export function buildDefaultSection(key, t) {
         title: String(t("public.hero.title")).replace(/<br\s*\/?>/gi, "\n"),
         body: t("public.hero.subtitle"),
         items: [
-          { ...blankItem, link_label: t("public.hero.explore") },
+          { ...blankItem, link_label: t("public.hero.explore"), link_url: "/register" },
           { ...blankItem, link_label: t("public.hero.createClan"), link_url: "/clan-register" },
         ],
       };
@@ -216,7 +216,7 @@ export function buildDefaultSection(key, t) {
         title: t("public.features.demo.title"),
         body: t("public.features.demo.desc"),
         quote: [1, 2, 3].map((n) => t(`public.features.demo.point${n}`)).join("\n"),
-        items: DEFAULT_DEMO_BUTTONS.map(([id, icon]) => ({ ...blankItem, icon, link_label: t(`public.features.demo.${id}`) })),
+        items: DEFAULT_DEMO_BUTTONS.map(([id, icon, url]) => ({ ...blankItem, icon, link_label: t(`public.features.demo.${id}`), link_url: url })),
       };
     case "benefits":
       return {

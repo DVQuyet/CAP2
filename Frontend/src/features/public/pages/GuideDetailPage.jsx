@@ -26,7 +26,10 @@ export default function GuideDetailPage() {
 
   const videosDefault = buildDefaultSection("guide_videos", t);
   const videosText = mergeSectionText(sectionOf(content, "guide_videos"), videosDefault);
-  const videos = mergeItems(sectionOf(content, "guide_videos"), videosDefault.items);
+  // Chỉ hiện video đã có link xem được; chưa có video nào thì ẩn cả mục.
+  const videos = mergeItems(sectionOf(content, "guide_videos"), videosDefault.items)
+    .map((video) => ({ video, embed: buildVideoEmbed(video.link_url) }))
+    .filter(({ embed }) => embed);
 
   const faqDefault = buildDefaultSection("faq", t);
   const faqText = mergeSectionText(sectionOf(content, "faq"), faqDefault);
@@ -58,16 +61,14 @@ export default function GuideDetailPage() {
             </div>
           </section>
 
-          {isSectionVisible(content, "guide_videos") && (
+          {isSectionVisible(content, "guide_videos") && videos.length > 0 && (
             <section className="guide-video-section">
               <h2 className="guide-section-title">{videosText.title}</h2>
               <div className="video-grid">
-                {videos.map((video, index) => {
-                  const embed = buildVideoEmbed(video.link_url);
-                  return (
+                {videos.map(({ video, embed }, index) => (
                     <article key={itemKey(video, index)} className="video-card">
                       <div className="video-thumb">
-                        {embed && embed.kind === "iframe" ? (
+                        {embed.kind === "iframe" ? (
                           <iframe
                             src={embed.src}
                             title={video.title || `video ${index + 1}`}
@@ -76,17 +77,14 @@ export default function GuideDetailPage() {
                             allowFullScreen
                             referrerPolicy="strict-origin-when-cross-origin"
                           />
-                        ) : embed && embed.kind === "video" ? (
-                          <video controls preload="metadata" src={embed.src} />
                         ) : (
-                          <span className="material-symbols-outlined play-icon">play_circle</span>
+                          <video controls preload="metadata" src={embed.src} />
                         )}
                       </div>
                       <h3>{video.title}</h3>
                       <p>{video.body}</p>
                     </article>
-                  );
-                })}
+                ))}
               </div>
             </section>
           )}
@@ -120,10 +118,6 @@ export default function GuideDetailPage() {
                 <a href="mailto:support@giaphaviet.com" className="support-link">
                   <span className="material-symbols-outlined">mail_outline</span>
                   {t("public.guide.support.email")}
-                </a>
-                <a href="#" className="support-link">
-                  <span className="material-symbols-outlined">chat_bubble_outline</span>
-                  {t("public.guide.support.chat")}
                 </a>
               </div>
             </div>

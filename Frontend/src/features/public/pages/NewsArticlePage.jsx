@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { fetchPublicNewsItem } from "../../../api/landingService";
+import FallbackImage from "../landing/FallbackImage";
 import { paragraphsOf } from "../landing/landingContent";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
@@ -51,7 +52,7 @@ export default function NewsArticlePage() {
       <article className="news-article">
         {item.meta && <span className="news-article-date">{item.meta}</span>}
         <h1>{item.title}</h1>
-        {item.image_url && <img className="news-article-image" src={item.image_url} alt={item.title} />}
+        {item.image_url && <FallbackImage className="news-article-image" src={item.image_url} alt={item.title} />}
         <div className="news-article-content">
           {paragraphsOf(item.content || item.body).map((line, index) => (
             <p key={index}>{line}</p>

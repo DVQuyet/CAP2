@@ -598,6 +598,8 @@
   },
   "auth": {
     "close": "Đóng",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
     "sessionExpired": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại",
     "login": {
       "title": "Chào mừng đến với Gia Phả Việt!",
@@ -620,6 +622,7 @@
       "submit": "Đăng ký tài khoản",
       "submitting": "Đang xử lý...",
       "newClanPrompt": "Bạn muốn tạo dòng họ mới?",
+      "socialPrefilled": "Đã lấy sẵn thông tin từ Google/Facebook. Vui lòng điền các ô còn lại để tạo tài khoản.",
       "learnMore": "Tìm hiểu thêm",
       "surname": "Họ",
       "middleName": "Tên đệm",
@@ -644,6 +647,7 @@
       "failed": "Đăng ký thất bại.",
       "errors": {
         "nameRequired": "Vui lòng nhập đầy đủ họ, tên và tên hiển thị.",
+        "socialProfile": "Không lấy được thông tin đăng ký từ mạng xã hội.",
         "emailRequired": "Vui lòng nhập email đăng nhập.",
         "birthDateRequired": "Vui lòng nhập ngày sinh theo định dạng dd/mm/yyyy.",
         "hometownRequired": "Vui lòng nhập quê quán.",
@@ -655,7 +659,7 @@
       "title": "Quên mật khẩu",
       "stepEmail": "Nhập email để nhận mã xác nhận (6 số)",
       "stepReset": "Nhập mã từ email và mật khẩu mới",
-      "hint": "Mã 6 số gửi tới email đã đăng ký. Cần SMTP trong Backend/.env. Không thấy thư - kiểm tra Spam.",
+      "hint": "Mã 6 số sẽ được gửi tới email bạn đã đăng ký. Nếu không thấy thư, hãy kiểm tra mục Thư rác (Spam).",
       "registeredEmail": "Email đã đăng ký",
       "sendCode": "Gửi mã qua email",
       "sending": "Đang gửi...",
@@ -671,6 +675,11 @@
       "passwordMismatch": "Mật khẩu xác nhận không khớp.",
       "resetSuccess": "Đặt lại thành công.",
       "resetFailed": "Đặt lại thất bại."
+    },
+    "disabled": {
+      "title": "Tài khoản không thể đăng nhập",
+      "message": "Tài khoản của bạn đang bị vô hiệu hóa hoặc đã bị từ chối. Vui lòng liên hệ quản trị viên.",
+      "backToLogin": "Quay lại đăng nhập"
     },
     "waiting": {
       "title": "Đang chờ phê duyệt",
@@ -3282,8 +3291,12 @@
       "imageAlt": "Đình làng truyền thống"
     },
     "features": {
+      "page": {
+        "tag": "Tính năng",
+        "title": "Các tính năng của Gia Phả Việt",
+        "desc": "Lập cây gia phả, lưu giữ tư liệu, nhắc ngày giỗ và phân quyền cho từng thành viên trong dòng họ."
+      },
       "demo": {
-        "tag": "Frame tính năng chi tiết",
         "title": "Sơ đồ phả hệ thông minh",
         "desc": "Trực quan hóa cây phả hệ đa nhánh, theo dõi quan hệ trực hệ và thông tin từng thành viên ngay trên một màn hình.",
         "viewImage": "Xem dưới dạng hình ảnh",
@@ -3470,8 +3483,7 @@
       "support": {
         "title": "Cần Giúp Đỡ ?",
         "desc": "Đội ngũ hỗ trợ của chúng tôi luôn sẵn sàng trả lời mọi câu hỏi.",
-        "email": "Gửi Email",
-        "chat": "Chat Trực Tiếp"
+        "email": "Gửi Email"
       }
     },
     "news": {

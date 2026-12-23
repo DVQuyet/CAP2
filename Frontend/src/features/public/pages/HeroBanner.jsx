@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom";
 import { useTranslation, Trans } from "react-i18next";
 import LandingFamilyTree from "./LandingFamilyTree";
+import LandingLink from "../landing/LandingLink";
+import { withLinks } from "../landing/landingLinks";
 import useLandingContent from "../landing/useLandingContent";
-import { sectionOf, mergeItems, pickText, linesOf, isSafeLink, isExternalLink } from "../landing/landingContent";
+import { sectionOf, mergeItems, pickText, linesOf, isSafeLink } from "../landing/landingContent";
 
 export default function HeroBanner() {
-  const navigate = useNavigate();
   const { t } = useTranslation();
   const { content } = useLandingContent();
   const section = sectionOf(content, "hero");
@@ -13,16 +13,10 @@ export default function HeroBanner() {
   const title = pickText(section?.title, "");
   const subtitle = pickText(section?.body, t("public.hero.subtitle"));
   const defaultButtons = [
-    { id: "explore", link_label: t("public.hero.explore"), link_url: "" },
+    { id: "explore", link_label: t("public.hero.explore"), link_url: "/register" },
     { id: "create", link_label: t("public.hero.createClan"), link_url: "/clan-register" },
   ];
-  const buttons = mergeItems(section, defaultButtons);
-
-  const openLink = (url) => {
-    if (!isSafeLink(url)) return;
-    if (isExternalLink(url)) window.location.assign(url);
-    else navigate(url);
-  };
+  const buttons = withLinks(mergeItems(section, defaultButtons), defaultButtons);
 
   // Ảnh nền do admin đặt thay cho ảnh mặc định trong CSS (giữ nguyên lớp phủ và gradient dự phòng).
   const bannerStyle = isSafeLink(section?.image_url)
@@ -34,7 +28,7 @@ export default function HeroBanner() {
       <div className="hero-overlay" />
       <div className="hero-content">
         <div className="hero-left" data-aos="slide-right" data-aos-delay="120" data-aos-duration="1500">
-          <h1 className="hero-title-cinzel" data-aos="slide-right" data-aos-delay="180" data-aos-duration="1500">
+          <h1 className="hero-title" data-aos="slide-right" data-aos-delay="180" data-aos-duration="1500">
             {title ? (
               linesOf(title).map((line, index) => (
                 <span key={index}>{index > 0 && <br />}{line}</span>
@@ -48,9 +42,7 @@ export default function HeroBanner() {
           </p>
           <div className="hero-cta" data-aos="slide-up" data-aos-delay="340" data-aos-duration="1500">
             {buttons.map((button, index) => (
-              <button type="button" key={button.id ?? index} onClick={button.link_url ? () => openLink(button.link_url) : undefined}>
-                {button.link_label}
-              </button>
+              <LandingLink key={button.id ?? index} href={button.link_url}>{button.link_label}</LandingLink>
             ))}
           </div>
         </div>

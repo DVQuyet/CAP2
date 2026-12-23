@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import LandingFamilyTree from "./LandingFamilyTree";
+import LandingLink from "../landing/LandingLink";
+import { withLinks } from "../landing/landingLinks";
 import useLandingContent from "../landing/useLandingContent";
 import {
   sectionOf,
@@ -8,8 +10,6 @@ import {
   mergeSectionText,
   mergeItems,
   paragraphsOf,
-  isSafeLink,
-  isExternalLink,
   itemKey,
   DEFAULT_FEATURES_IMAGE,
   DEFAULT_STATS,
@@ -19,7 +19,6 @@ import {
 export default function FeatureDetailPage() {
   const { t } = useTranslation();
   const { content } = useLandingContent();
-  const navigate = useNavigate();
   const demoSection = sectionOf(content, "demo");
   const showDemo = isSectionVisible(content, "demo");
   const demoText = mergeSectionText(demoSection, {
@@ -28,15 +27,8 @@ export default function FeatureDetailPage() {
     quote: [1, 2, 3].map((n) => t(`public.features.demo.point${n}`)).join("\n"),
   });
   const demoPoints = paragraphsOf(demoText.quote);
-  const demoButtons = mergeItems(
-    demoSection,
-    DEFAULT_DEMO_BUTTONS.map(([id, icon]) => ({ icon, link_label: t(`public.features.demo.${id}`) }))
-  );
-  const openDemoLink = (url) => {
-    const href = url.trim();
-    if (isExternalLink(href)) window.open(href, "_blank", "noopener,noreferrer");
-    else navigate(href);
-  };
+  const defaultDemoButtons = DEFAULT_DEMO_BUTTONS.map(([id, icon, url]) => ({ icon, link_label: t(`public.features.demo.${id}`), link_url: url }));
+  const demoButtons = withLinks(mergeItems(demoSection, defaultDemoButtons), defaultDemoButtons);
   const featuresSection = sectionOf(content, "features");
   const featuresText = mergeSectionText(featuresSection, {
     tag: t("public.features.advanced.tag"),
@@ -98,9 +90,9 @@ export default function FeatureDetailPage() {
     <section className="feature-page">
       <div className="container">
         <header className="feature-page-header stitch-like">
-          <span className="section-tag">{t("public.features.demo.tag")}</span>
-          <h1>{t("public.features.demo.tag")}</h1>
-          <p>{t("public.features.demo.desc")}</p>
+          <span className="section-tag">{t("public.features.page.tag")}</span>
+          <h1>{t("public.features.page.title")}</h1>
+          <p>{t("public.features.page.desc")}</p>
         </header>
 
         {showDemo && (
@@ -114,14 +106,10 @@ export default function FeatureDetailPage() {
               {demoButtons.length > 0 && (
                 <div className="feature-detail-actions">
                   {demoButtons.map((button, index) => (
-                    <button
-                      key={itemKey(button, index)}
-                      type="button"
-                      onClick={isSafeLink(button.link_url) ? () => openDemoLink(button.link_url) : undefined}
-                    >
+                    <LandingLink key={itemKey(button, index)} href={button.link_url}>
                       {button.icon && <span className="material-symbols-outlined">{button.icon}</span>}
                       {button.link_label || button.title}
-                    </button>
+                    </LandingLink>
                   ))}
                 </div>
               )}
@@ -246,10 +234,8 @@ export default function FeatureDetailPage() {
           <h2>{t("public.features.cta.title")}</h2>
           <p>{t("public.features.cta.subtitle")}</p>
           <div className="feature-bottom-actions">
-            <a href="#">{t("public.features.cta.start")}</a>
-            <a href="#" className="outline">
-              {t("public.features.cta.learnMore")}
-            </a>
+            <Link to="/register">{t("public.features.cta.start")}</Link>
+            <Link to="/huong-dan" className="outline">{t("public.features.cta.learnMore")}</Link>
           </div>
         </section>
       </div>

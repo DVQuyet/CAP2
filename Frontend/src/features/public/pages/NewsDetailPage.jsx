@@ -1,18 +1,16 @@
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import FallbackImage from "../landing/FallbackImage";
+import LandingLink from "../landing/LandingLink";
 import useLandingContent from "../landing/useLandingContent";
 import {
-  sectionOf, mergeItems, mergeSectionText, itemKey, isSectionVisible, isExternalLink,
+  sectionOf, mergeItems, mergeSectionText, itemKey, isSectionVisible,
   newsItemHref, buildDefaultSection, DEFAULT_NEWS,
 } from "../landing/landingContent";
 
-// Liên kết theo đích: nội bộ dùng <Link>, ngoài dùng <a> mở tab mới; đích rỗng thì chỉ hiện nội dung.
+// Đích rỗng thì chỉ hiện nội dung, không thành link.
 function HrefWrap({ href, className, children }) {
   if (!href) return <div className={className}>{children}</div>;
-  if (isExternalLink(href)) {
-    return <a className={className} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-  }
-  return <Link className={className} to={href}>{children}</Link>;
+  return <LandingLink className={className} href={href}>{children}</LandingLink>;
 }
 
 export default function NewsDetailPage() {
@@ -39,7 +37,6 @@ export default function NewsDetailPage() {
   };
   const latest = sidebarOf("news_latest");
   const categories = sidebarOf("news_categories");
-  const subscribe = sidebarOf("news_subscribe");
 
   return (
     <section className="news-page">
@@ -59,28 +56,16 @@ export default function NewsDetailPage() {
               const label = post.link_label || t("public.news.readMore");
               return (
                 <article key={itemKey(post, index)} className={`news-card feature-card ${index < 2 ? "wide-card" : "small-card"}`}>
-                  {post.image_url && <img src={post.image_url} alt={post.title} />}
+                  {post.image_url && <FallbackImage src={post.image_url} alt={post.title} />}
                   <div className="news-card-body">
                     <span className="news-date">{post.meta}</span>
                     <h2>{post.title}</h2>
                     <p>{post.body}</p>
-                    {href && (
-                      isExternalLink(href)
-                        ? <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
-                        : <Link to={href}>{label}</Link>
-                    )}
+                    {href && <LandingLink href={href}>{label}</LandingLink>}
                   </div>
                 </article>
               );
             })}
-
-            <div className="news-pagination">
-              <button type="button">‹</button>
-              <button type="button" className="active">1</button>
-              <button type="button">2</button>
-              <button type="button">3</button>
-              <button type="button">›</button>
-            </div>
           </section>
 
           <aside className="news-sidebar">
@@ -90,21 +75,11 @@ export default function NewsDetailPage() {
                 <div className="latest-list">
                   {latest.items.map((item, index) => (
                     <HrefWrap key={itemKey(item, index)} href={newsItemHref(item)} className="latest-item">
-                      {item.image_url && <img src={item.image_url} alt={item.title} />}
+                      {item.image_url && <FallbackImage src={item.image_url} alt={item.title} />}
                       <p>{item.title}</p>
                     </HrefWrap>
                   ))}
                 </div>
-              </section>
-            )}
-
-            {subscribe.visible && (
-              <section className="sidebar-block subscribe-card">
-                <div className="subscribe-icon">✉</div>
-                <h3>{subscribe.text.title}</h3>
-                <p>{subscribe.text.body}</p>
-                <input type="email" placeholder={subscribe.text.tag} aria-label={subscribe.text.tag} />
-                <button type="button">{subscribe.text.quote}</button>
               </section>
             )}
 

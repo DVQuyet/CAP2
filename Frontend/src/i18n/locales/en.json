@@ -598,6 +598,8 @@
   },
   "auth": {
     "close": "Close",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "sessionExpired": "Your session has expired, please sign in again",
     "login": {
       "title": "Welcome to Gia Pha Viet!",
@@ -620,6 +622,7 @@
       "submit": "Register account",
       "submitting": "Processing...",
       "newClanPrompt": "Want to create a new clan?",
+      "socialPrefilled": "Your Google/Facebook details have been filled in. Please complete the remaining fields to create your account.",
       "learnMore": "Learn more",
       "surname": "Last name",
       "middleName": "Middle name",
@@ -644,6 +647,7 @@
       "failed": "Registration failed.",
       "errors": {
         "nameRequired": "Enter last name, first name, and display name.",
+        "socialProfile": "Could not retrieve your social sign-up information.",
         "emailRequired": "Enter your login email.",
         "birthDateRequired": "Enter birth date in dd/mm/yyyy format.",
         "hometownRequired": "Enter hometown.",
@@ -655,7 +659,7 @@
       "title": "Forgot password",
       "stepEmail": "Enter your email to receive a 6-digit code",
       "stepReset": "Enter the email code and new password",
-      "hint": "A 6-digit code is sent to the registered email. SMTP is required in Backend/.env. Check Spam if you do not see the email.",
+      "hint": "A 6-digit code will be sent to your registered email. If you do not see it, please check your Spam folder.",
       "registeredEmail": "Registered email",
       "sendCode": "Send code by email",
       "sending": "Sending...",
@@ -671,6 +675,11 @@
       "passwordMismatch": "Password confirmation does not match.",
       "resetSuccess": "Password reset successful.",
       "resetFailed": "Password reset failed."
+    },
+    "disabled": {
+      "title": "This account cannot sign in",
+      "message": "Your account has been disabled or declined. Please contact an administrator.",
+      "backToLogin": "Back to login"
     },
     "waiting": {
       "title": "Waiting for approval",
@@ -3282,8 +3291,12 @@
       "imageAlt": "Traditional communal house"
     },
     "features": {
+      "page": {
+        "tag": "Features",
+        "title": "What Gia Pha Viet can do",
+        "desc": "Build your family tree, keep documents, get reminders of ancestor days and manage access for each member of the clan."
+      },
       "demo": {
-        "tag": "Detailed Feature Frame",
         "title": "Smart Genealogy Diagram",
         "desc": "Visualize multi-branch family trees, track direct lineage relationships and information of each member on one screen.",
         "viewImage": "View as Image",
@@ -3470,8 +3483,7 @@
       "support": {
         "title": "Need Help?",
         "desc": "Our support team is always ready to answer any questions.",
-        "email": "Send Email",
-        "chat": "Live Chat"
+        "email": "Send Email"
       }
     },
     "news": {
