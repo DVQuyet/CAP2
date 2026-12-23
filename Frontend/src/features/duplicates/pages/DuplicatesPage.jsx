@@ -21,7 +21,7 @@ function PairCard({ pair, onDismiss, busy, t }) {
   return (
     <article className="dup-card">
       <header className="dup-cardHead">
-        <span className={`dup-score is-${pair.confidence}`}>{t("duplicates.score", { score: pair.score })} · {t(`duplicates.confidence.${pair.confidence}`)}</span>
+        <strong className={`dup-score is-${pair.confidence}`}>{t("duplicates.score", { score: pair.score })} · {t(`duplicates.confidence.${pair.confidence}`)}</strong>
         <ul className="dup-reasons">
           {reasons.map((reason) => (
             <li key={reason.code} className={reason.negative ? "is-negative" : ""}>
@@ -45,9 +45,9 @@ function PairCard({ pair, onDismiss, busy, t }) {
         ))}
       </div>
       <footer className="dup-actions">
-        <Link className="mgr-btnGhost" to={buildTreeFocusUrl("manager", [pair.a.id])}>{t("duplicates.openProfile", { name: pair.a.name })}</Link>
-        <Link className="mgr-btnGhost" to={buildTreeFocusUrl("manager", [pair.b.id])}>{t("duplicates.openProfile", { name: pair.b.name })}</Link>
-        <button type="button" className="mgr-btnGhost" onClick={() => onDismiss(pair)} disabled={busy}>{t("duplicates.notDuplicate")}</button>
+        <Link className="ui-btn ui-btn--secondary" to={buildTreeFocusUrl("manager", [pair.a.id])}>{t("duplicates.openProfile", { name: pair.a.name })}</Link>
+        <Link className="ui-btn ui-btn--secondary" to={buildTreeFocusUrl("manager", [pair.b.id])}>{t("duplicates.openProfile", { name: pair.b.name })}</Link>
+        <button type="button" className="ui-btn ui-btn--secondary" onClick={() => onDismiss(pair)} disabled={busy}>{t("duplicates.notDuplicate")}</button>
       </footer>
     </article>
   );
@@ -118,11 +118,11 @@ export default function DuplicatesPage() {
   return (
     <div className="dup-page">
       <header className="dup-head">
-        <div>
+        <div className="page-heading-on-dark">
           <h1>{t("duplicates.title")}</h1>
           <p>{t("duplicates.intro")}</p>
         </div>
-        <Link className="mgr-btnGhost" to="/manager/genealogy">{t("duplicates.backToTree")}</Link>
+        <Link className="ui-btn ui-btn--secondary" to="/manager/genealogy">{t("duplicates.backToTree")}</Link>
       </header>
       {actionError ? <div className="dup-error" role="alert">{actionError}</div> : null}
       {loading ? <LoadingState variant="rows" /> : null}
@@ -133,7 +133,7 @@ export default function DuplicatesPage() {
           <p className="dup-count">{t("duplicates.count", { shown: pairs.length, total })}</p>
           {pairs.map((pair) => <PairCard key={pair.key} pair={pair} onDismiss={dismiss} busy={busyKey === pair.key} t={t} />)}
           {pairs.length < total ? (
-            <button type="button" className="mgr-btnGhost dup-more" onClick={loadMore} disabled={loadingMore}>
+            <button type="button" className="ui-btn ui-btn--secondary dup-more" onClick={loadMore} disabled={loadingMore}>
               {loadingMore ? t("common.loading") : t("duplicates.loadMore")}
             </button>
           ) : null}

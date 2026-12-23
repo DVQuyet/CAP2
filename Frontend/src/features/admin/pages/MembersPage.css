@@ -1,3 +1,5 @@
+@import "../../../styles/page-surfaces.css";
+@import "../../../styles/table-cards.css";
 /* MembersPage.css - Premium Traditional Warm Cream UI */
 
 :root {
@@ -53,14 +55,6 @@
     color: rgba(124, 54, 32, 0.2);
 }
 
-.page-header h1 {
-    font-family: 'Playfair Display', serif;
-    color: var(--traditional-burgundy);
-    font-size: clamp(1.8rem, 2.5vw, 2.4rem);
-    margin: 0.5rem 0 1.5rem;
-    font-weight: 900;
-}
-
 /* Toolbars */
 .premium-toolbar {
     display: flex;
@@ -72,6 +66,7 @@
 }
 
 .search-box-premium {
+    min-width: 0;
     position: relative;
     flex: 1;
     max-width: 400px;
@@ -349,6 +344,7 @@
 }
 
 /* Empty State */
+.account-management-page > .empty-container { color: var(--chrome-muted); }
 .empty-container {
     text-align: center;
     padding: 4rem 2rem;
@@ -449,6 +445,7 @@
 }
 
 .account-management-page .modal-close-btn {
+    flex-shrink: 0;
     border: 1px solid rgba(211, 168, 82, 0.48);
     background: var(--color-cream-4);
     color: #7b241a;
@@ -475,6 +472,9 @@
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 768px) {
+    .account-management-page .premium-toolbar > div { width: 100%; flex-wrap: wrap; }
+    .account-management-page .premium-toolbar button { min-height: 40px; min-width: 40px; }
+    .account-management-page .premium-toolbar .search-box-premium { flex-basis: 100%; }
     .premium-dark-glass {
         padding: 1rem;
         border-radius: var(--radius-3xl);

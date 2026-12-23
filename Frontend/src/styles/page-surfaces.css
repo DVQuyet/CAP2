@@ -1,0 +1,17 @@
+/* Chỉ dành cho đầu trang nằm trực tiếp trên nền tối. */
+.page-heading-on-dark > :is(h1, h2) {
+  color: var(--chrome-text);
+  font-family: var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.page-heading-on-dark > :is(p, span) {
+  color: var(--chrome-muted);
+}
+
+.page-heading-on-dark.page-header > h1 {
+  font-size: clamp(1.8rem, 2.5vw, 2.4rem);
+  margin: 0.5rem 0 1.5rem;
+  font-weight: 900;
+  text-shadow: none;
+}

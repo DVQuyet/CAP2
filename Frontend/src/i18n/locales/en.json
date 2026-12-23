@@ -424,7 +424,7 @@
         "spouse": "Spouse",
         "spousePrompt": "Not selected",
         "children": "Children",
-        "placeholderEmail": "Login email (optional)",
+        "placeholderEmail": "Login email (optional)", "contactEmail": "Contact email",
         "placeholderPassword": "Password (optional)",
         "placeholderSurname": "Surname",
         "placeholderMiddleName": "Middle Name",

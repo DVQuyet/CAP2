@@ -1079,7 +1079,7 @@ const handlePaySelectedPayment = (payment) => {
       )}
 
       <section className="billing-plans-section">
-  <div className="billing-section-title">
+  <div className="billing-section-title page-heading-on-dark">
     <span className="billing-kicker">{t("billingPayment.plans.title")}</span>
     <h2>{t("billingPayment.plans.subtitle")}</h2>
   </div>

@@ -91,7 +91,7 @@ export default function PostsPage() {
 
     return (
         <div className="posts-management-page">
-            <header className="page-header">
+            <header className="page-header page-heading-on-dark">
                 <div className="breadcrumb-nav">
                     <Link to="/dashboard">{t("admin.posts.breadcrumbs.overview")}</Link>
                     <span className="separator">/</span>
@@ -133,7 +133,7 @@ export default function PostsPage() {
                         </div>
                     ) : (
                         <>
-                            <table className="premium-table">
+                            <table className="premium-table ui-table-cards">
                                 <thead>
                                     <tr>
                                         <th>{t("admin.posts.list.table.cols.author")}</th>
@@ -152,13 +152,13 @@ export default function PostsPage() {
 
                                         return (
                                             <tr key={post.id}>
-                                                <td>
+                                                <td data-label={t("admin.posts.list.table.cols.author")}>
                                                     <div className="author-cell">
                                                         <div className="author-avatar">{post.author_name?.charAt(0) || "U"}</div>
                                                         <span>{post.author_name || t("admin.posts.list.table.anonymous")}</span>
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td data-label={t("admin.posts.list.table.cols.content")}>
                                                     <div className="post-preview">
                                                         <p>{post.content?.substring(0, 80)}{post.content?.length > 80 ? "..." : ""}</p>
                                                         
@@ -173,8 +173,8 @@ export default function PostsPage() {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td>{formatDate(post.created_at, i18n)}</td>
-                                                <td>
+                                                <td data-label={t("admin.posts.list.table.cols.date")}>{formatDate(post.created_at, i18n)}</td>
+                                                <td data-label={t("admin.posts.list.table.cols.status")}>
                                                     <span className={`status-badge ${post.status}`}>
                                                         {post.status === 'approved' 
                                                             ? t("admin.posts.list.table.statuses.approved") 
@@ -183,7 +183,7 @@ export default function PostsPage() {
                                                                 : t("admin.posts.list.table.statuses.rejected")}
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label={t("admin.posts.list.table.cols.actions")}>
                                                     <div className="action-buttons">
                                                         {post.status !== 'approved' && (
                                                             <button 

@@ -1003,7 +1003,7 @@ const openEvent = (eventId) => {
   if (isAdmin && !clanId) {
     return (
       <div className="task-page-admin">
-        <header className="page-header">
+        <header className="page-header page-heading-on-dark">
           <h1>{t("eventsTasks.admin.title")}</h1>
         </header>
 
@@ -1049,7 +1049,7 @@ const openEvent = (eventId) => {
   if (isMember) {
     return (
       <div className="task-page-admin">
-        <header className="page-header">
+        <header className="page-header page-heading-on-dark">
           <h1>{t("eventsTasks.member.title")}</h1>
         </header>
         {message && <div className="task-alert is-success">{message}</div>}
@@ -1135,7 +1135,7 @@ const openEvent = (eventId) => {
   if (selectedEvent) {
     return (
       <div className="task-page-admin">
-        <header className="page-header">
+        <header className="page-header page-heading-on-dark">
             <div className="breadcrumb-nav">
                 <button type="button" className="breadcrumb-link" onClick={returnToEventList}>
                   {eventListLabel}
@@ -1435,7 +1435,7 @@ const openEvent = (eventId) => {
 
   return (
     <div className="task-page-admin">
-      <header className="page-header">
+      <header className="page-header page-heading-on-dark">
         {isAdmin && (
           <div className="breadcrumb-nav">
             <Link to="/dashboard/tasks">{t("eventsTasks.admin.title")}</Link>
@@ -1469,14 +1469,14 @@ const openEvent = (eventId) => {
         </div>
       </div>
 
-      <div className="premium-dark-glass">
+      <div className="premium-dark-glass event-list-panel">
         {activeFilteredEvents.length === 0 ? (
           <div className="empty-state">
             <span className="material-symbols-outlined">event_busy</span>
             <p>{events.length ? t("eventsTasks.placeholders.noActiveEventFound") : t("eventsTasks.placeholders.noEventFound")}</p>
           </div>
         ) : (
-          <table className="premium-table">
+          <table className="premium-table ui-table-cards">
             <thead>
               <tr>
                 <th>{t("eventsTasks.form.eventName")}</th>
@@ -1491,35 +1491,35 @@ const openEvent = (eventId) => {
                 const assignmentCount = Number(event.assignment_count || 0);
                 const completedCount = Number(event.completed_assignment_count || 0);
                 const openCount = Math.max(assignmentCount - completedCount, 0);
-                
                 return (
                   <tr {...rowLikeProps} key={event.id} onClick={() => openEvent(event.id)} style={{ cursor: 'pointer' }}>
-                    <td>
+                    <td data-label={t("eventsTasks.form.eventName")}>
                       <div className="author-cell">
                         <div className="author-avatar"><span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>event</span></div>
                         <span>{event.title}</span>
                       </div>
                     </td>
-                    <td style={{ fontSize: '0.85rem' }}>{formatEventRange(event, t)}</td>
-                    <td>
-                      <div className="post-preview">
-                        <p>{event.description || t("eventsTasks.placeholders.noDescription")}</p>
-                      </div>
+                    <td data-label={t("eventsTasks.form.time")} style={{ fontSize: '0.85rem' }}>{formatEventRange(event, t)}</td>
+                    <td data-label={t("eventsTasks.form.description")}>
+                      <div className="post-preview"><p>{event.description || t("eventsTasks.placeholders.noDescription")}</p></div>
                     </td>
-                    <td>
+                    <td data-label={t("common.status.title")}>
                       <span className={`status-badge ${event.status === 'ended' ? 'rejected' : event.status === 'ongoing' ? 'approved' : 'pending'}`}>
                         {eventStatusLabel(event.status, t)}
                       </span>
                     </td>
-                    <td>
-                        <div className="metric-badges">
-                            <span className="metric-badge open" title={t("eventsTasks.stats.openTasks", { count: openCount })}>
-                                <strong>{openCount}</strong> <small>Open</small>
-                            </span>
-                            <span className="metric-badge done" title={t("eventsTasks.stats.completed", { count: completedCount })}>
-                                <strong>{completedCount}</strong> <small>Done</small>
-                            </span>
-                        </div>
+                    <td data-label={t("eventsTasks.stats.totalTasksLabel")}>
+                      <div className="metric-badges">
+                        <span className="metric-badge open" title={t("eventsTasks.stats.openTasks", { count: openCount })}>
+                          <strong>{openCount}</strong> <small>{t("eventsTasks.stats.open")}</small>
+                        </span>
+                        <span className="metric-badge done" title={t("eventsTasks.stats.completed", { count: completedCount })}>
+                          <strong>{completedCount}</strong> <small>{t("eventsTasks.stats.completedLabel")}</small>
+                        </span>
+                      </div>
+                      <button type="button" className="task-btn task-btn-ghost ui-card-action">
+                        {t("eventsTasks.actions.viewEvent")}
+                      </button>
                     </td>
                   </tr>
                 );
@@ -1825,7 +1825,7 @@ function TaskList({
                     <div className="task-meta">
                       {!isMember && <span>{t("eventsTasks.form.assignee")}: {fullName(task)}</span>}
                       <span>{t("eventsTasks.form.event")}: {task.event_title || t("eventsTasks.placeholders.noEventLinked")}</span>
-                      <span>{t("eventsTasks.form.manager")}: {task.manager_name || "Manager"}</span>
+                      <span>{t("eventsTasks.form.manager")}: {task.manager_name || t("eventsTasks.form.manager")}</span>
                       <span>{t("eventsTasks.form.deadlineShort")}: {formatDate(task.due_date, false, t)}</span>
                       <span>{t("eventsTasks.form.assignedAt")}: {formatDate(task.assigned_at || task.created_at, true, t)}</span>
                       {task.completed_at && <span>{t("eventsTasks.form.completedAt")}: {formatDate(task.completed_at, true, t)}</span>}

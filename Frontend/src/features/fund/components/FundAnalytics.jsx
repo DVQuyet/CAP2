@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import EmptyState from "../../../shared/components/EmptyState";
 import FundAISummary from "./FundAISummary";
 
 export default function FundAnalytics() {
@@ -27,16 +28,15 @@ export default function FundAnalytics() {
   }, [t]);
 
   const formatCurrency = (val) => new Intl.NumberFormat('vi-VN').format(val);
-
-  if (loading) return <div style={{textAlign: 'center', padding: '2rem'}}>{t("fund.analytics.loading")}</div>;
+  if (loading) return <div className="state-box" role="status">{t("fund.analytics.loading")}</div>;
   if (loadError || !stats) {
-    return <div style={{textAlign: 'center', padding: '2rem', color: '#b42318'}}>{loadError || t("fund.analytics.loadError")}</div>;
+    return <div className="state-box is-error" role="alert">{loadError || t("fund.analytics.loadError")}</div>;
   }
 
   const yearlyIncome = Array.isArray(stats.yearly?.income) ? stats.yearly.income : [];
   const yearlyExpense = Array.isArray(stats.yearly?.expense) ? stats.yearly.expense : [];
   if (!yearlyIncome.length && !yearlyExpense.length && !(stats.categories || []).length) {
-    return <div style={{textAlign: 'center', padding: '2rem'}}>{t("fund.analytics.empty")}</div>;
+    return <EmptyState icon="account_balance_wallet" title={t("fund.analytics.empty")} />;
   }
 
   // Gộp năm có thu hoặc có chi (trước đây năm chỉ có chi bị bỏ sót).
