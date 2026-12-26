@@ -34,6 +34,12 @@ function getPaymentPlanSnapshot(payment = {}) {
   };
 }
 
+// null = không có hạn (gói trọn đời), cùng cách ghi với nâng cấp thủ công.
+function defaultPeriodMonths(billingCycle) {
+  if (billingCycle === 'lifetime') return null;
+  return billingCycle === 'yearly' ? 12 : 1;
+}
+
 function buildPurchaseFromPayment(payment = {}) {
   const billingCycle = payment.billing_cycle || payment.plan_billing_cycle || 'monthly';
   return {
@@ -43,7 +49,7 @@ function buildPurchaseFromPayment(payment = {}) {
     periodUnit: payment.period_unit || (billingCycle === 'yearly' ? 'year' : 'month'),
     periodMonths:
       payment.period_months === null || payment.period_months === undefined
-        ? (billingCycle === 'yearly' ? 12 : 1)
+        ? defaultPeriodMonths(billingCycle)
         : Number(payment.period_months),
     unitAmountVnd: Number(payment.unit_amount_vnd || payment.plan_price_vnd || payment.amount_vnd || 0),
     totalAmountVnd: Number(payment.amount_vnd || 0),

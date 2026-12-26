@@ -110,3 +110,22 @@ for (const [label, fields] of [['khớp tiền', {}], ['lệch tiền', { transf
         });
     });
 }
+
+test('gói trọn đời (period_months null) không bị đặt hạn 1 tháng', async () => {
+    const mock = setup({ billing_cycle: 'lifetime', period_unit: 'lifetime', period_months: null });
+    const res = await webhook();
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.purchase.period_months, null);
+    const [paid] = mock.find(/SET status = 'paid'/);
+    assert.deepEqual([paid.params[0], paid.params[2]], [null, null]);
+    const [subscription] = mock.find(/INTO subscriptions/);
+    assert.deepEqual([subscription.params[2], subscription.params[4]], [null, null]);
+});
+
+test('đơn cũ thiếu period_months vẫn tính 1 tháng hoặc 12 tháng theo chu kỳ', async () => {
+    for (const [billing_cycle, months] of [['monthly', 1], ['yearly', 12]]) {
+        const mock = setup({ billing_cycle, period_months: null });
+        await webhook();
+        assert.equal(mock.find(/INTO subscriptions/)[0].params[2], months);
+    }
+});
