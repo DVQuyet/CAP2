@@ -3,17 +3,17 @@ import { eventStatusClass, eventStatusLabel } from "../model/taskView.js";
 import MemberCombobox from "./MemberCombobox";
 
 export function EditEventDialog({
-  t, selectedEvent, editEventForm, setEditEventForm, saveEvent, deleteEvent, saving, setShowEditEventModal,
+  t, selectedEvent, editEventForm, setEditEventForm, saveEvent, deleteEvent, saving, closeEditEventModal,
 }) {
   return (
-    <div className="task-modal-backdrop" role="presentation" onMouseDown={() => setShowEditEventModal(false)}>
+    <div className="task-modal-backdrop" role="presentation" onMouseDown={closeEditEventModal}>
       <form className="task-modal-card task-form event-edit-card" onSubmit={saveEvent} role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
         <div className="task-modal-head">
           <div className="task-card-title">
             <span className="material-symbols-outlined">edit_calendar</span>
             <h2>{t("eventsTasks.actions.editEvent")}</h2>
           </div>
-          <button className="task-icon-btn" type="button" onClick={() => setShowEditEventModal(false)} aria-label={t("common.close")}>
+          <button className="task-icon-btn" type="button" onClick={closeEditEventModal} aria-label={t("common.close")}>
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
@@ -52,16 +52,16 @@ export function EditEventDialog({
   );
 }
 
-export function AssignTaskDialog({ t, setShowAssignTaskModal, submitTask, selectedEvent, members, form, setForm, saving }) {
+export function AssignTaskDialog({ t, closeAssignTaskModal, submitTask, selectedEvent, members, form, setForm, saving }) {
   return (
-    <div className="task-modal-backdrop" role="presentation" onMouseDown={() => setShowAssignTaskModal(false)}>
+    <div className="task-modal-backdrop" role="presentation" onMouseDown={closeAssignTaskModal}>
       <form className="task-modal-card task-form event-assign-card" onSubmit={submitTask} role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
         <div className="task-modal-head">
           <div className="task-card-title">
             <span className="material-symbols-outlined">assignment_add</span>
             <h2>{t("eventsTasks.actions.createTask")}</h2>
           </div>
-          <button className="task-icon-btn" type="button" onClick={() => setShowAssignTaskModal(false)} aria-label={t("common.close")}>
+          <button className="task-icon-btn" type="button" onClick={closeAssignTaskModal} aria-label={t("common.close")}>
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
