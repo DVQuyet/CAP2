@@ -25,7 +25,7 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
     const graph = new Map();
     // Khóa cặp trong DB không phân biệt vai trò, nên phải đối chiếu lại trước khi dùng hộ cũ.
     const byPair = new Map(snapshot.families.map(f => [pair(f.father_id, f.mother_id), f]));
-    const singleParentRefs = new Map();
+    const importedPairs = new Map();
     const byId = new Map(snapshot.families.map(f => [f.id, f]));
     const lastOrder = new Map();
     const links = new Set(), pending = [];
@@ -53,15 +53,15 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
             Number(existing.mother_id || 0) !== Number(mother))) {
             throw new GedcomError('INVALID_FAMILY', `Sai vai trò cha mẹ trong ${family.importRef} so với gia đình đã ghi.`, family.line);
         }
-        if (!father || !mother) {
-            const previous = singleParentRefs.get(key);
-            if (previous) {
-                throw new GedcomError('INVALID_FAMILY',
-                    `Không thể phân biệt ${previous} và ${family.importRef} khi chỉ còn cùng một phụ huynh. Kiểm tra lại người bị bỏ qua hoặc thiếu.`,
-                    family.line);
-            }
-            singleParentRefs.set(key, family.importRef);
+        // Hai FAM khác nhau có thể trùng cặp sau khi gộp người. Dùng lại hộ sẽ mất ngày cưới của hộ sau.
+        const previous = importedPairs.get(key);
+        if (previous) {
+            const message = father && mother
+                ? `Hai hộ ${previous} và ${family.importRef} cùng cặp cha mẹ. Kiểm tra lại tệp và lựa chọn gộp người.`
+                : `Không thể phân biệt ${previous} và ${family.importRef} khi chỉ còn cùng một phụ huynh. Kiểm tra lại người bị bỏ qua hoặc thiếu.`;
+            throw new GedcomError('INVALID_FAMILY', message, family.line);
         }
+        importedPairs.set(key, family.importRef);
         if (!familyId) {
             familyId = await repo.insertFamily(conn, clanId, father, mother, family);
             byPair.set(key, { id: familyId, father_id: father, mother_id: mother });

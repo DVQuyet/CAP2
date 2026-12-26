@@ -101,3 +101,20 @@ test('Gộp mẹ vào người đang đứng vai trò cha của hộ một phụ
     assert.equal(fake.find(/^INSERT INTO children/).length, 0);
     assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
 });
+
+test('Hai hộ chung cặp cha mẹ không được tự gộp con và mất ngày kết hôn của hộ sau', async () => {
+    const text = buildGedcom({
+        people: [person(1, 'Đỗ An', 1), person(2, 'Lê Hà', 2), person(3, 'Đỗ Minh', 1), person(4, 'Đỗ Thu', 2)],
+        families: [
+            { id: 7, father_id: 1, mother_id: 2, marriage_date: '1985' },
+            { id: 9, father_id: 1, mother_id: 2, marriage_date: '1997-11' },
+        ],
+        children: [{ family_id: 7, person_id: 3 }, { family_id: 9, person_id: 4 }],
+    });
+    const { fake } = database({});
+    await assert.rejects(run(Buffer.from(text)), error => error.problem?.code === 'INVALID_FAMILY' &&
+        error.problem.line === text.split('\r\n').indexOf('0 @F9@ FAM') + 1 &&
+        /@F7@.*@F9@.*cặp cha mẹ/.test(error.message));
+    assert.equal(fake.find(/^INSERT INTO children/).length, 0);
+    assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
+});
