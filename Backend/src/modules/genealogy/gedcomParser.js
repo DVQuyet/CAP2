@@ -185,6 +185,11 @@ function parseGedcom(buffer) {
                 ...dateFields(first(record, 'MARR'), 'marriage', warn) };
             for (const item of record.children.filter((n) => ['HUSB', 'WIFE', 'CHIL'].includes(n.tag))) {
                 const target = item.value.trim();
+                const membership = JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']);
+                if (item.tag === 'CHIL' && familyMembers.has(membership)) {
+                    warn(item.line, 'REPEATED_CHILD', `Bỏ qua CHIL lặp của ${target} trong gia đình ${ref}.`);
+                    continue;
+                }
                 links.push({ target, line: item.line, familyRef: ref, role: item.tag });
                 if (item.tag === 'CHIL' && !target) continue;
                 const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
@@ -193,7 +198,7 @@ function parseGedcom(buffer) {
                     warn(item.line, 'REPEATED_PARENT', 'Vai trò phụ huynh lặp trong ' + ref);
                     continue;
                 } else family[key] = target;
-                familyMembers.add(JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']));
+                familyMembers.add(membership);
             }
             if (family.husbandRef === null && family.wifeRef === null) {
                 warn(line, 'NO_PARENTS', `Gia đình ${ref} thiếu cả hai phụ huynh.`);
