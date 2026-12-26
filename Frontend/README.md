@@ -11,7 +11,7 @@ Frontend là ứng dụng React chạy bằng Vite. Ứng dụng cung cấp giao
 - Socket.IO client
 - Recharts
 - react-zoom-pan-pinch cho canvas cây gia phả
-- html-to-image cho xuất ảnh cây
+- Xuất ảnh, PDF của cây tự viết ở `src/features/tree/` (không dùng thư viện ngoài)
 
 ## Cấu Trúc
 
@@ -66,7 +66,8 @@ Các request nên đi qua `src/services/api.js` và service theo domain:
 - `src/features/clan/`: đăng ký dòng họ.
 - `src/features/events-tasks/`: sự kiện, task, AI tạo event/task.
 - `src/features/fund/`: quỹ dòng họ.
-- `src/features/genealogy/`: cây gia phả, editor, hook, tree utils.
+- `src/features/tree/`: cây gia phả, editor, hook, xuất ảnh, nhập GEDCOM.
+- `src/features/genealogy-book/`, `stats/`, `duplicates/`, `invitations/`, `ai-chat/`: sổ gia phả, thống kê, người trùng, lời mời, trợ lý.
 - `src/features/manager/`: dashboard manager, account, pending approvals.
 - `src/features/member/`: dashboard/profile/submissions.
 - `src/features/posts/`: bài viết chung.
@@ -77,14 +78,18 @@ Các request nên đi qua `src/services/api.js` và service theo domain:
 ## Genealogy Frontend Chi Tiết
 
 ```text
-src/features/genealogy/
+src/features/tree/
 - pages/
 - components/
 - components/FamilyTreeEditorParts/
 - hooks/
-- utils/
+- model/          hàm thuần: layout/, scene/ (thẻ, đường nối), export/
+- styles/
 - utils/tree-editor/
 ```
+
+> Phần dưới viết trước khi tách file. Nay `FamilyTreeEditor.jsx` chỉ còn khung, phần xử lý ở `hooks/`. Xếp thẻ ở `model/layout/`, đường nối ở
+> `model/scene/lines.js` và `routes.js` (thay `treeLayout.js`, `treeLines.js`). Quy tắc sửa cây: mục "Cây gia phả" trong `CLAUDE.md`.
 
 ### Pages
 
@@ -185,16 +190,6 @@ Vai trò:
 - Nhận query/result từ `useTreeSearch`.
 - Hiển thị kết quả match.
 - Gọi callback focus person khi chọn kết quả.
-
-#### `components/TreeViewModeSelector.jsx`
-
-Điều khiển chế độ xem cây.
-
-Vai trò:
-
-- Chọn full tree hoặc root/subtree view.
-- Hiển thị root hiện tại.
-- Gọi hook `useTreeViewMode` để thay đổi visible ids.
 
 ### FamilyTreeEditorParts
 
@@ -326,17 +321,6 @@ Tạo trạng thái highlight/className cho node:
 
 ### Utils `tree-editor/`
 
-#### `utils/tree-editor/treeConstants.js`
-
-Hằng số render/layout:
-
-- kích thước card.
-- khoảng cách generation/spouse/sibling.
-- snap size.
-- canvas padding.
-- màu đường huyết thống.
-- key localStorage cho line routes/card sizes.
-
 #### `utils/tree-editor/treePersonUtils.js`
 
 Helper person:
@@ -407,7 +391,7 @@ Backend vẫn validate cuối cùng, nhưng file này giúp UI không đưa ra l
 
 #### `utils/tree-editor/treeExport.js`
 
-Xuất cây thành PNG:
+Xuất cây thành PNG, SVG, PDF hoặc nhiều tờ để ghép (cùng các file `treeExport*.js` và `model/export/`):
 
 - tính bounding box export.
 - chọn pixel ratio.
@@ -476,10 +460,14 @@ npm install
 npm run dev
 ```
 
-Build:
+Kiểm tra và build:
 
 ```powershell
-cd D:\cap2\Frontend
+cd Frontend
+npm run lint
+npm run check:css
+npm run check:z
+npm test
 npm run build
 ```
 
@@ -488,7 +476,7 @@ npm run build
 - Nếu sửa mutation cây, kiểm tra cả frontend payload và backend validation.
 - Nếu thêm relation type, cập nhật `treeRelations.js`, modal UI và backend validation.
 - Nếu thêm field person, cập nhật form create, inspector, normalize person, API payload và backend DB/controller.
-- Nếu sửa layout, kiểm tra `treeLayout.js`, `treeLines.js`, `treeStorage.js` và save batch.
+- Nếu sửa layout, kiểm tra `model/layout/`, `model/scene/`, `treeStorage.js` và save batch.
 - Nếu sửa AI genealogy, kiểm tra `FamilyTreeEditor.jsx`, `aiServerService.js`, Backend `/api/ai/genealogy/extract` và flow save draft.
 - Nếu thêm text UI, cập nhật cả `vi.json` và `en.json`.
 - Không commit `dist/`, `.env` hoặc artifact build.
