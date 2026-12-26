@@ -2734,6 +2734,66 @@
       "inLawHint": "Dâu/rể",
       "unknownName": "Chưa rõ"
     },
+    "kinship": {
+      "youCall": "Bạn gọi người này là:",
+      "loading": "Đang tìm cách xưng hô...",
+      "self": "Đây là hồ sơ của bạn.",
+      "none": "Chưa tìm thấy quan hệ giữa bạn và người này trên cây.",
+      "of": "{{relation}} của {{of}}",
+      "edges": {
+        "father": "cha",
+        "mother": "mẹ",
+        "son": "con trai",
+        "daughter": "con gái",
+        "child": "con",
+        "spouse": "vợ/chồng",
+        "husband": "chồng",
+        "wife": "vợ",
+        "older_brother": "anh trai",
+        "younger_brother": "em trai",
+        "older_sister": "chị gái",
+        "younger_sister": "em gái",
+        "older_sibling": "anh/chị",
+        "younger_sibling": "em",
+        "sibling": "anh/chị/em",
+        "half_sibling": "anh/chị/em cùng cha hoặc cùng mẹ",
+        "step_father": "cha dượng",
+        "step_mother": "mẹ kế",
+        "step_son": "con riêng",
+        "step_daughter": "con riêng",
+        "step_child": "con riêng",
+        "adopted_parent": "cha/mẹ nuôi",
+        "adopted_son": "con nuôi",
+        "adopted_daughter": "con nuôi",
+        "adopted_child": "con nuôi",
+        "paternalGrandfather": "ông nội",
+        "paternalGrandmother": "bà nội",
+        "maternalGrandfather": "ông ngoại",
+        "maternalGrandmother": "bà ngoại"
+      }
+    },
+    "personFacts": {
+      "now": "Hiện nay {{age}}",
+      "livedLong": "Hưởng thọ {{age}}",
+      "diedAt": "Mất khi {{age}}",
+      "age": "{{age}} tuổi",
+      "ageAbout": "khoảng {{age}} tuổi",
+      "underOne": "chưa đầy 1 tuổi",
+      "children": "{{total}} con",
+      "descendants": "tất cả {{total}} con cháu"
+    },
+    "birthYear": {
+      "text": "{{name}} ({{year}}) · mệnh {{element}} – {{napAm}}",
+      "elements": {
+        "kim": "Kim",
+        "moc": "Mộc",
+        "thuy": "Thủy",
+        "hoa": "Hỏa",
+        "tho": "Thổ"
+      },
+      "beforeTet": "Chưa rõ sinh trước hay sau Tết {{year}}. Nếu trước Tết: {{other}}.",
+      "approximate": "Năm sinh ước lượng nên chỉ để tham khảo."
+    },
     "inspector": {
       "title": "Thông tin thành viên",
       "spouseLabel": "Vợ/chồng: {{name}}",

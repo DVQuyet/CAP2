@@ -1608,7 +1608,7 @@ body.fte-bodyFullscreen {
 }
 
 .fte-inspectorActions button {
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 12px;
     font-size: 0.94rem;
 }
@@ -1625,7 +1625,7 @@ body.fte-bodyFullscreen {
 .fte-formGrid input,
 .fte-formGrid select,
 .fte-formGrid textarea {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 10px;
     border-radius: 7px;
 }
