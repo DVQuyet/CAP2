@@ -3830,6 +3830,7 @@
     },
     "landingTree": {
       "ariaLabel": "Mẫu sơ đồ gia phả minh họa",
+      "rootName": "THỦY TỔ {{name}}",
       "rootTitle": "Tổ Phúc Khánh",
       "elder": "Cụ Ông",
       "generation": "ĐỜI {{n}}",

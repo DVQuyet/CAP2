@@ -190,6 +190,20 @@ Số đo (trang xem thử, bản dev, Chrome không GPU, cùng máy):
 | Các ô tìm khác vẫn phải gõ đúng dấu: tìm dòng họ và tài khoản ở trang quản trị, sự kiện/người ở `events-tasks/model/taskView.js`, `ai-chat/components/PersonContextSelector.jsx`; nên dùng `normalizeSearchText` | S |
 | Ảnh mẫu `1280_*_chon-nguoi`, `chon-nua-the`, `duong-quan-he` ở `docs/anh/` chụp lúc tự canh còn ghi đè; ảnh mới đưa đúng tới người nên lệch, cần chụp lại bộ mẫu | S |
 
+## Lượt 26/12/2026 tối – socket, AI soạn bài, giao diện (nhánh `d2612c-socket-fe`)
+
+Đã sửa các lỗi #4, #5, #6, #14–17, #23–29 của đợt soát và một số lỗi cùng loại (xem từng commit). Còn mở:
+
+| Việc | Hiện trạng | Công sức |
+| --- | --- | --- |
+| Socket chậm biết tài khoản bị khóa, đổi mật khẩu, đổi họ | Máy chủ chỉ kiểm lại phiên theo chu kỳ (`SOCKET_RECHECK_MS`, mặc định 5 phút), nên trong khoảng đó vẫn nhận sự kiện của họ cũ. Muốn ngắt ngay thì nơi khóa/đổi họ (admin, manager, member) phải báo cho socket | S |
+| `onlineUsers` giữ một socket cho mỗi tài khoản | Mở hai tab rồi đóng một tab có thể báo sai trạng thái trực tuyến. Mới đọc mã | S |
+| `MemberProfile.jsx`: lưu một form thì tải lại cả hồ sơ | Nội dung chưa lưu ở form khác trên cùng trang bị mất. Mới đọc mã | S |
+| `MemberProfile.jsx`: `updateStoredUser` chạy khi phản hồi về muộn | Đăng nhập tài khoản khác trong lúc chờ thì tên người cũ có thể ghi vào phiên mới. Mới đọc mã | S |
+| `useMemberDashboard.js`: form nhắc việc | Chữ gõ thêm trong lúc đang lưu bị xóa khi lưu xong; tải nền có thể tạm thay khung chat khi đang gửi. Mới đọc mã | S |
+| `Login`, `InviteAccept`, `CompleteProfile`: rời trang khi đang gửi | Phản hồi về muộn vẫn lưu phiên và chuyển trang. Mới đọc mã; cần chốt hành vi mong muốn | S |
+| Lịch: xóa đúng sự kiện đang sửa | Form không đóng mà thành form tạo mới trống (có từ trước) | S |
+
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus

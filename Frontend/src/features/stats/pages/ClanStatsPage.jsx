@@ -68,7 +68,9 @@ export default function ClanStatsPage({ role = "member" }) {
   const navigate = useNavigate();
   const [chosenClanId, setChosenClanId] = useState(null);
   const load = useCallback(() => fetchClanStats(role === "admin" ? chosenClanId : null), [role, chosenClanId]);
-  const { data, loading, error, reload } = useAsyncData(load);
+  const { data: loaded, loading, error, reload } = useAsyncData(load);
+  // Đổi dòng họ thì bỏ số liệu của họ trước cho tới khi có kết quả; tải lại cùng một họ thì vẫn giữ.
+  const data = chosenClanId && Number(loaded?.clan?.id) !== chosenClanId ? null : loaded;
 
   const treePath = data ? editPath(role, data.can_edit) : null;
   const clanId = role === "admin" ? data?.clan?.id : null;

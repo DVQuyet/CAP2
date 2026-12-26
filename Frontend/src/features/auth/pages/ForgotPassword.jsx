@@ -5,10 +5,12 @@ import "./login.css";
 import { requestPasswordResetAPI, resetPasswordWithCodeAPI } from "../../../api/authService";
 import { PASSWORD_MIN_LENGTH, passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import useDelayedAction from "../../../shared/hooks/useDelayedAction.js";
 
 const ForgotPassword = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const runLater = useDelayedAction();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -52,7 +54,7 @@ const ForgotPassword = () => {
       });
       if (res?.success) {
         setInfo(res.message || t("auth.forgotPassword.resetSuccess"));
-        setTimeout(() => navigate("/login", { replace: true }), 1200);
+        runLater(() => navigate("/login", { replace: true }), 1200);
       }
     } catch (err) {
       setError(friendlyErrorMessage(err, t)); // gồm cả lỗi WEAK_PASSWORD qua i18n

@@ -70,6 +70,7 @@ export default function AuthCallback() {
 
       try {
         const result = await fetchMeAPI(token);
+        if (cancelled) return; // đã rời trang: có thể đã đăng nhập tài khoản khác
         const user = result?.user;
         if (!user) throw new Error(t("auth.callback.noAccountInfo"));
 
