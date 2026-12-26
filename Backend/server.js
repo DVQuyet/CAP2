@@ -116,9 +116,9 @@ app.get('/api/health', (req, res) => {
 });
 
 // 7. Upload API
-const { UPLOAD_LIMITS, tooLargeBody } = require('./src/config/uploadLimits');
+const { UPLOAD_LIMITS, RECEIVE_LIMIT, tooLargeBody } = require('./src/config/uploadLimits');
 
-app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', UPLOAD_LIMITS.file), saveUpload);
+app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', RECEIVE_LIMIT), saveUpload);
 app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', UPLOAD_LIMITS.file), saveUpload);
 
 async function saveUpload(req, res) {
