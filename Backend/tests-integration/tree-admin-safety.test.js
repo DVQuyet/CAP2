@@ -101,18 +101,20 @@ test('xóa dòng họ: giữ admin và tài khoản có hồ sơ ở họ khác'
     assert.deepStrictEqual(links.map((row) => row.clan_id), [other]);
 });
 
-test('migration khóa duy nhất của kho lưu trữ: câu dọn giữ dòng mới nhất (chạy trên bảng tạm của phiên)', async () => {
+test('migration khóa duy nhất của kho lưu trữ: câu dọn giữ dòng mới nhất (chạy trên bảng thử riêng)', async () => {
     const file = path.join(__dirname, '../../database/migrations/2026_12_26_archived_members_unique_account.sql');
     const [clean] = splitSqlStatements(fs.readFileSync(file, 'utf8'));
     const connection = await db.getConnection();
     try {
-        await connection.query('CREATE TEMPORARY TABLE itest_archive (id INT PRIMARY KEY, account_id INT NULL)');
+        // Bảng thường: MySQL không cho một câu mở bảng TEMPORARY hai lần (ER_CANT_REOPEN_TABLE), TiDB thì cho.
+        await connection.query('DROP TABLE IF EXISTS itest_archive');
+        await connection.query('CREATE TABLE itest_archive (id INT PRIMARY KEY, account_id INT NULL)');
         await connection.query('INSERT INTO itest_archive VALUES (1, 5), (2, 5), (3, -7), (4, NULL), (5, NULL), (6, 8), (7, 5)');
         await connection.query(clean.replaceAll('archived_members', 'itest_archive'));
         const [rows] = await connection.query('SELECT id FROM itest_archive ORDER BY id');
         assert.deepStrictEqual(rows.map((row) => row.id), [3, 4, 5, 6, 7]);
     } finally {
-        await connection.query('DROP TEMPORARY TABLE IF EXISTS itest_archive');
+        await connection.query('DROP TABLE IF EXISTS itest_archive');
         connection.release();
     }
 });
