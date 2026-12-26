@@ -2,6 +2,7 @@ import { useRef } from "react";
 import ImageUpload from "../../../shared/components/ImageUpload";
 import useDialogFocus from "../../../shared/hooks/useDialogFocus.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
+import { getStoredUser } from "../../../shared/utils/auth";
 import PostAIAssist from "./PostAIAssist";
 import { uploadedPostMedia } from "../model/generalPosts.js";
 
@@ -74,6 +75,9 @@ function PostFields({ form, onChange, submitting, t }) {
   );
 }
 
+// Bài của admin và quản lý đăng ngay, không qua duyệt.
+const postsNeedReview = () => ![1, 2].includes(Number(getStoredUser()?.role_id));
+
 export default function AddPostModal({ form, error, notice, submitting, onChange, onClose, onSubmit, initialEventId = "", t }) {
   const { requestClose, backdropProps } = useDismissable();
   // Có nội dung đang soạn thì hỏi lại trước khi đóng.
@@ -87,7 +91,7 @@ export default function AddPostModal({ form, error, notice, submitting, onChange
         <header className="post-modal-head">
           <div>
             <h2>{t("posts.modal.create.title")}</h2>
-            <p>{t("posts.modal.create.subtitle")}</p>
+            <p>{t(postsNeedReview() ? "posts.modal.create.subtitle" : "posts.modal.create.subtitleManager")}</p>
           </div>
           <button type="button" className="post-icon-btn" onClick={handleClose} aria-label={t("common.close")}>
             <span className="material-symbols-outlined">close</span>

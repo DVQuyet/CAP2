@@ -921,7 +921,7 @@
       "updateMemory": "Could not update the memory."
     },
     "messages": {
-      "uploaded": "The memory file was saved to the database. You can submit the memory for review.",
+      "uploaded": "The memory file was uploaded. You can now submit the memory.",
       "submitted": "Clan memory submitted.",
       "confirmDelete": "Are you sure you want to delete this memory?",
       "savedAwaitingReview": "The memory was saved and is waiting for the clan manager to approve it again."
@@ -1621,8 +1621,8 @@
       "planAdded": "Usage plan added successfully.",
       "planSaveError": "Could not save the usage plan.",
       "replacePendingConfirm": "You have a pending payment for plan {{pending}}. Cancel the old transaction to create a new QR code for {{plan}} ({{quantity}} {{unit}})?",
-      "missingApiToken": "Payment is not confirmed because the backend has no SEPAY_API_TOKEN configured to reconcile transactions.",
-      "reconcileError": "Cannot reconcile with SePay right now. Please check the API token or the SePay webhook log."
+      "missingApiToken": "The system cannot confirm this payment automatically. Please contact the system administrator with your order code.",
+      "reconcileError": "The payment cannot be checked right now. Please try again in a few minutes."
     },
     "period": {
       "year": "years",
@@ -2275,7 +2275,8 @@
           "contentPlaceholder": "What do you want to share with the clan?",
           "uploadLabel": "Upload post photo or video"
         },
-        "submit": "Send post"
+        "submit": "Send post",
+        "subtitleManager": "Posts by managers are published right away."
       },
       "ai": {
         "button": "Draft with AI",
