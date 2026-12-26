@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../../config/db");
-const { can, isMember } = require('../../config/permissions');
+const { MEMBER, can, isMember } = require('../../config/permissions');
+const { applyFamilyVisibility } = require('../../modules/genealogy/treeVisibility');
 
 const TREE_EDIT_KEY_HEADER = "x-tree-edit-key";
 const TEMP_EDIT_TTL_MS = 60 * 60 * 1000;
@@ -124,7 +125,7 @@ async function findValidTreeEditGrant(accountId, rawKey) {
 
 async function loadClanRelationRows(clanId) {
   const [familyRows] = await db.query(
-    "SELECT id, father_id, mother_id FROM families WHERE clan_id = ? ORDER BY id ASC",
+    "SELECT id, father_id, mother_id, visibility FROM families WHERE clan_id = ? ORDER BY id ASC",
     [clanId],
   );
   const [childRows] = await db.query(
@@ -142,37 +143,6 @@ async function loadClanRelationRows(clanId) {
     families: familyRows,
     children: childRows,
   };
-}
-
-function getDirectParentIds(personId, families, childRows) {
-  const child = asArray(childRows).find((row) => Number(row.person_id) === Number(personId));
-  if (!child) return [];
-  const family = asArray(families).find((row) => Number(row.id) === Number(child.family_id));
-  if (!family) return [];
-  return uniqueNumericIds([family.father_id, family.mother_id]);
-}
-
-function getDirectChildIds(personId, families, childRows) {
-  const ownedFamilyIds = asArray(families)
-    .filter(
-      (family) =>
-        Number(family.father_id) === Number(personId) || Number(family.mother_id) === Number(personId),
-    )
-    .map((family) => Number(family.id));
-
-  return uniqueNumericIds(
-    asArray(childRows)
-      .filter((row) => ownedFamilyIds.includes(Number(row.family_id)))
-      .map((row) => row.person_id),
-  );
-}
-
-function buildAllowedNodeIds(memberPersonId, families, childRows) {
-  return uniqueNumericIds([
-    memberPersonId,
-    ...getDirectParentIds(memberPersonId, families, childRows),
-    ...getDirectChildIds(memberPersonId, families, childRows),
-  ]);
 }
 
 async function buildGenerationEditScope(memberPersonId, clanId) {
@@ -195,9 +165,14 @@ async function buildGenerationEditScope(memberPersonId, clanId) {
     (value) => Number.isInteger(value) && value > 0,
   );
   const placeholders = allowedGenerations.map(() => "?").join(",");
-  const [peopleRows] = await db.query(
+  const [sameGenerationRows] = await db.query(
     `SELECT id FROM people WHERE clan_id = ? AND generation IN (${placeholders})`,
     [clanId, ...allowedGenerations],
+  );
+  // Khóa chỉ cấp cho thành viên thường: người bị ẩn trên cây của họ cũng nằm ngoài phạm vi sửa.
+  const { people: peopleRows } = applyFamilyVisibility(
+    { people: sameGenerationRows, ...(await loadClanRelationRows(clanId)) },
+    { role_name: MEMBER },
   );
 
   return {
@@ -310,7 +285,4 @@ module.exports = {
   activateTreeEditSessionForAccount,
   assertTreeMutationPermission,
   buildGenerationEditScope,
-  buildAllowedNodeIds,
-  getDirectParentIds,
-  getDirectChildIds,
 };
