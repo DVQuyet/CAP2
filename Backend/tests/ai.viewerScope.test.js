@@ -2,9 +2,11 @@
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { DatabaseSync } = require('node:sqlite');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const groqClient = require('../src/modules/chatbot/groqClient');
 const ai = require('../src/modules/ai/ai.controller');
+const { loadMemoriesAndEvents } = require('../src/modules/ai/ai.repository');
 
 const person = (id, name) => ({ id, display_name: name, is_living: 1, birth_date: '2000-02-29', birth_date_precision: 'exact' });
 
@@ -48,4 +50,22 @@ test('người không bị ẩn, quản lý, hoặc lịch do chính mình tạo
     assert.equal((await draft(3, '8')).statusCode, 200);
     setupCalendar({ visibility: 'public' });
     assert.equal((await draft(3, 'birthday-2-2028')).statusCode, 200);
+});
+
+test('tiểu sử không lấy kỷ niệm chưa tới giờ công khai, chờ duyệt hoặc không chia sẻ cả họ', async (t) => {
+    const sqlite = new DatabaseSync(':memory:');
+    t.after(() => sqlite.close());
+    sqlite.function('NOW', () => '2026-12-26 06:30:00');
+    sqlite.exec(`CREATE TABLE family_memories (id INTEGER PRIMARY KEY, clan_id, author_person_id, title, content, status, visibility, scheduled_publish_at, approved_at);
+        INSERT INTO family_memories (clan_id, author_person_id, title, status, visibility, scheduled_publish_at, approved_at) VALUES
+        (3, 5, 'Đăng ngay', 'approved', 'clan', NULL, '2026-12-01'),
+        (3, 5, 'Đã tới giờ', 'approved', 'clan', '2026-12-26 06:00:00', '2026-12-02'),
+        (3, 5, 'Hẹn 17 giờ', 'approved', 'clan', '2026-12-26 17:00:00', '2026-12-03'),
+        (3, 5, 'Chờ duyệt', 'pending', 'clan', NULL, NULL),
+        (3, 5, 'Riêng tư', 'approved', 'private', NULL, '2026-12-04'),
+        (3, 5, 'Chọn người đọc', 'approved', 'selected', NULL, '2026-12-05'),
+        (7, 5, 'Họ khác', 'approved', 'clan', NULL, '2026-12-06')`);
+    createMockDb((sql, params) => (/FROM family_memories/.test(sql) ? [sqlite.prepare(sql).all(...params)] : [[]]));
+    const { memoryRows } = await loadMemoriesAndEvents(5, 3);
+    assert.deepEqual(memoryRows.map((row) => row.title), ['Đã tới giờ', 'Đăng ngay']);
 });

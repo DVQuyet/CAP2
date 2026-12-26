@@ -64,10 +64,12 @@ async function loadNames(ids) {
 }
 
 async function loadMemoriesAndEvents(personId, clanId) {
-    // Chỉ kỷ niệm đã duyệt, công khai cả dòng họ, do chính người này viết.
+    // Chỉ kỷ niệm đã duyệt, công khai cả dòng họ và đã tới giờ hẹn như bảng tin (memberMemory.controller), do chính người này viết.
+    // Bảng tin cho tác giả xem trước bài hẹn giờ; ở đây thì không, vì tiểu sử soạn ra là để cả họ đọc.
     const [memoryRows] = await db.query(
         `SELECT title, content FROM family_memories
          WHERE clan_id = ? AND author_person_id = ? AND status = 'approved' AND visibility = 'clan'
+           AND (scheduled_publish_at IS NULL OR scheduled_publish_at <= NOW())
          ORDER BY approved_at DESC, id DESC LIMIT ${MAX_MEMORIES}`,
         [clanId, personId]
     ).catch(() => [[]]);
