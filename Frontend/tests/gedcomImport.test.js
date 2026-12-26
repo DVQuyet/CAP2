@@ -97,3 +97,17 @@ test("creates the multipart contract and repeats the same confirmation on retry"
   assert.deepEqual(JSON.parse(form.get("decisions")), confirmation.decisions);
   assert.deepEqual([...gedcomImportForm(file, 21, confirmation)], [...form]);
 });
+
+test("keeps actionable Vietnamese GEDCOM details only for known file errors with a line", () => {
+  for (const code of ["STRUCTURE", "SYNTAX", "INVALID_FAMILY"]) {
+    const data = { line: 4, message: "Kiểm tra hộ @F9@." };
+    const issue = classifyImportError({ code, status: 400, data }, "preview");
+    assert.equal(issue.detailVi, data.message);
+    assert.equal(issue.line, 4);
+    assert.equal(issue.recovery, code === "INVALID_FAMILY" ? "edit" : "changeFile");
+    for (const overrides of [{ status: 500 }, { code: "UNKNOWN" }, { data: { message: "raw" } },
+      { data: { line: 4, message: { raw: true } } }, { data: { line: 4, message: "a".repeat(501) } }]) {
+      assert.equal(classifyImportError({ code, status: 400, data, ...overrides }, "preview").detailVi, undefined);
+    }
+  }
+});

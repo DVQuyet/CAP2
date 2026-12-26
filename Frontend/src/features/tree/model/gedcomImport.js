@@ -115,8 +115,16 @@ export function classifyImportError(error, phase) {
   if (phase === "commit" && (!status || status >= 500)) return { key: "unknown", recovery: "replay" };
   if (key === "stale" || key === "conflict") return { key, recovery: "refresh" };
   if (status === 413 || key === "size" || key === "peopleLimit") return { key: key || "size", line, recovery: "changeFile" };
-  if (["decisionRequired", "invalidTarget", "invalidFamily", "ancestryCycle"].includes(key)) return { key, line, recovery: "edit" };
-  if (key) return { key, line, recovery: "changeFile" };
+  if (key) {
+    const edit = ["decisionRequired", "invalidTarget", "invalidFamily", "ancestryCycle"].includes(key);
+    const issue = { key, line, recovery: edit ? "edit" : "changeFile" };
+    // Chỉ dùng hướng dẫn sửa tệp từ bộ đọc GEDCOM, không hiện thông báo lỗi nội bộ.
+    if (status === 400 && ["structure", "invalidFamily"].includes(key) && Number.isInteger(line) && line > 0 &&
+        typeof data.message === "string" && data.message.length <= 500 && data.message.trim()) {
+      issue.detailVi = data.message.trim();
+    }
+    return issue;
+  }
   return { key: phase === "preview" ? "previewFailed" : "commitFailed", line, recovery: "retry" };
 }
 
