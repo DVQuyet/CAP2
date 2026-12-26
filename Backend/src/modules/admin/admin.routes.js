@@ -37,4 +37,7 @@ router.get("/posts/clan/:clanId", verifyToken, checkRole(["admin"]), adminContro
 router.patch("/posts/:postId/status", verifyToken, checkRole(["admin"]), schemas.adminPostStatus, adminController.updatePostStatus);
 router.delete("/posts/:postId", verifyToken, checkRole(["admin"]), schemas.adminDeletePost, adminController.deletePost);
 
+// Chẩn đoán: máy chủ nhận người gọi là địa chỉ nào (để chỉnh TRUST_PROXY)
+router.get("/diagnostics/client-address", verifyToken, checkRole(["admin"]), adminController.getClientAddress);
+
 module.exports = router;
