@@ -14,7 +14,6 @@ const row = (extra) => ({
 
 // existing: dòng lịch trong DB (null = không có). clanId: dòng họ của người gọi (null = chưa thuộc dòng họ nào).
 const setup = ({ existing = row(), rows = [], managerEvents = [], clanId = 4 } = {}) => createMockDb((sql) => {
-    if (/^SHOW COLUMNS FROM events/.test(sql)) return [['start_date', 'end_date', 'status'].map((Field) => ({ Field }))];
     if (/^SHOW COLUMNS FROM calendar_events/.test(sql)) return [[{ Field: 'person_id' }, { Field: 'repeat_yearly' }]];
     if (/FROM accounts a/.test(sql)) return [clanId ? [{ account_id: 9, clan_id: clanId }] : []];
     if (/FROM clans ORDER BY id/.test(sql)) return [[{ id: 77 }]];

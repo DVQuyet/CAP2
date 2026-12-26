@@ -6,7 +6,7 @@ const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrenc
 const { buildReminderEmail } = require('./reminderEmail');
 const { canSendRemindersNow } = require('./reminderSchedule');
 const { mapEventRow, toDisplayDate } = require('./calendarEvent.mapper');
-const { ensureCalendarSchema, hasPersonLinkColumns } = require('./calendarSchema');
+const { hasPersonLinkColumns } = require('./calendarSchema');
 const { buildYearlyPersonEvents } = require('./personAnniversary.service');
 const repository = require('./calendarReminder.repository');
 
@@ -30,7 +30,6 @@ const sendReminderEmail = async ({ recipient, event }) => {
 };
 
 const notifyEventRecipients = async (eventRow) => {
-  await ensureCalendarSchema();
   const event = mapEventRow(eventRow);
   const recipients = await getEventRecipients(event);
   const eventDate = toDisplayDate(event.event_date);
@@ -125,7 +124,6 @@ const processRecurringReminders = async ({ today, clanId = null, eventId = null,
 
 // clanId = null: quét toàn hệ thống (tác vụ nền, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
 const processDueReminders = async (clanId = null) => {
-  await ensureCalendarSchema();
   const today = vietnamToday();
   const events = await repository.listDueEvents({ clanId, today, earliest: addDays(today, -1) });
 

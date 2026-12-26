@@ -1,6 +1,5 @@
 const { toIsoDate } = require('./lunarConversion');
 const { addDays } = require('./reminderOccurrence');
-const { ensureManagerEventsForCalendarSchema } = require('./calendarSchema');
 const repository = require('./calendar.repository');
 
 // Sự kiện dòng họ do quản lý tạo (bảng events) hiện trên lịch: mỗi ngày của sự kiện một dòng, chỉ xem.
@@ -36,7 +35,6 @@ const toCalendarDay = (row, date) => ({
 
 const buildManagerEventsForCalendar = async ({ clanId, from, to, today }) => {
   if (!clanId || !from || !to) return [];
-  await ensureManagerEventsForCalendarSchema();
   const rows = await repository.listManagerEvents({ clanId, from, to, today });
   const events = [];
 

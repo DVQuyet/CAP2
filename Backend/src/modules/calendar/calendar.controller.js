@@ -109,7 +109,7 @@ exports.runDueReminders = async (req, res) => {
   }
 };
 
-// Module khác (trợ lý, AI soạn bài, server.js, shared/schema/registry) đang lấy các hàm này từ controller: giữ nguyên tên export.
+// Module khác (trợ lý, AI soạn bài, server.js) đang lấy các hàm này từ controller: giữ nguyên tên export.
 exports.resolveClanId = (req) => calendarService.resolveClanIdFor(req.user, requestedClanId(req));
 exports.startCalendarReminderScheduler = reminderService.startCalendarReminderScheduler;
 exports.processDueReminders = reminderService.processDueReminders;
@@ -117,5 +117,3 @@ exports.buildYearlyPersonEvents = buildYearlyPersonEvents;
 exports.convertLunar2SolarDate = convertLunar2SolarDate;
 exports.solarIsoToLunar = solarIsoToLunar;
 exports.hasPersonLinkColumns = calendarSchema.hasPersonLinkColumns;
-exports.ensureCalendarSchema = calendarSchema.ensureCalendarSchema;
-exports.ensureManagerEventsForCalendarSchema = calendarSchema.ensureManagerEventsForCalendarSchema;

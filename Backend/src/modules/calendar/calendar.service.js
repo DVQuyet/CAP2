@@ -2,7 +2,7 @@ const { vietnamToday } = require('../../shared/utils/vietnamDate');
 const { isAdmin } = require('../../config/permissions');
 const { applyYearlyRecurrence } = require('./calendarRecurrence');
 const { toIsoDate } = require('./lunarConversion');
-const { ensureCalendarSchema, ensureManagerEventsForCalendarSchema, hasPersonLinkColumns } = require('./calendarSchema');
+const { hasPersonLinkColumns } = require('./calendarSchema');
 const { buildManagerEventsForCalendar } = require('./managerCalendarEvents.service');
 const { buildYearlyPersonEvents } = require('./personAnniversary.service');
 const { remindOnCreate } = require('./calendarReminder.service');
@@ -33,9 +33,6 @@ const resolveClanIdFor = async (user, requestedClanId) => {
 };
 
 const listEvents = async ({ user, requestedClanId, from: fromInput, to: toInput }) => {
-  await ensureCalendarSchema();
-  await ensureManagerEventsForCalendarSchema();
-
   const clanId = await resolveClanIdFor(user, requestedClanId);
   if (!clanId) throw new CalendarError(404, 'Không xác định được dòng họ để xem lịch.');
 
@@ -81,8 +78,6 @@ const readPersonLink = async (body, clanId, supported, existing = {}) => {
 
 // Trả dòng calendar_events vừa tạo.
 const createEvent = async ({ user, requestedClanId, body }) => {
-  await ensureCalendarSchema();
-
   const clanId = await resolveClanIdFor(user, requestedClanId);
   if (!clanId) throw new CalendarError(404, 'Không xác định được dòng họ để tạo lịch.');
 
@@ -126,7 +121,6 @@ const readEventId = (value) => {
 
 // Trả dòng calendar_events sau khi sửa. Trường không gửi lên thì giữ giá trị cũ.
 const updateEvent = async ({ user, requestedClanId, eventId: idInput, body }) => {
-  await ensureCalendarSchema();
   const eventId = readEventId(idInput);
   const { clanId, existing } = await findManageableEvent({ user, requestedClanId, eventId, forbiddenMessage: 'Bạn chỉ được sửa lịch do mình tạo.' });
 
@@ -149,7 +143,6 @@ const updateEvent = async ({ user, requestedClanId, eventId: idInput, body }) =>
 
 // Trả dòng calendar_events vừa xóa.
 const deleteEvent = async ({ user, requestedClanId, eventId: idInput }) => {
-  await ensureCalendarSchema();
   const eventId = readEventId(idInput);
   const { existing } = await findManageableEvent({ user, requestedClanId, eventId, forbiddenMessage: 'Bạn chỉ được xóa lịch do mình tạo.' });
   await repository.deleteEvent(eventId);
