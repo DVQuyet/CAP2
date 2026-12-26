@@ -1,4 +1,5 @@
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const service = require('./adminContent.service');
 const { AdminInputError } = require('./adminTransaction');
@@ -23,6 +24,7 @@ exports.updateMember = async (req, res) => {
     return res.json({ success: true, message: "Đã cập nhật thông tin thành viên" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateMember:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật thành viên" });
   }
@@ -73,6 +75,7 @@ exports.createEvent = async (req, res) => {
     return res.status(201).json({ success: true, message: "Đã tạo sự kiện", event_id: result.insertId });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("createEvent:", e);
     return res.status(500).json({ success: false, message: "Lỗi tạo sự kiện" });
   }
@@ -85,6 +88,7 @@ exports.updateEvent = async (req, res) => {
     return res.json({ success: true, message: "Đã cập nhật sự kiện" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateEvent:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật sự kiện" });
   }

@@ -1,4 +1,5 @@
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const service = require('./adminAccount.service');
 const { AdminInputError } = require('./adminTransaction');
@@ -14,6 +15,7 @@ exports.createManagerAccount = async (req, res) => {
     });
   } catch (error) {
     if (error instanceof AdminInputError) return res.status(error.status).json(error.payload);
+    if (isDbInputError(error)) return sendDbInputError(res);
     console.error("createManagerAccount:", error);
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ success: false, message: "Email đã tồn tại trong hệ thống" });
@@ -39,6 +41,7 @@ exports.createAccount = async (req, res) => {
     return res.status(201).json({ success: true, message: "Đã tạo tài khoản", ...ids });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("createAccount:", e);
     if (e.code === "ER_DUP_ENTRY") return res.status(400).json({ success: false, message: "Email đã tồn tại" });
     return res.status(e.status || 500).json({ success: false, message: "Lỗi tạo tài khoản" });
@@ -56,6 +59,7 @@ exports.updateAccountAccess = async (req, res) => {
     return res.json({ success: true, message: "Đã cập nhật tài khoản" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateAccountAccess:", e);
     if (e.code === "ER_DUP_ENTRY") return res.status(400).json({ success: false, message: "Email đã tồn tại" });
     return res.status(e.status || 500).json({ success: false, message: "Lỗi cập nhật tài khoản" });

@@ -8,6 +8,7 @@ const { linkRelations, previewRelations, createFamily, updateFamily, addFamilyCh
 const { updatePersonPosition, saveTreeLayout, saveTreeLayoutBatch } = require('./treeLayout.controller');
 const { getMediaUrlById } = require('../../shared/utils/media');
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 
 function inputError(res, error) {
@@ -60,6 +61,7 @@ const createPerson = async (req, res) => {
         });
     } catch (error) {
         if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('createPerson error:', error);
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({
@@ -107,6 +109,7 @@ const updateTreePerson = async (req, res) => {
         });
     } catch (error) {
         if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updateTreePerson error:', error);
         res.status(500).json({ success: false, message: 'Loi cap nhat nguoi trong gia pha' });
     }
