@@ -75,3 +75,36 @@ test('giờ hẹn sai định dạng hoặc ngày không có thật trả 400, k
     }
     assert.deepEqual(state.all('SELECT id FROM family_memories'), []);
 });
+
+const throughSchema = (state, body, handler) => {
+    const { createFamilyMemory } = require('../src/shared/validation/schemas');
+    return call(state, async (req, res) => {
+        let passed = false;
+        createFamilyMemory(req, res, () => { passed = true; });
+        if (passed) await handler(req, res);
+    }, 20, { body });
+};
+
+test('chọn 101 hay 500 người đọc đều ghi đủ; 501 người trả 400 và không tạo kỷ niệm', async () => {
+    for (const total of [101, 500, 501]) {
+        const state = setup();
+        const readers = Array.from({ length: total }, (_, index) => ({ account_id: 1000 + index, person_id: 5000 + index }));
+        const res = await throughSchema(state, { title: 'Nhiều người', visibility: 'selected', readers }, memories.createFamilyMemory);
+        const [{ stored }] = state.all('SELECT COUNT(*) AS stored FROM family_memory_readers');
+        assert.equal(stored, total > 500 ? 0 : total);
+        assert.equal(res.statusCode, total > 500 ? 400 : 200, JSON.stringify(res.body));
+        if (total > 500) {
+            assert.match(res.body.message, /người được đọc.*500/);
+            assert.deepEqual(state.all('SELECT id FROM family_memories'), []);
+        }
+    }
+});
+
+test('ghi danh sách người đọc lỗi thì kỷ niệm cũng không được lưu', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const state = setup();
+    state.fail = /INTO family_memory_readers/;
+    const res = await call(state, memories.createFamilyMemory, 20, { body: { title: 'Dở dang', visibility: 'selected', readers: [{ account_id: 13 }] } });
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(state.all('SELECT id FROM family_memories'), []);
+});

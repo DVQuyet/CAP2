@@ -88,6 +88,7 @@ const normalizeMemoryVisibility = (value) => {
   return ['clan', 'selected', 'private'].includes(normalized) ? normalized : 'clan';
 };
 
+// Số người tối đa do schema createFamilyMemory chặn (vượt thì 400); ở đây không cắt bớt trong im lặng.
 const normalizeMemoryReaders = (value) => {
   const rows = Array.isArray(value) ? value : [];
   const seen = new Set();
@@ -102,8 +103,7 @@ const normalizeMemoryReaders = (value) => {
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    })
-    .slice(0, 100);
+    });
 };
 
 module.exports = {
