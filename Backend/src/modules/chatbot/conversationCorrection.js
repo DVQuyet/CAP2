@@ -1,21 +1,22 @@
 const { pattern } = require('./text/pattern');
-
 const { normalizeAccented, sentenceMode, matchLevel } = require('./text/vietnameseText');
 const { plainTermToKey } = require('./kinshipTermService');
 
 const CONTRAST = pattern('^không phải (?<old>.+?)(?:,? mà là|, là|,? ý (?:tôi|mình) là) (?<next>.+)$');
+const WANT = pattern('^không,? (?:tôi|mình) (?:muốn )?hỏi (?<next>.+)$');
 const REJECT = pattern('^không phải(?: .+)?$');
 const INTENDED = pattern('^(?:(?:không|(?:tôi|mình) (?:chọn|nói|gõ) nhầm),? )?ý (?:tôi|mình) là (?<next>.+)$');
 
 // Chỉ đưa vế khẳng định cho bộ chọn. Nếu chỉ phủ định thì giữ câu hỏi để người dùng chọn lại.
 function correction(message) {
     const text = String(message || '').normalize('NFC').trim().replace(/[?.!]+$/, '').trim();
-    const found = CONTRAST.match(text) || INTENDED.match(text);
+    const found = CONTRAST.match(text) || INTENDED.match(text) || WANT.match(text);
     if (found) return found.groups;
     return REJECT.match(text) ? { next: null } : null;
 }
 
 const RELATION = pattern('^{kin} (?:của )?(?<owner>.+?) (?:là ai|tên gì)[?.!]*$');
+const NEW_RELATION = pattern('^{kin} của (?<owner>.+?)(?: là ai| tên gì)?$');
 const PROFILE = pattern('^(?<owner>.+?) (?:sinh năm nào|sinh ngày nào|mất năm nào|bao nhiêu tuổi)[?.!]*$');
 const KIN = pattern('^{kin}$');
 const CHOICE = pattern('^(?:người|số|thứ|sinh) ');
@@ -37,11 +38,20 @@ function reviseLookup(change, memory) {
     const previous = RELATION.match(question) || PROFILE.match(question);
     if (!previous || normalizeAccented(previous.groups.owner) !== normalizeAccented(memory.lastFocusText)) return null;
     const { kin, owner } = previous.groups;
+    const subject = normalizeAccented(memory.lastSubject?.name) === normalizeAccented(owner) ? memory.lastSubject : null;
+    // “Ý tôi là mẹ của X”: thay cả cụm, tránh ghép nhầm thành “cha của mẹ của X”.
+    const replacement = NEW_RELATION.match(next);
+    if (replacement) {
+        if (!agrees(old, kin) && !agrees(old, owner)) return null;
+        const name = replacement.groups.owner;
+        if (!NAME.test(name)) return null;
+        const sameOwner = normalizeAccented(name) === normalizeAccented(owner);
+        return { message: replacement.groups.kin + ' của ' + name + ' là ai?', subject: sameOwner ? subject : null };
+    }
     if (KIN.match(next)) {
         if (!kin || !agrees(old, kin)) return null;
         const term = sentenceMode(next) === 'plain' ? plainTermToKey(next.toLowerCase()) : next;
         if (!term) return null;
-        const subject = normalizeAccented(memory.lastSubject?.name) === normalizeAccented(owner) ? memory.lastSubject : null;
         return { message: term + ' của ' + question.slice(previous.spans.owner.start), subject };
     }
     if (CHOICE.match(next) || !NAME.test(next) || !agrees(old, owner)) return null;

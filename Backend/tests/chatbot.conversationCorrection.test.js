@@ -113,3 +113,18 @@ test('Không tái dùng thứ tự khi câu hỏi đã chuyển sang người kh
     const { body } = await ask('Ý tôi là số 2', session);
     assert.doesNotMatch(body.answer, /Đinh Văn Hùng/);
 });
+
+for (const [i, text] of ['Ý tôi là mẹ của Đinh Văn Lâm', 'Không phải cha, là mẹ của Đinh Văn Lâm',
+    'Ý mình là mẹ của Đinh Văn Lâm là ai?', 'Không, tôi muốn hỏi mẹ của Đinh Văn Lâm'].entries()) {
+    test('Cụm quan hệ mới thay cả câu, không nối thành cha của mẹ: ' + text, () =>
+        dialogue('correct-entire-' + i, father, [text, /mẹ của Đinh Văn Lâm là: Hoàng Thị Nga/]));
+}
+
+test('Câu mới đầy đủ thay cả câu đang hỏi chọn tên', () =>
+    dialogue('correct-entire-pending', [wife, both], ['Ý tôi là mẹ của Đinh Văn Nam', mother]));
+
+test('Phủ định rồi nói rõ muốn hỏi mẹ', () =>
+    dialogue('correct-want', father, ['Không, tôi muốn hỏi mẹ', mother]));
+
+test('Khi nhắc lại cả tên lẫn quan hệ vẫn giữ người vừa chọn nếu tên không đổi', () =>
+    dialogue('correct-same-name', [wife, both], ['2', second], ['Ý tôi là mẹ của Đinh Văn Hùng', /Lê Thị Cúc/]));
