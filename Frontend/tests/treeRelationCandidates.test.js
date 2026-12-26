@@ -35,3 +35,16 @@ test("con đã liên kết đứng trước ứng viên đời kế tiếp, khô
   assert.deepEqual(people.map((person) => person.id), [2, 3, 4]);
   assert.deepEqual(ids("child", null), []);
 });
+
+test("phép so thành vòng khi thiếu ngày sinh: thứ tự ứng viên không phụ thuộc thứ tự mảng nguồn", () => {
+  // A trước B theo ngày sinh, B trước C và C trước A theo thứ tự hiển thị (C thiếu ngày sinh).
+  const a = { id: 11, generation: 4, birth_date: "1980-01-01", display_order: 3 };
+  const b = { id: 12, generation: 4, birth_date: "1990-01-01", display_order: 1 };
+  const c = { id: 13, generation: 4, display_order: 2 };
+  const far = { id: 14, generation: 9 };
+  const orders = [[a, b, c, far], [a, c, far, b], [b, a, c, far], [far, b, c, a], [c, a, b, far], [c, far, b, a]];
+  const results = orders.map((people) => ids("child", people).join(","));
+  assert.deepEqual([...new Set(results)], [results[0]]);
+  assert.equal(results[0].endsWith(",14"), true);
+  assert.deepEqual(ids("child", [far, c, b, a], new Set([14])).slice(0, 1), [14]);
+});
