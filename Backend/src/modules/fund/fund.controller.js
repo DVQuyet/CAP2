@@ -4,50 +4,10 @@ const { sanitizeSpreadsheetRows } = require('../../shared/utils/spreadsheet');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { can, isAdmin } = require('../../config/permissions');
 
-const ensureEventCostRecipientColumns = async () => {
-    const [columns] = await db.query(`
-        SELECT COLUMN_NAME
-        FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = 'event_costs'
-          AND COLUMN_NAME IN ('recipient_person_id', 'recipient_note', 'paid_to_manager', 'status', 'method', 'evidence_media_id')
-    `);
-
-    const existing = new Set(columns.map(c => c.COLUMN_NAME));
-
-    if (!existing.has('recipient_person_id')) {
-        await db.query('ALTER TABLE event_costs ADD COLUMN recipient_person_id INT NULL AFTER campaign_id');
-    }
-
-    if (!existing.has('recipient_note')) {
-        await db.query('ALTER TABLE event_costs ADD COLUMN recipient_note TEXT NULL AFTER note');
-    }
-
-    if (!existing.has('paid_to_manager')) {
-        await db.query('ALTER TABLE event_costs ADD COLUMN paid_to_manager TINYINT(1) NOT NULL DEFAULT 0 AFTER recipient_note');
-    }
-
-    if (!existing.has('status')) {
-        await db.query("ALTER TABLE event_costs ADD COLUMN status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved' AFTER category");
-    }
-
-    if (!existing.has('evidence_media_id')) {
-        await db.query('ALTER TABLE event_costs ADD COLUMN evidence_media_id INT NULL AFTER category');
-    }
-
-    if (!existing.has('method')) {
-        await db.query("ALTER TABLE event_costs ADD COLUMN method VARCHAR(50) NOT NULL DEFAULT 'Tiền mặt' AFTER status");
-    }
-
-    // Check fund_campaigns for target_goal
-    const [fcCols] = await db.query(`
-        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'fund_campaigns' AND COLUMN_NAME = 'target_goal'
-    `);
-    if (fcCols.length === 0) {
-        await db.query('ALTER TABLE fund_campaigns ADD COLUMN target_goal DECIMAL(15,2) DEFAULT 0 AFTER description');
-    }
-};
+const { ensureEventCostRecipientColumns, campaignTransactions } = require('./fund.repository');
+const { campaignTarget, campaignFigures, internalCalculateContributionUnit } = require('./campaign.service');
+const { prepareImport } = require('./fundImport.service');
+const { insertFundRows } = require('./fundImport.repository');
 
 // Dòng họ của tài khoản: qua hồ sơ người, nếu chưa liên kết hồ sơ thì qua account_clans
 // (tài khoản quản lý có thể chưa gắn với một người trong cây).
@@ -98,32 +58,7 @@ exports.getCampaigns = async (req, res) => {
             [clanId]
         );
 
-        for (let c of campaigns) {
-            const [rows] = await db.query(
-                "SELECT SUM(amount) as total FROM event_contributions WHERE campaign_id = ? AND status = 'approved'",
-                [c.id]
-            );
-
-            const [expenseRows] = await db.query(
-                "SELECT SUM(amount) as total FROM event_costs WHERE campaign_id = ? AND status = 'approved'",
-                [c.id]
-            );
-
-            c.collected_amount = rows[0].total || 0;
-            c.spent_amount = expenseRows[0].total || 0;
-            c.balance = c.collected_amount - c.spent_amount;
-
-            const contributionUnitCount = await exports.internalCalculateContributionUnit(
-                c.clan_id,
-                c.contribution_unit_definition
-            );
-
-            // Use manual goal if set, otherwise use calculated target
-            c.final_target = (c.target_goal && c.target_goal > 0) ? c.target_goal : (contributionUnitCount * c.amount_per_member);
-            c.target_amount = c.final_target;
-        }
-
-        res.json({ success: true, campaigns });
+        res.json({ success: true, campaigns: await campaignFigures(clanId, campaigns, true) });
     } catch (error) {
         console.error('getCampaigns error:', error);
         res.status(500).json({ success: false, message: 'Internal server error' });
@@ -596,29 +531,17 @@ exports.getCampaignDetails = async (req, res) => {
             }
         }
 
-        const [transactions] = await db.query(`
-            SELECT 
-                ec.*,
-                p.display_name as person_name,
-                m.id as media_id
-            FROM event_contributions ec
-            JOIN people p ON ec.person_id = p.id
-            LEFT JOIN media_files m ON ec.evidence_media_id = m.id
-            WHERE ec.campaign_id = ?
-            ORDER BY ec.created_at DESC
-        `, [id]);
-
-        const contributionUnitCount = await exports.internalCalculateContributionUnit(
-            campaign.clan_id,
-            campaign.contribution_unit_definition
+        const transactions = await campaignTransactions(id, campaign.clan_id, can(req.user, 'clan.manage'), req.user.id);
+        const contributionUnitCount = await internalCalculateContributionUnit(
+            campaign.clan_id, campaign.contribution_unit_definition
         );
 
         const [collectedRows] = await db.query(
-            "SELECT SUM(amount) as total, COUNT(DISTINCT person_id) as paid_count FROM event_contributions WHERE campaign_id = ? AND status = 'approved'",
-            [id]
+            "SELECT SUM(amount) as total, COUNT(DISTINCT person_id) as paid_count FROM event_contributions WHERE campaign_id = ? AND clan_id = ? AND status = 'approved'",
+            [id, campaign.clan_id]
         );
 
-        const targetAmount = contributionUnitCount * campaign.amount_per_member;
+        const targetAmount = Number(campaignTarget(campaign, contributionUnitCount));
         const collectedAmount = collectedRows[0].total || 0;
         const paidCount = collectedRows[0].paid_count || 0;
 
@@ -846,32 +769,10 @@ exports.getFundStats = async (req, res) => {
         `, [clanId, curYear, prevYear]);
 
         const [campaignStats] = await db.query(`
-            SELECT 
-                id,
-                name,
-                year,
-                amount_per_member,
-                contribution_unit_definition
+            SELECT id, name, year, amount_per_member, contribution_unit_definition, target_goal
             FROM fund_campaigns
             WHERE clan_id = ? AND year = ?
         `, [clanId, curYear]);
-
-        for (let c of campaignStats) {
-            const contributionUnitCount = await exports.internalCalculateContributionUnit(
-                clanId,
-                c.contribution_unit_definition
-            );
-
-            const [rows] = await db.query(
-                "SELECT SUM(amount) as total FROM event_contributions WHERE campaign_id = ? AND status = 'approved'",
-                [c.id]
-            );
-
-            c.contribution_unit_count = contributionUnitCount;
-            c.collected = rows[0].total || 0;
-            c.target = contributionUnitCount * c.amount_per_member;
-            c.completion = c.target > 0 ? (c.collected / c.target) * 100 : 0;
-        }
 
         res.json({
             success: true,
@@ -880,7 +781,7 @@ exports.getFundStats = async (req, res) => {
                 expense: expenseByYear
             },
             categories: categoryStats,
-            campaigns: campaignStats
+            campaigns: await campaignFigures(clanId, campaignStats)
         });
     } catch (error) {
         console.error('getFundStats error:', error);
@@ -911,7 +812,7 @@ exports.exportFundExcel = async (req, res) => {
             FROM event_contributions ec
             LEFT JOIN people p ON ec.person_id = p.id
             LEFT JOIN fund_campaigns fc ON ec.campaign_id = fc.id
-            WHERE ec.clan_id = ?
+            WHERE ec.clan_id = ? AND ec.status = 'approved'
         `;
 
         let expenseQuery = `
@@ -986,42 +887,17 @@ exports.importFundExcel = async (req, res) => {
             });
         }
 
-        for (let row of data) {
-            const {
-                amount,
-                note,
-                type,
-                date,
-                category
-            } = row;
-
-            if (type === 'income') {
-                await db.query(
-                    "INSERT INTO event_contributions (clan_id, amount, contribution_date, note, status, method) VALUES (?, ?, ?, ?, 'approved', 'Excel')",
-                    [
-                        clanId,
-                        amount,
-                        date || new Date(),
-                        note
-                    ]
-                );
-            } else if (type === 'expense') {
-                await db.query(
-                    "INSERT INTO event_costs (clan_id, amount, created_at, item_name, category) VALUES (?, ?, ?, ?, ?)",
-                    [
-                        clanId,
-                        amount,
-                        date || new Date(),
-                        note,
-                        category || 'Khác'
-                    ]
-                );
-            }
+        if (!clanId) {
+            return res.status(403).json({ success: false, message: 'Không xác định được dòng họ của tài khoản.' });
         }
-
+        const rows = prepareImport(clanId, data);
+        if (!rows) {
+            return res.status(400).json({ success: false, message: 'Dữ liệu thu chi trong file Excel không hợp lệ.' });
+        }
+        const inserted = await insertFundRows(rows);
         res.json({
             success: true,
-            message: `Đã nhập thành công ${data.length} dòng dữ liệu`
+            message: `Đã nhập thành công ${inserted} dòng dữ liệu`
         });
     } catch (error) {
         console.error('Import error:', error);
@@ -1032,24 +908,7 @@ exports.importFundExcel = async (req, res) => {
     }
 };
 
-exports.internalCalculateContributionUnit = async (clanId, definition) => {
-    let q = '';
-
-    if (definition === 'males_only') {
-        q = "SELECT COUNT(*) as count FROM people WHERE clan_id = ? AND gender = 'male' AND is_living = 1";
-    } else if (definition === 'adults_all') {
-        q = "SELECT COUNT(*) as count FROM people WHERE clan_id = ? AND TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) >= 18 AND is_living = 1";
-    } else if (definition === 'per_family') {
-        q = "SELECT COUNT(*) as count FROM families WHERE clan_id = ?";
-    } else {
-        return 0;
-    }
-
-    const [rows] = await db.query(q, [clanId]);
-
-    return rows[0].count;
-};
-
+exports.internalCalculateContributionUnit = internalCalculateContributionUnit;
 module.exports.resolveReadableClanId = resolveReadableClanId;
 
 // Dùng bởi scripts/migrate.js để chạy trước các bước chỉnh schema.
