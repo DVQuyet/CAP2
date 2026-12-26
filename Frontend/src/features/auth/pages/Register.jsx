@@ -9,6 +9,7 @@ import HometownInput from "../../../shared/components/HometownInput";
 import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import useDelayedAction from "../../../shared/hooks/useDelayedAction.js";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
 import termsText from "./terms.txt?raw";
 import privacyText from "./privacy.txt?raw";
@@ -45,12 +46,14 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
   // Mở hộp thoại thì xóa thông báo cũ (điều chỉnh state ngay lúc render, không dùng effect).
   const modalShown = Boolean(isModal && isOpen);
   const runLater = useDelayedAction(!isModal || modalShown);
+  const { scope, isCurrent } = useRequestScope(modalShown); // mỗi lần mở là một phiên: phản hồi của lần trước bị bỏ
   const [prevModalShown, setPrevModalShown] = useState(false);
   if (modalShown !== prevModalShown) {
     setPrevModalShown(modalShown);
     if (modalShown) {
       setError("");
       setSuccessMessage("");
+      setLoading(false);
     }
   }
 
@@ -193,6 +196,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
         birth_date: vietnamDateToIso(form.birth_date) || null,
         social_registration_token: socialToken || undefined,
       });
+      if (!isCurrent(scope)) return;
 
       setSuccessMessage(result?.message || t("auth.register.success"));
       setForm(initialForm);
@@ -201,9 +205,9 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
         navigate("/waiting");
       }, 650);
     } catch (err) {
-      setError(weakPasswordErrorMessage(t, err) || err?.message || t("auth.register.failed"));
+      if (isCurrent(scope)) setError(weakPasswordErrorMessage(t, err) || err?.message || t("auth.register.failed"));
     } finally {
-      setLoading(false);
+      if (isCurrent(scope)) setLoading(false);
     }
   };
 
