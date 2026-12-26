@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { linkRelationsAPI, previewRelationsAPI } from "../api";
 import { asArray } from "../utils/tree-editor/treePersonUtils.js";
-import { buildLinkPayload, defaultRelationOptions, findParentFamilyForChild, findSpouseFamily, getChildOrderMapForFamily, getChildrenForFamily, relationCandidates, relationLinkedIds } from "../utils/tree-editor/treeRelations";
+import { buildLinkPayload, defaultRelationOptions, findParentFamilyForChild, findSpouseFamily, getChildOrderMapForFamily, getChildrenForFamily } from "../utils/tree-editor/treeRelations";
+import { relationCandidates, relationLinkedIds } from "../utils/tree-editor/relationCandidates.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { shouldSuppressInlineRelationError } from "../utils/tree-editor/treeDialogError.js";
 

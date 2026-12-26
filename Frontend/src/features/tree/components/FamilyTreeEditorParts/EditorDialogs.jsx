@@ -1,6 +1,6 @@
 import { fullName } from "../../utils/tree-editor/treePersonUtils.js";
 import GenealogyAuditDialog from "./GenealogyAuditDialog";
-import { blankCreateForm } from "../../utils/tree-editor/treeRelations";
+import { blankCreateForm } from "../../utils/tree-editor/blankCreateForm.js";
 import TreeExportDialog from "./TreeExportDialog";
 import { MissingInfoDialog } from "./MissingInfoDialog.jsx";
 import PersonActionDialog from "./PersonActionDialog.jsx";

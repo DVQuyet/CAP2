@@ -1,23 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import useDismissable from "../../../shared/hooks/useDismissable";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { createTreeEditKeyAPI, getActiveTreeEditKeysAPI, getManagerTree, updateManagerClanInfo } from "../api";
+import { getManagerTree } from "../api";
+import ClanInfoModal from "../components/ClanInfoModal.jsx";
+import { GeneratedKeysModal, TemporaryKeyPanel } from "../components/TreeEditKeyPanels.jsx";
+import { useClanInfoForm } from "../hooks/useClanInfoForm.js";
+import { useTreeEditKeys } from "../hooks/useTreeEditKeys.js";
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
 import TreeGedcomActions from "../components/GedcomImport/TreeGedcomActions";
-import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { onSocketEvent } from "../../../services/socket";
 import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 import "../../manager/pages/manager.css";
 
 const EMPTY_LAYOUT = { line_routes: {}, card_sizes: {} };
 const EMPTY_TREE = { people: [], families: [], children: [], layoutSettings: EMPTY_LAYOUT, clan: null };
 const asList = (value) => (Array.isArray(value) ? value : []);
-const byNewest = (a, b) => new Date(b.created_at || b.expires_at || 0).getTime() - new Date(a.created_at || a.expires_at || 0).getTime();
 
 // Gộp kết quả tải cây vào một object để mảng/đối tượng giữ nguyên danh tính giữa các lần render.
 async function loadManagerTree() {
@@ -37,34 +37,9 @@ export default function GenealogySection() {
   const { people, families, children, layoutSettings, clan } = tree;
   const error = treeError ? friendlyErrorMessage(treeError, t) : "";
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(false);
-  const [rawSelectedAccountIds, setSelectedMemberAccountIds] = useState([]);
-  const [memberSearch, setMemberSearch] = useState("");
-  const [keySaving, setKeySaving] = useState(false);
-  const [keyError, setKeyError] = useState("");
-  const [generatedKeys, setGeneratedKeys] = useState([]);
-  const [keyModalOpen, setKeyModalOpen] = useState(false);
-  const [isClanInfoOpen, setIsClanInfoOpen] = useState(false);
-  const [clanForm, setClanForm] = useState({ clan_name: "", history: "", hall_address: "" });
-  const { requestClose, backdropProps } = useDismissable();
-  // Ảnh chụp form thông tin dòng họ lúc mở để biết đã sửa chưa.
-  const [initialClanForm, setInitialClanForm] = useState("");
-  const isClanFormDirty = JSON.stringify(clanForm) !== initialClanForm;
-  const closeClanInfo = () => setIsClanInfoOpen(false);
-  const [clanSaving, setClanSaving] = useState(false);
-  const [clanMessage, setClanMessage] = useState("");
-  const [clanError, setClanError] = useState("");
+  const treeKeys = useTreeEditKeys(clan?.id, people, t);
+  const clanInfo = useClanInfoForm({ clan, setTree, loadTree, t });
   const treeReloadTimerRef = useRef(null);
-
-  const formatPersonName = useCallback(
-    (person) =>
-      person?.display_name ||
-      [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim() ||
-      t("tree.page.memberFallback"),
-    [t],
-  );
-
-  const formatDateTime = (value) => (value ? formatDateTimeVN(value) : t("tree.page.keyDefaultExpiry"));
 
   const scheduleReloadTree = useCallback(() => {
     if (treeReloadTimerRef.current) {
@@ -109,214 +84,6 @@ export default function GenealogySection() {
     };
   }, []);
 
-  // Nạp lại form thông tin dòng họ khi dữ liệu dòng họ đổi (điều chỉnh state lúc render thay cho effect).
-  const clanFormSource = JSON.stringify([clan?.id, clan?.clan_name, clan?.history, clan?.hall_address]);
-  const [syncedClanFormSource, setSyncedClanFormSource] = useState(null);
-  if (syncedClanFormSource !== clanFormSource) {
-    setSyncedClanFormSource(clanFormSource);
-    setClanForm({
-      clan_name: clan?.clan_name || "",
-      history: clan?.history || "",
-      hall_address: clan?.hall_address || "",
-    });
-  }
-
-  const activeClanId = clan?.id;
-  const fetchActiveKeys = useCallback(
-    async () => asList((await getActiveTreeEditKeysAPI(activeClanId))?.keys).sort(byNewest),
-    [activeClanId],
-  );
-  const {
-    data: activeKeys, loading: activeKeysLoading, error: activeKeysError, reload: loadActiveKeys,
-  } = useAsyncData(fetchActiveKeys, { initialData: [], enabled: Boolean(activeClanId) });
-  const keyErrorText = keyError || (activeKeysError ? friendlyErrorMessage(activeKeysError, t) : "");
-
-  const editableMembers = useMemo(
-    () =>
-      people.filter(
-        (person) =>
-          Number(person.account_id) > 0 &&
-          Number(person.role_id) === 3 &&
-          String(person.account_status || "").toLowerCase() === "active",
-      ),
-    [people],
-  );
-
-  const filteredEditableMembers = useMemo(() => {
-    const keyword = normalizeSearchText(memberSearch);
-    if (!keyword) return editableMembers;
-    return editableMembers.filter((person) =>
-      normalizeSearchText(`${formatPersonName(person)} ${person.account_id} ${person.account_email || ""}`).includes(keyword),
-    );
-  }, [editableMembers, memberSearch, formatPersonName]);
-
-  // Chỉ giữ người còn sửa được (tính lúc render, không đồng bộ bằng effect).
-  const selectedMemberAccountIds = useMemo(
-    () => rawSelectedAccountIds.filter((accountId) => editableMembers.some((person) => Number(person.account_id) === Number(accountId))),
-    [rawSelectedAccountIds, editableMembers],
-  );
-
-  const selectedCount = selectedMemberAccountIds.length;
-
-  const toggleMemberSelection = (accountId) => {
-    const id = Number(accountId);
-    setSelectedMemberAccountIds((current) =>
-      current.some((item) => Number(item) === id) ? current.filter((item) => Number(item) !== id) : [...current, id],
-    );
-  };
-
-  const selectFilteredMembers = () => {
-    const ids = filteredEditableMembers.map((person) => Number(person.account_id)).filter((id) => Number.isFinite(id));
-    setSelectedMemberAccountIds((current) => [...new Set([...current, ...ids])]);
-  };
-
-  const clearSelectedMembers = () => setSelectedMemberAccountIds([]);
-
-  const handleGenerateKey = async () => {
-    if (!selectedMemberAccountIds.length) {
-      setKeyError(t("tree.page.errors.selectMemberForKey"));
-      return;
-    }
-
-    setKeySaving(true);
-    setKeyError("");
-    try {
-      const response = await createTreeEditKeyAPI(selectedMemberAccountIds);
-      const keys = (Array.isArray(response?.keys) ? response.keys : response?.key ? [response] : []).sort(byNewest);
-      setGeneratedKeys(keys);
-      setKeyModalOpen(true);
-      loadActiveKeys();
-    } catch (err) {
-      setKeyError(friendlyErrorMessage(err, t));
-    } finally {
-      setKeySaving(false);
-    }
-  };
-
-  const copyKey = async (key) => {
-    if (!key) return;
-    try {
-      await navigator.clipboard.writeText(key);
-    } catch {
-      setKeyError(t("tree.page.errors.copyKey"));
-    }
-  };
-
-  const copyGeneratedKeys = async () => {
-    const text = generatedKeys
-      .filter((item) => item?.key)
-      .map((item) => `${item.member_name || t("tree.page.memberFallback")}: ${item.key}`)
-      .join("\n");
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      setKeyError(t("tree.page.errors.copyKeyList"));
-    }
-  };
-
-  const renderKeyList = (items, emptyText) =>
-    items.length === 0 ? (
-      <div className="tree-key-empty">{emptyText}</div>
-    ) : (
-      <div className="tree-key-list">
-        {items.map((item) => (
-          <div className="tree-key-row" key={item.id || `${item.member_account_id}-${item.created_at}-${item.key}`}>
-            <div className="tree-key-row-main">
-              <strong>{item.member_name || t("tree.page.memberFallback")}</strong>
-              <span>{t("tree.page.keyCreatedAt", { value: formatDateTime(item.created_at) })}</span>
-              <span>{t("tree.page.keyExpiresAt", { value: formatDateTime(item.expires_at) })}</span>
-            </div>
-            <code>{item.key || t("tree.page.hiddenOldKey")}</code>
-            {item.key ? (
-              <button className="mgr-btnGhost" type="button" onClick={() => copyKey(item.key)}>
-                {t("tree.page.copy")}
-              </button>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    );
-
-  const openClanInfo = () => {
-    const nextForm = {
-      clan_name: clan?.clan_name || "",
-      history: clan?.history || "",
-      hall_address: clan?.hall_address || "",
-    };
-    setClanError("");
-    setClanMessage("");
-    setInitialClanForm(JSON.stringify(nextForm));
-    setClanForm(nextForm);
-    setIsClanInfoOpen(true);
-  };
-
-  const handleClanFormChange = (field, value) => {
-    setClanForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const saveClanInfo = async (event) => {
-    event.preventDefault();
-    setClanSaving(true);
-    setClanError("");
-    setClanMessage("");
-    try {
-      const response = await updateManagerClanInfo({ ...clanForm, clan_id: activeClanId });
-      setTree((current) => ({ ...current, clan: response?.clan || { ...current.clan, ...clanForm } }));
-      setClanMessage(response?.message || t("tree.page.messages.saveClanSuccess"));
-      loadTree();
-    } catch (err) {
-      setClanError(friendlyErrorMessage(err, t));
-    } finally {
-      setClanSaving(false);
-    }
-  };
-
-  const renderClanInfoModal = () => (
-    <div className="clan-info-modalOverlay" role="dialog" aria-modal="true" {...backdropProps(closeClanInfo, isClanFormDirty)}>
-      <form className="clan-info-modal" onSubmit={saveClanInfo} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="clan-info-modalHead">
-          <div>
-            <span>{t("tree.page.clanInfo")}</span>
-            <h2>{clan?.clan_name || t("tree.page.clanFallback")}</h2>
-            <p>{t("tree.page.managerClanInfoHelp")}</p>
-          </div>
-          <button className="clan-info-close" type="button" onClick={() => requestClose(closeClanInfo, isClanFormDirty)} aria-label={t("common.close")}>
-            ×
-          </button>
-        </div>
-
-        {clanError ? <div className="manager-inline-error">{clanError}</div> : null}
-        {clanMessage ? <div className="manager-inline-success">{clanMessage}</div> : null}
-
-        <label className="clan-info-field">
-          <span>{t("tree.page.clanName")}</span>
-          <input value={clanForm.clan_name} onChange={(event) => handleClanFormChange("clan_name", event.target.value)} placeholder={t("tree.page.clanNamePlaceholder")} />
-        </label>
-        <label className="clan-info-field">
-          <span>{t("tree.page.clanHistory")}</span>
-          <textarea value={clanForm.history} onChange={(event) => handleClanFormChange("history", event.target.value)} rows={6} placeholder={t("tree.page.clanHistoryPlaceholder")} />
-        </label>
-        <label className="clan-info-field">
-          <span>{t("tree.page.clanHallAddress")}</span>
-          <textarea value={clanForm.hall_address} onChange={(event) => handleClanFormChange("hall_address", event.target.value)} rows={3} placeholder={t("tree.page.clanHallAddressPlaceholder")} />
-        </label>
-
-        <div className="clan-info-metaGrid clan-info-metaGrid--four">
-          <div><strong>{clan?.id ?? clan?.clan_id ?? "-"}</strong><span>{t("tree.page.clanId")}</span></div>
-          <div><strong>{people.length}</strong><span>{t("tree.page.members")}</span></div>
-          <div><strong>{families.length}</strong><span>{t("tree.page.families")}</span></div>
-          <div><strong>{children.length}</strong><span>{t("tree.page.childLinks")}</span></div>
-        </div>
-
-        <div className="clan-info-actions">
-          <button className="mgr-btnGhost" type="button" onClick={() => requestClose(closeClanInfo, isClanFormDirty)}>{t("common.close")}</button>
-          <button className="mgr-btnPrimary" type="submit" disabled={clanSaving}>{clanSaving ? t("tree.page.saving") : t("tree.page.saveClanInfo")}</button>
-        </div>
-      </form>
-    </div>
-  );
-
   // Lần tải đầu chưa có cây: hiện khung chờ (kèm thông báo khi máy chủ khởi động lâu) thay vì vùng trắng.
   const renderEditor = () => (loading && !clan && people.length === 0 ? (
     <LoadingState variant="block" label={t("tree.messages.loading")} />
@@ -333,77 +100,6 @@ export default function GenealogySection() {
     />
   ));
 
-  const renderTemporaryKeyPanel = () => (
-    <div className="panel-card tree-key-panel tree-key-panel--compact">
-      <div className="panel-header">
-        <h2>{t("tree.page.temporaryEditKey")}</h2>
-        <span>{t("tree.page.temporaryEditKeyHelp")}</span>
-      </div>
-
-      <div className="tree-key-bulk">
-        <label className="tree-key-field">
-          <span>{t("tree.page.searchMemberByName")}</span>
-          <input
-            className="mgr-field"
-            value={memberSearch}
-            onChange={(event) => setMemberSearch(event.target.value)}
-            placeholder={t("tree.page.searchMemberPlaceholder")}
-            disabled={keySaving || !editableMembers.length}
-          />
-        </label>
-
-        <div className="tree-key-toolbar">
-          <span>{t("tree.page.selectedMembers", { count: selectedCount })}</span>
-          <button className="mgr-btnGhost" type="button" onClick={selectFilteredMembers} disabled={keySaving || !filteredEditableMembers.length}>
-            {t("tree.page.selectFiltered")}
-          </button>
-          <button className="mgr-btnGhost" type="button" onClick={clearSelectedMembers} disabled={keySaving || !selectedCount}>
-            {t("tree.page.clearSelection")}
-          </button>
-          <button className="mgr-btnPrimary" type="button" onClick={handleGenerateKey} disabled={keySaving || !selectedCount}>
-            {keySaving ? t("tree.page.generating") : t("tree.page.generateKeys", { count: selectedCount || "" })}
-          </button>
-        </div>
-
-        <div className="tree-key-member-list">
-          {filteredEditableMembers.length === 0 ? (
-            <div className="tree-key-empty">{t("tree.page.noMatchingMember")}</div>
-          ) : (
-            filteredEditableMembers.map((person) => {
-              const checked = selectedMemberAccountIds.some((accountId) => Number(accountId) === Number(person.account_id));
-              return (
-                <label className={`tree-key-member ${checked ? "is-selected" : ""}`} key={person.account_id}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleMemberSelection(person.account_id)}
-                    disabled={keySaving}
-                  />
-                  <span>
-                    <strong>{formatPersonName(person)}</strong>
-                    <small>{person.account_email || person.account_email || t("tree.page.memberFallback")}</small>
-                  </span>
-                </label>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {keyErrorText ? <div className="manager-inline-error">{keyErrorText}</div> : null}
-
-      <div className="tree-key-active">
-        <div className="tree-key-section-head">
-          <strong>{t("tree.page.activeKeys")}</strong>
-          <button className="mgr-btnGhost" type="button" onClick={loadActiveKeys} disabled={activeKeysLoading}>
-            {activeKeysLoading ? t("common.loading") : t("common.reload")}
-          </button>
-        </div>
-        {renderKeyList(activeKeys, t("tree.page.noActiveKeys"))}
-      </div>
-    </div>
-  );
-
   return (
     <section className="manager-genealogy-page">
       <div className="manager-data-header">
@@ -412,18 +108,18 @@ export default function GenealogySection() {
           <p>{t("tree.page.managerDescription")}</p>
         </div>
         <div className="tree-panel-actions">
-          <button className="mgr-btnGhost" type="button" onClick={openClanInfo}>
+          <button className="mgr-btnGhost" type="button" onClick={clanInfo.openClanInfo}>
             {t("tree.page.clanInfo")}
           </button>
           <div className="tree-action-popover">
             <button
-              className={`mgr-btnGhost ${isKeyPanelOpen ? "is-active" : ""}`}
+              className={`mgr-btnGhost ${treeKeys.isKeyPanelOpen ? "is-active" : ""}`}
               type="button"
-              onClick={() => setIsKeyPanelOpen((value) => !value)}
+              onClick={() => treeKeys.setIsKeyPanelOpen((value) => !value)}
             >
               {t("tree.page.temporaryEditKey")}
             </button>
-            {isKeyPanelOpen ? renderTemporaryKeyPanel() : null}
+            {treeKeys.isKeyPanelOpen ? <TemporaryKeyPanel treeKeys={treeKeys} /> : null}
           </div>
           <button className="mgr-btnGhost" type="button" onClick={loadTree} disabled={loading}>
             {t("common.reload")}
@@ -439,7 +135,7 @@ export default function GenealogySection() {
       </div>
 
       {error && <ErrorState message={error} onRetry={loadTree} />}
-      {isClanInfoOpen ? renderClanInfoModal() : null}
+      {clanInfo.isClanInfoOpen ? <ClanInfoModal clan={clan} info={clanInfo} people={people} families={families} children={children} /> : null}
 
       <div className="management-grid management-grid--single">
         <div className="panel-card tree-preview-panel">
@@ -451,37 +147,7 @@ export default function GenealogySection() {
         </div>
       </div>
 
-      {keyModalOpen && (
-        <div className="tree-key-modal-overlay" role="dialog" aria-modal="true" onMouseDown={(event) => { if (event.target === event.currentTarget) setKeyModalOpen(false); }}>
-          <div className="tree-key-modal">
-            <div className="tree-key-modal-head">
-              <div>
-                <h2>{t("tree.page.generatedKeysTitle")}</h2>
-                <span>{t("tree.page.generatedKeysSubtitle", { count: generatedKeys.length })}</span>
-              </div>
-              <button className="mgr-modalClose" type="button" onClick={() => setKeyModalOpen(false)}>
-                ×
-              </button>
-            </div>
-            <div className="tree-key-modal-actions">
-              <button className="mgr-btnPrimary" type="button" onClick={copyGeneratedKeys} disabled={!generatedKeys.length}>
-                {t("tree.page.copyAllNewKeys")}
-              </button>
-              <button className="mgr-btnGhost" type="button" onClick={loadActiveKeys} disabled={activeKeysLoading}>
-                {activeKeysLoading ? t("common.loading") : t("tree.page.refreshActiveKeys")}
-              </button>
-            </div>
-            {renderKeyList(generatedKeys, t("tree.page.noNewKeys"))}
-            <div className="tree-key-modal-section">
-              <div className="tree-key-section-head">
-                <strong>{t("tree.page.activeKeys")}</strong>
-                <span>{t("tree.page.newestFirst")}</span>
-              </div>
-              {renderKeyList(activeKeys, t("tree.page.noActiveKeys"))}
-            </div>
-          </div>
-        </div>
-      )}
+      {treeKeys.keyModalOpen && <GeneratedKeysModal treeKeys={treeKeys} />}
 
       {isFullscreen && (
         <div className="tree-fullscreen-overlay" role="dialog" aria-modal="true">

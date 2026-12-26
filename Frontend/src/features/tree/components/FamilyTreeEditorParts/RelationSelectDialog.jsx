@@ -2,7 +2,7 @@ import { withMediaAccess } from "../../../../shared/utils/media";
 import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
-import { relationCandidates, relationLinkedIds } from "../../utils/tree-editor/treeRelations";
+import { relationCandidates, relationLinkedIds } from "../../utils/tree-editor/relationCandidates.js";
 import RelationOptionsFields from "./RelationOptionsFields";
 import RelationPreview from "./RelationPreview";
 import { normalizeSearchText } from "../../../../shared/utils/searchText.js";
