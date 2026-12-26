@@ -85,7 +85,7 @@
     // Gợi ý người trùng lặp (chỉ đọc) và bỏ qua cặp đã xem; không tự gộp.
     router.get('/tree/duplicates', verifyToken, checkRole(['admin', 'manager']), managerController.listDuplicateCandidates);
     const gedcomPreview = require('../genealogy/gedcomPreview.controller');
-    router.post('/tree/import.gedcom/preview', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveGedcom, gedcomPreview.preview);
+    router.post('/tree/import.gedcom/preview', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveGedcom, schemas.gedcomPreview, gedcomPreview.preview);
     router.post('/tree/import.gedcom/commit', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveCommit, schemas.gedcomCommit, gedcomPreview.commit);
     router.get('/tree/export.gedcom', verifyToken, checkRole(['admin', 'manager']), managerController.exportGedcom);
     // Tải Sổ gia phả dạng PDF (cùng phạm vi dữ liệu như trang cây của quản lý; thành viên dùng /api/member/genealogy-book.pdf).

@@ -14,6 +14,11 @@ const purchase = {
     period_quantity: v.number({ label: 'số kỳ' }),
 };
 const createSepayPayment = validate({ body: { clan_id: nullableId('dòng họ'), ...purchase } });
+// Webhook SePay: chỉ kiểm các trường chữ dùng để khớp đơn; số tiền và trường khác giữ nguyên để không chặn nhầm giao dịch thật.
+const sepayWebhook = validate({
+    body: Object.fromEntries(['content', 'description', 'transferContent', 'transaction_content', 'reference', 'referenceCode']
+        .map((field) => [field, text('nội dung chuyển khoản', 10000)])),
+});
 const cancelPayment = validate({ params: { paymentId: v.id({ required: true, label: 'ID giao dịch' }) } });
 const manualUpgradeClan = validate({
     params: { clanId: v.id({ required: true, label: 'clanId', message: 'clanId không hợp lệ.' }) },
@@ -61,6 +66,6 @@ const proposeProfile = validate({
 });
 
 module.exports = {
-    createSepayPayment, cancelPayment, manualUpgradeClan, createPlan, updatePlan, acceptInvitation,
+    createSepayPayment, sepayWebhook, cancelPayment, manualUpgradeClan, createPlan, updatePlan, acceptInvitation,
     memberItemId, changeMemberPassword, verifyTreeEditSession, memberChat, createMemberReminder, proposeProfile,
 };
