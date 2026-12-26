@@ -165,13 +165,13 @@ function parseGedcom(buffer) {
             for (const item of record.children.filter((n) => ['HUSB', 'WIFE', 'CHIL'].includes(n.tag))) {
                 const target = item.value.trim();
                 links.push({ target, line: item.line });
-                familyMembers.add(JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']));
+                const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
                 if (item.tag === 'CHIL') family.children.push(target);
-                else {
-                    const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
-                    if (family[key]) warn(item.line, 'REPEATED_PARENT', 'Vai trò phụ huynh lặp trong ' + ref);
-                    else family[key] = target;
-                }
+                else if (family[key]) {
+                    warn(item.line, 'REPEATED_PARENT', 'Vai trò phụ huynh lặp trong ' + ref);
+                    continue;
+                } else family[key] = target;
+                familyMembers.add(JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']));
             }
             if (!family.husbandRef && !family.wifeRef) warn(line, 'NO_PARENTS', 'Gia đình thiếu cả hai phụ huynh.');
             families.push(family);
