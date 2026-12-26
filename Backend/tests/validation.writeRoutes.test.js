@@ -114,20 +114,20 @@ test('nhập Excel quỹ: file quá 5 MB và sai trường bị 400 kèm thông 
     const app = express();
     app.post(route.path, ...route.handlers.slice(0, -1), (req, res) => res.json({ size: req.file.size }));
     const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-    const send = (field, size) => {
+    const send = (field, bytes) => {
         const form = new FormData();
-        form.append(field, new Blob([new Uint8Array(size)]), 'quy.xlsx');
+        form.append(field, new Blob([bytes]), 'quy.xlsx');
         return fetch(`http://127.0.0.1:${server.address().port}${route.path}`, {
             method: 'POST', body: form, headers: { Authorization: `Bearer ${jwt.sign({ id: MANAGER }, process.env.JWT_SECRET)}` },
         });
     };
     try {
-        const small = await send('file', 1024);
-        assert.deepEqual(await small.json(), { size: 1024 });
-        const big = await send('file', 5 * 1024 * 1024 + 1);
+        const workbook = await require('../src/shared/utils/workbook').rowsToWorkbookBuffer([{ name: 'Quỹ', rows: [{ Thu: 100 }] }]);
+        assert.deepEqual(await (await send('file', workbook)).json(), { size: workbook.length });
+        const big = await send('file', new Uint8Array(5 * 1024 * 1024 + 1));
         assert.equal(big.status, 400);
         assert.match((await big.json()).message, /vượt quá 5 MB/);
-        const wrong = await send('image', 10);
+        const wrong = await send('image', workbook);
         assert.equal(wrong.status, 400);
         assert.match((await wrong.json()).message, /file Excel/);
     } finally {

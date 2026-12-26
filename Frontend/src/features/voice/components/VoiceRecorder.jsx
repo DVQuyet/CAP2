@@ -68,7 +68,7 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
 
     const result = await uploadVoiceRecording(blob, {
       durationSeconds,
-      filename: "recording.webm",
+      filename: blob.type.includes("ogg") ? "recording.ogg" : blob.type.includes("mp4") ? "recording.m4a" : "recording.webm",
     });
     const recordingId = result.recording?.id;
     if (!recordingId) {

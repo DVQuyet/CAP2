@@ -1,10 +1,10 @@
+import { withMediaAccess } from "../../../../shared/utils/media";
 import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
 import { relationCandidates, relationLinkedIds } from "../../utils/tree-editor/treeRelations";
 import RelationOptionsFields from "./RelationOptionsFields";
 import RelationPreview from "./RelationPreview";
-
 export default function RelationSelectDialog({
   relation,
   selectedPerson,
@@ -113,7 +113,7 @@ export default function RelationSelectDialog({
                   onClick={() => selectPerson(person.id)}
                 >
                   <span className="fte-relationAvatar">
-                    {person.avatar_url ? <img src={person.avatar_url} alt={fullName(person)} /> : fullName(person).charAt(0).toUpperCase()}
+                    {person.avatar_url ? <img src={withMediaAccess(person.avatar_url)} alt={fullName(person)} /> : fullName(person).charAt(0).toUpperCase()}
                   </span>
                   <span>
                     <strong>{fullName(person, t("tree.card.fallbackName"))}</strong>

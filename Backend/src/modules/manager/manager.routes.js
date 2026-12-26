@@ -1,15 +1,7 @@
     const express = require('express');
     const router = express.Router();
-    const multer = require('multer');
-    const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
-    // File nằm trọn trong bộ nhớ nên phải chặn cỡ; lỗi multer trả 400 thay vì rơi xuống 500 chung.
-    const receiveFundExcel = (req, res, next) => upload.single('file')(req, res, (error) => {
-        if (!error) return next();
-        const message = error.code === 'LIMIT_FILE_SIZE'
-            ? 'File Excel vượt quá 5 MB. Vui lòng chia nhỏ file rồi nhập lại.'
-            : 'Không nhận được file. Vui lòng chọn một file Excel .xlsx.';
-        return res.status(400).json({ success: false, message });
-    });
+    const { uploadRateLimit } = require('../../middleware/authRateLimit');
+    const { requireUploadAccount, receiveFundExcel } = require('../../middleware/upload');
     const managerController = require('./manager.controller');
     const {
         verifyToken,
@@ -85,8 +77,9 @@
     // Gợi ý người trùng lặp (chỉ đọc) và bỏ qua cặp đã xem; không tự gộp.
     router.get('/tree/duplicates', verifyToken, checkRole(['admin', 'manager']), managerController.listDuplicateCandidates);
     const gedcomPreview = require('../genealogy/gedcomPreview.controller');
-    router.post('/tree/import.gedcom/preview', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveGedcom, schemas.gedcomPreview, gedcomPreview.preview);
-    router.post('/tree/import.gedcom/commit', verifyToken, checkRole(['admin', 'manager']), gedcomPreview.receiveCommit, schemas.gedcomCommit, gedcomPreview.commit);
+    const gedcomAccess = [verifyToken, checkRole(['admin', 'manager']), uploadRateLimit, requireUploadAccount];
+    router.post('/tree/import.gedcom/preview', gedcomAccess, gedcomPreview.receiveGedcom, schemas.gedcomPreview, gedcomPreview.preview);
+    router.post('/tree/import.gedcom/commit', gedcomAccess, gedcomPreview.receiveCommit, schemas.gedcomCommit, gedcomPreview.commit);
     router.get('/tree/export.gedcom', verifyToken, checkRole(['admin', 'manager']), managerController.exportGedcom);
     // Tải Sổ gia phả dạng PDF (cùng phạm vi dữ liệu như trang cây của quản lý; thành viên dùng /api/member/genealogy-book.pdf).
     router.get('/tree/genealogy-book.pdf', verifyToken, checkRole(['admin', 'manager']), managerController.exportBookPdf);
@@ -109,7 +102,7 @@
     router.get('/fund/campaigns', verifyToken, checkRole(['admin', 'manager']), fundController.getCampaigns);
     router.get('/fund/transactions', verifyToken, checkRole(['admin', 'manager']), fundController.getTransactions);
     router.get('/fund/export', verifyToken, checkRole(['admin', 'manager']), fundController.exportFundExcel);
-    router.post('/fund/import', verifyToken, checkRole(['admin', 'manager']), receiveFundExcel, fundController.importFundExcel);
+    router.post('/fund/import', verifyToken, checkRole(['admin', 'manager']), uploadRateLimit, receiveFundExcel, fundController.importFundExcel);
     router.post('/fund/campaigns', verifyToken, checkRole(['admin', 'manager']), schemas.createCampaign, fundController.createCampaign);
     router.patch('/fund/campaigns/:id', verifyToken, checkRole(['admin', 'manager']), schemas.updateCampaign, fundController.updateCampaign);
     router.get('/fund/campaigns/:id', verifyToken, checkRole(['admin', 'manager']), fundController.getCampaignDetails);

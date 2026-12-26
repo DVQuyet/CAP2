@@ -3,7 +3,6 @@
     "files": {
         "scripts/chatbot-e2e-check.js": 680,
         "scripts/load-test-family-tree.js": 403,
-        "server.js": 459,
         "src/modules/auth/auth.controller.js": 426,
         "src/modules/auth/socialAuth.service.js": 410,
         "src/modules/billing/billing.controller.js": 569,

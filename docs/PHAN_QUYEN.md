@@ -146,3 +146,18 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
 - Với member, kiểm nút thêm/sửa/xóa trên cây khi chưa có khóa, có khóa trong/ngoài đời được cấp, rồi khi khóa hết hạn. Kiểm lại sau khi tải trang.
 - Với hai tài khoản cùng họ và một tài khoản họ khác, kiểm quyền sửa/xóa bài viết, kỷ niệm, lịch và cập nhật việc được giao. Với manager/admin kiểm riêng khi mở chế độ member bằng URL trực tiếp.
 - Dùng môi trường thử nghiệm để xác minh hồi quy điểm bắt đầu tra quan hệ và phạm vi nhắc lịch ở Backend.
+
+## Quyền xem ảnh và tệp
+
+Áp dụng cho `/api/media/:id` và `/uploads/*` (mã: `Backend/src/shared/utils/mediaAccess.js`, `mediaReferences.js`). Xét lần lượt:
+
+1. Admin và người tải tệp lên: xem được.
+2. Người cùng dòng họ ghi trên tệp: xem được ảnh đại diện, ảnh bài viết. Tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
+3. Người thấy được một dòng dữ liệu trong họ mình đang dùng tệp (theo id hoặc theo URL đã lưu):
+   - hồ sơ trên cây, bài viết, mã QR đợt quỹ: cả họ;
+   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ);
+   - minh chứng đóng quỹ: người nộp và quản lý; minh chứng chi: quản lý.
+4. Còn lại, kể cả chưa đăng nhập hoặc chỉ có khóa `?k=`: trả 404, trừ ảnh đang hiện trên trang chủ công khai.
+
+Bước 3 thay cho cột chủ sở hữu ở tệp cũ. Vì quyền suy từ dữ liệu nên `middleware/mediaReferenceGuard.js` chặn việc lưu id/URL của tệp
+mà người gửi không xem được (403 `MEDIA_FORBIDDEN`). Bảng mới có cột trỏ tới tệp phải thêm vào `SOURCES` trong `mediaReferences.js`.

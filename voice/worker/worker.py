@@ -246,17 +246,17 @@ def mark_failed(recording_id: int, error_message: str):
 
 
 def resolve_audio_path(storage_path: str) -> Path:
-    raw_path = str(storage_path or "").strip().replace("/", os.sep)
-    candidate = Path(raw_path)
-    if candidate.is_absolute():
-        return candidate.resolve()
-
-    parts = candidate.parts
-    if parts and parts[0].lower() == "storage":
-        return (REPO_ROOT / "Backend" / candidate).resolve()
-    if len(parts) >= 2 and parts[0].lower() == "backend" and parts[1].lower() == "storage":
-        return (REPO_ROOT / candidate).resolve()
-    return (STORAGE_ROOT / candidate).resolve()
+    raw = str(storage_path or "")
+    for prefix in ("Backend/storage/", "storage/"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix):]
+            break
+    if not raw.startswith("recordings/") or raw.count("/") != 1 or any(c in raw for c in ("..", "\\", ":", "\0")):
+        raise ValueError("Đường dẫn ghi âm không hợp lệ")
+    candidate = (STORAGE_ROOT / raw).resolve()
+    if candidate.parent != (STORAGE_ROOT / "recordings").resolve():
+        raise ValueError("Đường dẫn ghi âm không hợp lệ")
+    return candidate
 
 
 def convert_to_wav(input_path: Path) -> Path:
