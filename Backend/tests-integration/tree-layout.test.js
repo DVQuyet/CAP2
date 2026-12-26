@@ -17,6 +17,13 @@ const settings = async (clan) => {
     const read = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
     return row && { line_routes: read(row.line_routes), card_sizes: read(row.card_sizes) };
 };
+// Phản hồi lưu phải kèm đúng hai số phiên bản đã gửi qua socket cho lần ghi đó, ngoài ra không thừa trường nào.
+const assertSavedReply = ({ body, events }, expected) => {
+    assert.strictEqual(events.length, 1);
+    const { revision, previous_revision } = events[0].data;
+    assert.ok(Number(revision) > Number(previous_revision), `${previous_revision} -> ${revision}`);
+    assert.deepStrictEqual(body, { ...expected, revision, previous_revision });
+};
 
 test.before(async () => {
     clanId = await createTempClan('SOAT-CXBE-A');
@@ -79,7 +86,7 @@ test('lưu bố cục đầy đủ: bỏ qua người lạ, id lặp lấy tọa
         { person_id: String(ids[3]), tree_x: -9, tree_y: 8, display_order: 4 },
     ];
     const result = await callController(tree.saveTreeLayout, { user: manager, body: { people, card_sizes: { 9: 9 } } });
-    assert.deepStrictEqual(result.body, { success: true, updated: 451, layout_saved: true });
+    assertSavedReply(result, { success: true, updated: 451, layout_saved: true });
     const [rows] = await db.query('SELECT id, tree_x, tree_y, display_order FROM people WHERE id IN (?)', [ids]);
     const saved = new Map(rows.map((row) => [row.id, [row.tree_x, row.tree_y, row.display_order]]));
     ids.forEach((id, i) => assert.deepStrictEqual(saved.get(id), i === 3 ? [-9, 8, 4] : [i, i + 1, i % 9]));
@@ -87,7 +94,7 @@ test('lưu bố cục đầy đủ: bỏ qua người lạ, id lặp lấy tọa
     assert.deepStrictEqual((await settings(clanId)).card_sizes, { 9: 9 });
 
     const onlyForeign = await callController(tree.saveTreeLayout, { user: manager, body: { people: [{ id: foreign, tree_x: 5 }] } });
-    assert.deepStrictEqual(onlyForeign.body, { success: true, updated: 0, layout_saved: false });
+    assertSavedReply(onlyForeign, { success: true, updated: 0, layout_saved: false });
 });
 
 test('dời một người: phát sự kiện đúng dòng họ, chỉ đổi thứ tự khi được gửi; manager không dời người họ khác', async () => {
