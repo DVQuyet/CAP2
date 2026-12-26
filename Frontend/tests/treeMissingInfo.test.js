@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 
 import { missingListPath } from "../src/features/stats/model/statsView.js";
 import {
@@ -52,6 +53,16 @@ test("đã mất: sinh quá 120 năm thì tính là đã mất, chưa rõ còn s
   assert.equal(isDeceased({ is_living: 1, birth_date: "1903-01-01", birth_date_precision: "approximate" }, TODAY), false);
   assert.equal(isDeceased({ is_living: null, birth_date: "1800-01-01" }, TODAY), false);
   assert.equal(isDeceased({ is_living: null, death_date: "1900-01-01" }, TODAY), true);
+});
+
+test("đã mất: chỉ biết tháng sinh thì tính tuổi từ cuối tháng, khớp với thống kê ở backend", () => {
+  const { lifeStatus } = createRequire(import.meta.url)("../../Backend/src/modules/genealogy/core/dates.js");
+  const born = (birth_date) => ({ is_living: 1, birth_date, birth_date_precision: "month" });
+  const cases = [["1906-12-01", TODAY, false], ["1906-11-01", TODAY, true], ["1906-11-01", "2026-11-29", false]];
+  for (const [birth, today, expected] of cases) {
+    assert.equal(isDeceased(born(birth), today), expected, `${birth} xét ngày ${today}`);
+    assert.equal(lifeStatus(born(birth), new Date(`${today}T05:00:00Z`)), expected ? "deceased" : "living", `backend: ${birth}`);
+  }
 });
 
 test("ảnh, quê quán, giới tính: chỉ khoảng trắng hoặc dấu phẩy là chưa có; ảnh lưu theo mã cũng tính là có", () => {

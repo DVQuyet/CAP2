@@ -154,6 +154,8 @@ export function convertLunar2Solar(lunarDay, lunarMonth, lunarYear, lunarLeap = 
     if (leapMonth < 0) leapMonth += 12;
     if (lunarLeap !== 0 && lunarMonth !== leapMonth) return null;
     if (lunarLeap !== 0 || off >= leapOff) off += 1;
+  } else if (lunarLeap !== 0) {
+    return null; // năm không có tháng nhuận nào
   }
   const monthStart = getNewMoonDay(k + off, timeZone);
   return jdToDate(monthStart + lunarDay - 1);
