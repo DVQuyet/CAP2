@@ -85,12 +85,16 @@ function leaveRooms(server, socket, { clanId }) {
 // Không xử lý 'family_tree_leave' (bản giao diện cũ còn gửi): clan_<id> là phòng chung của bảng tin, lịch và cây.
 function registerEditingHandlers(server, socket, { accountId, clanId }) {
     const { app } = server;
+    // Người mà kết nối này muốn báo đang sửa. Truy vấn DB xong mới ghi trạng thái, nên phải xem lại ý định:
+    // socket có thể đã ngắt hoặc người dùng đã thôi sửa trong lúc chờ, ghi muộn sẽ treo trạng thái "đang sửa".
+    const wanted = new Set();
     socket.on('person_editing_start', async (data) => {
         try {
             const targetPersonId = readPersonId(data);
             if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
+            wanted.add(targetPersonId);
             const [targetRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [targetPersonId, clanId]);
-            if (!targetRows.length) return;
+            if (!targetRows.length || !socket.connected || !wanted.has(targetPersonId)) return;
             app.locals.treeEditing.set(treeSocketKey(clanId, targetPersonId, socket.id), {
                 clan_id: clanId,
                 person_id: targetPersonId,
@@ -106,6 +110,7 @@ function registerEditingHandlers(server, socket, { accountId, clanId }) {
     socket.on('person_editing_stop', (data) => {
         const targetPersonId = readPersonId(data);
         if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
+        wanted.delete(targetPersonId);
         app.locals.treeEditing.delete(treeSocketKey(clanId, targetPersonId, socket.id));
         emitTreePresence(server, clanId);
     });
