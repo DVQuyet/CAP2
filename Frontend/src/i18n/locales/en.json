@@ -3780,6 +3780,7 @@
     },
     "landingTree": {
       "ariaLabel": "Sample family tree illustration",
+      "rootName": "FOUNDING ANCESTOR {{name}}",
       "rootTitle": "Ancestor Phuc Khanh",
       "elder": "Great-grandfather",
       "generation": "GENERATION {{n}}",
