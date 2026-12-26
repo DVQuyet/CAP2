@@ -12,6 +12,8 @@ function database(seed) {
     let id = 100;
     const fake = createMockDb((sql, params) => {
         if (/FROM accounts WHERE id/.test(sql)) return [[{ id: 1, role_id: 1, status: 'active' }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 100, account_limit: 10, plan_name: 'Free' }]];
+        if (/COUNT\(/.test(sql)) return [[{ current_people: data.people.length, current_accounts: 0 }]];
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 8 }]];
         if (/^INSERT INTO people SET/.test(sql)) { data.people.push({ id: ++id, generation: 1, ...params }); return [{ insertId: id }]; }
         if (/^INSERT INTO families/.test(sql)) {

@@ -56,14 +56,14 @@ function generateRawTreeEditKey() {
   return `GPEK-${crypto.randomBytes(18).toString("hex").toUpperCase()}`;
 }
 
-async function createTemporaryTreeEditKey({ memberAccountId, memberPersonId, clanId, createdByAccountId }) {
+async function createTemporaryTreeEditKey({ memberAccountId, memberPersonId, clanId, createdByAccountId, connection = db }) {
   await ensureMemberTreeEditKeysTable();
 
   const rawKey = generateRawTreeEditKey();
   const expiresAt = new Date(Date.now() + TEMP_EDIT_TTL_MS);
 
-  await db.query("DELETE FROM member_tree_edit_keys WHERE member_account_id = ?", [memberAccountId]);
-  await db.query(
+  await connection.query("DELETE FROM member_tree_edit_keys WHERE member_account_id = ?", [memberAccountId]);
+  await connection.query(
     `
       INSERT INTO member_tree_edit_keys (
         member_account_id,

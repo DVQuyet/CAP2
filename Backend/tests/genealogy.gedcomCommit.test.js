@@ -11,7 +11,10 @@ const file = Buffer.from(buildGedcom({ people: [{ id: 1, display_name: 'Đinh V�
 
 function fixture(people = [], fail = '') {
     let id = 20, digest, prior;
+    const usage = { people: people.length };
     const fake = createMockDb((sql, params) => {
+        if (sql.includes('FROM subscriptions')) return [[{ status: 'free', person_limit: 10, account_limit: 10, plan_name: 'Free' }]];
+        if (/COUNT\(/.test(sql)) return [[{ current_people: usage.people, current_accounts: 0 }]];
         if (sql.includes('FROM accounts WHERE id')) return [[{ id: 1, role_id: 1, status: 'active' }]];
         if (sql.includes('FROM clans WHERE')) return [[{ id: 8 }]];
         if (fail && sql.startsWith(fail)) throw new Error('lỗi thử');
@@ -27,7 +30,7 @@ function fixture(people = [], fail = '') {
         fake.calls.length = 0;
         return { preview_hash, idempotency_key: 'test-key' };
     }
-    return { fake, body };
+    return { fake, body, usage };
 }
 
 const problem = (code, status) => err => err.problem?.code === code && err.status === status;
@@ -69,6 +72,22 @@ test('Gộp chỉ điền trường trống và báo xung đột, bỏ liên k�
     assert.deepEqual(result.conflicts.find(c => c.field === 'display_name'), {
         importRef: '@I1@', targetPersonId: 4, field: 'display_name', existing: 'Tên cũ', incoming: 'Đinh Văn Ba',
     });
+});
+
+test('Vượt giới hạn số người của gói: chặn khi ghi, đếm sau khi khóa dòng họ; gộp hoặc bỏ qua bớt thì nhập được', async () => {
+    const { fake, body, usage } = fixture([{ id: 4, display_name: 'Đinh Văn Ba', bio: null }]);
+    const request = { ...await body(), decisions: JSON.stringify(['@I1@', '@I2@'].map(importRef => ({ importRef, action: 'create' }))) };
+    usage.people = 9;
+    await assert.rejects(commitGedcom(file, 8, 1, request), err =>
+        problem('PERSON_LIMIT_REACHED', 409)(err) && /vượt 1 người/.test(err.problem.message));
+    assert.equal(fake.find(/^INSERT INTO people/).length, 0);
+    assert.equal(fake.find(/^ROLLBACK$/).length, 1);
+    const at = re => fake.calls.findIndex(call => re.test(call.sql));
+    assert.ok(at(/READ COMMITTED/) >= 0 && at(/READ COMMITTED/) < at(/^BEGIN$/));
+    assert.ok(at(/FROM clans WHERE id = \? .*FOR UPDATE/) < at(/COUNT\(/));
+
+    request.decisions = JSON.stringify([{ importRef: '@I1@', action: 'merge', targetPersonId: 4 }, { importRef: '@I2@', action: 'create' }]);
+    assert.equal((await commitGedcom(file, 8, 1, request)).created.people, 1);
 });
 
 test('Lỗi ghi liên kết sau khi tạo người và gia đình rollback toàn bộ', async () => {

@@ -3,9 +3,11 @@ const { insertRows } = require('./relationBatch.repository');
 const db = require('../../config/db');
 const { loadActivePeople } = require('./gedcomPreview.repository');
 
-async function transaction(work) {
+// readCommitted: cho giao dịch ghi, để dữ liệu đọc sau khi chờ khóa dòng họ là bản mới nhất (TiDB đọc theo ảnh chụp lúc BEGIN).
+async function transaction(work, { readCommitted = false } = {}) {
     const conn = await db.getConnection();
     try {
+        if (readCommitted) await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         await conn.beginTransaction();
         const result = await work(conn);
         await conn.commit();

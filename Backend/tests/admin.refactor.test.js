@@ -7,6 +7,7 @@ test('Đổi vai trò đồng bộ dòng họ, chỉ ngắt socket sau commit', 
     const mock = createMockDb(sql => {
         if (/FROM accounts WHERE id/.test(sql)) return [[{ id: 7, role_id: 3, person_id: 12 }]];
         if (/FROM clans WHERE id/.test(sql)) return [[{ id: 5 }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
     });
     const disconnects = [];
     const res = mockRes();
@@ -90,4 +91,24 @@ test('Tạo dòng họ khi chưa có gói Free: vẫn báo rõ lý do như trư�
     await admin.createClan({ body: { clan_name: 'Họ Mới' } }, res);
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, { success: false, message: 'Khong tim thay goi Free dang hoat dong' });
+});
+
+test('Tạo quản lý với email đã có: hoàn tác hồ sơ người vừa ghi, trả 400', async () => {
+    const pool = [];
+    const fake = createMockDb(sql => {
+        if (/FROM clans WHERE id/.test(sql)) return [[{ id: 5 }]];
+        if (/^INSERT INTO accounts/.test(sql)) throw Object.assign(new Error('trùng'), { code: 'ER_DUP_ENTRY' });
+        return [{ insertId: 12 }];
+    });
+    const db = require('../src/config/db');
+    const { query } = db;
+    db.query = (sql, params) => { if (/^\s*INSERT/.test(sql)) pool.push(sql); return query(sql, params); };
+    const res = mockRes();
+    await admin.createManagerAccount({
+        body: { email: 'a@example.test', password: 'Matkhau4789!', first_name: 'An', clan_id: 5 },
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(pool, [], 'mọi lệnh ghi đi qua kết nối của transaction');
+    assert.equal(fake.find(/^INSERT INTO people/).length, 1);
+    assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
 });

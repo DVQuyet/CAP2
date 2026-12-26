@@ -38,7 +38,8 @@ const {
     loadTreeEditKeyTargets,
     resolveManagedClanId,
 } = require('./managerClan.service');
-const { clanMoveError } = require('../genealogy/clanMove.service');
+const { checkClanMove, checkMoveWithoutLinks } = require('../genealogy/clanMove.service');
+const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
 
@@ -80,24 +81,29 @@ async function createTemporaryTreeEditKey(user, body) {
         return failure(targetResult.status, targetResult.message);
     }
 
-    const keys = [];
-    for (const target of targetResult.targets) {
-        const created = await createTemporaryTreeEditKeyRecord({
-            memberAccountId: target.account_id,
-            memberPersonId: target.person_id,
-            clanId: target.clan_id,
-            createdByAccountId: user.id,
-        });
-
-        keys.push({
-            member_account_id: target.account_id,
-            member_person_id: target.person_id,
-            member_name: buildTreeEditMemberName(target),
-            key: created.rawKey,
-            expires_at: created.expiresAt,
-            created_at: new Date(),
-        });
-    }
+    // Lệnh tạo bảng (nếu cần) phải chạy trước transaction. Lỗi giữa chừng thì không ai mất khóa đang dùng.
+    await ensureMemberTreeEditKeysTable();
+    const keys = await withRelationTransaction(null, async connection => {
+        const issued = [];
+        for (const target of targetResult.targets) {
+            const { rawKey, expiresAt } = await createTemporaryTreeEditKeyRecord({
+                memberAccountId: target.account_id,
+                memberPersonId: target.person_id,
+                clanId: target.clan_id,
+                createdByAccountId: user.id,
+                connection,
+            });
+            issued.push({
+                member_account_id: target.account_id,
+                member_person_id: target.person_id,
+                member_name: buildTreeEditMemberName(target),
+                key: rawKey,
+                expires_at: expiresAt,
+                created_at: new Date(),
+            });
+        }
+        return issued;
+    });
 
     const first = keys[0] || {};
     return success({
@@ -134,14 +140,14 @@ async function getActiveTreeEditKeys(user, params, query) {
     });
 }
 
-// Khóa dòng họ trước khi đếm để hai lượt thêm cùng lúc không cùng lọt qua giới hạn của gói.
-async function lockClanCapacity(conn, clanId, checks) {
-    const [clans] = await members.findClan(conn, clanId);
-    if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
-    for (const check of checks) {
-        const { ok, status, code, message, billing } = await check(clanId, conn);
-        if (!ok) throw new MemberUpdateError(status, { code, message, billing });
-    }
+function assertAllowed({ ok, status, code, message, billing }) {
+    if (!ok) throw new MemberUpdateError(status, { code, message, billing });
+}
+
+// Dòng họ sẽ thuộc về sau khi lưu; chỉ admin chuyển được người sang họ khác.
+function nextClanId(user, full, body) {
+    const sent = isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id));
+    return sent ? Number(body.clan_id) : full.clan_id;
 }
 
 async function createMember(user, body) {
@@ -183,7 +189,7 @@ async function createMember(user, body) {
         const clanId = isManager(user) ? await getManagerClanId(user.id, conn) : Number(bodyClanId);
         if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được dòng họ của người quản lý' });
         if (!Number.isFinite(Number(clanId))) throw new MemberUpdateError(400, { message: 'Vui lòng chọn dòng họ' });
-        await lockClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
+        assertAllowed(await lockClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]));
         if (shouldCreateAccount) {
             const [existing] = await members.findByEmail(conn, emailTrim);
             if (existing.length) throw new MemberUpdateError(400, { message: 'Email đã tồn tại trong hệ thống' });
@@ -238,8 +244,10 @@ async function prepareAccountUpdate(conn, user, full, body) {
         if (!['pending', 'active', 'rejected'].includes(status)) {
             throw new MemberUpdateError(400, { message: 'Trạng thái tài khoản không hợp lệ' });
         }
-        if (status === 'active' && full.status !== 'active') {
-            await lockClanCapacity(conn, full.clan_id, [ensureCanAddAccount]);
+        // Vừa kích hoạt vừa chuyển họ thì tính vào họ đích, kiểm ở preparePersonUpdate.
+        const staying = Number(nextClanId(user, full, body)) === Number(full.clan_id);
+        if (status === 'active' && full.status !== 'active' && staying) {
+            assertAllowed(await lockClanCapacity(conn, full.clan_id, [ensureCanAddAccount]));
         }
         if (status !== full.status) fields.status = status;
     }
@@ -253,9 +261,9 @@ async function prepareAccountUpdate(conn, user, full, body) {
     return { fields, password: password.trim() ? password : null };
 }
 
-async function preparePersonUpdate(conn, user, full, body) {
+async function preparePersonUpdate(conn, user, full, body, status) {
     const has = key => Object.hasOwn(body, key);
-    const person = { clan_id: full.clan_id, gender: full.gender, generation: full.generation,
+    const person = { clan_id: nextClanId(user, full, body), gender: full.gender, generation: full.generation,
         branch: full.branch, is_living: full.is_living };
     for (const key of ['surname', 'middle_name', 'first_name', 'hometown', 'address', 'phone',
         'people_email', 'zalo', 'facebook', 'avatar_url', 'bio', 'note']) {
@@ -285,13 +293,7 @@ async function preparePersonUpdate(conn, user, full, body) {
     person.death_date = person.is_living === 1 ? null : date('death_date');
     const dates = validatePersonLifeDates(person.birth_date, person.death_date);
     if (!dates.ok) throw new RelationError(dates);
-    if (isAdmin(user) && has('clan_id') && Number.isFinite(Number(body.clan_id))) {
-        person.clan_id = Number(body.clan_id);
-        const [clans] = await members.findClan(conn, person.clan_id);
-        if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
-        const message = await clanMoveError(full.person_id, full.clan_id, person.clan_id, conn);
-        if (message) throw new MemberUpdateError(400, { message });
-    }
+    assertAllowed(await checkClanMove(conn, full.person_id, full.clan_id, person.clan_id, { accountActive: status === 'active' }));
     return person;
 }
 
@@ -313,6 +315,7 @@ async function saveMemberProfile(conn, full, person, body, user) {
         'relation_note', 'union_type', 'wife_rank', 'husband_rank'].some(has)) {
         applyMarriageToDraft(draft, { person_id: id }, body);
     }
+    assertAllowed(checkMoveWithoutLinks(draft, full.clan_id, person.clan_id));
     await members.updatePerson(conn, id, person);
     await evaluateAndCommit(draft, readOverrideOptions(body, user, 'all'), 'update_member');
 }
@@ -327,7 +330,7 @@ async function updateMemberByManager(user, id, body, disconnect) {
         if (!gate.ok) throw new MemberUpdateError(gate.status, { message: gate.message });
         const full = gate.context;
         const { fields, password } = await prepareAccountUpdate(conn, user, full, body);
-        const person = await preparePersonUpdate(conn, user, full, body);
+        const person = await preparePersonUpdate(conn, user, full, body, fields.status ?? full.status);
         await saveMemberProfile(conn, full, person, body, user);
         await members.updateAccount(conn, targetAccountId, fields);
         if (password) await updatePasswordHash(conn, targetAccountId, await bcrypt.hash(password, 10));

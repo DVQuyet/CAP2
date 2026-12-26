@@ -10,11 +10,13 @@ const account = {
     person_id: 22, account_person_id: 22, clan_id: 5, generation: 7, gender: 2, display_name: 'Đỗ Mai',
 };
 const user = { id: 31, role_id: 3, invite_generation: 2 };
-function fixture(existing = true) {
+function fixture(existing = true, completed = 1) {
     return createMockDb(sql => {
-        if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null }]];
+        if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null, profile_completed: completed }]];
         if (/FROM accounts a LEFT JOIN/.test(sql)) return [[account]];
         if (/FROM account_clans/.test(sql)) return [[{ clan_id: 5 }]];
+        if (/FROM clans WHERE/.test(sql)) return [[{ id: 5 }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         if (/FROM people WHERE id/.test(sql)) return [[{ ...account, id: 22 }]];
         if (/^INSERT INTO people/.test(sql)) return [{ insertId: 22 }];
         if (/FROM people p WHERE p.clan_id/.test(sql)) {
@@ -76,4 +78,55 @@ test('lọc người có tài khoản pending trước tìm kiếm và giới h�
     assert.deepEqual(res.body.people.map(p => p.id), [2, 3]);
     const [list] = mock.find(/FROM people p WHERE p.clan_id/);
     assert.deepEqual(list.params, [5, '%mai%', '%mai%', '%mai%', 2]);
+});
+
+test('sửa hồ sơ: quan hệ bị từ chối thì email và họ tên cũng không đổi', async () => {
+    const mock = fixture();
+    const res = mockRes();
+    await member.updateProfile({
+        user: { id: 31, role_id: 2 }, body: { email: 'moi@example.org', first_name: 'Lan', spouse_id: 99 },
+    }, res);
+    assert.notEqual(res.statusCode, 200, JSON.stringify(res.body));
+    const at = (re) => mock.calls.findIndex((call) => re.test(call.sql));
+    for (const write of [/^UPDATE accounts SET email/, /^UPDATE people/]) {
+        assert.ok(at(/^BEGIN$/) >= 0 && at(/^BEGIN$/) < at(write), String(write));
+    }
+    assert.equal(mock.find(/^COMMIT$/).length, 0);
+    assert.equal(mock.find(/^ROLLBACK$/).length, 1);
+});
+
+test('sửa hồ sơ: email bị người khác giành ngay trước lúc ghi thì trả 400', async () => {
+    const base = fixture();
+    const db = require('../src/config/db');
+    const { query, getConnection } = db;
+    db.query = async (sql, params) => {
+        if (/^\s*UPDATE accounts SET email/.test(sql)) throw Object.assign(new Error('trùng'), { code: 'ER_DUP_ENTRY' });
+        return query(sql, params);
+    };
+    db.getConnection = async () => ({ ...(await getConnection()), query: db.query });
+    const res = mockRes();
+    await member.updateProfile({ user, body: { email: 'moi@example.org' } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /Email đã được/);
+    assert.equal(base.find(/^COMMIT$/).length, 0);
+});
+
+test('thành viên đã hoàn thiện hồ sơ không tự đăng tiểu sử/ảnh qua /api/me/profile để né duyệt', async () => {
+    const direct = fixture(true, 1);
+    const res = mockRes();
+    await me.updateMyProfile({ user, body: { bio: 'chưa duyệt' } }, res);
+    assert.equal(res.statusCode, 403, JSON.stringify(res.body));
+    assert.equal(direct.find(/^UPDATE people/).length, 0);
+
+    const other = fixture(true, 1);
+    const ok = mockRes();
+    await me.updateMyProfile({ user, body: { phone: '123', bio: '' } }, ok);
+    assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
+    assert.deepEqual(other.find(/^UPDATE people/)[0].params, ['123', 22], 'ô để trống không xóa tiểu sử đã duyệt');
+
+    const first = fixture(true, 0);
+    const completing = mockRes();
+    await me.updateMyProfile({ user, body: { full_name: 'Đỗ Mai', gender: '2', bio: 'giới thiệu' } }, completing);
+    assert.equal(completing.statusCode, 200, 'lần hoàn thiện đầu tiên vẫn nhập được tiểu sử');
+    assert.ok(first.find(/^UPDATE people/)[0].params.includes('giới thiệu'));
 });

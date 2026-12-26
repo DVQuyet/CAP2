@@ -1,0 +1,45 @@
+// Điều kiện để nhận một lời mời: đúng dòng họ và gói dịch vụ còn chỗ. Gọi trong transaction nhận lời mời.
+const { ensureCanAddAccount, ensureCanAddPerson } = require("../manager/common.service");
+const { lockClanCapacity } = require("../manager/clanCapacity.service");
+
+// Mở transaction READ COMMITTED: chờ khóa dòng họ xong phải đếm thấy người vừa được thêm.
+async function beginCapacityTransaction(connection) {
+  await connection.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+  await connection.beginTransaction();
+}
+
+// Trả null nếu còn chỗ, hoặc { status, body }.
+async function checkCapacity(connection, clanId, checks) {
+  const { ok, status, code, message } = await lockClanCapacity(connection, clanId, checks);
+  return ok ? null : { status, body: { success: false, code, message } };
+}
+
+// Hồ sơ mới của người được mời: thêm một người và một tài khoản vào dòng họ.
+const checkNewMember = (connection, clanId) => checkCapacity(connection, clanId, [ensureCanAddPerson, ensureCanAddAccount]);
+
+// account: tài khoản đã có với email được mời (null nếu chưa có). Trả null nếu được, hoặc { status, body } nêu lý do.
+async function checkInvitedAccount(connection, invitation, account) {
+  if (!invitation.clan_id) return null;
+  if (!account?.person_id) return checkNewMember(connection, invitation.clan_id);
+  const refused = await checkPersonClan(connection, invitation, account);
+  if (refused || String(account.status) === "active") return refused;
+  return checkCapacity(connection, invitation.clan_id, [ensureCanAddAccount]);
+}
+
+async function checkPersonClan(connection, invitation, account) {
+  const [people] = await connection.query("SELECT clan_id FROM people WHERE id = ? LIMIT 1", [account.person_id]);
+  const clanId = people[0]?.clan_id;
+  // Quyền xem/sửa đi theo dòng họ của hồ sơ, không theo lời mời: họ khác mời thì không được mở khóa tài khoản
+  // đang chờ duyệt hoặc đã bị từ chối ở họ này.
+  if (clanId == null || Number(clanId) === Number(invitation.clan_id)) return null;
+  return {
+    status: 409,
+    body: {
+      success: false,
+      code: "ACCOUNT_IN_OTHER_CLAN",
+      message: "Email này đã có hồ sơ ở dòng họ khác. Hãy nhờ quản trị viên chuyển dòng họ trước khi nhận lời mời.",
+    },
+  };
+}
+
+module.exports = { beginCapacityTransaction, checkInvitedAccount, checkNewMember };

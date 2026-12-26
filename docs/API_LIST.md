@@ -103,6 +103,23 @@ Prefix: `/api/chatbot` (role admin, manager, member; có rate limit)
 { "success": false, "message": "<lỗi đầu tiên>", "errors": [{ "field": "email", "message": "..." }] }
 ```
 
+- `unread_count` của `GET /api/member/notifications` là tổng số chưa đọc của tài khoản, không phải của trang đang trả.
+
+## Dòng họ đích, giới hạn gói và mã lỗi liên quan
+
+- Admin gọi `PUT /clan-info`, `POST /people`, tạo gia đình, tính lại đời, đổi chính sách gia phả mà không gửi `clan_id`: 400 "Vui lòng chọn dòng họ (thiếu clan_id)".
+- Lỗi nghiệp vụ trả thêm `code`:
+
+| `code` | HTTP | Khi nào |
+|---|---|---|
+| `PERSON_LIMIT_REACHED`, `ACCOUNT_LIMIT_REACHED`, `NO_SUBSCRIPTION` | 403 | Thêm người, duyệt, nhận lời mời, hoàn thiện hồ sơ, chuyển sang họ đã đầy hoặc chưa có gói |
+| `PERSON_LIMIT_REACHED`, `NO_SUBSCRIPTION` | 409 | Bước ghi GEDCOM (chỉ đếm người tạo mới, không đếm người gộp) |
+| `CLAN_MOVE_WITH_RELATIONS` | 400 | Vừa đổi dòng họ vừa đặt quan hệ trong một yêu cầu |
+| `ACCOUNT_IN_OTHER_CLAN` | 409 | Lời mời dành cho tài khoản đang chờ hoặc bị từ chối ở họ khác |
+
+- Xem trước GEDCOM trả thêm `plan_limit { ok, code, incoming, over_by, plan_name, person_limit, current_people }`; vượt gói thì cảnh báo đầu tiên có `code: "PLAN_LIMIT"`.
+- Thông báo `approval_result` (socket `new_notification` và danh sách thông báo) có `id`, `link_url`, `is_read`, `created_at`; bỏ `createdAt`.
+
 ## AI qua Backend
 
 Prefix: `/api/ai`
@@ -177,7 +194,7 @@ Prefix: `/api/manager`
 | GET | `/api/manager/stats` | admin, manager | Thống kê manager |
 | GET | `/api/manager/tree` | admin, manager | Lấy cây gia phả |
 | GET | `/api/manager/clan-info` | admin, manager | Lấy thông tin dòng họ |
-| PUT | `/api/manager/clan-info` | admin, manager | Cập nhật thông tin dòng họ |
+| PUT | `/api/manager/clan-info` | admin, manager | Cập nhật thông tin dòng họ. Admin phải gửi `clan_id` (body hoặc query), thiếu thì 400 |
 | GET | `/api/manager/members` | admin, manager | Danh sách thành viên |
 | POST | `/api/manager/members` | admin, manager | Tạo thành viên |
 | GET | `/api/manager/members/:id/relations` | admin, manager | Lấy quan hệ của thành viên |

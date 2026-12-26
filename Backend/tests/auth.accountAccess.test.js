@@ -29,6 +29,8 @@ test.beforeEach(() => invalidateAccountCache());
 function mockAccount(row, { linked = false, invited = false } = {}) {
     return createMockDb((sql) => {
         if (/FROM user_auth_providers/.test(sql) && linked) return [[{ user_id: row.id }]];
+        if (/FROM clans WHERE/.test(sql)) return [[{ id: 3 }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         if (/FROM invitations/.test(sql) && invited) return [[{ id: 12, clan_id: 3, role: 'member', generation: 4 }]];
         if (/UPDATE accounts SET role_id/.test(sql)) row.status = 'active';
         if (/^SELECT .* FROM accounts/.test(sql)) return [[{ ...row }]];

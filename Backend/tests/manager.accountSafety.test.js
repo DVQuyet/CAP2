@@ -25,6 +25,7 @@ function fixture(target = member, override = () => {}) {
         if (/FROM accounts WHERE email/.test(sql)) return [[]];
         if (/FROM accounts/.test(sql)) return [[{ ...target, password: 'secret', reset_token: 'old' }]];
         if (/FROM people WHERE id/.test(sql)) return [[{ id: target.person_id, surname: 'Mai', first_name: 'An' }]];
+        if (/FROM clans WHERE/.test(sql)) return [[{ id: 7 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', account_limit: 10 }]];
         if (/^(INSERT|UPDATE|DELETE)/.test(sql)) return [{ affectedRows: 1 }];
         return [[]];

@@ -1,5 +1,6 @@
 const { createHash } = require('node:crypto');
 const { updatePeople } = require('./gedcomMerge.repository');
+const { checkAddPeople } = require('../manager/clanCapacity.service');
 const repo = require('./gedcomImport.repository');
 const { buildPreview } = require('./gedcomPreview.service');
 const { parseGedcom, GedcomError } = require('./gedcomParser');
@@ -51,6 +52,13 @@ function merge(pending, person, target, conflicts) {
     Object.assign(target, changes);
 }
 
+// Dòng họ đã khóa ở repo.reserve. Trả 409 chứ không 403: client coi 403 ở màn hình này là "không có quyền".
+async function assertRoomForNewPeople(conn, clanId, people, decisions) {
+    const count = people.filter(({ importRef }) => !['merge', 'skip'].includes(decisions.get(importRef)?.action)).length;
+    const { ok, code, message } = await checkAddPeople(conn, clanId, count);
+    if (!ok) throw new GedcomError(code, message, null, 409);
+}
+
 async function writePeople(conn, clanId, preview, targets, decisions, result) {
     const ids = new Map(), pending = new Map();
     for (const person of preview.people) {
@@ -93,6 +101,7 @@ async function commitGedcom(buffer, clanId, userId, body) {
         if (preview.preview_hash !== body.preview_hash) throw new GedcomError('PREVIEW_STALE', 'Vui lòng xem trước lại.', null, 409);
         const targets = new Map(snapshot.people.map(p => [p.id, p]));
         const decisions = decisionsFor(body.decisions, preview, targets);
+        await assertRoomForNewPeople(conn, clanId, preview.people, decisions);
         const result = { import_id: id, created: { people: 0, families: 0, children: 0 }, merged: 0, skipped: 0,
             conflicts: [], warnings: preview.warnings };
         const ids = await writePeople(conn, clanId, preview, targets, decisions, result);
@@ -100,7 +109,7 @@ async function commitGedcom(buffer, clanId, userId, body) {
         await saveImportedGenerations(conn, clanId, policy, [...ids.values()]);
         await repo.finish(conn, result);
         return result;
-    });
+    }, { readCommitted: true });
 }
 
 module.exports = { commitGedcom };

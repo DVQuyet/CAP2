@@ -4,6 +4,7 @@ const { normalizeMediaId } = require("../../shared/utils/media");
 const { can } = require("../../config/permissions");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
+const { createMemory } = require("./memberMemory.repository");
 const { listMemoryReaders } = require("./memberMemory.service");
 const {
   ensureFamilyMemoriesSchema,
@@ -131,49 +132,19 @@ exports.createFamilyMemory = async (req, res) => {
 
     const roleId = Number(req.user?.role_id || context.role_id);
     const status = can({ role_id: roleId }, 'content.autoApprove') ? 'approved' : 'pending';
-    const [created] = await db.query(
-      `INSERT INTO family_memories
-       (clan_id, author_account_id, author_person_id, title, content, media_id, media_url, media_type, mime_type, original_filename, visibility, scheduled_publish_at, status, approved_by_account_id, approved_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${status === 'approved' ? 'CURRENT_TIMESTAMP' : 'NULL'})`,
-      [
-        context.clan_id,
-        req.user.id,
-        context.person_id || null,
-        title || 'Kỉ niệm dòng họ',
-        content || null,
-        mediaId,
-        mediaUrl || null,
-        mediaType,
-        mimeType,
-        originalFilename,
-        visibility,
-        scheduledPublishAt,
-        status,
-        status === 'approved' ? req.user.id : null,
-      ]
-    );
-
-    if (readers.length > 0) {
-      await db.query(
-        `
-          INSERT IGNORE INTO family_memory_readers
-            (memory_id, clan_id, reader_account_id, reader_person_id)
-          VALUES ${readers.map(() => '(?, ?, ?, ?)').join(', ')}
-        `,
-        readers.flatMap((reader) => [
-          created.insertId,
-          context.clan_id,
-          reader.account_id,
-          reader.person_id,
-        ])
-      );
-    }
+    const memoryId = await createMemory({
+      clan_id: context.clan_id, author_account_id: req.user.id, author_person_id: context.person_id || null,
+      title: title || 'Kỉ niệm dòng họ', content: content || null,
+      media_id: mediaId, media_url: mediaUrl || null, media_type: mediaType, mime_type: mimeType,
+      original_filename: originalFilename, visibility, scheduled_publish_at: scheduledPublishAt,
+      status, approved_by_account_id: status === 'approved' ? req.user.id : null,
+    }, readers);
 
     if (status === "pending") {
       await notifyManagersAboutPendingApproval(req, {
         clanId: context.clan_id,
         relatedType: "memory",
-        relatedId: created.insertId,
+        relatedId: memoryId,
         title: "Có kỷ niệm chờ duyệt",
         message: `${context.display_name || "Một thành viên"} vừa gửi kỷ niệm dòng họ cần duyệt.`,
   });
@@ -181,7 +152,7 @@ exports.createFamilyMemory = async (req, res) => {
 
     return res.json({
       success: true,
-      memory_id: created.insertId,
+      memory_id: memoryId,
       status,
       message: status === 'approved' ? 'Đã đăng kỉ niệm dòng họ.' : 'Đã gửi kỉ niệm, vui lòng chờ trưởng họ duyệt.',
     });

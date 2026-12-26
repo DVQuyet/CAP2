@@ -1,6 +1,6 @@
 // Kiểm tra toàn cây, sửa đời hàng loạt, chính sách gia phả của dòng họ, lịch sử xác nhận và tra xưng hô.
 const { db, parseNullableId } = require('../manager/common.service');
-const { resolveManagedClanId } = require('../manager/managerClan.service');
+const { MISSING_CLAN, lacksTargetClan, resolveManagedClanId } = require('../manager/managerClan.service');
 const core = require('./core');
 const { ensureGenealogySchema } = require('./genealogySchema.service');
 const { getClanGenealogyPolicy, saveClanGenealogyPolicy } = require('./genealogyPolicy.service');
@@ -19,6 +19,12 @@ const resolveClan = async (req, res) => {
         return null;
     }
     return clanId;
+};
+
+const resolveClanForWrite = (req, res) => {
+    if (!lacksTargetClan(req, { ...(req.query || {}), ...(req.body || {}) })) return resolveClan(req, res);
+    res.status(400).json(MISSING_CLAN);
+    return null;
 };
 
 const audit = require('./genealogyAudit.service');
@@ -65,7 +71,7 @@ const recomputeGenerations = async (req, res) => {
         if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({ success: false, message: 'Chỉ quản lý dòng họ được sửa đời hàng loạt.' });
         }
-        const clanId = await resolveClan(req, res);
+        const clanId = await resolveClanForWrite(req, res);
         if (clanId == null) return undefined;
         const changes = await withRelationTransaction(null, async (conn) => {
             const draft = await RelationDraft.load(conn, clanId);
@@ -102,7 +108,7 @@ const updateGenealogyPolicy = async (req, res) => {
         if (!can(req.user, 'clan.manage')) {
             return res.status(403).json({ success: false, message: 'Chỉ quản lý dòng họ được đổi cài đặt gia phả.' });
         }
-        const clanId = await resolveClan(req, res);
+        const clanId = await resolveClanForWrite(req, res);
         if (clanId == null) return undefined;
         const policy = await saveClanGenealogyPolicy(clanId, req.body?.policy || req.body || {});
         emitTreeUpdated(req, clanId, { action: 'genealogy_policy_updated' });

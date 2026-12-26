@@ -22,6 +22,7 @@ test('admin chuyển người sang dòng họ khác từ form sửa: báo cả c
     createMockDb((sql, params) => {
         if (/FROM clans WHERE id/.test(sql)) return [[{ id: params[0] }]];
         if (/father_id = \? OR mother_id = \?/.test(sql)) return [[]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         if (/FROM people/.test(sql)) return [[person]];
         return [[]];
     });

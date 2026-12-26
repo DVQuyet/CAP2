@@ -1,8 +1,8 @@
 const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const bcrypt = require("bcryptjs");
 const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isRoleId } = require("../../config/permissions");
-const { transaction, reject, checkPassword } = require('./adminTransaction');
-const { clanMoveError } = require('../genealogy/clanMove.service');
+const { assertAllowed, transaction, reject, checkPassword } = require('./adminTransaction');
+const { checkClanMove } = require('../genealogy/clanMove.service');
 const repo = require('./adminAccount.repository');
 
 const buildDisplayNameFromParts = (surname, middleName, firstName) => {
@@ -78,7 +78,9 @@ async function createManagerAccount(data) {
 
   const displayName = buildDisplayNameFromParts(sn, mid, fn) || emailTrim;
   const hashedPassword = await bcrypt.hash(pwd, 10);
-  return repo.insertManager([cid, displayName, fn, mid, sn, gVal, bd, ht, gen], emailTrim, hashedPassword);
+  // Email trùng làm lệnh thứ hai lỗi: không để lại hồ sơ người mồ côi trên cây.
+  return transaction(connection =>
+    repo.insertManager([cid, displayName, fn, mid, sn, gVal, bd, ht, gen], emailTrim, hashedPassword, connection));
 }
 
 async function createAccount(body) {
@@ -139,6 +141,7 @@ async function updateSecurity(connection, targetId, selfId, acc, body) {
   return securityChanged;
 }
 
+const ACCOUNT_STATUSES = ['pending', 'active', 'rejected'];
 const PROFILE_KEYS = ['display_name', 'first_name', 'middle_name', 'surname', 'clan_id'];
 
 // Trường không gửi thì lấy giá trị đang lưu; đổi họ/đệm/tên mà không gửi tên hiển thị thì ghép lại tên hiển thị.
@@ -160,8 +163,8 @@ async function updateAccountAccess(targetId, selfId, body) {
     const clanIds = new Set();
     if (PROFILE_KEYS.some(key => Object.hasOwn(body, key))) {
       const values = await profileValues(connection, mergeProfile(current, body), normalizeText(body.email) || acc.email);
-      const moveError = current && await clanMoveError(personId, current.clan_id, values[0], connection);
-      if (moveError) reject(400, moveError);
+      const status = ACCOUNT_STATUSES.includes(normalizeText(body.status)) ? normalizeText(body.status) : acc.status;
+      assertAllowed(await checkClanMove(connection, personId, current?.clan_id ?? null, values[0], { accountActive: status === 'active' }));
       personId = await repo.saveProfile(connection, acc, values);
       [current?.clan_id, values[0]].filter(Boolean).forEach(id => clanIds.add(Number(id)));
     }

@@ -1,4 +1,5 @@
 const { parseGedcom } = require('./gedcomParser');
+const { checkAddPeople } = require('../manager/clanCapacity.service');
 const repo = require('./gedcomImport.repository');
 const { scorePair, confidenceOf, buildContext, MIN_SCORE } = require('./duplicates.service');
 
@@ -68,9 +69,24 @@ function buildPreview(buffer, clanId, parsed, snapshot) {
     return { ...parsed, clan_id: clanId, duplicates, preview_hash };
 }
 
+// Báo trước nếu tạo mới mọi người trong tệp thì vượt giới hạn gói. Chỉ là cảnh báo: gộp hoặc bỏ qua bớt vẫn nhập được,
+// bước ghi mới chặn. Nằm ngoài preview_hash để đổi gói không làm bản xem trước hết hạn.
+async function withPlanLimit(conn, preview) {
+    const incoming = preview.people.length;
+    const { ok, code, message, overBy, billing } = await checkAddPeople(conn, preview.clan_id, incoming);
+    const plan_limit = {
+        ok, code: code || null, incoming, over_by: overBy ?? null, plan_name: billing?.plan_name ?? null,
+        person_limit: billing ? Number(billing.person_limit) : null, current_people: billing ? Number(billing.current_people) : null,
+    };
+    if (ok) return { ...preview, plan_limit };
+    const advice = overBy ? ' Hãy gộp hoặc bỏ qua bớt người, hoặc nâng gói trước khi nhập.' : '';
+    return { ...preview, plan_limit, warnings: [{ line: null, code: 'PLAN_LIMIT', message: message + advice }, ...preview.warnings] };
+}
+
 async function previewGedcom(buffer, clanId) {
     const parsed = parseGedcom(buffer);
-    return repo.transaction(async conn => buildPreview(buffer, clanId, parsed, await repo.snapshot(conn, clanId)));
+    return repo.transaction(async conn => withPlanLimit(conn,
+        buildPreview(buffer, clanId, parsed, await repo.snapshot(conn, clanId))));
 }
 
 module.exports = { previewGedcom, buildPreview };

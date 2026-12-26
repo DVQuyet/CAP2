@@ -14,7 +14,9 @@ const {
     ensurePeopleTreeLayoutColumns,
 } = require('../genealogy/familyRelation.service');
 const {
+    MISSING_CLAN,
     getManagerClanId,
+    lacksTargetClan,
     resolveManagedClanId,
 } = require('./managerClan.service');
 const {
@@ -48,7 +50,8 @@ const getClanInfo = async(req, res) => {
 
 const updateClanInfo = async(req, res) => {
     try {
-        const clanId = await resolveManagedClanId(req);
+        if (lacksTargetClan(req, req.body)) return res.status(400).json(MISSING_CLAN);
+        const clanId = await resolveManagedClanId(req, req.body);
         if (clanId == null) {
             return res.status(404).json({ success: false, message: 'Không xác định được dòng họ cần quản lý' });
         }

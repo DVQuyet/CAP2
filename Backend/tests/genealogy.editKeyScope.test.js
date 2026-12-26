@@ -95,6 +95,16 @@ test('khóa giới hạn: sửa người trong phạm vi kèm cha mẹ hoặc h�
     assertNoRelationWrite();
 });
 
+test('khóa giới hạn: phản hồi sửa người không kèm email đăng nhập, trạng thái tài khoản hay lý do kiểm duyệt', async () => {
+    mock = createMockDb((sql, params) => (/a\.email AS account_email/.test(sql)
+        ? [[{ ...PEOPLE[11], phone: '0900', account_email: 'x@example.test', account_status: 'active', moderation_reason: 'lý do', pending_bio: 'nháp' }]]
+        : /FROM people p .*WHERE p\.clan_id = \?/.test(sql) ? [[PEOPLE[11]]] : handler(sql, params)));
+    const res = await run('updateTreePerson', memberReq({ params: { id: '11' }, body: { hometown: 'Huế' } }));
+    assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
+    assert.strictEqual(res.body.person.phone, '0900', 'form sửa vẫn cần thông tin liên hệ trong hồ sơ');
+    for (const field of ['account_email', 'account_status', 'moderation_reason', 'pending_bio']) assert.ok(!(field in res.body.person), field);
+});
+
 test('khóa giới hạn: tạo gia đình hoặc thêm con với người ngoài phạm vi bị 403', async () => {
     const family = await run('createFamily', memberReq({ body: { father_id: MEMBER_PERSON, mother_id: OUTSIDE } }));
     assert.strictEqual(family.statusCode, 403);

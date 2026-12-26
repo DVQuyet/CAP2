@@ -1,8 +1,9 @@
 const {
-    buildDisplayNameFromPartsMgr, ensureCanAddPerson, extractMediaIdFromUrl,
+    buildDisplayNameFromPartsMgr, ensureCanAddAccount, ensureCanAddPerson, extractMediaIdFromUrl,
     normalizeMediaId, parseNullableId, parseTreeInt,
 } = require('../manager/common.service');
-const { assertClanExists, canManageTarget } = require('../manager/managerClan.service');
+const { lockClanCapacity } = require('../manager/clanCapacity.service');
+const { canManageTarget } = require('../manager/managerClan.service');
 const { ADMIN, isAdmin, isRoleId } = require('../../config/permissions');
 const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
 const { validatePersonLifeDates } = require('./familyValidation.service');
@@ -14,7 +15,7 @@ const { applyCreateRelation, applyLinkBodyToDraft, MARRIAGE_BODY_KEYS } = requir
 const { normalizePrecision, normalizeChildType } = require('./core');
 const { reject, checkLimit } = require('./treeInput');
 const { planAccountUpdate, newAccount, saveAccount } = require('./treeAccount.service');
-const { clanMoveError } = require('./clanMove.service');
+const { checkClanMove, checkMoveWithoutLinks } = require('./clanMove.service');
 const repo = require('./treePerson.repository');
 
 const nullableText = (value) => {
@@ -84,13 +85,12 @@ function newProfile(clanId, body) {
 }
 
 async function create(clanId, body, user, scope, mediaUrl) {
-    checkLimit(await ensureCanAddPerson(clanId));
     const person = newProfile(clanId, body);
     const password = String(body.account_password || '');
     const email = String(body.account_email || '').trim().toLowerCase()
         || (password ? String(person.email || '').trim().toLowerCase() : '');
     const account = person.is_living === 1 && (email || password)
-        ? await newAccount(clanId, email, password, true) : null;
+        ? await newAccount(email, password, true) : null;
     person.email = email || person.email;
     if (!person.avatar_url && person.avatar_media_id) person.avatar_url = await mediaUrl(person.avatar_media_id);
     const fatherId = parseNullableId(body.parent_father_id ?? body.father_person_id);
@@ -98,6 +98,8 @@ async function create(clanId, body, user, scope, mediaUrl) {
     const createRelation = body.relation && typeof body.relation === 'object' ? body.relation : null;
     await ensureFamilyRelationshipColumns();
     return withRelationTransaction(null, async connection => {
+        checkLimit(await lockClanCapacity(connection, clanId,
+            account ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]));
         const personId = await repo.insert(connection, person);
         const accountId = await saveAccount(connection, personId, clanId, account, false);
         let relationResult = null;
@@ -251,16 +253,21 @@ async function update(personId, body, user, scope, mediaUrl) {
     const person = profileChanges(body, current);
     if (isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
-        if (!await assertClanExists(person.clan_id)) reject(400, 'clan_id khong ton tai');
-        const moveError = await clanMoveError(personId, current.clan_id, person.clan_id);
-        if (moveError) reject(400, moveError);
     }
     const account = await planAccountUpdate(personId, person, body, user, scope);
     await finishProfile(person, body, current, mediaUrl);
     const reorder = checkRelations(body, scope);
     const relationResult = await withRelationTransaction(null, async conn => {
+        const creatingAccount = Boolean(account && !account.accountId);
+        if (Number(person.clan_id ?? -1) !== Number(current.clan_id ?? -1)) {
+            checkLimit(await checkClanMove(conn, personId, current.clan_id, person.clan_id,
+                creatingAccount ? { accountActive: true } : {}));
+        } else if (creatingAccount) {
+            checkLimit(await lockClanCapacity(conn, person.clan_id, [ensureCanAddAccount]));
+        }
         const draft = await RelationDraft.load(conn, current.clan_id);
         applyProfile(draft, personId, person, body, reorder);
+        checkLimit(checkMoveWithoutLinks(draft, current.clan_id, person.clan_id));
         await repo.update(conn, personId, person);
         const result = await evaluateAndCommit(draft, readOverrideOptions(body, user, scope), 'update_person');
         await saveAccount(conn, personId, person.clan_id, account, true);

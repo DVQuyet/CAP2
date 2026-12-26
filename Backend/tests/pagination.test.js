@@ -29,6 +29,7 @@ test('finishPage báo còn trang sau và con trỏ kế tiếp', () => {
 
 test('getNotifications phân trang theo con trỏ', async () => {
     const mock = createMockDb(async (sql) => {
+        if (/COUNT\(\*\)/.test(sql)) return [[{ total: 1 }]];
         if (/FROM notifications/.test(sql)) {
             return [[{ id: 30, is_read: 0 }, { id: 29, is_read: 1 }, { id: 28, is_read: 0 }]];
         }

@@ -82,7 +82,7 @@ async function completeTask(user, assignmentId) {
     const manager = isManager(user);
     const clanId = manager ? await getManagerClanId(user.id) : null;
     if (manager && clanId == null) return failure(404, 'Không xác định được dòng họ của người quản lý');
-    const [result] = await repository.completeAssignment(assignmentId, manager ? user.id : null, clanId);
+    const [result] = await repository.completeAssignment(assignmentId, clanId);
     if (!result.affectedRows) return failure(404, 'Không tìm thấy công việc');
     return success({ success: true, message: 'Đã xác nhận hoàn thành công việc!' });
 }
