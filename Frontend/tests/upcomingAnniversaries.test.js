@@ -1,10 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickUpcoming, upcomingRange } from "../src/features/member/model/upcomingAnniversaries.js";
+import { pickUpcoming, upcomingRange, vietnamToday } from "../src/features/member/model/upcomingAnniversaries.js";
 
 test("khoảng ngày hỏi lịch là 30 ngày kể từ hôm nay, qua được cuối tháng và cuối năm", () => {
   assert.deepEqual(upcomingRange("2026-12-26"), { from: "2026-12-26", to: "2027-01-25" });
   assert.deepEqual(upcomingRange("2028-02-20", 10), { from: "2028-02-20", to: "2028-03-01" });
+});
+
+test("hôm nay là ngày ở Việt Nam dù thiết bị đang ở múi giờ khác", () => {
+  assert.equal(vietnamToday(new Date("2026-12-26T16:59:59Z")), "2026-12-26");
+  assert.equal(vietnamToday(new Date("2026-12-26T17:00:00Z")), "2026-12-27");
 });
 
 test("chỉ lấy giỗ và sinh nhật từ hôm nay trở đi, gần nhất trước, kèm số ngày còn lại", () => {

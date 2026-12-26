@@ -37,6 +37,13 @@ export function prepareMessagesForRetry(messages = [], failedMessageId, messageT
   return { messages: next, appendUserMessage: !duplicateUser };
 }
 
+// Lịch sử tải xong sau khi đã gửi câu mới: giữ các tin gửi từ lúc bắt đầu tải (since, ISO), trừ tin máy chủ đã trả kèm.
+export function mergeLoadedHistory(history, current = [], since = "") {
+  const recent = current.filter((item) => typeof item.id === "string" && item.created_at >= since);
+  const saved = history.slice(-recent.length);
+  return [...history, ...recent.filter((item) => !saved.some((old) => old.role === item.role && old.content === item.content))];
+}
+
 export function getLatestAssistantAnnouncement(messages = []) {
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return "";

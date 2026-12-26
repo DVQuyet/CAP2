@@ -30,8 +30,8 @@ const foldsFor = (text) => (sentenceMode(text) === 'plain' ? [stripAll] : [exact
 
 // Bỏ "tỉnh", "thành phố", "TP" ở đầu; so đúng dấu để "Tĩnh Gia" không mất chữ "Tĩnh".
 function withoutPrefix(key) {
-    const plain = sentenceMode(key) === 'plain';
-    const prefix = PREFIXES.map((item) => (plain ? stripAll(item) : item)).find((item) => key.startsWith(item));
+    // Câu trộn "tinh Quảng Ngãi": tiền tố thiếu dấu vẫn là "tỉnh". Hai dạng dài bằng nhau nên cắt theo độ dài nào cũng đúng.
+    const prefix = PREFIXES.find((item) => key.startsWith(item) || key.startsWith(stripAll(item)));
     return prefix ? key.slice(prefix.length) : key;
 }
 

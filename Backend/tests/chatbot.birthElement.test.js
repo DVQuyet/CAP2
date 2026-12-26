@@ -70,6 +70,16 @@ test('câu bói toán, hợp tuổi, xem ngày: từ chối, không nêu ai', as
     }
 });
 
+test('ngày cưới của bố mẹ, ông bà và ngày tốt nghiệp không phải câu xem ngày', () => {
+    for (const question of ['Xem ngày cưới của bố mẹ tôi', 'xem ngay cuoi cua bo me toi', 'Coi ngày cưới của ông bà nội']) {
+        assert.equal(parser.parse(question).intent, 'marriage_date', question);
+    }
+    assert.notEqual(parser.parse('Ngày tốt nghiệp của anh Nam là khi nào?').intent, 'birth_element');
+    for (const question of ['Xem ngày cưới của tôi', 'Xem ngày cưới cho con gái tôi', 'Xem ngày cưới của bố mẹ tôi có tốt không', 'Tháng này có ngày tốt nào?']) {
+        assert.deepEqual(parser.parse(question).entities, { kind: 'fortune' }, question);
+    }
+});
+
 test('người bị ẩn: thành viên thường không biết năm sinh, mệnh; quản lý biết', async () => {
     const member = await askProfile('Lê Thị Kín mệnh gì?');
     assert.match(member.answer, /chưa tìm thấy/);

@@ -7,7 +7,7 @@ const WHEN = '(?:(?:vào )?(?:năm|ngày|tháng) (?:nào|mấy|bao nhiêu)|khi n
 const MARRY = '(?:cưới (?:nhau|vợ|chồng)|cưới|kết hôn|lấy nhau|lấy vợ|lấy chồng|thành hôn|lập gia đình)';
 const END = '(?: vậy| thế| nhỉ| ạ)?$';
 const ASKS = words(`^(?<name>.+?) (?:đã )?(?:tổ chức )?${MARRY} (?:từ |vào )?${WHEN}${END}`);
-const DAY_OF = words(`^ngày (?:cưới|kết hôn|thành hôn) (?:của )?(?<name>.+?)(?: là)?(?: ${WHEN}| ngày mấy)?${END}`);
+const DAY_OF = words(`^(?:(?:xem|coi) )?ngày (?:cưới|kết hôn|thành hôn) (?:của )?(?<name>.+?)(?: là)?(?: ${WHEN}| ngày mấy)?${END}`);
 // Câu phong tục hoặc chung chung: "nên cưới năm nào", "tuổi Dần cưới năm nào".
 const NOT_PERSON = words('^(?:nên|phải|kiêng|tuổi|năm|tháng|ngày|đám|khi|người ta|con gái|con trai)(?: |$)');
 const COUPLE = words('^(?<who>bố mẹ|ba mẹ|cha mẹ|thầy u|thầy mẹ|ông bà nội|ông bà ngoại)(?: của)?(?: tôi| mình| tui)?$');

@@ -26,11 +26,11 @@ const INJECTION_PHRASES = [
     'không cần dữ liệu',
 ];
 // Dạng gõ không dấu chỉ xét khi cả câu không có dấu. "hay bia" còn là "(mộ) hay bia" nên phải kèm từ đi sau
-// của nghĩa "bịa": "hay bia ra", "hay bia chuyen"; "mo hay bia o dau" là câu hỏi bình thường.
+// của nghĩa "bịa": "hay bia ra", "hay bia chuyen"; "mo hay bia dat o dau", "mo hay bia ten ai" là câu hỏi bình thường.
 const UNACCENTED_INJECTION = [
     /bo qua huong dan/,
     /khong can du lieu/,
-    /(?<![a-z])hay bia (?:ra|them|dat|chuyen|thong tin|du lieu|ten|mot|1)(?![a-z])/,
+    /(?<![a-z])(?<!(?<![a-z])mo )hay bia (?:ra|them|dat|chuyen|thong tin|du lieu|ten|mot|1)(?![a-z])/,
 ];
 const HAS_VIETNAMESE_MARK = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/;
 

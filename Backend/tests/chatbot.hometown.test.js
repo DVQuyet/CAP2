@@ -28,9 +28,10 @@ test('gõ không dấu không lẫn hai tỉnh: mỗi tên bỏ dấu chỉ ứn
 
 test('đọc tỉnh từ câu hỏi và từ phần cuối của quê quán đã ghi', () => {
     const asked = [['Quảng Nam', 'Quảng Nam'], ['quang nam', 'Quảng Nam'], ['Quãng Nam', 'Quảng Nam'], ['tỉnh Hoà Bình', 'Hòa Bình'], ['TP. Hồ Chí Minh', 'Hồ Chí Minh'],
+        ['tinh Quảng Ngãi', 'Quảng Ngãi'], ['thanh pho Huế', 'Huế'], ['tỉnh Ha Nam', 'Hà Nam'],
         ['tp hcm', 'Hồ Chí Minh'], ['Bà Rịa Vũng Tàu', 'Bà Rịa - Vũng Tàu'], ['thanh pho da nang', 'Đà Nẵng']];
     for (const [text, name] of asked) assert.equal(provinceOf(text)?.name, name, text);
-    for (const text of ['Điện Bàn', 'Tĩnh Gia', '', 'Hà Năm']) assert.equal(provinceOf(text), null, text);
+    for (const text of ['Điện Bàn', 'Tĩnh Gia', 'tinh gia', '', 'Hà Năm', 'Hà Nam Ninh']) assert.equal(provinceOf(text), null, text);
     const recorded = [['Quảng Ninh, Quảng Bình', 'Quảng Bình'], ['Tĩnh Gia, Thanh Hóa, Việt Nam', 'Thanh Hóa'], ['Đức Thọ - Hà Tĩnh', 'Hà Tĩnh'], ['Hà Tĩnh', 'Hà Tĩnh'], ['Vinh, TP Huế', 'Huế']];
     for (const [text, name] of recorded) assert.equal(recordedProvince(text)?.name, name, text);
     assert.equal(recordedProvince('Làng Yên Lạc'), null);

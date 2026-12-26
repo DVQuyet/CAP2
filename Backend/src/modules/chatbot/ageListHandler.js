@@ -4,17 +4,15 @@ const relationshipEngine = require('./relationshipEngine');
 const { dateParts, isoDate, ageOf, birthYearOf } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { canChiOf, canChiName } = require('./zodiacHandler');
+const { lunarBirthYear } = require('./lunarBirthYear');
 const { vietnamParts } = require('../../shared/utils/vietnamDate');
 
 const MAX_LISTED = 30;
 const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
 const solarToLunar = (iso) => require('../calendar/calendar.controller').solarIsoToLunar(iso);
 
-function lunarYearOf(person, toLunar) {
-    const exact = (person.birth_date_precision || 'exact') === 'exact';
-    const lunar = exact ? toLunar(isoDate(person.birth_date)) : null;
-    return lunar ? lunar.year : dateParts(person.birth_date).year;
-}
+// Chỉ biết năm (hoặc tháng có Tết) thì tạm tính theo năm dương đã ghi, không bỏ người đó khỏi danh sách.
+const lunarYearOf = (person, toLunar) => lunarBirthYear(person, toLunar) || dateParts(person.birth_date).year;
 
 function matcherOf(filter, { reference, now, toLunar }) {
     const age = (person) => ageOf(person, now)?.age;

@@ -52,7 +52,12 @@ function auditRequest(request = {}) {
         hasMemory: Boolean(request.memory),
     };
 }
-const auditJson = (value) => redactContactText(JSON.stringify(value || {}));
+// Che từng chuỗi trước khi ghép JSON: che trên cả chuỗi JSON thì mã số hoặc độ tin cậy dài từ 9 chữ số cũng bị coi là số
+// điện thoại, JSON hỏng và cột kiểu JSON từ chối cả dòng nhật ký.
+const PHONE_LIKE = 1e8;
+const auditJson = (value) => JSON.stringify(value || {}, (_, item) => (
+    typeof item === 'string' || (Number.isInteger(item) && item >= PHONE_LIKE) ? redactContactText(String(item)) : item
+));
 
 async function auditPlanner({ userId, clanId, request, response, accepted, rejectionReason }) {
     try {
@@ -68,7 +73,7 @@ async function auditPlanner({ userId, clanId, request, response, accepted, rejec
                 auditJson(auditRequest(request)),
                 auditJson(response),
                 accepted ? 1 : 0,
-                rejectionReason || null,
+                redactContactText(rejectionReason) || null, // có thể kèm nguyên văn chữ LLM trả về
             ]
         );
     } catch (_) {

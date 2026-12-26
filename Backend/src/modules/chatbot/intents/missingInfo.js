@@ -7,7 +7,7 @@ const { words } = require('./accentMatch');
 const SCOPE = '(?:trong (?:họ|dòng họ|gia phả|cây)(?: mình| ta| tôi)? (?:còn )?)?';
 const END = '(?: trong (?:họ|dòng họ|gia phả|cây)(?: mình| ta| tôi)?)?(?: không| vậy| thế| nhỉ| ạ)?$';
 const WHO = '(?:có |liệt kê |danh sách )?(?:(?:những |các )?(?:ai|người nào|thành viên nào|hồ sơ nào|người|thành viên|hồ sơ(?: của (?:những )?ai)?)|(?:bao nhiêu|mấy) (?:người|thành viên|hồ sơ))';
-const DECEASED = '(?: (?:đã mất|đã khuất|đã qua đời))?(?: mà| nhưng)?';
+const DECEASED = '(?: (?<deceased>đã mất|đã khuất|đã qua đời))?(?: mà| nhưng)?';
 const LACKS = '(?: (?:vẫn|còn|đang|bị))*(?: (?:chưa|không)(?: được)?(?: (?:có|ghi|nhập|điền|cập nhật|bổ sung|biết|rõ))+| thiếu)';
 
 const FIELDS = [
@@ -35,7 +35,9 @@ function parseMissingInfo(message) {
         if (!found) continue;
         // "ai chua co anh": không dấu thì "ảnh" và "anh" (anh trai) viết như nhau -> hỏi lại.
         const unsure = field === 'photo' && found.plainMatch && /^anh$/i.test(found.groups.photo) && !PHOTO_EXPLICIT.test(text);
-        return intent(unsure ? { field, unsure: true } : { field });
+        // Ngày giỗ, ngày mất vốn chỉ xét người đã mất nên không cần ghi thêm.
+        const deceasedOnly = Boolean(found.groups.deceased) && !['anniversary', 'death'].includes(field);
+        return intent({ field, ...(deceasedOnly && { deceasedOnly }), ...(unsure && { unsure }) });
     }
     return OVERVIEW.some((form) => form.test(text)) ? intent({ field: 'any' }) : null;
 }

@@ -11,6 +11,7 @@ const {
   readDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays, canManageClanCalendar, canManageCalendarEvent, mapEventRow,
 } = require('./calendarEvent.mapper');
 const repository = require('./calendar.repository');
+const { visibleEvents } = require('./visibleEvents');
 
 // Lỗi nghiệp vụ kèm mã HTTP và câu báo cho người dùng; controller chuyển thành phản hồi.
 class CalendarError extends Error {
@@ -59,7 +60,7 @@ const listEvents = async ({ user, requestedClanId, from: fromInput, to: toInput 
   // Lặp hằng năm cho sự kiện gắn người, đồng thời không trùng ngày giỗ/sinh nhật tự tính (theo người + loại + lần).
   const { userEvents, autoEvents: personEvents } = applyYearlyRecurrence({ userEvents: dbEvents, autoEvents: autoPersonEvents, from, to });
   const managerEvents = await buildManagerEventsForCalendar({ clanId, from, to, today });
-  const events = [...userEvents, ...personEvents, ...managerEvents].sort((a, b) => {
+  const events = (await visibleEvents(clanId, user, [...userEvents, ...personEvents, ...managerEvents])).sort((a, b) => {
     const dateCompare = String(a.event_date || a.date).localeCompare(String(b.event_date || b.date));
     if (dateCompare !== 0) return dateCompare;
     return String(a.title || '').localeCompare(String(b.title || ''), 'vi');

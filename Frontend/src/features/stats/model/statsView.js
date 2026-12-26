@@ -61,6 +61,7 @@ export function hometownRows({ places = [], unrecognized = 0, missing = 0 } = {}
 }
 
 // Đường dẫn mở cây gia phả kèm danh sách "Hồ sơ cần bổ sung" lọc sẵn một mục. Admin xem được nhiều dòng họ nên kèm clan.
+export const clanTreePath = (treePath, clanId = null) => (clanId ? `${treePath}?clan=${clanId}` : treePath);
 const MISSING_PARAM = { birth_date: "birth", photo: "photo", hometown: "hometown", death_date: "death" };
 export const missingListPath = (treePath, key, clanId = null) =>
   `${treePath}?${new URLSearchParams({ ...(clanId ? { clan: String(clanId) } : {}), missing: MISSING_PARAM[key] || "all" })}`;

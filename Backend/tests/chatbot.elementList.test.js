@@ -34,6 +34,7 @@ test('năm sinh âm lịch và mức chắc chắn', () => {
     assert.deepEqual(born('1985-01-01', 'year'), { year: 1985, sure: true }); // 1984 và 1985 cùng Hải Trung Kim
     assert.deepEqual(born('1988-01-01', 'year'), { year: 1988, sure: false }); // 1987 Hỏa, 1988 Mộc
     assert.deepEqual(born('1988-05-01', 'month'), { year: 1988, sure: true });
+    assert.deepEqual(born('1984-01-01', 'month'), { year: 1983, sure: true }); // cả tháng trước Tết 02/02/1984, khớp câu "tôi mệnh gì"
     assert.deepEqual(born('1988-02-01', 'month'), { year: 1988, sure: false });
     assert.equal(born('1985-01-01', 'approximate').sure, false);
     assert.equal(born('1985-01-01', 'unknown'), null);
