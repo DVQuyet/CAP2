@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PROVINCES } from "../src/shared/data/vnProvinces.js";
-import { hometownSuggestions, mergedProvinceNote } from "../src/shared/utils/hometown.js";
+import { hometownSuggestions, mergedProvinceNote, provinceOf } from "../src/shared/utils/hometown.js";
 
 const values = (text) => hometownSuggestions(text).map((item) => item.value);
 
@@ -42,4 +42,11 @@ test("tên còn là đơn vị cấp tỉnh, tên gõ không dấu hoặc chữ 
   for (const text of ["Thanh Hóa", "Đà Nẵng", "", "Quang Nam", "Quảng Nam, Điện Bàn", "làng Bình Dương cũ"]) {
     assert.equal(mergedProvinceNote(text), null, text);
   }
+});
+
+test("nhận ra tỉnh dù viết tắt hoặc khác cách bỏ dấu, không đoán khi chữ không phải tên tỉnh", () => {
+  const names = { "TP.HCM": "Hồ Chí Minh", "TPHCM": "Hồ Chí Minh", "TP.Đà Nẵng": "Đà Nẵng", "Hoà Bình": "Hòa Bình", "Hoằng Hoá, tỉnh Thanh Hoá": "Thanh Hóa", "Đắc Lắc": "Đắk Lắk", "Thừa Thiên - Huế": "Thừa Thiên Huế" };
+  for (const [text, name] of Object.entries(names)) assert.equal(provinceOf(text)?.name, name, text);
+  assert.equal(provinceOf("Quảng Nam".normalize("NFD"))?.name, "Quảng Nam");
+  for (const text of ["", null, "Điện Bàn", "Quang Nam", "Quảng Nam - Đà Nẵng"]) assert.equal(provinceOf(text), null, String(text));
 });

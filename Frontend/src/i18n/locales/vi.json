@@ -219,6 +219,7 @@
       "overview": "Tổng quan",
       "genealogy": "Gia phả",
       "familyTree": "Cây gia phả",
+      "stats": "Thống kê",
       "events": "Sự kiện",
       "calendar": "Lịch",
       "accounts": "Tài khoản",
@@ -3708,6 +3709,102 @@
       "closing": [
         "Chúng tôi sẽ xử lý yêu cầu xóa dữ liệu trong thời gian sớm nhất."
       ]
+    }
+  },
+  "clanStats": {
+    "title": "Thống kê dòng họ",
+    "intro": "Bức tranh chung của {{clan}}, tính từ hồ sơ trên cây gia phả.",
+    "introPlain": "Bức tranh chung của dòng họ, tính từ hồ sơ trên cây gia phả.",
+    "chooseClan": "Dòng họ",
+    "showTable": "Xem bảng số liệu",
+    "emptyTitle": "Chưa có số liệu",
+    "emptyHint": "Thống kê sẽ hiện khi cây gia phả có người đầu tiên.",
+    "openTree": "Mở cây gia phả",
+    "gender": {
+      "male": "Nam",
+      "female": "Nữ",
+      "unknown_gender": "Chưa rõ giới tính"
+    },
+    "columns": {
+      "generation": "Đời",
+      "total": "Tổng",
+      "male": "Nam",
+      "female": "Nữ",
+      "unknownGender": "Chưa rõ giới tính",
+      "living": "Còn sống",
+      "age": "Tuổi",
+      "province": "Tỉnh, thành đã ghi",
+      "nowIn": "Đơn vị hiện nay",
+      "people": "Số người",
+      "month": "Tháng"
+    },
+    "tiles": {
+      "total": "Tổng số người",
+      "generations": "Số đời",
+      "branches": "Số chi (nhánh)",
+      "noBranch": "Hồ sơ chưa ghi chi",
+      "living": "Còn sống",
+      "deceased": "Đã mất",
+      "male": "Nam",
+      "female": "Nữ",
+      "share": "{{percent}}% dòng họ",
+      "unknown": "{{n}} chưa rõ",
+      "lifespan": "Tuổi thọ trung bình",
+      "years": "{{years}} tuổi",
+      "lifespanBasis": "Tính trên {{counted}}/{{deceased}} người đã mất có đủ năm sinh và năm mất",
+      "noLifespan": "Chưa có người đã mất nào đủ năm sinh và năm mất"
+    },
+    "generations": {
+      "title": "Số người theo đời",
+      "hint": "Số ở cuối thanh là tổng số người của đời đó.",
+      "name": "Đời {{n}}",
+      "unknown": "Chưa rõ đời",
+      "living": "{{n}} còn sống",
+      "aria": "Biểu đồ {{n}} đời. Đông nhất là {{name}} với {{count}} người. Số liệu đầy đủ ở bảng bên dưới."
+    },
+    "ages": {
+      "title": "Tháp tuổi người còn sống",
+      "hint": "{{n}} người còn sống, chia nhóm 10 tuổi.",
+      "range": "{{from}}–{{to}}",
+      "oldest": "{{from}}+",
+      "tip": "{{range}} tuổi",
+      "aria": "Tháp tuổi, nam bên trái, nữ bên phải. Đông nhất là nhóm {{name}} tuổi với {{count}} người. Số liệu đầy đủ ở bảng bên dưới.",
+      "none": "Chưa có người còn sống nào ghi ngày sinh.",
+      "unknownAge": "Chưa rõ tuổi: {{n}} người (hồ sơ chưa có ngày sinh).",
+      "unknownGender": "Không vẽ trên tháp: {{n}} người chưa ghi giới tính."
+    },
+    "hometowns": {
+      "title": "Quê quán phổ biến",
+      "hint": "Gom theo tên tỉnh, thành ghi trong hồ sơ.",
+      "nowIn": "nay thuộc {{unit}}",
+      "renamed": "nay là {{unit}}",
+      "other": "Khác / chưa rõ",
+      "rest": "{{n}} tỉnh, thành khác",
+      "share": "người ({{percent}}% dòng họ)",
+      "otherNote": "Khác / chưa rõ gồm {{missing}} người chưa ghi quê và {{unrecognized}} người ghi quê nhưng không có tên tỉnh, thành ở cuối.",
+      "none": "Chưa có hồ sơ nào ghi quê quán theo tỉnh, thành.",
+      "aria": "Biểu đồ quê quán, có {{n}} tỉnh, thành. Nhiều nhất là {{name}} với {{count}} người. Số liệu đầy đủ ở bảng bên dưới."
+    },
+    "completeness": {
+      "title": "Độ đầy đủ hồ sơ",
+      "hint": "Hồ sơ càng đủ, cây gia phả và lịch giỗ càng chính xác.",
+      "birth_date": "Có ngày sinh",
+      "photo": "Có ảnh",
+      "hometown": "Có quê quán",
+      "death_date": "Người đã mất có ngày mất hoặc ngày giỗ",
+      "count": "({{have}}/{{total}} người)",
+      "fill": "Bổ sung trên cây gia phả"
+    },
+    "months": {
+      "birthTitle": "Sinh nhật theo tháng",
+      "birthHint": "Người còn sống, theo tháng dương lịch.",
+      "birthNone": "Chưa có người còn sống nào ghi tháng sinh.",
+      "deathTitle": "Ngày giỗ theo tháng",
+      "deathHint": "Theo tháng âm lịch.",
+      "deathNone": "Chưa có hồ sơ nào ghi ngày giỗ hoặc ngày mất đầy đủ.",
+      "name": "Tháng {{n}}",
+      "people": "người",
+      "aria": "Biểu đồ 12 tháng. Nhiều nhất là {{name}} với {{count}} người. Số liệu đầy đủ ở bảng bên dưới."
     }
   },
   "duplicates": {

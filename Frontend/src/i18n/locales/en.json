@@ -221,6 +221,7 @@
       "overview": "Overview",
       "genealogy": "Genealogy",
       "familyTree": "Family tree",
+      "stats": "Statistics",
       "events": "Events",
       "calendar": "Calendar",
       "accounts": "Accounts",
@@ -3708,6 +3709,102 @@
       "closing": [
         "We will process data deletion requests as soon as possible."
       ]
+    }
+  },
+  "clanStats": {
+    "title": "Clan statistics",
+    "intro": "An overview of {{clan}}, based on the profiles in the family tree.",
+    "introPlain": "An overview of the clan, based on the profiles in the family tree.",
+    "chooseClan": "Clan",
+    "showTable": "Show data table",
+    "emptyTitle": "No data yet",
+    "emptyHint": "Statistics appear once the family tree has its first person.",
+    "openTree": "Open family tree",
+    "gender": {
+      "male": "Male",
+      "female": "Female",
+      "unknown_gender": "Gender unknown"
+    },
+    "columns": {
+      "generation": "Generation",
+      "total": "Total",
+      "male": "Male",
+      "female": "Female",
+      "unknownGender": "Gender unknown",
+      "living": "Living",
+      "age": "Age",
+      "province": "Province as recorded",
+      "nowIn": "Current unit",
+      "people": "People",
+      "month": "Month"
+    },
+    "tiles": {
+      "total": "Total people",
+      "generations": "Generations",
+      "branches": "Branches",
+      "noBranch": "No branch recorded",
+      "living": "Living",
+      "deceased": "Deceased",
+      "male": "Male",
+      "female": "Female",
+      "share": "{{percent}}% of the clan",
+      "unknown": "{{n}} unknown",
+      "lifespan": "Average lifespan",
+      "years": "{{years}} years",
+      "lifespanBasis": "Based on {{counted}} of {{deceased}} deceased with known birth and death years",
+      "noLifespan": "No deceased person has both birth and death years"
+    },
+    "generations": {
+      "title": "People by generation",
+      "hint": "The number at the end of each bar is that generation's total.",
+      "name": "Gen. {{n}}",
+      "unknown": "Unknown",
+      "living": "{{n}} living",
+      "aria": "Chart of {{n}} generations. The largest is {{name}} with {{count}}. Full figures are in the table below."
+    },
+    "ages": {
+      "title": "Age pyramid of living members",
+      "hint": "Living people: {{n}}, in 10-year groups.",
+      "range": "{{from}}–{{to}}",
+      "oldest": "{{from}}+",
+      "tip": "Age {{range}}",
+      "aria": "Age pyramid, males on the left, females on the right. The largest group is age {{name}} with {{count}}. Full figures are in the table below.",
+      "none": "No living person has a birth date yet.",
+      "unknownAge": "Age unknown: {{n}} (no birth date in the profile).",
+      "unknownGender": "Not drawn: {{n}} with no recorded gender."
+    },
+    "hometowns": {
+      "title": "Common hometowns",
+      "hint": "Grouped by the province written in each profile.",
+      "nowIn": "now part of {{unit}}",
+      "renamed": "now {{unit}}",
+      "other": "Other / unknown",
+      "rest": "{{n}} other provinces",
+      "share": "people ({{percent}}% of the clan)",
+      "otherNote": "Other / unknown: {{missing}} without a hometown, {{unrecognized}} whose hometown does not end with a province name.",
+      "none": "No profile has a hometown with a province yet.",
+      "aria": "Hometown chart covering {{n}} provinces. The most common is {{name}} with {{count}}. Full figures are in the table below."
+    },
+    "completeness": {
+      "title": "Profile completeness",
+      "hint": "Fuller profiles make the tree and memorial calendar more accurate.",
+      "birth_date": "Birth date",
+      "photo": "Photo",
+      "hometown": "Hometown",
+      "death_date": "Deceased with a death or memorial date",
+      "count": "({{have}}/{{total}} people)",
+      "fill": "Complete in the family tree"
+    },
+    "months": {
+      "birthTitle": "Birthdays by month",
+      "birthHint": "Living people, solar calendar months.",
+      "birthNone": "No living person has a birth month yet.",
+      "deathTitle": "Memorial days by month",
+      "deathHint": "Lunar calendar months.",
+      "deathNone": "No profile has a memorial day or full death date yet.",
+      "name": "Month {{n}}",
+      "people": "people",
+      "aria": "Chart of 12 months. The highest is {{name}} with {{count}}. Full figures are in the table below."
     }
   },
   "duplicates": {

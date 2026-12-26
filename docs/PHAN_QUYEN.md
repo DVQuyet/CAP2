@@ -43,7 +43,7 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 
 ## Q-8 — Route giao diện × vai trò
 
-65 mẫu đường dẫn của router ứng dụng, gồm 64 đường dẫn cụ thể/tham số và một wildcard. ✓ biểu thị qua cổng vai trò của router hoặc chạy chuyển hướng ghi ở cột cuối. Tính theo tài khoản hoạt động và đã hoàn tất hồ sơ. Trang xác thực/lời mời có điều kiện riêng; cổng chung chuyển khách tới đăng nhập, sai vai trò về `/`, phiên chờ duyệt tới `/waiting` và hồ sơ chưa hoàn tất tới `/complete-profile`. Trang `/` tiếp tục chuyển phiên đăng nhập về khu tương ứng. Menu lấy theo layout và chỉ là điều hướng. Gõ thẳng URL vẫn qua cổng router. [routes.jsx](../Frontend/src/app/routes.jsx#L85) · [ProtectedRoute.jsx](../Frontend/src/shared/components/ProtectedRoute.jsx#L6) · [PublicLayout.jsx](../Frontend/src/layouts/PublicLayout.jsx#L17) · [portalMenus.js](../Frontend/src/layouts/portalMenus.js)
+68 mẫu đường dẫn của router ứng dụng, gồm 67 đường dẫn cụ thể/tham số và một wildcard. ✓ biểu thị qua cổng vai trò của router hoặc chạy chuyển hướng ghi ở cột cuối. Tính theo tài khoản hoạt động và đã hoàn tất hồ sơ. Trang xác thực/lời mời có điều kiện riêng; cổng chung chuyển khách tới đăng nhập, sai vai trò về `/`, phiên chờ duyệt tới `/waiting` và hồ sơ chưa hoàn tất tới `/complete-profile`. Trang `/` tiếp tục chuyển phiên đăng nhập về khu tương ứng. Menu lấy theo layout và chỉ là điều hướng. Gõ thẳng URL vẫn qua cổng router. [routes.jsx](../Frontend/src/app/routes.jsx#L85) · [ProtectedRoute.jsx](../Frontend/src/shared/components/ProtectedRoute.jsx#L6) · [PublicLayout.jsx](../Frontend/src/layouts/PublicLayout.jsx#L17) · [portalMenus.js](../Frontend/src/layouts/portalMenus.js)
 
 | Đường dẫn | Chưa đăng nhập | Member | Manager | Admin | Ghi chú |
 | --- | :-: | :-: | :-: | :-: | --- |
@@ -69,6 +69,7 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `/user/dashboard` | — | ✓ | ✓ | ✓ |  |
 | `/user/family-tree` | — | ✓ | ✓ | ✓ |  |
 | `/user/genealogy-book` | — | ✓ | ✓ | ✓ |  |
+| `/user/stats` | — | ✓ | ✓ | ✓ | Thống kê dòng họ; member không được tính người bị ẩn qua quan hệ nhạy cảm |
 | `/user/posts` | — | ✓ | ✓ | ✓ |  |
 | `/posts/general` | — | ✓ | ✓ | ✓ |  |
 | `/user/time-capsule` | — | ✓ | ✓ | ✓ |  |
@@ -84,6 +85,7 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `/manager/invitations` | — | — | ✓ | ✓ |  |
 | `/manager/genealogy` | — | — | ✓ | ✓ |  |
 | `/manager/genealogy-book` | — | — | ✓ | ✓ |  |
+| `/manager/stats` | — | — | ✓ | ✓ |  |
 | `/manager/duplicates` | — | — | ✓ | ✓ |  |
 | `/manager/tasks` | — | — | ✓ | ✓ |  |
 | `/manager/tasks/:taskId` | — | — | ✓ | ✓ |  |
@@ -96,6 +98,7 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `/manager/calendar` | — | — | ✓ | ✓ |  |
 | `/dashboard` | — | — | — | ✓ |  |
 | `/dashboard/genealogy` | — | — | — | ✓ |  |
+| `/dashboard/stats` | — | — | — | ✓ | Chọn dòng họ ở đầu trang (`clan_id`) |
 | `/dashboard/posts` | — | — | — | ✓ |  |
 | `/dashboard/posts/clan/:clanId` | — | — | — | ✓ |  |
 | `/dashboard/tasks` | — | — | — | ✓ |  |

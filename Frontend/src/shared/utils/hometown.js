@@ -50,12 +50,40 @@ export function hometownSuggestions(value, limit = 8) {
     .map(({ entry }) => ({ value: `${head}${entry.name}`, province: entry }));
 }
 
-// Quê ghi theo tỉnh đã sáp nhập hoặc đổi tên thì trả { name, unit, year, renamed } để hiện "nay thuộc...".
-// So đúng dấu để không đoán nhầm; chỉ xét phần cuối sau dấu phẩy (nơi ghi tên tỉnh).
-export function mergedProvinceNote(value) {
-  const { tail } = lastPart(value);
-  const name = tail.replace(ADMIN_PREFIX, "").replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim().toLowerCase();
+// Cách viết khác của cùng một tên (không phải đoán): sau khi đã bỏ "tỉnh", "TP" và viết thường.
+const SPELLINGS = {
+  "đăk lăk": "đắk lắk",
+  "đắc lắc": "đắk lắk",
+  "đăk nông": "đắk nông",
+  "đắc nông": "đắk nông",
+  "bắc cạn": "bắc kạn",
+  "bà rịa vũng tàu": "bà rịa - vũng tàu",
+  "thừa thiên - huế": "thừa thiên huế",
+  "sài gòn": "hồ chí minh",
+  hcm: "hồ chí minh",
+};
+const TONE_ON_A = { "oà": "òa", "oá": "óa", "oả": "ỏa", "oã": "õa", "oạ": "ọa" }; // "Hoà Bình" = "Hòa Bình"
+
+// Tỉnh, thành ghi ở phần cuối sau dấu phẩy: { name, current, unit, year, renamed }, không nhận ra thì null.
+// So đúng dấu để không đoán nhầm.
+export function provinceOf(value) {
+  const { tail } = lastPart(String(value || "").normalize("NFC"));
+  const name = tail
+    .replace(ADMIN_PREFIX, "")
+    .replace(/^tp\.?\s*/i, "")
+    .toLowerCase()
+    .replace(/o[àáảãạ]/g, (pair) => TONE_ON_A[pair])
+    .replace(/\s*-\s*/g, " - ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!name) return null;
-  const match = ENTRIES.find((entry) => !entry.current && entry.name.toLowerCase() === name);
-  return match ? { name: match.name, unit: match.unit, year: match.year, renamed: Boolean(match.renamed) } : null;
+  const spelled = SPELLINGS[name] || name;
+  return ENTRIES.find((entry) => entry.name.toLowerCase() === spelled) || null;
+}
+
+// Quê ghi theo tỉnh đã sáp nhập hoặc đổi tên thì trả { name, unit, year, renamed } để hiện "nay thuộc...".
+export function mergedProvinceNote(value) {
+  const match = provinceOf(value);
+  if (!match || match.current) return null;
+  return { name: match.name, unit: match.unit, year: match.year, renamed: Boolean(match.renamed) };
 }

@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { exportBookPdfMember } = require("../genealogy/bookPdf.controller");
+const { showClanStats } = require("../genealogy/clanStats.controller");
 const memberController = require("./member.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
@@ -10,6 +11,8 @@ const { passwordChangeRateLimit, contentCreateRateLimit, commentCreateRateLimit,
 router.get("/dashboard", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getDashboard);
 // Sổ gia phả dạng PDF, đúng phạm vi cây mà thành viên được xem (ẩn quan hệ visibility=managers).
 router.get("/genealogy-book.pdf", verifyToken, checkRole(["admin", "manager", "member"]), exportBookPdfMember);
+// Thống kê dòng họ (số liệu gộp) cho cả ba vai trò; service tự chọn dòng họ và lọc người theo quyền xem.
+router.get("/clan-stats", verifyToken, checkRole(["admin", "manager", "member"]), showClanStats);
 router.get("/notifications", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getNotifications);
 router.patch("/notifications/read-all", verifyToken, checkRole(["admin", "manager", "member"]), memberController.markAllNotificationsRead);
 router.patch("/notifications/:id/read", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.markNotificationRead);

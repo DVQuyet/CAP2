@@ -73,6 +73,7 @@ const ROUTE_PERMISSIONS = {
     'POST /api/member/chat',
     'POST /api/member/content/post',
     'POST /api/member/content/profile',
+    'GET /api/member/clan-stats',
     'GET /api/member/dashboard',
     'GET /api/member/genealogy-book.pdf',
     'GET /api/member/fund/campaigns',
