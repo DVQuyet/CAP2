@@ -128,6 +128,9 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false 
      WHERE uap.provider = ? AND uap.provider_id = ? LIMIT 1 FOR UPDATE`, [provider, providerId]
   );
   const linked = providers[0];
+  // Cùng thứ tự khóa với lượt nhận bằng mật khẩu. Trong lúc chờ mã, lượt đó có thể
+  // tạo xong tài khoản dù tra theo email trước khi chờ chưa thấy gì.
+  const invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
   const [accounts] = await connection.query(
     `SELECT id, email, person_id, role_id, status, profile_completed FROM accounts
      WHERE ${linked ? "id" : "LOWER(TRIM(email))"} = ? LIMIT 1 FOR UPDATE`,
@@ -135,8 +138,10 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false 
   );
   const account = accounts[0];
   if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
-  const invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
-  if (!account) return socialRegistration(profile, invitation);
+  if (!account) {
+    const current = invitation && checkExpiry(invitation) ? await findPendingInvitation(connection, email) : invitation;
+    return socialRegistration(profile, current);
+  }
   // Chưa liên kết thì tài khoản được tìm theo email: chỉ nhận khi nhà cung cấp báo email đã xác minh.
   if (!linked && profile.emailVerified !== true) return unverifiedEmailResult();
 
