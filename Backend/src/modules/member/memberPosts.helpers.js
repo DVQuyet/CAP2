@@ -7,38 +7,7 @@ const normalizePostStats = (post) => ({
   liked_by_me: post.liked_by_me === true || post.liked_by_me === 1 || post.liked_by_me === "1",
 });
 
-// Bảng thích/bình luận có thể chưa được tạo trên một số database (chỉ chạy migration bài viết cũ).
-let postInteractionTablesReady = false;
-const ensurePostInteractionTables = async () => {
-  if (postInteractionTablesReady) return;
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS post_likes (
-      id INT NOT NULL AUTO_INCREMENT,
-      post_id INT NOT NULL,
-      person_id INT NOT NULL,
-      created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (id),
-      UNIQUE KEY UK_post_person (post_id, person_id),
-      KEY FK_PostLikes_Person (person_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS post_comments (
-      id INT NOT NULL AUTO_INCREMENT,
-      post_id INT NOT NULL,
-      person_id INT NOT NULL,
-      parent_id INT DEFAULT NULL,
-      content TEXT COLLATE utf8mb4_unicode_ci NOT NULL,
-      created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (id),
-      KEY idx_comment_post (post_id),
-      KEY FK_Comments_Person (person_id),
-      KEY FK_Comments_Parent (parent_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  `);
-  postInteractionTablesReady = true;
-};
-
+// Bảng post_likes, post_comments do database/schema/init.sql tạo (npm run migrate luôn nạp file này).
 // Lỗi dữ liệu thường gặp khi thích/bình luận -> thông báo dễ hiểu thay vì 500 chung chung.
 const postInteractionErrorResponse = (res, error, fallbackMessage) => {
   if (error?.code === "ER_NO_REFERENCED_ROW_2" || error?.code === "ER_NO_REFERENCED_ROW") {
@@ -47,9 +16,6 @@ const postInteractionErrorResponse = (res, error, fallbackMessage) => {
       code: "PROFILE_OR_POST_MISSING",
       message: "Hồ sơ thành viên của tài khoản hoặc bài viết không còn tồn tại. Hãy liên hệ quản lý để liên kết lại hồ sơ.",
     });
-  }
-  if (error?.code === "ER_BAD_FIELD_ERROR" || error?.code === "ER_NO_SUCH_TABLE") {
-    postInteractionTablesReady = false;
   }
   return res.status(500).json({ success: false, message: fallbackMessage });
 };
@@ -67,7 +33,6 @@ const getApprovedClanPost = async (postId, clanId) => {
 
 module.exports = {
   normalizePostStats,
-  ensurePostInteractionTables,
   postInteractionErrorResponse,
   getApprovedClanPost,
 };

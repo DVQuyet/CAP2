@@ -7,7 +7,6 @@ const STEPS = [
     ['manager tasks', '../../modules/manager/task.service', ['ensureTaskTables']],
     ['admin tasks', '../../modules/admin/admin.controller', ['ensureTaskTables']],
     ['member tasks', '../../modules/member/member.controller', ['ensureTaskTables']],
-    ['posts interaction', '../../modules/member/member.controller', ['ensurePostInteractionTables']],
     ['family memories', '../../modules/member/member.controller', ['ensureFamilyMemoriesSchema']],
     ['family memories (manager)', '../../modules/manager/memoryModeration.service', ['ensureFamilyMemoriesSchemaForManager']],
     ['archived members', '../../modules/manager/archive.service', ['ensureArchivedMembersTable']],

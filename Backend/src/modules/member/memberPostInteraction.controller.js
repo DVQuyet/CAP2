@@ -3,7 +3,6 @@ const db = require("../../config/db");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const {
   normalizePostStats,
-  ensurePostInteractionTables,
   postInteractionErrorResponse,
   getApprovedClanPost,
 } = require("./memberPosts.helpers");
@@ -105,7 +104,6 @@ exports.addPostComment = async (req, res) => {
     if (commentContent.length > 5000) {
       return res.status(400).json({ success: false, message: "Bình luận quá dài (tối đa 5000 ký tự)." });
     }
-    await ensurePostInteractionTables();
 
     if (parentId) {
       const [parentRows] = await db.query("SELECT id FROM post_comments WHERE id = ? AND post_id = ? LIMIT 1", [parentId, post.id]);
@@ -162,7 +160,6 @@ exports.togglePostLike = async (req, res) => {
       return res.status(404).json({ success: false, message: "Không tìm thấy bài viết." });
     }
 
-    await ensurePostInteractionTables();
     const [existing] = await db.query(
       "SELECT id FROM post_likes WHERE post_id = ? AND person_id = ? LIMIT 1",
       [post.id, context.person_id]
