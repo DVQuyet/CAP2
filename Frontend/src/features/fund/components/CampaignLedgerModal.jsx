@@ -90,8 +90,8 @@ function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApp
 
               <td>{formatDateVN(tx.contribution_date || tx.created_at)}</td>
 
-              <td className={`tx-val ${tx.type}`}>
-                {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+              <td className="tx-val income">
+                +{formatCurrency(tx.amount)}
               </td>
 
               <td>
