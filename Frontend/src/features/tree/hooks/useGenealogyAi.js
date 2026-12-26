@@ -175,7 +175,8 @@ function useAiDraft(editor) {
   const [genealogyAiLoading, setGenealogyAiLoading] = useState(false);
   const [genealogyAiSaving, setGenealogyAiSaving] = useState(false);
 
-  const existingPeopleByAiName = useMemo(() => buildExistingPeopleByName(people, t), [people, t]);
+  // Chỉ dựng bảng tên khi hộp thoại mở: cây vài nghìn người mà dựng lại sau mỗi lần kéo thẻ thì chậm.
+  const existingPeopleByAiName = useMemo(() => buildExistingPeopleByName(genealogyAiOpen ? people : [], t), [genealogyAiOpen, people, t]);
   const genealogyAiExistingMatches = useMemo(() => {
     const matches = new Map();
     genealogyAiDraftMembers.forEach((member) => {

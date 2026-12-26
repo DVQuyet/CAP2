@@ -3293,6 +3293,14 @@
       "reasonPlaceholder": "Enter the detailed reason...",
       "archiveNow": "Archive now"
     },
+    "treeIssues": {
+      "missingName": "Missing name",
+      "gender": "Missing or invalid gender",
+      "fatherGender": "Listed as a father but gender is not male",
+      "motherGender": "Listed as a mother but gender is not female",
+      "duplicateParent": "Duplicate parent-child relationship",
+      "cycle": "Relationships form a loop"
+    },
     "ageConstraint": {
       "sameBirth": "A parent and child cannot share the same date of birth.",
       "childOlder": "The child's date of birth must be later than the parent's.",

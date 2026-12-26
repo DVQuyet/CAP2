@@ -39,7 +39,6 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 ### Nợ kỹ thuật lớn còn lại
 
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
-- Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
 - Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
 
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
@@ -159,16 +158,42 @@ cho đúng các `id` vừa tìm được. Chưa chạy câu nào trên DB thật
 | Chuyển sai số tiền nhiều lần: mỗi lần ghi đè `raw_response`, chỉ còn lần cuối | S |
 | Admin tạo đơn cho dòng họ không tồn tại nhận 500 (lỗi khóa ngoại) thay vì 404 | S |
 
+## Lượt 26/12/2026 – cây lớn và khung nhìn của cây (nhánh `d2612c-cay-lon`)
+
+Đã làm:
+
+- Lưu bố cục chỉ gửi `{id, tree_x, tree_y, display_order}`. 1.500 người: 2,12 MB (413) còn 96 KB; 3.000 người: 4,25 MB còn 194 KB; 20.000 người (mức tối đa): 1,37 MB, dưới `BODY_LIMIT` 2 MB nên không chia lô.
+  Máy chủ ghi vị trí, đường nối, cỡ thẻ, kiểu cây trong một giao dịch: một lô lỗi thì hoàn tác hết. Thân yêu cầu kiểu cũ (`people`) vẫn nhận.
+- Tải lại không thay cây bằng khung chờ (thành viên, quản lý, quản trị); cây xếp rộng ra thì khung nhìn đi theo người đang chọn hoặc thẻ ở giữa. Quyền sửa bằng khóa tạm chỉ mở khi dữ liệu kèm liên hệ đã về.
+- Tự canh cây nhường lệnh đưa tới người (`utils/tree-editor/autoFitGuard.js`), và không canh lại khi chỉ thêm vài người. Phép căn chừa khung trợ lý (`visibleViewport`); khung nổi mới chỉ cần gắn `data-tree-cover`.
+- Mở cây rộng quá mức thu nhỏ nhất thì căn vào một thẻ có thật; trước đây có thể mở ra khoảng trống giữa hai nhánh.
+- Ô tìm người dùng chung `shared/utils/searchText.js` (gõ "dinh" ra "Đinh"); câu lỗi "Kiểm tra cây" qua i18n.
+
+Số đo (trang xem thử, bản dev, Chrome không GPU, cùng máy):
+
+| | 1.500 người trước → sau | 3.000 người trước → sau |
+| --- | --- | --- |
+| Lần React dựng cây đầu tiên | khoảng 1.100 → 290 ms | khoảng 1.950 → 450 ms |
+| Bộ nhớ JS lúc mở (sau khi dọn) | 45 (18) → 15 (15) MB | 65 (26) → 26 (19) MB |
+| Khựng khi thả thẻ (commit lâu nhất) | 159 → 109 ms | 248 → 151 ms |
+| Chọn một người (commit lâu nhất) | 112 → 94 ms | 97 → 100 ms |
+| Kéo thẻ, kéo nền | 52–60 khung/giây, kéo nền không commit | như bên trái |
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây lớn chưa ai kéo tay, mở mặc định 3 đời: các thẻ vẫn đặt theo chỗ của cả cây (1.000 người rộng khoảng 130.000 px) nên khung chỉ thấy 1–2 thẻ. Nên xếp riêng phần đang hiện khi cây chưa có vị trí kéo tay; đổi cách vẽ nên cần chạy lại `treeSceneUpdate.js` | M |
+| Đường quan hệ giữa hai người ở rất xa nhau: thu tới mức nhỏ nhất (30%) vẫn không vừa khung, nhất là khi khung trợ lý đang mở | S |
+| Chọn một thẻ làm mọi thẻ trong khung (khoảng 100) vẽ lại vì đổi trạng thái mờ; có thể đổi sang đánh dấu bằng CSS ở lớp cha | S |
+| Khung trợ lý nên gắn `data-tree-cover` để bỏ `.ai-chat-window` khỏi `useTreeNavigation.js` (chưa sửa vì `features/ai-chat` đang có người làm) | S |
+| `shared/utils/treeLayoutSettings.js`: `saveTreeLayoutSettings` không còn nơi gọi; xóa cùng dòng export ở `manager/common.service.js` | S |
+| Vượt giới hạn thân yêu cầu, máy chủ trả nguyên câu tiếng Anh "request entity too large" (`server.js`) | S |
+| Các ô tìm khác vẫn phải gõ đúng dấu: tìm dòng họ và tài khoản ở trang quản trị, sự kiện/người ở `events-tasks/model/taskView.js`, `ai-chat/components/PersonContextSelector.jsx`; nên dùng `normalizeSearchText` | S |
+| Ảnh mẫu `1280_*_chon-nguoi`, `chon-nua-the`, `duong-quan-he` ở `docs/anh/` chụp lúc tự canh còn ghi đè; ảnh mới đưa đúng tới người nên lệch, cần chụp lại bộ mẫu | S |
+
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
 cửa sổ, ngón thứ hai; gỡ listener khi rời cây); hàng đợi lưu bố cục tách ra `utils/tree-editor/layoutWriter.js`; thông báo chọn nhiều thẻ qua i18n.
-
-| Việc còn mở | Công sức |
-| --- | --- |
-| `pages/UserFamilyTree.jsx`: mỗi lần tải lại (kể cả realtime có người khác sửa cây) trang thay cả cây bằng khung chờ, nên thành viên mất mức thu phóng, thẻ đang chọn và form đang mở; nên chỉ hiện khung chờ khi chưa có dữ liệu | S |
-| `utils/treeValidation.js`: câu lỗi "Kiểm tra cây" (thiếu tên, sai giới tính, tuổi cha mẹ...) còn viết cứng tiếng Việt, bản tiếng Anh chưa dịch; vài câu đã có sẵn ở `tree.ageConstraint.*` | S |
-| `pages/ManagerGenealogy.jsx`: `normalizeSearchText` riêng không đổi "đ" thành "d", tìm "dinh" không ra "Đinh"; nên dùng hàm ở `hooks/useTreeSearch.js` | S |
 
 ## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
 
@@ -198,8 +223,6 @@ can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Cây: ở 1280px khung chat che thẻ vừa được đưa vào giữa (`?focus=&highlight=`). Phép căn giữa nằm ở `features/tree/hooks/useTreeNavigation.js` (`usePersonFocus` dùng `rect.width / 2`, `useFitPath` dùng `rect.width / 2` và `rect.width - padding * 2`), chưa sửa vì hooks đang được dọn. Đề xuất: thêm hàm thuần `visibleViewport(rect, coverRect)` ở `model/viewportFocus.js`, trả vùng còn trống bên trái khung chat (khung chat gắn thuộc tính `data-tree-cover`, đọc `getBoundingClientRect()` một lần lúc căn; không giao nhau hoặc vùng trống hẹp hơn một thẻ thì dùng cả `rect`), rồi thay `rect` bằng vùng đó ở cả hai chỗ | S |
-| `utils/treeValidation.js`: 10 thông báo lỗi dữ liệu còn viết cứng tiếng Việt, bản tiếng Anh vẫn hiện tiếng Việt. Nên trả mã lỗi và dịch lúc hiển thị (`EditorWorkspace`, `GenealogyAuditDialog`, `useTreeAudit`); chưa sửa vì nằm trong phần rà soát hồ sơ | S |
 | Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
 
 ## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
@@ -209,9 +232,7 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Cây máy tính: `useEditorFit` tự canh lại sau khi mở nhánh thu gọn và ghi đè lệnh đưa tới người (tìm người, "Xem trên cây" của trợ lý). `useMissingInfo` đang tránh bằng cách đưa tới lần nữa sau 800 ms; sửa gốc thì bỏ `useRefocusHidden` | S |
 | Form sửa người (`PersonInspector`) chưa đánh dấu hay cuộn tới đúng ô còn thiếu khi mở từ danh sách | S |
-| Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
 | Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
 
 ## Lượt 26/12/2026 – phần hỏi quan hệ và hồ sơ của trợ lý (nhánh `d2612-chat-4`)
@@ -261,7 +282,6 @@ Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Lưu toàn bộ bố cục gửi cả `people` lẫn `positions` trong một yêu cầu, `BODY_LIMIT` là 2 MB: cây khoảng hơn 1.400 người (ước tính, chưa đo) sẽ bị 413. Nên cho giao diện chỉ gửi `positions` | S |
 | Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
 | `manager/event.service.js` (`ensureManagerEventScheduleColumns`) còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy (phần của lịch đã bỏ 26/12; migration `2026_12_26_calendar_runtime_schema.sql` đã phủ đúng các cột đó nên xóa được); hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
 

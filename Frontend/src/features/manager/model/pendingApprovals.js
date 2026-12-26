@@ -1,4 +1,5 @@
 import { fullName } from "../utils/managerData.js";
+import { normalizeSearchText as normalizeText } from "../../../shared/utils/searchText.js";
 
 export const isVideoUrl = (value = "") =>
   /[?&]media=video(?:&|$)/i.test(String(value)) ||
@@ -25,13 +26,6 @@ export const truncateText = (value, max = 160) => {
   const text = String(value || "");
   return text.length > max ? `${text.slice(0, max)}...` : text;
 };
-
-const normalizeText = (value) =>
-  String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
 
 export function filterPendingUsers(pendingUsers, search) {
   const q = normalizeText(search);

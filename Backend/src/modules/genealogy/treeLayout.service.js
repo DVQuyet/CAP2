@@ -1,4 +1,5 @@
-const { db, parseTreeInt, saveTreeLayoutSettings } = require('../manager/common.service');
+const { db, parseTreeInt } = require('../manager/common.service');
+const { ensureClanTreeStyleColumn, ensureTreeLayoutSettingsTable } = require('../../shared/utils/treeLayoutSettings');
 const { isManager } = require('../../config/permissions');
 const { withRelationTransaction } = require('./relationCommand.service');
 const { reject } = require('./treeInput');
@@ -85,6 +86,17 @@ async function savePositions(connection, nodes, user, clanId, strict) {
     return updated;
 }
 
+// Bản lưu đầy đủ thay hẳn đường nối, cỡ thẻ gửi kèm (không trộn như batch); mục không gửi thì giữ nguyên.
+async function replaceSettings(connection, clanId, accountId, settings) {
+    if (settings.line_routes || settings.card_sizes) {
+        const current = await repo.lockSettings(connection, clanId, accountId);
+        await repo.saveSettings(connection, clanId, accountId,
+            settings.line_routes || safeLayoutJsonParse(current.line_routes),
+            settings.card_sizes || safeLayoutJsonParse(current.card_sizes));
+    }
+    if (settings.tree_style) await repo.saveStyle(connection, clanId, settings.tree_style);
+}
+
 async function saveFull(clanId, user, body, people) {
     const lineRoutes = body.line_routes ?? body.lineRoutes;
     const cardSizes = body.card_sizes ?? body.cardSizes;
@@ -100,14 +112,22 @@ async function saveFull(clanId, user, body, people) {
         tree_y: parseTreeInt(item.tree_y, 0),
         display_order: parseTreeInt(item.display_order, 0),
     })).filter(item => Number.isFinite(item.person_id));
-    const updated = await savePositions(db, nodes, user, clanId, false);
     const settings = {
         ...(hasLineRoutes ? { line_routes: lineRoutes } : {}),
         ...(hasCardSizes ? { card_sizes: cardSizes } : {}),
         ...(hasTreeStyle ? { tree_style: treeStyle } : {}),
     };
     const layout_saved = Boolean(clanId != null && hasSettings);
-    if (layout_saved) await saveTreeLayoutSettings(clanId, settings, user?.id);
+    if (layout_saved) {
+        await ensureTreeLayoutSettingsTable();
+        await ensureClanTreeStyleColumn();
+    }
+    // Vị trí ghi theo lô 400 người: lô nào lỗi thì hoàn tác hết, không để bố cục nửa cũ nửa mới.
+    const updated = await withRelationTransaction(null, async connection => {
+        const count = await savePositions(connection, nodes, user, clanId, false);
+        if (layout_saved) await replaceSettings(connection, clanId, user?.id || null, settings);
+        return count;
+    });
     const layout = {
         nodes: nodes.map(({ person_id, tree_x, tree_y }) => ({ person_id, tree_x, tree_y })),
         line_routes_full: hasLineRoutes, card_sizes_full: hasCardSizes, ...settings,

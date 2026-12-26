@@ -54,6 +54,11 @@ export function nextRenderWindow(current, view) {
   return expandRect(view);
 }
 
+// Trước khi khung cây gắn xong chưa đo được: coi như khung bằng cả màn hình, đặt ở góc trái trên của cây.
+export function initialRenderWindow(scale, screen = globalThis) {
+  return nextRenderWindow(null, viewRectFromTransform({ scale }, screen.innerWidth || 0, screen.innerHeight || 0));
+}
+
 export function nodeRect(node) {
   const left = Number(node?.x) || 0;
   const top = Number(node?.y) || 0;

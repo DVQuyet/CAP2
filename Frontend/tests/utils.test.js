@@ -85,7 +85,7 @@ test("vòng lặp cha mẹ không làm treo việc duyệt tổ tiên", () => {
 });
 
 test("validateTreeData báo người thiếu tên", () => {
-  const errors = validateTreeData([{ id: 9, gender: 1 }], [], []);
+  const errors = validateTreeData([{ id: 9, gender: 1 }], [], [], (key) => key);
   assert.ok(errors.has(9));
-  assert.ok(errors.get(9).some((message) => message.includes("Thiếu tên")));
+  assert.ok(errors.get(9).some((message) => message === "tree.treeIssues.missingName"));
 });

@@ -118,8 +118,8 @@ function RelationDialogs({ editor, dialogs, creation, relations }) {
   const { requestRelationPreview, submitRelationDialog, unlinkRelationDialog } = relations;
   return (
     <>
-      <RelationSelectDialog
-        relation={relationDialog?.relation}
+      {relationDialog ? <RelationSelectDialog
+        relation={relationDialog.relation}
         selectedPerson={selectedPerson}
         people={people}
         families={canonicalTree.families}
@@ -141,7 +141,7 @@ function RelationDialogs({ editor, dialogs, creation, relations }) {
           setSelectedId(null);
           setStatus("");
         }}
-      />
+      /> : null}
 
       <QuickCreateRelationDialog
         sourcePerson={quickCreateSourcePerson}
