@@ -402,3 +402,58 @@ test('mời lại lỗi gửi thư: cả hai link bị thu hồi, Google và m�
     assert.deepEqual(events, []);
     assert.deepEqual(snapshot(), before);
 });
+
+test('đổi email sau kích hoạt: link đã dùng và link bị thay không tạo lại tài khoản ở email cũ', async t => {
+    const { updateProfile } = require('../src/modules/member/memberProfile.controller');
+    const { getAccountAccess, isTokenRevoked } = require('../src/middleware/authMiddleware');
+    const jwt = require('jsonwebtoken');
+    const state = fixture(t);
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2030-01-01T12:00:00').getTime() });
+    t.mock.method(mail, 'isSmtpConfigured', () => false);
+    const before = snapshot();
+    const events = [];
+    const created = await call(state, createInvitation, 20, { body: { email: ' TK12@example.test ' }, events });
+    assert.equal(created.statusCode, 201);
+    const latest = new URL(created.body.invite_link).searchParams.get('token');
+    const activated = await call(state, acceptInvitation, null, { body: { ...body, token: latest }, events });
+    assert.equal(activated.statusCode, 200);
+    assert.equal(activated.body.user.id, 12);
+    assert.deepEqual(events.map(event => event.room), ['clan_3']);
+    assert.equal(events[0].data.previous_revision, before[3]);
+    assert.equal(getTreeRevision(7), before[7]);
+
+    t.mock.timers.tick(2000);
+    const changed = await call(state, updateProfile, 12, {
+        body: { email: ' NEW@example.test ', current_password: password },
+    });
+    assert.equal(changed.statusCode, 200);
+    const access = await getAccountAccess(12);
+    assert.equal(isTokenRevoked(access, jwt.decode(activated.body.token)), true);
+    assert.equal(isTokenRevoked(access, jwt.decode(changed.body.token)), false);
+    assert.equal(jwt.decode(changed.body.token).email, 'new@example.test');
+
+    const afterChange = snapshot();
+    const accounts = () => state.all('SELECT id, email, status, password, password_changed_at FROM accounts ORDER BY id');
+    const saved = accounts();
+    for (const [key, used, message] of [
+        [token, false, 'Lời mời đã bị thu hồi.'],
+        [latest, true, 'Lời mời đã được sử dụng.'],
+    ]) {
+        const verify = await call(state, verifyInvitation, null, { query: { token: key } });
+        assert.equal(verify.statusCode, 409);
+        assert.equal(verify.body.used, used);
+        assert.equal(verify.body.message, message);
+        const retry = await call(state, acceptInvitation, null, { body: { ...body, token: key }, events });
+        assert.equal(retry.statusCode, 409);
+        assert.equal(retry.body.message, message);
+        assert.equal(retry.body.token, undefined);
+    }
+    const oldEmail = await social();
+    assert.equal(oldEmail.requiresRegistration, true);
+    assert.equal(oldEmail.invite, null);
+    assert.equal(oldEmail.token, undefined);
+    assert.deepEqual(accounts(), saved);
+    assert.deepEqual(state.all('SELECT id FROM accounts WHERE email = ?', email), []);
+    assert.deepEqual(snapshot(), afterChange);
+    assert.equal(events.length, 1);
+});
