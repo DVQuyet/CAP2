@@ -282,6 +282,66 @@ function buildSocialUser(account) {
   };
 }
 
+function socialRegistration(profile, invitation) {
+  const { provider, email, fullName, avatarUrl } = profile;
+  const invite = invitation ? {
+    clan_id: invitation.clan_id || null,
+    role: invitation.role || null,
+    generation: invitation.generation || null,
+  } : null;
+  return {
+    requiresRegistration: true,
+    socialRegistrationToken: signSocialRegistrationToken({ ...profile, invite }),
+    profile: { email, fullName: fullName || "", avatarUrl: avatarUrl || "", provider },
+    invite,
+  };
+}
+
+async function resolveSocialLogin(connection, profile) {
+  const { provider, providerId, email } = profile;
+  const [providers] = await connection.query(
+    `SELECT uap.user_id FROM user_auth_providers uap
+     WHERE uap.provider = ? AND uap.provider_id = ? LIMIT 1 FOR UPDATE`, [provider, providerId]
+  );
+  const linked = providers[0];
+  const [accounts] = await connection.query(
+    `SELECT id, email, person_id, role_id, status, profile_completed FROM accounts
+     WHERE ${linked ? "id" : "LOWER(TRIM(email))"} = ? LIMIT 1 FOR UPDATE`,
+    [linked ? linked.user_id : email]
+  );
+  const account = accounts[0];
+  if (linked && !account) throw new Error("Tai khoan lien ket OAuth khong ton tai.");
+  const invitation = linked ? null : await findPendingInvitation(connection, email);
+  if (!account) return socialRegistration(profile, invitation);
+
+  if (await isArchivedAccount(connection, account.id)) {
+    return {
+      accountDisabled: true,
+      code: "ACCOUNT_ARCHIVED",
+      message: "Tai khoan cua ban da bi vo hieu hoa. Vui long lien he quan tri vien.",
+    };
+  }
+
+  // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực.
+  const extra = {};
+  if (invitation) {
+    await acceptInvitationForAccount(connection, { account, invitation });
+    extra.invite_clan_id = invitation.clan_id || null;
+    extra.invite_generation = invitation.generation || null;
+  }
+  const fresh = await getFreshAccount(connection, account.id, extra);
+  if (fresh.status === "pending") return { accountPending: true };
+  if (fresh.status !== "active") {
+    return {
+      accountDisabled: true,
+      code: "ACCOUNT_BLOCKED",
+      message: "Tai khoan cua ban da bi khoa hoac tu choi.",
+    };
+  }
+  await linkProvider(connection, { ...profile, accountId: account.id });
+  return { token: signSocialToken(fresh), user: buildSocialUser(fresh) };
+}
+
 async function handleSocialLogin({ provider, providerId, email, fullName, avatarUrl }) {
   const normalizedProvider = normalizeProvider(provider);
   const normalizedEmail = normalizeEmail(email);
@@ -306,118 +366,11 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
   try {
     await connection.beginTransaction();
 
-    const [providerRows] = await connection.query(
-      `SELECT uap.user_id
-       FROM user_auth_providers uap
-       WHERE uap.provider = ? AND uap.provider_id = ?
-       LIMIT 1
-       FOR UPDATE`,
-      [normalizedProvider, normalizedProviderId]
-    );
-
-    let account = null;
-    let extra = {};
-
-    if (providerRows.length) {
-      const [accountRows] = await connection.query(
-        "SELECT id, email, person_id, role_id, status, profile_completed FROM accounts WHERE id = ? LIMIT 1 FOR UPDATE",
-        [providerRows[0].user_id]
-      );
-      account = accountRows[0] || null;
-      if (!account) {
-        throw new Error("Tai khoan lien ket OAuth khong ton tai.");
-      }
-      await linkProvider(connection, {
-        accountId: account.id,
-        provider: normalizedProvider,
-        providerId: normalizedProviderId,
-        email: normalizedEmail,
-        avatarUrl,
-      });
-    } else {
-      const [accountRows] = await connection.query(
-        "SELECT id, email, person_id, role_id, status, profile_completed FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1 FOR UPDATE",
-        [normalizedEmail]
-      );
-      account = accountRows[0] || null;
-      const invitation = await findPendingInvitation(connection, normalizedEmail);
-
-      if (!account) {
-        await connection.commit();
-        return {
-          requiresRegistration: true,
-          socialRegistrationToken: signSocialRegistrationToken({
-            provider: normalizedProvider,
-            providerId: normalizedProviderId,
-            email: normalizedEmail,
-            fullName,
-            avatarUrl,
-            invite: invitation
-              ? {
-                  clan_id: invitation.clan_id || null,
-                  role: invitation.role || null,
-                  generation: invitation.generation || null,
-                }
-              : null,
-          }),
-          profile: {
-            email: normalizedEmail,
-            fullName: fullName || "",
-            avatarUrl: avatarUrl || "",
-            provider: normalizedProvider,
-          },
-          invite: invitation
-            ? {
-                clan_id: invitation.clan_id || null,
-                role: invitation.role || null,
-                generation: invitation.generation || null,
-              }
-            : null,
-        };
-      }
-
-      await linkProvider(connection, {
-        accountId: account.id,
-        provider: normalizedProvider,
-        providerId: normalizedProviderId,
-        email: normalizedEmail,
-        avatarUrl,
-      });
-
-      if (invitation) {
-        account = await acceptInvitationForAccount(connection, { account, invitation });
-        extra = {
-          invite_clan_id: invitation.clan_id || null,
-          invite_generation: invitation.generation || null,
-        };
-      }
-    }
-
-    const fresh = await getFreshAccount(connection, account.id, extra);
-    if (await isArchivedAccount(connection, fresh.id)) {
-      await connection.commit();
-      return {
-        accountDisabled: true,
-        code: "ACCOUNT_ARCHIVED",
-        message: "Tai khoan cua ban da bi vo hieu hoa. Vui long lien he quan tri vien.",
-      };
-    }
-
-    if (String(fresh.status) === "rejected") {
-      await connection.commit();
-      return {
-        accountDisabled: true,
-        code: "ACCOUNT_BLOCKED",
-        message: "Tai khoan cua ban da bi khoa hoac tu choi.",
-      };
-    }
-
-    const token = signSocialToken(fresh);
-    const user = buildSocialUser(fresh);
-
+    const result = await resolveSocialLogin(connection, {
+      provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
+    });
     await connection.commit();
-
-    return { token, user };
+    return result;
   } catch (error) {
     try { await connection.rollback(); } catch (_) {}
     throw error;
@@ -433,7 +386,8 @@ async function getAuthenticatedUser(accountId) {
   return buildSocialUser(account);
 }
 
-function buildOAuthRedirectUrl({ code, error, message, socialRegistrationToken, mode }) {
+function buildOAuthRedirectUrl({ code, error, message, socialRegistrationToken, mode, accountPending }) {
+  if (accountPending) return new URL("/waiting", getFrontendUrl()).toString();
   const url = new URL("/auth/callback", getFrontendUrl());
   // Không đặt JWT lên URL: truyền mã dùng một lần, frontend đổi lấy token qua POST /api/auth/oauth/exchange.
   if (code) url.searchParams.set("code", code);

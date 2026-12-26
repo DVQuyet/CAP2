@@ -53,7 +53,8 @@ async function loadAccountState(accountId) {
         };
     }
 
-    return accountCache.set(accountId, state);
+    // Nhận lời mời có thể kích hoạt tài khoản ngay sau lần đọc này.
+    return state?.status === 'pending' ? state : accountCache.set(accountId, state);
 }
 
 // Trạng thái hiện tại của tài khoản (role, bị khóa hay không) cho các luồng tự xác thực token
@@ -61,7 +62,9 @@ async function loadAccountState(accountId) {
 exports.getAccountAccess = async (accountId) => {
     const state = await loadAccountState(Number(accountId));
     if (!state) return null;
-    return { ...state, disabled: state.archived || state.status === 'rejected', roleName: getRoleName(state.roleId) };
+    // Chỉ chặn trạng thái ghi rõ là chờ duyệt/bị từ chối. Tài khoản cũ có status trống vẫn dùng được như trước.
+    const blocked = state.status === 'pending' || state.status === 'rejected';
+    return { ...state, disabled: state.archived || blocked, roleName: getRoleName(state.roleId) };
 };
 
 // Token cấp trước lần đổi/đặt lại mật khẩu gần nhất thì không còn hiệu lực (iat và mốc đều tính bằng giây).
@@ -76,9 +79,12 @@ exports.invalidateAccountCache = (accountId) => {
     else accountCache.delete(Number(accountId));
 };
 
-exports.verifyToken = async (req, res, next) => {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1]; // Bearer <token>
+exports.verifyToken = (req, res, next) => verifyAccountToken(req, res, next, false);
+exports.verifyMeToken = (req, res, next) => verifyAccountToken(req, res, next, true);
+
+async function verifyAccountToken(req, res, next, allowPending) {
+    const authHeader = req.headers['authorization'] || '';
+    const token = /^Bearer (\S+)$/i.exec(authHeader)?.[1];
 
     if (!token) {
         return res.status(401).json({
@@ -108,7 +114,7 @@ exports.verifyToken = async (req, res, next) => {
         });
     }
 
-    const accountId = Number(decoded.id || decoded.account_id);
+    const accountId = Number(decoded.id || decoded.account_id || (allowPending && decoded.userId));
     if (!Number.isInteger(accountId) || accountId <= 0) {
         // Token không gắn với tài khoản (vd. token đăng ký social) — để checkRole quyết định.
         req.user = decoded;
@@ -116,7 +122,7 @@ exports.verifyToken = async (req, res, next) => {
     }
 
     try {
-        const state = await loadAccountState(accountId);
+        const state = await exports.getAccountAccess(accountId);
         if (!state) {
             return res.status(401).json({
                 success: false,
@@ -124,11 +130,15 @@ exports.verifyToken = async (req, res, next) => {
                 message: "Tài khoản không còn tồn tại. Vui lòng đăng nhập lại!"
             });
         }
-        if (state.archived || state.status === 'rejected') {
+        const pending = !state.archived && state.status === 'pending';
+        if (state.disabled && !(allowPending && pending)) {
+            // Chờ duyệt khác bị khóa: giao diện đưa về trang chờ duyệt thay vì trang "tài khoản bị khóa".
             return res.status(403).json({
                 success: false,
-                code: 'ACCOUNT_DISABLED',
-                message: "Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager."
+                code: pending ? 'ACCOUNT_PENDING' : 'ACCOUNT_DISABLED',
+                message: pending
+                    ? 'Tài khoản của bạn đang chờ quản lý dòng họ duyệt.'
+                    : "Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager."
             });
         }
 
@@ -141,8 +151,7 @@ exports.verifyToken = async (req, res, next) => {
         }
 
         // Quyền lấy từ DB, không tin role đã ký trong token cũ.
-        const roleName = getRoleName(state.roleId);
-        req.user = { ...decoded, role_id: state.roleId, role_name: roleName, role: roleName };
+        req.user = { ...decoded, id: accountId, role_id: state.roleId, role_name: state.roleName, role: state.roleName };
         return next();
     } catch (error) {
         console.error('verifyToken account lookup error:', error.message);
@@ -151,7 +160,7 @@ exports.verifyToken = async (req, res, next) => {
             message: "Không thể xác thực lúc này. Vui lòng thử lại."
         });
     }
-};
+}
 
 // Xác thực token media trong query (?token=) cho các request GET tải file. Đặt req.user nếu hợp lệ.
 // Trả true khi hợp lệ; false khi sai chữ ký/scope, tài khoản bị khóa hoặc token bị thu hồi (đổi mật khẩu).
@@ -165,18 +174,13 @@ exports.authenticateMediaToken = async (req, token) => {
     if (decoded.scope !== 'media') return false;
     const accountId = Number(decoded.id || decoded.account_id);
     if (!Number.isInteger(accountId) || accountId <= 0) return false;
-    const state = await loadAccountState(accountId);
-    if (!state || state.archived || state.status === 'rejected') return false;
-    if (exports.isTokenRevoked(state, decoded)) return false;
-    const roleName = getRoleName(state.roleId);
+    const state = await exports.getAccountAccess(accountId);
+    if (!state || state.disabled || exports.isTokenRevoked(state, decoded)) return false;
+    const { roleName } = state;
     req.user = { id: accountId, account_id: accountId, role_id: state.roleId, role_name: roleName, role: roleName };
     return true;
 };
 
-/**
- * checkRole middleware
- * @param {string[]} allowedRoles Array of role names (e.g., ['admin', 'manager'])
- */
 exports.checkRole = (allowedRoles) => {
     const middleware = (req, res, next) => {
         if (!req.user || !allowedRoles.includes(req.user.role_name)) {

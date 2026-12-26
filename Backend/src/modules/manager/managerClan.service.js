@@ -1,37 +1,25 @@
 const { db } = require('./common.service');
-const { MEMBER, isManager, isRoleId } = require('../../config/permissions');
+const { MEMBER, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 
-const getTargetAccountContext = async(accountId) => {
+const getTargetAccountContext = async(accountId, connection) => {
     const sql = `
     SELECT 
-      a.id AS account_id,
-      a.email AS account_email,
-      a.role_id,
-      a.status,
-      a.person_id,
-      p.gender,
-      p.clan_id
+      a.id AS account_id, a.email AS account_email, a.role_id, a.status,
+      a.person_id, p.gender, p.clan_id
     FROM accounts a
     LEFT JOIN people p ON a.person_id = p.id
     WHERE a.id = ?
-    LIMIT 1
+    LIMIT 1 ${connection ? 'FOR UPDATE' : ''}
   `;
-    const [rows] = await db.query(sql, [accountId]);
+    const [rows] = await (connection || db).query(sql, [accountId]);
     return rows[0] || null;
 };
 
-const getManagedMemberFullContext = async(accountId) => {
+const getManagedMemberFullContext = async(accountId, connection) => {
     const sql = `
     SELECT 
-      a.id AS account_id,
-      a.email,
-      a.role_id,
-      a.status,
-      a.person_id,
-      p.display_name,
-      p.first_name,
-      p.middle_name,
-      p.surname,
+      a.id AS account_id, a.email, a.role_id, a.status, a.person_id,
+      p.display_name, p.first_name, p.middle_name, p.surname,
       p.gender,
       p.birth_date,
       p.death_date,
@@ -51,31 +39,38 @@ const getManagedMemberFullContext = async(accountId) => {
     FROM accounts a
     INNER JOIN people p ON a.person_id = p.id
     WHERE a.id = ?
-    LIMIT 1
+    LIMIT 1 ${connection ? 'FOR UPDATE' : ''}
   `;
-    const [rows] = await db.query(sql, [accountId]);
+    const [rows] = await (connection || db).query(sql, [accountId]);
     return rows[0] || null;
 };
 
-const assertCanManageAccount = async(req, targetAccountId) => {
-    const ctx = await getTargetAccountContext(targetAccountId);
-    if (!ctx || !ctx.person_id) {
+const canManageTarget = (user, target) => isAdmin(user) || (isManager(user)
+    && isRoleId(target.role_id, MEMBER) && Number(target.account_id) !== Number(user.id));
+
+const assertCanManageAccount = async(req, targetAccountId, connection, load = getTargetAccountContext) => {
+    const ctx = await load(targetAccountId, connection);
+    if (!ctx) return { ok: false, status: 404, message: 'Không tìm thấy tài khoản' };
+    if (!canManageTarget(req.user, ctx)) {
+        return { ok: false, status: 403, message: 'Manager chỉ được quản lý tài khoản thành viên.' };
+    }
+    if (!ctx.person_id) {
         return { ok: false, status: 400, message: 'Tài khoản không có hồ sơ người (person) trong hệ thống' };
     }
     if (isManager(req.user)) {
-        const managerClanId = await getManagerClanId(req.user.id);
+        const managerClanId = await getManagerClanId(req.user.id, connection);
         if (managerClanId == null) {
             return { ok: false, status: 404, message: 'Không xác định được clan của manager' };
         }
-        if (ctx.clan_id !== managerClanId) {
+        if (Number(ctx.clan_id) !== Number(managerClanId)) {
             return { ok: false, status: 403, message: 'Chỉ được chỉnh quan hệ thành viên cùng dòng họ' };
         }
     }
     return { ok: true, context: ctx };
 };
 
-const getManagerClanId = async(accountId) => {
-    const [accountRows] = await db.query(
+const getManagerClanId = async(accountId, connection = db) => {
+    const [accountRows] = await connection.query(
         `
         SELECT p.clan_id
         FROM accounts a
@@ -90,7 +85,7 @@ const getManagerClanId = async(accountId) => {
     }
 
     try {
-        const [membershipRows] = await db.query(
+        const [membershipRows] = await connection.query(
             `
             SELECT clan_id
             FROM account_clans
@@ -211,6 +206,7 @@ const loadTreeEditKeyTargets = async(req, memberAccountIds) => {
 };
 
 module.exports = {
+    canManageTarget,
     getTargetAccountContext,
     getManagedMemberFullContext,
     assertCanManageAccount,

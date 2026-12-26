@@ -6,7 +6,7 @@ const {
     ensureCanAddAccount,
     parseOptionalPositiveInt,
 } = require('./common.service');
-const { getManagerClanId } = require('./managerClan.service');
+const { assertCanManageAccount, getManagerClanId } = require('./managerClan.service');
 const {
     ensureFamilyMemoriesSchemaForManager,
     mapManagerMemoryRow,
@@ -84,29 +84,9 @@ const approveUser = async(req, res) => {
     const accountId = req.params.id;
 
     try {
-        const [accountRows] = await db.query(
-            `
-            SELECT 
-                a.id AS account_id,
-                a.status,
-                a.role_id,
-                a.person_id,
-                p.clan_id
-            FROM accounts a
-            LEFT JOIN people p ON a.person_id = p.id
-            WHERE a.id = ?
-            LIMIT 1
-            `, [accountId]
-        );
-
-        if (!accountRows.length) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy tài khoản cần duyệt',
-            });
-        }
-
-        const target = accountRows[0];
+        const gate = await assertCanManageAccount(req, accountId);
+        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
+        const target = gate.context;
 
         if (!target.clan_id) {
             return res.status(400).json({
@@ -122,24 +102,6 @@ const approveUser = async(req, res) => {
             });
         }
 
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(target.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được duyệt thành viên cùng dòng họ',
-                });
-            }
-        }
-
         const accountLimitCheck = await ensureCanAddAccount(target.clan_id);
 
         if (!accountLimitCheck.ok) {
@@ -151,10 +113,12 @@ const approveUser = async(req, res) => {
             });
         }
 
-        await db.query(
-            "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ?",
-            [accountId]
+        const [result] = await db.query(
+            "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ?",
+            [accountId, target.role_id]
         );
+        if (!result.affectedRows) return res.status(409).json({ success: false, message: 'Vai trò tài khoản đã thay đổi.' });
+        invalidateAccountCache(accountId);
 
         emitToClan(req, target.clan_id, "pending_approval_changed", {
             type: "user",
@@ -191,49 +155,13 @@ const rejectUser = async(req, res) => {
     const { reason } = req.body || {};
 
     try {
-        const [targetRows] = await db.query(
-            `
-            SELECT 
-                a.id AS account_id,
-                a.status,
-                p.clan_id
-            FROM accounts a
-            JOIN people p ON a.person_id = p.id
-            WHERE a.id = ?
-            LIMIT 1
-            `,
-            [accountId]
+        const gate = await assertCanManageAccount(req, accountId);
+        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
+        const target = gate.context;
+        const [result] = await db.query(
+            "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ?", [accountId, target.role_id]
         );
-
-        const target = targetRows[0];
-
-        if (!target) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy tài khoản cần từ chối',
-            });
-        }
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(target.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được từ chối thành viên cùng dòng họ',
-                });
-            }
-        }
-
-        const sql = "UPDATE accounts SET status = 'rejected' WHERE id = ?";
-        await db.query(sql, [accountId]);
+        if (!result.affectedRows) return res.status(409).json({ success: false, message: 'Vai trò tài khoản đã thay đổi.' });
         invalidateAccountCache(accountId);
         disconnectAccountSockets(req, accountId);
 

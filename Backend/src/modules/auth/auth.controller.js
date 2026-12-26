@@ -6,7 +6,7 @@ const { getJwtSecret, signMediaToken } = require('../../config/jwt');
 const { sendMail, isSmtpConfigured: isEmailConfigured } = require('../../shared/utils/email');
 const { getRoleName } = require('../../config/roles');
 const { consumeOAuthCode } = require('./oauthCodeStore');
-const { invalidateAccountCache } = require('../../middleware/authMiddleware');
+const { invalidateAccountCache, verifyMeToken } = require('../../middleware/authMiddleware');
 const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
@@ -282,22 +282,10 @@ exports.getSocialRegistrationProfile = async (req, res) => {
     }
 };
 
-exports.me = async (req, res) => {
-    const authHeader = req.headers['authorization'] || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-
-    if (!token) {
-        return res.status(401).json({
-            success: false,
-            message: 'Chua dang nhap.',
-        });
-    }
-
+exports.me = (req, res) => verifyMeToken(req, res, async () => {
     try {
-        const secret = getJwtSecret();
-        const decoded = jwt.verify(token, secret);
-        const accountId = Number(decoded.id || decoded.account_id || decoded.userId);
-        if (!Number.isFinite(accountId) || accountId <= 0) {
+        const accountId = Number(req.user.id || req.user.account_id);
+        if (!Number.isInteger(accountId) || accountId <= 0) {
             return res.status(401).json({ success: false, message: 'Token khong hop le.' });
         }
 
@@ -313,7 +301,7 @@ exports.me = async (req, res) => {
             message: 'Token khong hop le hoac da het han.',
         });
     }
-};
+});
 
 exports.requestPasswordReset = async (req, res) => {
     const email = normalizeEmail(req.body?.email);

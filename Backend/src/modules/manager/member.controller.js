@@ -1,6 +1,6 @@
 const { invalidateAccountCache } = require('../../middleware/authMiddleware');
 const { updatePasswordHash } = require('../../shared/utils/passwordChange');
-const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
+const { rejectWeakPassword, weakPasswordBody } = require('../../shared/validation/passwordPolicy');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
 const { MANAGER, MEMBER, can, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 const { ensureArchivedMembersTable } = require('./archive.service');
@@ -26,6 +26,7 @@ const {
     getOwnedFamilyRelations,
 } = require('../genealogy/familyRelation.service');
 const {
+    normalizeBinaryGender,
     validatePersonLifeDates,
 } = require('../genealogy/familyValidation.service');
 const {
@@ -94,6 +95,7 @@ const purgeArchivedMemberRows = async({ rows, connection }) => {
 };
 const {
     assertCanManageAccount,
+    canManageTarget,
     getManagedMemberFullContext,
     getManagerClanId,
     loadTreeEditKeyTargets,
@@ -247,6 +249,7 @@ const getAllMembers = async(req, res) => {
                  (a.id IS NOT NULL AND am.account_id = a.id)
                  OR (CAST(JSON_UNQUOTE(JSON_EXTRACT(am.person_json, '$.id')) AS UNSIGNED) = p.id)
             WHERE am.id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM accounts pending WHERE pending.person_id = p.id AND pending.status = 'pending')
         `;
 
         const params = [];
@@ -379,7 +382,8 @@ const getArchivedMembers = async(req, res) => {
         await ensureArchivedMembersTable();
         let sql = `
             SELECT id, account_id, archived_by_account_id, clan_id, archived_reason, archived_at,
-                   account_json, person_json,
+                   JSON_EXTRACT(person_json, '$.id') AS person_id,
+                   JSON_UNQUOTE(JSON_EXTRACT(person_json, '$.display_name')) AS display_name,
                    JSON_UNQUOTE(JSON_EXTRACT(account_json, '$.email')) AS email,
                    JSON_UNQUOTE(JSON_EXTRACT(person_json, '$.surname')) AS surname,
                    JSON_UNQUOTE(JSON_EXTRACT(person_json, '$.middle_name')) AS middle_name,
@@ -397,7 +401,15 @@ const getArchivedMembers = async(req, res) => {
         }
         sql += ' ORDER BY archived_at DESC, id DESC';
         const [rows] = await db.query(sql, params);
-        return res.json({ success: true, items: rows });
+        const items = rows.map(({ person_id, display_name, ...row }) => ({
+            ...row,
+            account_json: row.email ? { email: row.email } : {},
+            person_json: {
+                id: person_id, display_name, surname: row.surname,
+                middle_name: row.middle_name, first_name: row.first_name,
+            },
+        }));
+        return res.json({ success: true, items });
     } catch (error) {
         console.error('getArchivedMembers error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi lấy kho lưu trữ thành viên' });
@@ -411,36 +423,38 @@ const archiveMember = async(req, res) => {
         if (!Number.isFinite(targetAccountId)) {
             return res.status(400).json({ success: false, message: 'account_id không hợp lệ' });
         }
-        const gate = await assertCanManageAccount(req, targetAccountId);
-        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
         const reason = req.body?.reason ? String(req.body.reason).trim() : null;
-        const { context } = gate;
+        const gate = await withRelationTransaction(null, async conn => {
+            const access = await assertCanManageAccount(req, targetAccountId, conn);
+            if (!access.ok) return access;
+            const { context } = access;
+            const [personRows] = await conn.query(
+                'SELECT id, display_name, surname, middle_name, first_name FROM people WHERE id = ? LIMIT 1',
+                [context.person_id]
+            );
+            await conn.query(
+                `INSERT INTO archived_members
+                 (account_id, archived_by_account_id, clan_id, archived_reason, account_json, person_json)
+                 VALUES (?, ?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                    archived_by_account_id = VALUES(archived_by_account_id),
+                    clan_id = VALUES(clan_id),
+                    archived_reason = VALUES(archived_reason),
+                    account_json = VALUES(account_json),
+                    person_json = VALUES(person_json),
+                    archived_at = CURRENT_TIMESTAMP`, [
+                    targetAccountId,
+                    req.user.id,
+                    context.clan_id ?? null,
+                    reason,
+                    JSON.stringify({ email: context.account_email }),
+                    personRows[0] ? JSON.stringify(personRows[0]) : null,
+                ]
+            );
 
-        const [accRows] = await db.query('SELECT * FROM accounts WHERE id = ? LIMIT 1', [targetAccountId]);
-        if (!accRows.length) {
-            return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản thành viên' });
-        }
-        const [personRows] = await db.query('SELECT * FROM people WHERE id = ? LIMIT 1', [context.person_id]);
-
-        await db.query(
-            `INSERT INTO archived_members
-             (account_id, archived_by_account_id, clan_id, archived_reason, account_json, person_json)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                archived_by_account_id = VALUES(archived_by_account_id),
-                clan_id = VALUES(clan_id),
-                archived_reason = VALUES(archived_reason),
-                account_json = VALUES(account_json),
-                person_json = VALUES(person_json),
-                archived_at = CURRENT_TIMESTAMP`, [
-                targetAccountId,
-                req.user.id,
-                context.clan_id ?? null,
-                reason,
-                JSON.stringify(accRows[0]),
-                personRows[0] ? JSON.stringify(personRows[0]) : null,
-            ]
-        );
+            return access;
+        });
+        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
 
         invalidateAccountCache(targetAccountId);
         disconnectAccountSockets(req, targetAccountId);
@@ -450,6 +464,27 @@ const archiveMember = async(req, res) => {
         return res.status(500).json({ success: false, message: 'Lỗi lưu trữ thành viên' });
     }
 };
+
+// Kho cũ có thể chứa tài khoản đã đổi vai trò hoặc người được cấp tài khoản sau lúc lưu.
+async function checkArchiveAccess(req, rows, connection) {
+    if (isAdmin(req.user)) return;
+    const clanId = await getManagerClanId(req.user.id, connection);
+    if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được clan của manager' });
+    if (rows.some(row => Number(row.clan_id) !== Number(clanId))) {
+        throw new MemberUpdateError(403, { message: 'Chỉ được quản lý kho lưu trữ cùng dòng họ' });
+    }
+    const accountIds = rows.map(row => Number(row.account_id)).filter(id => id > 0);
+    const personIds = rows.map(extractArchivedPersonId).filter(id => id > 0);
+    const [targets] = await connection.query(
+        `SELECT a.id AS account_id, a.role_id, p.clan_id FROM accounts a
+         LEFT JOIN people p ON p.id = a.person_id
+         WHERE a.id IN (?) OR a.person_id IN (?) FOR UPDATE`,
+        [accountIds.length ? accountIds : [null], personIds.length ? personIds : [null]]
+    );
+    if (targets.some(target => !canManageTarget(req.user, target) || Number(target.clan_id) !== Number(clanId))) {
+        throw new MemberUpdateError(403, { message: 'Manager chỉ được quản lý tài khoản thành viên cùng dòng họ.' });
+    }
+}
 
 const deleteArchivedMemberPermanently = async(req, res) => {
     const connection = await db.getConnection();
@@ -462,24 +497,15 @@ const deleteArchivedMemberPermanently = async(req, res) => {
 
         await connection.beginTransaction();
 
-        const [archivedRows] = await connection.query('SELECT * FROM archived_members WHERE id = ? LIMIT 1', [archiveId]);
+        const [archivedRows] = await connection.query(
+            'SELECT id, account_id, clan_id, person_json FROM archived_members WHERE id = ? LIMIT 1 FOR UPDATE', [archiveId]
+        );
         if (!archivedRows.length) {
             await connection.rollback();
             return res.status(404).json({ success: false, message: 'Không tìm thấy bản ghi lưu trữ' });
         }
 
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-            if (managerClanId == null) {
-                await connection.rollback();
-                return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
-            }
-            if (Number(archivedRows[0].clan_id) !== Number(managerClanId)) {
-                await connection.rollback();
-                return res.status(403).json({ success: false, message: 'Chỉ được xóa dữ liệu lưu trữ của cùng dòng họ' });
-            }
-        }
-
+        await checkArchiveAccess(req, archivedRows, connection);
         const result = await purgeArchivedMemberRows({ rows: archivedRows, connection });
         await connection.commit();
 
@@ -490,6 +516,7 @@ const deleteArchivedMemberPermanently = async(req, res) => {
         });
     } catch (error) {
         try { await connection.rollback(); } catch (_) {}
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         console.error('deleteArchivedMemberPermanently error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi xóa vĩnh viễn bản ghi lưu trữ' });
     } finally {
@@ -503,11 +530,11 @@ const deleteAllArchivedMembersPermanently = async(req, res) => {
     try {
         await ensureArchivedMembersTable();
 
-        let sql = 'SELECT * FROM archived_members';
+        let sql = 'SELECT id, account_id, clan_id, person_json FROM archived_members';
         const params = [];
 
         if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
+            const managerClanId = await getManagerClanId(req.user.id, connection);
             if (managerClanId == null) {
                 return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
             }
@@ -516,12 +543,13 @@ const deleteAllArchivedMembersPermanently = async(req, res) => {
         }
 
         await connection.beginTransaction();
-        const [rows] = await connection.query(sql, params);
+        const [rows] = await connection.query(sql + ' FOR UPDATE', params);
         if (!rows.length) {
             await connection.commit();
             return res.json({ success: true, message: 'Kho lưu trữ đã trống.', deleted: { deletedArchives: 0, deletedAccountIds: [], deletedPersonIds: [] } });
         }
 
+        await checkArchiveAccess(req, rows, connection);
         const result = await purgeArchivedMemberRows({ rows, connection });
         await connection.commit();
 
@@ -532,6 +560,7 @@ const deleteAllArchivedMembersPermanently = async(req, res) => {
         });
     } catch (error) {
         try { await connection.rollback(); } catch (_) {}
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         console.error('deleteAllArchivedMembersPermanently error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi xóa tất cả bản ghi lưu trữ' });
     } finally {
@@ -547,27 +576,15 @@ const restoreArchivedMember = async(req, res) => {
             return res.status(400).json({ success: false, message: 'archive_id không hợp lệ' });
         }
 
-        const [rows] = await db.query('SELECT * FROM archived_members WHERE id = ? LIMIT 1', [archiveId]);
-        if (!rows.length) {
-            return res.status(404).json({ success: false, message: 'Không tìm thấy bản ghi lưu trữ' });
-        }
-        const archived = rows[0];
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-            if (managerClanId == null) {
-                return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
-            }
-            if (Number(archived.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({ success: false, message: 'Chỉ được phục hồi thành viên cùng dòng họ' });
-            }
-        }
-
-        const accountId = Number(archived.account_id);
-        if (!Number.isFinite(accountId)) {
-            return res.status(400).json({ success: false, message: 'Bản ghi lưu trữ không có account_id hợp lệ' });
-        }
-        await db.query('DELETE FROM archived_members WHERE id = ?', [archiveId]);
+        const accountId = await withRelationTransaction(null, async conn => {
+            const [rows] = await conn.query(
+                'SELECT account_id, clan_id, person_json FROM archived_members WHERE id = ? LIMIT 1 FOR UPDATE', [archiveId]
+            );
+            if (!rows.length) throw new MemberUpdateError(404, { message: 'Không tìm thấy bản ghi lưu trữ' });
+            await checkArchiveAccess(req, rows, conn);
+            await conn.query('DELETE FROM archived_members WHERE id = ?', [archiveId]);
+            return Number(rows[0].account_id);
+        });
         invalidateAccountCache();
         return res.json({
             success: true,
@@ -575,6 +592,7 @@ const restoreArchivedMember = async(req, res) => {
             account_id: accountId,
         });
     } catch (error) {
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         console.error('restoreArchivedMember error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi phục hồi thành viên' });
     }
@@ -711,219 +729,145 @@ const getMemberDetail = async(req, res) => {
     }
 };
 
+class MemberUpdateError extends Error {
+    constructor(status, body) {
+        super(body.message);
+        this.status = status;
+        this.body = { success: false, ...body };
+    }
+}
+
+async function prepareAccountUpdate(conn, user, full, body) {
+    const fields = {};
+    const password = String(body.new_password || '');
+    if (password.trim()) {
+        const weak = weakPasswordBody(password, { email: body.email ?? full.email });
+        if (weak) throw new MemberUpdateError(400, weak);
+    }
+    if (Object.hasOwn(body, 'email')) {
+        fields.email = String(body.email || '').trim().toLowerCase();
+        if (!fields.email) throw new MemberUpdateError(400, { message: 'Email không được để trống' });
+        const [dup] = await conn.query('SELECT id FROM accounts WHERE email = ? AND id <> ?', [fields.email, full.account_id]);
+        if (dup.length) throw new MemberUpdateError(400, { message: 'Email đã được tài khoản khác sử dụng' });
+    }
+    if (Object.hasOwn(body, 'status')) {
+        const status = String(body.status || '').trim();
+        if (!['pending', 'active', 'rejected'].includes(status)) {
+            throw new MemberUpdateError(400, { message: 'Trạng thái tài khoản không hợp lệ' });
+        }
+        if (status === 'active' && full.status !== 'active') {
+            const limit = await ensureCanAddAccount(full.clan_id);
+            if (!limit.ok) {
+                const { code, message, billing } = limit;
+                throw new MemberUpdateError(limit.status, { code, message, billing });
+            }
+        }
+        if (status !== full.status) fields.status = status;
+    }
+    if (can(user, 'account.assignRole') && Object.hasOwn(body, 'role_id')) {
+        const roleId = Number(body.role_id);
+        if (!isRoleId(roleId, MANAGER) && !isRoleId(roleId, MEMBER)) {
+            throw new MemberUpdateError(400, { message: 'Vai trò chỉ hỗ trợ Manager hoặc Member' });
+        }
+        if (roleId !== Number(full.role_id)) fields.role_id = roleId;
+    }
+    return { fields, password: password.trim() ? password : null };
+}
+
+async function preparePersonUpdate(conn, user, full, body) {
+    const has = key => Object.hasOwn(body, key);
+    const person = { clan_id: full.clan_id, gender: full.gender, generation: full.generation,
+        branch: full.branch, is_living: full.is_living };
+    for (const key of ['surname', 'middle_name', 'first_name', 'hometown', 'address', 'phone',
+        'people_email', 'zalo', 'facebook', 'avatar_url', 'bio', 'note']) {
+        person[key] = has(key) ? String(body[key] ?? '').trim() : full[key] ?? '';
+    }
+    person.display_name = buildDisplayNameFromPartsMgr(person.surname, person.middle_name, person.first_name)
+        || (full.display_name || '').trim();
+    if (has('gender')) {
+        if (body.gender === null || body.gender === '') person.gender = null;
+        else person.gender = normalizeBinaryGender(body.gender) ?? full.gender;
+    }
+    if (has('generation')) {
+        const n = Number(body.generation);
+        person.generation = Number.isFinite(n) && n > 0 ? n : full.generation || 1;
+    }
+    if (has('branch')) {
+        if (body.branch === null || body.branch === '') person.branch = null;
+        else if (Number.isFinite(Number(body.branch))) person.branch = Number(body.branch);
+    }
+    if (has('is_living')) {
+        const raw = body.is_living;
+        person.is_living = raw === null || raw === '' || raw === 'unknown' || Number(raw) === -1
+            ? null : raw === true || raw === 1 || raw === '1' ? 1 : 0;
+    }
+    const date = key => has(key) ? String(body[key] ?? '').trim() || null : full[key];
+    person.birth_date = date('birth_date');
+    person.death_date = person.is_living === 1 ? null : date('death_date');
+    const dates = validatePersonLifeDates(person.birth_date, person.death_date);
+    if (!dates.ok) throw new RelationError(dates);
+    if (isAdmin(user) && has('clan_id') && Number.isFinite(Number(body.clan_id))) {
+        person.clan_id = Number(body.clan_id);
+        const [clans] = await conn.query('SELECT id FROM clans WHERE id = ? LIMIT 1', [person.clan_id]);
+        if (!clans.length) throw new MemberUpdateError(400, { message: 'clan_id không tồn tại' });
+    }
+    return person;
+}
+
+async function saveMemberProfile(conn, full, person, body, user) {
+    const id = full.person_id;
+    const draft = await RelationDraft.load(conn, full.clan_id);
+    const { display_name, gender, generation, birth_date, death_date, is_living } = person;
+    draft.updatePerson(id, { display_name, gender, generation, birth_date, death_date, is_living });
+    const has = key => Object.hasOwn(body, key);
+    if (has('parent_father_id') || has('parent_mother_id')) {
+        const parents = draft.parentLinksOf(id).find(link => ['biological', 'unknown'].includes(link.child_type));
+        const family = parents ? draft.family(parents.family_id) : null;
+        draft.setParents(id, {
+            fatherId: has('parent_father_id') ? parseNullableId(body.parent_father_id) : family?.father_id || null,
+            motherId: has('parent_mother_id') ? parseNullableId(body.parent_mother_id) : family?.mother_id || null,
+        });
+    }
+    if (['family_id', 'spouse_id', 'children_ids', 'marriage_date', 'relationship_status', 'ended_at',
+        'relation_note', 'union_type', 'wife_rank', 'husband_rank'].some(has)) {
+        applyMarriageToDraft(draft, { person_id: id }, body);
+    }
+    await conn.query(
+        `UPDATE people SET clan_id = ?, display_name = ?, first_name = ?, middle_name = ?, surname = ?,
+         gender = ?, birth_date = ?, death_date = ?, is_living = ?, generation = ?, branch = ?,
+         hometown = ?, address = ?, phone = ?, email = ?, zalo = ?, facebook = ?, avatar_url = ?, bio = ?, note = ?
+         WHERE id = ?`,
+        [person.clan_id, display_name, person.first_name, person.middle_name, person.surname, gender,
+            birth_date, death_date, is_living, generation, person.branch, person.hometown, person.address,
+            person.phone, person.people_email, person.zalo, person.facebook, person.avatar_url || null, person.bio, person.note, id]
+    );
+    await evaluateAndCommit(draft, readOverrideOptions(body, user, 'all'), 'update_member');
+}
+
 const updateMemberByManager = async(req, res) => {
     try {
         const targetAccountId = Number(req.params.id);
         if (!Number.isFinite(targetAccountId)) {
             return res.status(400).json({ success: false, message: 'account_id không hợp lệ' });
         }
-        const gate = await assertCanManageAccount(req, targetAccountId);
-        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-
-        const full = await getManagedMemberFullContext(targetAccountId);
-        if (!full) {
-            return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên' });
-        }
-
-        const body = req.body;
-        const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
-        const newPassword = has('new_password') && String(body.new_password || '').trim() !== '' ? String(body.new_password) : null; // không trim
-        if (newPassword !== null && rejectWeakPassword(res, newPassword, { email: has('email') ? body.email : full.email })) return; // trước mọi lệnh ghi
-
-        if (has('email')) {
-            const em = String(body.email || '').trim().toLowerCase();
-            if (!em) {
-                return res.status(400).json({ success: false, message: 'Email không được để trống' });
+        const revoke = await withRelationTransaction(null, async conn => {
+            const gate = await assertCanManageAccount(req, targetAccountId, conn, getManagedMemberFullContext);
+            if (!gate.ok) throw new MemberUpdateError(gate.status, { message: gate.message });
+            const full = gate.context;
+            const { fields, password } = await prepareAccountUpdate(conn, req.user, full, req.body);
+            const person = await preparePersonUpdate(conn, req.user, full, req.body);
+            await saveMemberProfile(conn, full, person, req.body, req.user);
+            const assignments = Object.keys(fields).map(key => `${key} = ?`);
+            if (assignments.length) {
+                await conn.query(`UPDATE accounts SET ${assignments.join(', ')} WHERE id = ?`, [...Object.values(fields), targetAccountId]);
             }
-            const [dup] = await db.query('SELECT id FROM accounts WHERE email = ? AND id <> ?', [em, targetAccountId]);
-            if (dup.length) {
-                return res.status(400).json({ success: false, message: 'Email đã được tài khoản khác sử dụng' });
-            }
-            await db.query('UPDATE accounts SET email = ? WHERE id = ?', [em, targetAccountId]);
-        }
-
-        if (has('status')) {
-            const st = String(body.status || '').trim();
-
-            if (['pending', 'active', 'rejected'].includes(st)) {
-                if (st === 'active' && String(full.status) !== 'active') {
-                    const accountLimitCheck = await ensureCanAddAccount(full.clan_id);
-
-                    if (!accountLimitCheck.ok) {
-                        return res.status(accountLimitCheck.status).json({
-                            success: false,
-                            code: accountLimitCheck.code,
-                            message: accountLimitCheck.message,
-                            billing: accountLimitCheck.billing,
-                        });
-                    }
-                }
-
-                await db.query('UPDATE accounts SET status = ? WHERE id = ?', [st, targetAccountId]);
-                invalidateAccountCache(targetAccountId);
-                disconnectAccountSockets(req, targetAccountId);
-            }
-        }
-
-        if (can(req.user, 'account.assignRole') && has('role_id')) {
-            const rid = Number(body.role_id);
-            if (!isRoleId(rid, MANAGER) && !isRoleId(rid, MEMBER)) {
-                return res.status(400).json({ success: false, message: 'Vai trò chỉ hỗ trợ Manager hoặc Member' });
-            }
-            if (isManager(req.user)) {
-                if (targetAccountId === Number(req.user.id) && rid !== Number(full.role_id)) {
-                    return res.status(400).json({ success: false, message: 'Manager không thể tự đổi vai trò của chính mình' });
-                }
-                if (isRoleId(rid, MEMBER) && !isRoleId(full.role_id, MEMBER)) {
-                    return res.status(403).json({ success: false, message: 'Manager chỉ được chỉ định thành viên lên Manager, không được hạ vai trò Manager khác' });
-                }
-            }
-            if (rid !== Number(full.role_id)) {
-                await db.query('UPDATE accounts SET role_id = ? WHERE id = ?', [rid, targetAccountId]);
-                invalidateAccountCache(targetAccountId);
-                disconnectAccountSockets(req, targetAccountId);
-            }
-        }
-
-        if (newPassword !== null) {
-            const hashed = await bcrypt.hash(newPassword, 10);
-            // Đặt mật khẩu hộ: thu hồi token cũ của người đó và ngắt realtime, như khi họ tự đổi.
-            await updatePasswordHash(db, targetAccountId, hashed);
+            if (password) await updatePasswordHash(conn, targetAccountId, await bcrypt.hash(password, 10));
+            return Boolean(fields.status || fields.role_id || password);
+        });
+        if (revoke) {
             invalidateAccountCache(targetAccountId);
             disconnectAccountSockets(req, targetAccountId);
         }
-
-        const strOrKeep = (key, current) => {
-            if (!has(key)) return current ?? '';
-            if (body[key] === null) return '';
-            return String(body[key]).trim();
-        };
-
-        const dateOrKeep = (key, current) => {
-            if (!has(key)) return current;
-            if (body[key] === null || body[key] === '') return null;
-            const s = String(body[key]).trim();
-            return s || null;
-        };
-
-        let nextSurname = strOrKeep('surname', full.surname);
-        let nextMiddle = strOrKeep('middle_name', full.middle_name);
-        let nextFirst = strOrKeep('first_name', full.first_name);
-        const nextHometown = strOrKeep('hometown', full.hometown);
-        const nextAddress = strOrKeep('address', full.address);
-        const nextPhone = strOrKeep('phone', full.phone);
-        const nextPeopleEmail = strOrKeep('people_email', full.people_email);
-        const nextZalo = strOrKeep('zalo', full.zalo);
-        const nextFacebook = strOrKeep('facebook', full.facebook);
-        const nextAvatar = strOrKeep('avatar_url', full.avatar_url);
-        const nextBio = strOrKeep('bio', full.bio);
-        const nextNote = strOrKeep('note', full.note);
-
-        let nextGender = full.gender;
-        if (has('gender')) {
-            if (body.gender === null || body.gender === '') {
-                nextGender = null;
-            } else {
-                const g = Number(body.gender);
-                nextGender = g === 1 || g === 2 ? g : full.gender;
-            }
-        }
-
-        let nextGen = full.generation;
-        if (has('generation')) {
-            const n = Number(body.generation);
-            nextGen = Number.isFinite(n) && n > 0 ? n : full.generation || 1;
-        }
-
-        let nextBranch = full.branch;
-        if (has('branch')) {
-            if (body.branch === null || body.branch === '') {
-                nextBranch = null;
-            } else {
-                const b = Number(body.branch);
-                nextBranch = Number.isFinite(b) ? b : full.branch;
-            }
-        }
-
-        let nextLiving = full.is_living;
-        if (has('is_living')) {
-            const raw = body.is_living;
-            nextLiving = raw === null || raw === '' || raw === 'unknown' || Number(raw) === -1
-                ? null
-                : raw === true || raw === 1 || raw === '1' ? 1 : 0;
-        }
-
-        const nextBirth = dateOrKeep('birth_date', full.birth_date);
-        const nextDeath = nextLiving === 1 ? null : dateOrKeep('death_date', full.death_date);
-        const lifeDateValidation = validatePersonLifeDates(nextBirth, nextDeath);
-        if (!lifeDateValidation.ok) {
-            return res.status(400).json(relationPayload(lifeDateValidation));
-        }
-
-        let nextClanId = full.clan_id;
-        if (isAdmin(req.user) && has('clan_id')) {
-            const cid = Number(body.clan_id);
-            if (Number.isFinite(cid)) {
-                const [crows] = await db.query('SELECT id FROM clans WHERE id = ? LIMIT 1', [cid]);
-                if (!crows.length) {
-                    return res.status(400).json({ success: false, message: 'clan_id không tồn tại' });
-                }
-                nextClanId = cid;
-            }
-        }
-
-        const nextDisplay = buildDisplayNameFromPartsMgr(nextSurname, nextMiddle, nextFirst) || (full.display_name || '').trim() || '';
-
-        const hasBl = has('parent_father_id') || has('parent_mother_id');
-        const hasMarriage =
-            has('family_id') ||
-            has('spouse_id') ||
-            has('children_ids') ||
-            has('marriage_date') ||
-            has('relationship_status') ||
-            has('ended_at') ||
-            has('relation_note') ||
-            has('union_type') ||
-            has('wife_rank') ||
-            has('husband_rank');
-
-        // Thông tin người và quan hệ được kiểm tra trên đồ thị dòng họ và ghi trong một transaction.
-        await withRelationTransaction(null, async (conn) => {
-            const draft = await RelationDraft.load(conn, full.clan_id);
-            draft.updatePerson(full.person_id, {
-                display_name: nextDisplay,
-                gender: nextGender,
-                generation: nextGen,
-                birth_date: nextBirth,
-                death_date: nextDeath,
-                is_living: nextLiving,
-            });
-            if (hasBl) {
-                const currentParents = draft.parentLinksOf(full.person_id)
-                    .find((link) => ['biological', 'unknown'].includes(link.child_type));
-                const currentFamily = currentParents ? draft.family(currentParents.family_id) : null;
-                draft.setParents(full.person_id, {
-                    fatherId: has('parent_father_id') ? parseNullableId(body.parent_father_id) : currentFamily?.father_id || null,
-                    motherId: has('parent_mother_id') ? parseNullableId(body.parent_mother_id) : currentFamily?.mother_id || null,
-                });
-            }
-            if (hasMarriage) {
-                applyMarriageToDraft(draft, { person_id: full.person_id }, body);
-            }
-
-            await conn.query(
-                `UPDATE people SET
-            clan_id = ?, display_name = ?, first_name = ?, middle_name = ?, surname = ?,
-            gender = ?, birth_date = ?, death_date = ?, is_living = ?, generation = ?, branch = ?,
-            hometown = ?, address = ?, phone = ?, email = ?, zalo = ?, facebook = ?,
-            avatar_url = ?, bio = ?, note = ?
-          WHERE id = ?`, [
-                    nextClanId, nextDisplay, nextFirst, nextMiddle, nextSurname, nextGender, nextBirth, nextDeath, nextLiving, nextGen, nextBranch,
-                    nextHometown, nextAddress, nextPhone, nextPeopleEmail, nextZalo, nextFacebook, nextAvatar || null, nextBio, nextNote, full.person_id,
-                ]
-            );
-            await evaluateAndCommit(draft, readOverrideOptions(body, req.user, 'all'), 'update_member');
-        });
 
         const updated = await getManagedMemberFullContext(targetAccountId);
         const marriage = await getOwnedFamilyRelations(updated.person_id);
@@ -941,6 +885,7 @@ const updateMemberByManager = async(req, res) => {
             },
         });
     } catch (error) {
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         if (error instanceof RelationError) {
             return res.status(relationHttpStatus(error.relationResult)).json(relationPayload(error.relationResult));
         }
