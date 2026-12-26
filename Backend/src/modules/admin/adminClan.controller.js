@@ -65,8 +65,6 @@ exports.updateClan = async (req, res) => {
   try {
     const clanId = Number(req.params.clanId);
     const clanName = String(req.body.clan_name || req.body.name || "").trim();
-    const history = req.body.history == null ? null : String(req.body.history).trim();
-    const hallAddress = req.body.hall_address == null ? null : String(req.body.hall_address).trim();
 
     if (!Number.isInteger(clanId) || clanId <= 0) {
       return res.status(400).json({ success: false, message: "clan_id không hợp lệ" });
@@ -75,7 +73,7 @@ exports.updateClan = async (req, res) => {
       return res.status(400).json({ success: false, message: "Tên dòng họ không được để trống" });
     }
 
-    await service.updateClan(clanId, clanName, history, hallAddress);
+    await service.updateClan(clanId, clanName, req.body);
     return res.json({ success: true, message: "Đã cập nhật dòng họ" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);

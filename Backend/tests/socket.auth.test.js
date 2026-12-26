@@ -8,7 +8,7 @@ test('token đăng nhập vào được phòng tài khoản và phòng dòng h�
     t.after(close);
     const client = await connect(sign());
     assert.equal(client.connected, true);
-    assert.deepEqual([...io.of('/').adapter.rooms.keys()].filter((room) => room.includes('_')).sort(), ['account_12', 'clan_3']);
+    assert.deepEqual([...io.of('/').adapter.rooms.keys()].filter((room) => /^(account|clan)_/.test(room)).sort(), ['account_12', 'clan_3']);
 });
 
 test('token chỉ để xem ảnh, token không gắn tài khoản, token hết hạn hoặc thiếu token đều bị từ chối', async (t) => {

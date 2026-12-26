@@ -3,9 +3,9 @@ import { useLanguage } from "../../../../i18n/LanguageContext";
 import { useDialogFocus } from "../../hooks/useDialogFocus.js";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
 
-// Hộp thoại "Chọn thao tác" khi bấm một người trong thẻ đôi: thêm vợ/chồng, thêm con hoặc xem thông tin.
+// Hộp thoại "Chọn thao tác" khi bấm một người trong thẻ đôi: thêm vợ/chồng, thêm con, xem thông tin hoặc xuất ảnh nhánh.
 // Esc đóng, focus vào hộp thoại khi mở và trả về chỗ cũ khi đóng.
-export default function PersonActionDialog({ person, canEditAll, onClose, onCreate, onOpenEditor }) {
+export default function PersonActionDialog({ person, canEditAll, onClose, onCreate, onOpenEditor, onExportBranch }) {
   const { t } = useLanguage();
   const dialogRef = useRef(null);
   const onKeyDown = useDialogFocus(dialogRef, onClose);
@@ -41,6 +41,11 @@ export default function PersonActionDialog({ person, canEditAll, onClose, onCrea
             <span className="material-symbols-outlined" aria-hidden="true">badge</span>
             <strong>{t("tree.coupleChoices.info")}</strong>
             <small>{t("tree.coupleChoices.infoHint")}</small>
+          </button>
+          <button type="button" className="fte-personActionChoice" onClick={() => { onClose(); onExportBranch(person.id); }}>
+            <span className="material-symbols-outlined" aria-hidden="true">download</span>
+            <strong>{t("tree.export.branchAction")}</strong>
+            <small>{t("tree.coupleChoices.exportBranchHint")}</small>
           </button>
         </div>
       </div>

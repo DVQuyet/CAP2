@@ -162,6 +162,7 @@ async function insertItem(sectionId, fields, sortOrder, executor = db) {
 
 function writeItem(itemId, f) {
     const columns = Object.keys(f);
+    if (!columns.length) return null; // chỉ gửi nội dung rỗng mà DB chưa có cột content_*: không còn gì để ghi
     return db.query(`UPDATE landing_items SET ${columns.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...columns.map((c) => f[c]), itemId]);
 }
 

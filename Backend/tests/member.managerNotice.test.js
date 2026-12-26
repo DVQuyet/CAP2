@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
-const { getClanManagerAccounts } = require('../src/modules/member/memberRealtime.helpers');
+const { getClanManagerAccounts } = require('../src/modules/manager/managerClan.service');
 const { submitMaterial } = require('../src/modules/member/memberPost.controller');
 
 // Quản lý 30 chưa có accounts.person_id: đang hoạt động ở họ 3, còn liên kết chờ duyệt (hoặc liên kết phụ) ở họ 7.
@@ -34,4 +34,13 @@ test('quản lý đã chuyển hồ sơ sang họ 7 không còn nhận tin của
     const state = setup('pending');
     state.sqlite.exec('UPDATE people SET clan_id = 7 WHERE id = 120');
     assert.deepEqual(await getClanManagerAccounts(3), [30]);
+});
+
+test('nội dung chờ duyệt: mỗi quản lý nhận đúng một tin realtime, cả dòng họ không nhận', async () => {
+    const state = setup('pending');
+    const events = [];
+    await call(state, submitMaterial, 12, { body: { content: 'bài mới' }, events });
+    const rooms = events.filter(({ event }) => event === 'pending_approval_changed').map(({ room }) => room);
+    assert.deepEqual(rooms.sort(), ['account_20', 'account_30']);
+    assert.ok(!events.some(({ room }) => room.startsWith('clan_')));
 });

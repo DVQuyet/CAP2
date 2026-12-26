@@ -136,6 +136,28 @@ function transactionMatchesPayment(transaction = {}, payment = {}) {
   );
 }
 
+// Người dùng đang chờ màn hình thanh toán: SePay không trả lời trong hạn này thì dùng trạng thái đang có.
+const SEPAY_TIMEOUT_MS = 8000;
+
+// null khi không nối được, quá hạn hoặc trả về nội dung không đọc được.
+async function requestSepay(url, apiToken) {
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${apiToken}`,
+      },
+      signal: AbortSignal.timeout(SEPAY_TIMEOUT_MS),
+    });
+    if (!response.ok) return { response, data: {} };
+    return { response, data: await response.json() };
+  } catch (error) {
+    console.error('Không đối soát được với SePay:', error.name, error.cause?.code || '');
+    return null;
+  }
+}
+
 async function fetchSepayTransactionForPayment(payment = {}) {
   const apiToken = getSepayApiToken();
 
@@ -160,22 +182,16 @@ async function fetchSepayTransactionForPayment(payment = {}) {
   url.searchParams.set('amount_in_max', String(payment.amount_vnd || 0));
   url.searchParams.set('per_page', '20');
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${apiToken}`,
-    },
-  });
-
-  const data = await response.json().catch(() => ({}));
+  const result = await requestSepay(url, apiToken);
+  // Cùng mã lý do với lỗi API để giao diện hiện sẵn câu "chưa đối soát được".
+  if (!result) return { checked: false, reason: 'api_error' };
+  const { response, data } = result;
 
   if (!response.ok) {
     return {
       checked: true,
       reason: 'api_error',
       status: response.status,
-      data,
     };
   }
 

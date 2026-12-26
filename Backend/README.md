@@ -61,6 +61,10 @@ Backend/
 
 ## Genealogy Backend Chi Tiết
 
+> Phần này viết trước khi tách file. Nay: thêm, sửa, xóa người ở `tree.controller.js` + `treePerson.service.js`; quan hệ và gia đình ở `treeRelations.*`
+> và `relationCommand.service.js`; bố cục ở `treeLayout.*`; luật quan hệ (cận huyết, số đời, ngày tháng) là hàm thuần ở `core/relationRules.js`.
+> Tên hàm và ý nghĩa bên dưới vẫn dùng được. Danh sách route đầy đủ: `docs/API_LIST.md`.
+
 Các route cây gia phả được khai báo trong `src/modules/manager/manager.routes.js`, nhưng phần xử lý chính nằm ở `src/modules/genealogy/*` và được export qua `manager.controller.js`.
 
 ### `src/modules/genealogy/tree.controller.js`
@@ -92,7 +96,7 @@ File này phụ thuộc nhiều vào:
 - `manager/common.service.js`: DB, billing limit, media, delete person, layout save.
 - `familyRelation.service.js`: áp dụng quan hệ huyết thống/hôn nhân.
 - `familyValidation.service.js`: validate relation/generation/date/delete.
-- `kinshipValidation.service.js`: chặn quan hệ cận huyết hoặc cảnh báo lịch sử.
+- `core/relationRules.js`: chặn quan hệ cận huyết hoặc cảnh báo lịch sử.
 - `managerClan.service.js`: resolve clan và kiểm tra quyền manager/admin/member.
 - `treeRealtime.js`: emit `tree_updated` sau khi mutation thành công.
 
@@ -138,26 +142,12 @@ Các nhóm kiểm tra:
 
 File này thiên về quy tắc dữ liệu nội bộ, không xử lý HTTP.
 
-### `src/modules/genealogy/kinshipValidation.service.js`
+### `src/modules/genealogy/core/relationRules.js`
 
-Service kiểm tra xung đột họ hàng, đặc biệt cho quan hệ vợ/chồng và quan hệ lịch sử.
+Hàm thuần kiểm quan hệ họ hàng trước khi ghi: cận huyết, vòng lặp, trùng cha mẹ, ngày tháng, số đời. `relationCommand.service.js` gọi nó trong transaction.
 
-Các chức năng chính:
-
-- `validateSpouseKinshipConflict`: kiểm tra trước khi tạo/cập nhật spouse.
-- `validateParentChildSpouseConflict`: kiểm tra xung đột khi parent/child liên quan tới spouse.
-- `normalizeForceFlag`: đọc flag ép lưu khi người dùng xác nhận cảnh báo lịch sử.
-- Tìm quan hệ trong cây:
-  - descendant/ancestor
-  - parent-child trực tiếp
-  - spouse hiện có
-  - chung cha/mẹ
-  - common ancestor trong một độ sâu nhất định
-- Phân loại kết quả:
-  - lỗi cứng: không cho lưu.
-  - cảnh báo lịch sử: trả `requiresConfirmation=true`, frontend có thể hỏi xác nhận rồi gửi lại force flag.
-
-Nếu frontend nhận HTTP `409` với `requiresConfirmation`, thường nguồn là file này.
+- Lỗi cứng: không cho lưu.
+- Cảnh báo: trả HTTP `409` với `requiresConfirmation`. Frontend hỏi người dùng rồi gửi lại kèm xác nhận. Lần ghi đó được lưu, xem ở `GET /api/manager/tree/relation-overrides`.
 
 ## Genealogy Routes
 
@@ -235,8 +225,8 @@ Emit realtime update:
 
 ```text
 tree_updated
-tree_member_editing
-tree_member_editing_stop
+family_tree_online_users
+family_tree_editing_users
 ```
 
 Frontend lắng nghe để reload hoặc báo người khác đang sửa node.
@@ -266,7 +256,7 @@ DB_SSL=false
 
 FRONTEND_URL=http://localhost:5173
 GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=llama3-8b-8192
+GROQ_MODEL=qwen/qwen3.8-27b
 ```
 
 Tùy tính năng:
@@ -293,7 +283,7 @@ Giới hạn tải tệp khai ở `src/config/uploadLimits.js`: mặc định 5,
 Hai biến `MAX_*` chỉ hạ được giới hạn; giá trị 50 MB cũ bị hạ về 5,9 MB. `MEDIA_DB_MAX_BYTES` chỉ đặt khi DB thật sự nhận tệp lớn hơn.
 `MAX_MEMORY_MEDIA_UPLOAD_BYTES` không còn dùng.
 
-Tệp tải lên bỏ dở: `node scripts/media-orphans.js --days 30` chỉ báo cáo. Xóa phải thêm `--delete --database <tên DB> --confirm <số tệp trong báo cáo>`; sao lưu `media_files` trước.
+Tệp tải lên bỏ dở: `node scripts/media-orphans.js --days 30` chỉ báo cáo. Xóa phải thêm `--delete --database <tên DB> --confirm <mã trong báo cáo>` (mã gắn với đúng danh sách tệp đã báo cáo, danh sách đổi thì phải xem lại); sao lưu `media_files` trước.
 
 ## Chạy Local
 
@@ -335,13 +325,16 @@ Backend chỉ nhận upload và trả transcript đã có. Chuyển audio thành
 ## Kiểm Tra
 
 ```powershell
-cd D:\cap2\Backend
-node --check server.js
-node --check src\modules\genealogy\tree.controller.js
-node --check src\modules\genealogy\familyRelation.service.js
-node --check src\modules\genealogy\familyValidation.service.js
-node --check src\modules\genealogy\kinshipValidation.service.js
+cd Backend
+npm test                 # toàn bộ test đơn vị, DB giả
+npm run test:chatbot     # riêng trợ lý
+node scripts/check-file-size.js
+node scripts/check-accent-strip.js
+node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
+node scripts/chatbot-e2e-check.js --suite accent --min 322
 ```
+
+`npm run test:integration` cần DB thử (`Backend/.env.local`), không chạy với DB thật.
 
 ## Quy Ước Khi Sửa Genealogy Backend
 
@@ -362,7 +355,8 @@ npm run migrate          # chạy một lần khi deploy (idempotent)
 ```
 
 Sau khi migrate, đặt `DISABLE_RUNTIME_DDL=true` trong `.env` để server không tự `ALTER/CREATE` lúc xử lý request.
-Với deploy một instance có thể đặt `RUN_MIGRATIONS_ON_START=true` để tự chạy khi khởi động.
+`RUN_MIGRATIONS_ON_START=true` chỉ tự chạy các hàm `ensure*()` khi khởi động, **không chạy file `.sql`**: vẫn phải `npm run migrate` khi deploy.
+Các bước đưa bản tháng 12/2026 lên: `docs/TRIEN_KHAI_2026_12.md`.
 
 ## Phân trang
 

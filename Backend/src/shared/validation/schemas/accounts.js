@@ -1,11 +1,11 @@
 // Schema lời mời, phân quyền, dòng họ, tài khoản do quản trị tạo và lưu trữ thành viên.
 const { validate, v } = require('../validate');
-const { EMAIL_MAX, password, name, nullableId } = require('./fields');
+const { EMAIL_MAX, TEXT_BYTES, password, name, nullableId } = require('./fields');
 
 // ---- Lời mời / phân quyền ----
 const createInvitation = validate({
     body: {
-        email: v.string({ max: EMAIL_MAX, label: 'email', message: 'Email khong hop le.' }),
+        email: v.string({ max: EMAIL_MAX, label: 'email', message: 'Email không hợp lệ.' }),
         role: v.string({ max: 20, label: 'vai trò' }),
     },
 });
@@ -21,20 +21,20 @@ const updateAccountAccess = validate({
 // ---- Dòng họ ----
 const updateClanInfo = validate({
     body: {
-        clan_name: v.string({ required: true, max: 255, label: 'tên dòng họ', message: 'Tên dòng họ không được để trống' }),
-        history: v.string({ max: 50000, label: 'lịch sử' }), clan_id: v.id({ label: 'dòng họ' }),
+        clan_name: v.string({ required: true, max: 200, label: 'tên dòng họ', message: 'Tên dòng họ không được để trống' }),
+        history: v.string({ max: 50000, maxBytes: TEXT_BYTES, label: 'lịch sử' }), clan_id: v.id({ label: 'dòng họ' }),
         hall_address: v.string({ max: 500, label: 'địa chỉ nhà thờ họ' }),
     },
 });
 const registerClan = validate({
     body: {
-        clan_name: v.string({ required: true, max: 255, label: 'tên dòng họ', message: 'Thiếu tên dòng họ (clan_name)' }),
+        clan_name: v.string({ required: true, max: 200, label: 'tên dòng họ', message: 'Thiếu tên dòng họ (clan_name)' }),
         chief_account_id: v.id({ required: true, label: 'chief_account_id', message: 'Thiếu id trưởng họ (chief_account_id) hoặc không hợp lệ' }),
     },
 });
 const registerClanWithManager = validate({
     body: {
-        clan_name: v.string({ required: true, max: 255, label: 'tên dòng họ', message: 'Thiếu tên dòng họ' }),
+        clan_name: v.string({ required: true, max: 200, label: 'tên dòng họ', message: 'Thiếu tên dòng họ' }),
         email: v.string({ required: true, max: EMAIL_MAX, label: 'email', message: 'Thiếu email' }),
         password: password({ required: true, message: 'Thiếu mật khẩu' }),
         display_name: v.string({ required: true, max: 150, label: 'tên hiển thị', message: 'Thiếu tên hiển thị' }),

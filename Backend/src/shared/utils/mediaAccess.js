@@ -10,6 +10,7 @@ const db = require('../../config/db');
 const { getJwtSecret } = require('../../config/jwt');
 const { authenticateMediaToken, getAccountAccess, isTokenRevoked } = require('../../middleware/authMiddleware');
 const { isAdmin, isManager } = require('../../config/permissions');
+const { getAccountContext } = require('../../modules/member/memberAccount.helpers');
 const { resourceOf, isReferencedFor } = require('./mediaReferences');
 
 async function viewer(req) {
@@ -29,17 +30,11 @@ async function viewer(req) {
     return { id, role_id: state.roleId };
 }
 
+// Chỉ dòng họ hiện tại (như module thành viên): liên kết account_clans của họ cũ có thể còn active sau khi hồ sơ chuyển họ.
 async function membership(user) {
-    const [rows] = await db.query(
-        `SELECT COALESCE(a.person_id, ac.person_id) AS person_id, p.clan_id AS person_clan, ac.clan_id AS account_clan
-         FROM accounts a
-         LEFT JOIN people p ON p.id = a.person_id
-         LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
-         WHERE a.id = ?`,
-        [user.id]
-    );
-    const clanIds = [...new Set(rows.flatMap((row) => [row.person_clan, row.account_clan]).map(Number))].filter((id) => id > 0);
-    return { accountId: user.id, personId: Number(rows[0]?.person_id) || null, clanIds, manager: isManager(user) };
+    const context = await getAccountContext(user.id);
+    const clanIds = [Number(context?.clan_id)].filter((id) => id > 0);
+    return { accountId: user.id, personId: Number(context?.person_id) || null, clanIds, manager: isManager(user) };
 }
 
 // Loại file có thể chưa được duyệt hoặc riêng tư: cùng họ chưa đủ để thành viên thường xem.

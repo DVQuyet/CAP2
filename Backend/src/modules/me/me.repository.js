@@ -1,10 +1,12 @@
 const db = require("../../config/db");
 const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 
 let hasEnsuredAccountPeopleTable = false;
-async function ensureAccountPeopleTable(connection = db) {
-  if (hasEnsuredAccountPeopleTable && connection === db) return;
-  await connection.query(`
+// Luôn chạy trên kết nối riêng của pool: CREATE TABLE trong transaction làm MySQL tự commit và nhả khóa.
+async function ensureAccountPeopleTable() {
+  if (hasEnsuredAccountPeopleTable) return;
+  await db.query(`
     CREATE TABLE IF NOT EXISTS account_people (
       id BIGINT NOT NULL AUTO_INCREMENT,
       account_id INT NOT NULL,
@@ -20,7 +22,7 @@ async function ensureAccountPeopleTable(connection = db) {
       KEY idx_account_people_clan_person (clan_id, person_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
-  if (connection === db) hasEnsuredAccountPeopleTable = true;
+  hasEnsuredAccountPeopleTable = true;
 }
 
 async function getAccountBaseContext(connection, accountId) {
@@ -80,6 +82,20 @@ async function getAccountBaseContext(connection, accountId) {
     return [fallbackRows];
   });
   return accountRows[0] || null;
+}
+
+// Người của "góc nhìn" đã lưu; bị chuyển vào kho lưu trữ sau khi chọn thì coi như không còn.
+async function findSavedViewPerson(connection, personId) {
+  const [rows] = await connection.query(
+    `
+    SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name, p.gender, p.generation, p.birth_date
+    FROM people p
+    WHERE p.id = ? AND ${NOT_ARCHIVED_SQL}
+    LIMIT 1
+    `,
+    [personId]
+  );
+  return rows[0] || null;
 }
 
 async function findContextPerson(connection, preferredPersonId) {
@@ -266,15 +282,10 @@ async function createProfilePerson(connection, account, clanId, fields, generati
   return created.insertId;
 }
 
-async function completeProfile(connection, accountId, clanId, personId) {
+async function completeProfile(connection, accountId, clanId, personId, alreadyMember) {
   await connection.query("UPDATE accounts SET profile_completed = 1 WHERE id = ?", [accountId]);
   try {
-    await connection.query(
-      `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-       VALUES (?, ?, ?, 'active')
-       ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-      [accountId, clanId, personId]
-    );
+    await linkAccountClan(connection, { accountId, clanId, personId, alreadyMember });
   } catch (error) {
     if (error?.code !== "ER_NO_SUCH_TABLE") throw error;
   }
@@ -288,7 +299,7 @@ async function completeProfile(connection, accountId, clanId, personId) {
 }
 
 module.exports = {
-  ensureAccountPeopleTable, getAccountBaseContext, findContextPerson, findClan, listContextPeople,
+  ensureAccountPeopleTable, getAccountBaseContext, findSavedViewPerson, findContextPerson, findClan, listContextPeople,
   findPersonForUpdate, hasOtherOwner, setDefaultPerson, findAccountForUpdate, findMembershipClan,
   findInviteClan, findInviteGeneration, updateProfilePerson, createProfilePerson, completeProfile,
 };

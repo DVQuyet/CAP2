@@ -9,6 +9,7 @@ const {
   relationResultPayload,
   withRelationTransaction,
 } = require("../genealogy/relationCommand.service");
+const { normalizeEmail } = require("../invitations/invitation.service");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { can, isMember } = require("../../config/permissions");
 const {
@@ -69,8 +70,8 @@ async function updatePersonFields(connection, body, context, user) {
 // Email, hồ sơ và quan hệ ghi cùng một transaction: quan hệ bị từ chối thì hai phần kia cũng không đổi.
 function saveProfile(user, context, body, relationBody) {
   return withRelationTransaction(null, async (conn) => {
-    const email = String(body.email || "").trim();
-    if (email && email !== String(context.account_email || "").trim()) {
+    const email = normalizeEmail(body.email);
+    if (email && email !== normalizeEmail(context.account_email)) {
       await conn.query("UPDATE accounts SET email = ? WHERE id = ?", [email, user.id]);
     }
     await updatePersonFields(conn, body, context, user);
@@ -114,11 +115,9 @@ exports.updateProfile = async (req, res) => {
       return res.status(400).json({ success: false, message: "Một hoặc nhiều ID quan hệ không tồn tại trong bảng people" });
     }
 
-    if (email && String(email).trim() !== String(context.account_email || "").trim()) {
-      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE email = ? AND id <> ?", [
-        String(email).trim(),
-        accountId,
-      ]);
+    const nextEmail = normalizeEmail(email);
+    if (nextEmail && nextEmail !== normalizeEmail(context.account_email)) {
+      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE LOWER(TRIM(email)) = ? AND id <> ?", [nextEmail, accountId]);
       if (dupEmail.length > 0) {
         return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
       }
@@ -188,7 +187,11 @@ exports.proposeProfileUpdate = async (req, res) => {
     const pendingAvatarMediaId =
       normalizeMediaId(avatar_media_id) || extractMediaIdFromUrl(pendingAvatarUrl);
 
-    if (pendingBio === null && pendingAvatarUrl === null && pendingAvatarMediaId === null) {
+    // Phần không gửi lần này thì giữ bản đang chờ duyệt; bản đã bị từ chối thì không đưa vào lại.
+    const sendsBio = pendingBio !== null;
+    const sendsAvatar = pendingAvatarUrl !== null || pendingAvatarMediaId !== null;
+
+    if (!sendsBio && !sendsAvatar) {
       return res.status(400).json({
         success: false,
         message: "Không có dữ liệu cập nhật",
@@ -202,14 +205,14 @@ exports.proposeProfileUpdate = async (req, res) => {
         `UPDATE people
          SET bio = COALESCE(?, bio),
              avatar_url = COALESCE(?, avatar_url),
-             avatar_media_id = COALESCE(?, avatar_media_id),
+             avatar_media_id = CASE WHEN ? THEN ? ELSE avatar_media_id END,
              pending_bio = NULL,
              pending_avatar_url = NULL,
              pending_avatar_media_id = NULL,
              moderation_status = 'none',
              moderation_reason = NULL
          WHERE id = ?`,
-        [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+        [pendingBio, pendingAvatarUrl, sendsAvatar, pendingAvatarMediaId, context.person_id]
       );
 
       return res.json({
@@ -220,13 +223,13 @@ exports.proposeProfileUpdate = async (req, res) => {
 
     await db.query(
       `UPDATE people
-       SET pending_bio = ?,
-           pending_avatar_url = ?,
-           pending_avatar_media_id = ?,
+       SET pending_bio = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_bio END,
+           pending_avatar_url = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_avatar_url END,
+           pending_avatar_media_id = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_avatar_media_id END,
            moderation_status = 'pending',
            moderation_reason = NULL
        WHERE id = ?`,
-      [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+      [sendsBio, pendingBio, sendsAvatar, pendingAvatarUrl, sendsAvatar, pendingAvatarMediaId, context.person_id]
     );
 
     await notifyManagersAboutPendingApproval(req, {

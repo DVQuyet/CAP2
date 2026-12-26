@@ -13,6 +13,7 @@ const backendRequire = createRequire(path.resolve(__dirname, "..", "..", "Backen
 const express = backendRequire("express");
 const { receiveMedia } = require("../../Backend/src/middleware/upload");
 const { UPLOAD_LIMITS } = require("../../Backend/src/config/uploadLimits");
+const { VIETNAM_NOW_SQL, parseVietnamDateTime } = require("../../Backend/src/shared/utils/vietnamDateTime");
 const { recordingPath } = require("../../Backend/src/shared/utils/uploadPaths");
 const { streamFile } = require("../../Backend/src/shared/utils/diskMedia");
 
@@ -114,20 +115,17 @@ const formatMysqlDateTime = (date) => {
   )}:${pad(date.getSeconds())}`;
 };
 
+// Giờ hẹn lưu theo giờ Việt Nam, xem shared/utils/vietnamDateTime.js.
 const parseScheduledAt = (value) => {
   if (value === undefined || value === null || String(value).trim() === "") return null;
-  const text = String(value).trim();
-  const normalized = text.includes("T") ? text : text.replace(" ", "T");
-  const date = new Date(normalized);
-  if (Number.isNaN(date.getTime())) {
-    const error = new Error("scheduled_at khong hop le.");
+  const sql = parseVietnamDateTime(value);
+  if (!sql) {
+    const error = new Error("Giờ hẹn gửi không hợp lệ.");
     error.status = 400;
     throw error;
   }
-  return {
-    date,
-    sql: /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(text) ? text.replace("T", " ").slice(0, 19) : formatMysqlDateTime(date),
-  };
+  const iso = `${sql.replace(" ", "T")}+07:00`;
+  return { date: new Date(iso), iso, sql };
 };
 
 const isAdmin = (req) => isAdminRole(req.user);
@@ -282,13 +280,12 @@ const processDueVoiceRecordingRecipients = async (req = null) => {
     `
       SELECT
         vrr.*,
-        COALESCE(sp.display_name, sa.email) AS sender_name
+        sp.display_name AS sender_name
       FROM voice_recording_recipients vrr
-      INNER JOIN accounts sa ON sa.id = vrr.sender_account_id
       LEFT JOIN people sp ON sp.id = vrr.sender_person_id
       WHERE vrr.send_status = 'pending'
         AND vrr.scheduled_at IS NOT NULL
-        AND vrr.scheduled_at <= NOW()
+        AND vrr.scheduled_at <= ${VIETNAM_NOW_SQL}
       ORDER BY vrr.scheduled_at ASC, vrr.id ASC
       LIMIT 100
     `
@@ -727,14 +724,14 @@ router.post("/recordings/:id/send", async (req, res) => {
         receiver_account_id: row.receiver_account_id,
         receiver_person_id: row.receiver_person_id,
         send_status: row.send_status,
-        scheduled_at: row.scheduled_at,
+        scheduled_at: row.scheduled_at && scheduled.iso,
         sent_at: row.sent_at,
         deceased: row.deceased,
       })),
     });
   } catch (error) {
     console.error("voice send error:", error);
-    return res.status(error.status || 500).json({ success: false, message: error?.message || "Khong the gui ghi am." });
+    return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Không thể gửi ghi âm." });
   }
 });
 

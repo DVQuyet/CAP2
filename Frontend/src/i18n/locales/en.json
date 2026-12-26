@@ -2336,6 +2336,7 @@
       "stepsLabel": "GEDCOM import steps",
       "stepLabel": "Step {{step}}/5 · {{name}}",
       "file": "GEDCOM file",
+      "noFile": "No file chosen",
       "fileHint": "Choose one .ged file, up to 5 MiB.",
       "fileDetails": "{{name}} · {{size}} KiB",
       "cancel": "Cancel",
@@ -2464,6 +2465,9 @@
     "title": "Family Tree",
     "pathHighlight": {
       "banner": "Highlighting relationship path ({{count}} people)",
+      "step": "{{index}}/{{total}}",
+      "previous": "Previous person on the path",
+      "next": "Next person on the path",
       "clear": "Clear highlight"
     },
     "page": {
@@ -2721,6 +2725,7 @@
         "collapse": "Collapse branch"
       },
       "deceased": "Deceased",
+      "livingUnknown": "Not known whether living or deceased",
       "male": "Male",
       "female": "Female",
       "spouses": "Spouses",
@@ -3433,7 +3438,8 @@
       "addChild": "Add a child",
       "addChildHint": "Create a new child profile and attach it to the current family, if any.",
       "info": "Details",
-      "infoHint": "Edit personal details or link an existing spouse, child or parent."
+      "infoHint": "Edit personal details or link an existing spouse, child or parent.",
+      "exportBranchHint": "Download or print only this person's descendants."
     },
     "apiErrors": {
       "requestFailed": "API request failed",

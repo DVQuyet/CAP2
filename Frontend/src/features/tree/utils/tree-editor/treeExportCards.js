@@ -1,5 +1,6 @@
 // Vẽ từng thẻ của cây thành chuỗi SVG, giống thẻ trên màn hình.
 // `ctx` (createCardContext) giữ bảng màu, cỡ chữ và bộ đo chữ dùng chung cho mọi thẻ của một lần xuất.
+import { isKnownDeceased } from "../../model/livingStatus.js";
 import { TREE_CARD_ORIENTATION } from "./treeDisplayConfig.js";
 import { avatarSvg } from "./treeExportAvatars.js";
 import { escapeXml, num, textEl } from "./treeExportPrimitives.js";
@@ -76,7 +77,7 @@ function deceasedTag({ x, y, width }, ctx) {
 function personContent(person, box, ctx) {
   const { x, y, width, height } = box;
   const { palette, nameSize, overview } = ctx;
-  const deceased = person?.is_living == null || person.is_living === "" ? Boolean(person?.death_date) : Number(person.is_living) === 0;
+  const deceased = isKnownDeceased(person);
   const color = genderColor(person, palette);
   const name = fullName(person, ctx.tr("tree.card.fallbackName", undefined, "Thành viên"));
   const centerY = y + height / 2;

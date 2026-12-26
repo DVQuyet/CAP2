@@ -173,8 +173,10 @@ async function updateAccountAccess(targetId, selfId, body) {
       const clanSent = Object.hasOwn(body, 'clan_id');
       const wanted = clanSent ? body.clan_id : current?.clan_id;
       const clanId = wanted === null || wanted === "" || wanted === undefined ? null : Number(wanted);
-      if (isRoleId(roleId, MANAGER) && clanId !== null && Number.isFinite(clanId) && personId) {
-        await repo.assignClan(connection, targetId, clanId, personId);
+      const staying = Number(current?.clan_id) === clanId;
+      // Thành viên bị chuyển họ cũng cần liên kết mới: nhờ nó mà thông báo của họ cũ không hiện nữa.
+      if ((isRoleId(roleId, MANAGER) || (clanSent && !staying)) && clanId !== null && Number.isFinite(clanId) && personId) {
+        await repo.assignClan(connection, targetId, clanId, personId, staying);
       } else if (!isRoleId(roleId, MANAGER) || clanSent) {
         await repo.clearClans(connection, targetId);
       }

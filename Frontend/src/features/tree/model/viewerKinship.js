@@ -4,7 +4,12 @@
 export const KINSHIP_STATUS = { LOADING: "loading", FOUND: "found", SELF: "self", NONE: "none", HIDDEN: "hidden" };
 
 const HIDDEN = { status: KINSHIP_STATUS.HIDDEN };
-const RATE_LIMIT_PAUSE_MS = 60000; // hạn mức dùng chung với khung chat: bị chặn thì nghỉ một phút, không gọi dồn
+// Bị chặn vì hỏi quá nhanh (hạn mức riêng của API xưng hô, 120 lượt/phút): nghỉ đúng số giây máy chủ báo, không báo thì một phút.
+const DEFAULT_PAUSE_SEC = 60;
+const pauseMs = (error) => {
+  const seconds = Number(error?.data?.retryAfterSec);
+  return (seconds > 0 ? seconds : DEFAULT_PAUSE_SEC) * 1000;
+};
 const MAX_GLOSS_STEPS = 5;
 
 const GRANDPARENTS = {
@@ -44,7 +49,7 @@ export function createKinshipLookup(load, now = Date.now) {
     }
     // 400: tài khoản chưa gắn hồ sơ trên cây này; 403: không thuộc dòng họ. Hỏi người khác cũng vậy.
     if (error?.status === 400 || error?.status === 403) noViewer = true;
-    if (error?.status === 429) pausedUntil = now() + RATE_LIMIT_PAUSE_MS;
+    if (error?.status === 429) pausedUntil = now() + pauseMs(error);
     return HIDDEN; // lỗi tạm thời không ghi nhớ: chọn lại người đó thì thử lại
   };
 

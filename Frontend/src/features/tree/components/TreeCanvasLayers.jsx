@@ -110,6 +110,7 @@ function renderCoupleCard(node, ctx, related, dimmed) {
       cardOrientation={ctx.cardOrientation}
       displayMode={ctx.displayMode}
       fontSize={ctx.fontSize}
+      onToggleCollapse={ctx.onToggleCollapse}
       onToggleDescendants={ctx.onToggleDescendants}
       onToggleAncestors={ctx.onToggleAncestors}
       onPointerDown={ctx.onCouplePointerDown}

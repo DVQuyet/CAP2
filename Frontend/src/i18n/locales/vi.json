@@ -2336,6 +2336,7 @@
       "stepsLabel": "Các bước nhập GEDCOM",
       "stepLabel": "Bước {{step}}/5 · {{name}}",
       "file": "Tệp GEDCOM",
+      "noFile": "Chưa chọn tệp",
       "fileHint": "Chọn một tệp .ged, tối đa 5 MiB.",
       "fileDetails": "{{name}} · {{size}} KiB",
       "cancel": "Hủy",
@@ -2463,6 +2464,9 @@
     },
     "pathHighlight": {
       "banner": "Đang tô sáng đường quan hệ ({{count}} người)",
+      "step": "{{index}}/{{total}}",
+      "previous": "Người trước trên đường quan hệ",
+      "next": "Người tiếp theo trên đường quan hệ",
       "clear": "Bỏ tô sáng"
     },
     "page": {
@@ -2721,6 +2725,7 @@
         "collapse": "Thu gọn nhánh con"
       },
       "deceased": "Đã mất",
+      "livingUnknown": "Chưa rõ còn sống hay đã mất",
       "male": "Nam",
       "female": "Nữ",
       "spouses": "Vợ chồng",
@@ -3227,7 +3232,7 @@
       "leapMonth": "Tháng nhuận",
       "yearPlaceholder": "Năm",
       "approximateHint": "Ước lượng ±5 năm; mâu thuẫn ngày tháng chỉ yêu cầu xác nhận.",
-      "livingUnknown": "Không rõ",
+      "livingUnknown": "Chưa rõ",
       "deathAnniversary": "Ngày giỗ (âm lịch, dd/mm)",
       "useSuggestedAnniversary": "Dùng {{value}} theo ngày mất",
       "source": "Nguồn dữ liệu",
@@ -3433,7 +3438,8 @@
       "addChild": "Tạo thêm con",
       "addChildHint": "Tạo hồ sơ con mới và nối vào gia đình hiện tại nếu có.",
       "info": "Thông tin",
-      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có."
+      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có.",
+      "exportBranchHint": "Tải ảnh hoặc in riêng con cháu của người này."
     },
     "apiErrors": {
       "requestFailed": "Yêu cầu API thất bại",

@@ -24,21 +24,39 @@ export function createLayoutWriter({ enqueue, build, save, restore, onError }, t
 
   async function flush() {
     clearTimer();
-    if (inFlight) return inFlight;
+    if (inFlight) return inFlight.catch(() => false);
     if (!pendingLayoutCount(pending)) return true;
     const batch = build(pending);
     const version = revision;
     pending = createPendingLayout();
-    inFlight = write(batch, version);
+    return track(write(batch, version));
+  }
+
+  // Mỗi lúc chỉ một lần ghi; xong thì hẹn gửi phần vừa thêm trong lúc ghi.
+  async function track(writing) {
+    inFlight = writing;
     try {
-      return await inFlight;
+      return await writing;
     } finally {
-      inFlight = null;
-      if (pendingLayoutCount(pending) && timer === null) {
-        if (active || lastRetry) schedule();
-        else void flush();
+      if (inFlight === writing) {
+        inFlight = null;
+        if (pendingLayoutCount(pending) && timer === null) {
+          if (active || lastRetry) schedule();
+          else void flush();
+        }
       }
     }
+  }
+
+  // Lưu bố cục thay thế (tự sắp xếp, đặt lại đường nối, tải lại): bỏ phần chưa gửi, chờ lần ghi đang chạy xong
+  // rồi mới chạy task, để thay đổi cũ không ghi đè bố cục mới. Kéo tiếp trong lúc đó thì gửi sau task.
+  function replaceLayout(task) {
+    const running = Promise.resolve(inFlight).catch(() => false);
+    resetPendingLayout();
+    return track((async () => {
+      await running;
+      return task();
+    })());
   }
 
   async function write(batch, version) {
@@ -76,5 +94,5 @@ export function createLayoutWriter({ enqueue, build, save, restore, onError }, t
     };
   }
 
-  return { attach, enqueueLayoutChanges, flushLayoutChanges: flush, resetPendingLayout };
+  return { attach, enqueueLayoutChanges, flushLayoutChanges: flush, resetPendingLayout, replaceLayout };
 }

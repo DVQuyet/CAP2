@@ -3,6 +3,7 @@ import { parentChildAgeConstraintMessage } from "./personFormRules";
 import { CANVAS_PADDING, CARD_WIDTH } from "../../model/config.js";
 import { extractCreatedPersonId, normalizePerson } from "./treePersonUtils.js";
 import { generationY } from "../../model/layout/generationRows.js";
+import { AUTO_POSITION } from "../../model/layout/newPersonPosition.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 import { passwordPolicyIssue } from "../../../../shared/utils/passwordPolicy";
 import { shouldSuppressInlineRelationError } from "./treeDialogError.js";
@@ -109,8 +110,7 @@ async function createDraftMember(member, index, baseX, generationByTemporaryId, 
     account_password: shouldCreateAccount ? member.account_password : null,
     address: member.address || null,
     note: noteParts.join("\n"),
-    tree_x: memberX,
-    tree_y: memberY,
+    ...AUTO_POSITION, // lưới bên dưới chỉ để vẽ tạm; lưu xong cây tự xếp theo quan hệ
   });
 
   const newPersonId = extractCreatedPersonId(createdResponse);

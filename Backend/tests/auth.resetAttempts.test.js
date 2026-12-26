@@ -31,16 +31,16 @@ async function reset(code) {
 
 test('hai mươi lần đoán sai gửi cùng lúc: chỉ năm lần được so mã', async (t) => {
     const compare = t.mock.method(bcrypt, 'compare');
-    fixture();
+    const { state } = fixture();
+    const realHash = state.token.code_hash;
     const results = await Promise.all(Array.from({ length: 20 }, (_, i) => reset(String(200000 + i))));
     assert.ok(results.every((res) => res.statusCode === 400));
-    assert.equal(compare.mock.callCount(), MAX);
+    assert.equal(compare.mock.calls.filter((call) => call.arguments[1] === realHash).length, MAX);
 });
 
-test('đoán lần lượt: báo số lần còn lại, sau năm lần sai thì mã đúng cũng không dùng được', async () => {
+test('đoán lần lượt: sau năm lần sai thì mã đúng cũng không dùng được', async () => {
     const { mock } = fixture();
-    assert.match((await reset('200001')).body.message, /còn 4 lần/);
-    for (let i = 2; i <= MAX; i++) await reset(`20000${i}`);
+    for (let i = 1; i <= MAX; i++) await reset(`20000${i}`);
     const late = await reset('123456');
     assert.equal(late.statusCode, 400);
     assert.match(late.body.message, /yêu cầu mã mới/);
@@ -52,4 +52,23 @@ test('mã đúng ở lần thử cuối vẫn đặt lại được mật khẩu
     state.token.failed_attempts = MAX - 1;
     assert.equal((await reset('123456')).statusCode, 200);
     assert.equal(state.token, null, 'mã bị xóa sau khi dùng');
+});
+
+test('email không có mã, mã sai, hết lượt thử và mã hết hạn trả lời y hệt nhau, đều tốn một lần so mã', async (t) => {
+    const compare = t.mock.method(bcrypt, 'compare');
+    const cases = [
+        (state) => { state.token = null; },
+        () => {},
+        (state) => { state.token.failed_attempts = MAX; },
+        (state) => { state.token.expires_at = new Date(Date.now() - 1000); },
+    ];
+    const answers = [];
+    for (const change of cases) {
+        change(fixture().state);
+        const res = await reset('200001');
+        answers.push([res.statusCode, res.body]);
+    }
+    for (const answer of answers) assert.deepEqual(answer, answers[0]);
+    assert.equal(answers[0][0], 400);
+    assert.equal(compare.mock.callCount(), cases.length);
 });

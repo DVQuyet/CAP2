@@ -110,9 +110,10 @@ export function useTreeEditorData({
 
   // Tự sắp xếp chạy một lần cho mỗi bản dữ liệu: cho vị trí từng người và vị trí thẻ tham chiếu.
   const autoLayout = useMemo(() => layoutTree(canonicalTree.people, canonicalTree.families, canonicalTree.childRows), [canonicalTree]);
+  const loadedPeople = useMemo(() => mergeManualLayout(canonicalTree.people, autoLayout.people), [autoLayout, canonicalTree]);
   const [source, setSource] = useState(autoLayout);
-  const [editedPeople, setPeople] = useState(() => mergeManualLayout(canonicalTree.people, autoLayout.people));
-  const people = source === autoLayout ? editedPeople : mergeManualLayout(canonicalTree.people, autoLayout.people);
+  const [editedPeople, setPeople] = useState(loadedPeople);
+  const people = source === autoLayout ? editedPeople : loadedPeople;
   const selection = useTreeSelection(people, canonicalTree);
   if (source !== autoLayout) {
     setSource(autoLayout);
@@ -122,7 +123,7 @@ export function useTreeEditorData({
   }
   return {
     clan, loading, reloading, onReload, layoutSettings, enableRealtime, t, language, confirm, currentAccount,
-    people, setPeople, canonicalTree, autoLayout, ...permissions, ...selection,
+    people, setPeople, loadedPeople, canonicalTree, autoLayout, ...permissions, ...selection,
     status, setStatus, constraintNotice, setConstraintNotice, billingWarning, setBillingWarning, saving, setSaving,
   };
 }

@@ -55,6 +55,11 @@
   z-index: var(--z-chat);
 }
 
+/* Màn hẹp, đang cuộn xuống: rút nút khỏi mép dưới để không đè nội dung (bàn phím focus vào thì hiện lại). */
+.ai-chat-widget.is-away:not(:has(:focus-visible)) .ai-chat-btn {
+  transform: translateY(120px);
+}
+
 /* Chừa thanh trên và khoảng cách từ đáy cửa sổ đến cạnh màn hình. */
 .ai-chat-window {
   --ai-window-bottom: calc(var(--ai-bottom) + 72px);

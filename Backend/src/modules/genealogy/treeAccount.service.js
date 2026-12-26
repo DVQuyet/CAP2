@@ -6,19 +6,20 @@ const repo = require('./treePerson.repository');
 const { TreeInputError, reject } = require('./treeInput');
 
 // Giới hạn gói do người gọi kiểm trong transaction, sau khi khóa dòng họ.
-async function newAccount(email, password, creatingPerson) {
+async function newAccount(email, password, creatingPerson, connection) {
     if (!email) reject(400, creatingPerson
         ? 'Người còn sống cần có email để tạo tài khoản'
         : 'Can nhap email de tao tai khoan thanh vien.');
     const weak = weakPasswordBody(password, { email });
     if (weak) throw new TreeInputError(400, weak);
-    if (await repo.emailTaken(email)) reject(400, creatingPerson
+    if (await repo.emailTaken(email, connection)) reject(400, creatingPerson
         ? 'Email này đã tồn tại trong hệ thống'
         : 'Email nay da ton tai trong he thong.');
     return { email, password, roleId: ROLE_IDS[MEMBER] };
 }
 
-async function planAccountUpdate(personId, person, body, user, scope) {
+// connection: transaction đang giữ khóa hồ sơ người này.
+async function planAccountUpdate(connection, personId, person, body, user, scope) {
     if (!Object.hasOwn(body, 'role_id') || body.role_id === null || body.role_id === '') return null;
     if (scope !== 'all') reject(403, 'Khong duoc doi vai tro trong che do temporary edit.');
     if (!isAdmin(user) && !isManager(user)) reject(403, 'Ban khong co quyen doi vai tro thanh vien.');
@@ -26,14 +27,14 @@ async function planAccountUpdate(personId, person, body, user, scope) {
     if (!isRoleId(rid, MANAGER) && !isRoleId(rid, MEMBER)) {
         reject(400, 'Vai tro chi ho tro 2 - toc truong hoac 3 - thanh vien.');
     }
-    const target = await repo.accountForPerson(personId);
+    const target = await repo.accountForPerson(personId, connection);
     if (!target) {
         if (!isRoleId(rid, MEMBER)) {
             reject(400, 'Thanh vien chua co tai khoan chi co the bo sung o vai tro thanh vien.');
         }
         if (person.is_living !== 1) reject(400, 'Chi tao tai khoan cho thanh vien con song.');
         const email = String(body.account_email || '').trim().toLowerCase();
-        return newAccount(email, String(body.account_password || ''), false);
+        return newAccount(email, String(body.account_password || ''), false, connection);
     }
     // Như màn hình tài khoản: vai trò Admin không đổi ở đây, kể cả bởi admin.
     if (isRoleId(target.role_id, ADMIN)) reject(403, 'Khong doi duoc vai tro cua tai khoan Admin.');

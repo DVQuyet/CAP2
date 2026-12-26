@@ -1,6 +1,4 @@
-// Đã mất: có ngày mất hoặc được đánh dấu is_living = 0; null/bỏ trống là chưa rõ (cùng quy tắc với personFacts.js).
-const isMarkedDeceased = (person) => Boolean(person?.death_date)
-  || (person?.is_living != null && person.is_living !== "" && Number(person.is_living) === 0);
+import { isKnownDeceased } from "../model/livingStatus.js";
 
 export function getPersonHighlightState(person, options = {}) {
   const id = Number(person?.id);
@@ -16,7 +14,7 @@ export function getPersonHighlightState(person, options = {}) {
     self: Number(options.selfPersonId) === id,
     editing: editingIds.has(id),
     error: errorMap.has(id),
-    deceased: isMarkedDeceased(person),
+    deceased: isKnownDeceased(person),
     errors: errorMap.get(id) || [],
   };
 }

@@ -1,5 +1,5 @@
 // Token chỉ được kiểm lúc bắt tay, còn kết nối có thể mở cả ngày. Ngắt khi token hết hạn; giữa chừng kiểm lại định kỳ
-// để tài khoản bị khóa, đổi mật khẩu hoặc chuyển dòng họ không còn nhận sự kiện của dòng họ cũ.
+// để tài khoản bị khóa, đổi mật khẩu, đổi vai trò hoặc chuyển dòng họ không còn nhận sự kiện theo quyền cũ.
 // Client tự nối lại một lần bằng token hiện hành (services/socket.js) nên người đổi họ vào đúng phòng mới.
 const { authenticateToken, getSocketAuthToken } = require('./socketAuth');
 
@@ -13,7 +13,7 @@ async function sessionEnded(socket) {
     try {
         const { user, context, status } = await authenticateToken(getSocketAuthToken(socket));
         if (!user) return status !== 503;
-        return !sameScope(context, socket.accountContext);
+        return Number(user.role_id) !== Number(socket.user.role_id) || !sameScope(context, socket.accountContext);
     } catch (error) {
         console.error('Socket recheck error:', error.message);
         return false;

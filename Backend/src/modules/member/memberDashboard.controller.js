@@ -16,7 +16,20 @@ const {
 } = require("./memberAccount.helpers");
 const { ensureTaskTables } = require("./memberTasks.helpers");
 const { findAssignedTasks } = require("./memberTask.repository");
+const { notificationScope } = require("./memberNotification.scope");
 const { buildFamilyTree } = require("./memberTree.service");
+
+// Ảnh chưa duyệt chỉ chủ hồ sơ thấy trên cây của mình; người khác thấy ảnh đã duyệt.
+function withOwnPendingAvatar(people, { person_id, pending_avatar_url, pending_avatar_media_id }) {
+  if (pending_avatar_url == null && pending_avatar_media_id == null) return people;
+  return people.map((person) => (Number(person.id) !== Number(person_id) ? person : {
+    ...person,
+    avatar_url: pending_avatar_url ?? person.avatar_url,
+    avatar_media_id: pending_avatar_media_id ?? person.avatar_media_id,
+    pending_avatar_url,
+    pending_avatar_media_id,
+  }));
+}
 
 exports.getDashboard = async (req, res) => {
   try {
@@ -46,10 +59,7 @@ exports.getDashboard = async (req, res) => {
           SELECT p.id, p.display_name, p.first_name, p.middle_name, p.surname, p.generation, p.branch,
                  p.hometown, p.address, p.birth_date, p.death_date, p.is_living, p.gender,
                  p.phone, p.email,
-                 COALESCE(p.pending_avatar_url, p.avatar_url) AS avatar_url,
-                 COALESCE(p.pending_avatar_media_id, p.avatar_media_id) AS avatar_media_id,
-                 p.pending_avatar_url,
-                 p.pending_avatar_media_id,
+                 p.avatar_url, p.avatar_media_id,
                  p.bio, p.note, p.tree_x, p.tree_y, p.display_order, ${TREE_PERSON_EXTRA_COLUMNS},
                  a.id AS account_id,
                  a.role_id
@@ -65,7 +75,7 @@ exports.getDashboard = async (req, res) => {
       // Thành viên thường không nhận SĐT/email/địa chỉ của người khác, trừ những người nằm trong phạm vi khóa sửa tạm đang dùng.
       const editKey = canSeeAllContacts(req.user) ? "" : readTreeEditKeyFromRequest(req);
       const editSession = editKey ? await getTreeEditSessionForAccount(accountId, editKey) : null;
-      const peopleRows = redactContactFields(rawPeopleRows, {
+      const peopleRows = redactContactFields(withOwnPendingAvatar(rawPeopleRows, context), {
         user: req.user,
         viewerPersonId: context.person_id,
         editablePersonIds: editSession?.allowedNodeIds || [],
@@ -120,19 +130,16 @@ exports.getDashboard = async (req, res) => {
 
       assignedTasks = await findAssignedTasks(accountId, clanId);
 
+      const scope = notificationScope(accountId, context);
       const [notificationRows] = await db.query(
         `
           SELECT id, type, title, message, is_read, link_url, created_at
           FROM notifications
-          WHERE receiver_account_id = ?
-             OR (
-                  receiver_account_id IS NULL
-                  AND receiver_person_id = ?
-                )
+          WHERE ${scope.where}
           ORDER BY created_at DESC, id DESC
           LIMIT 50
         `,
-        [accountId, context.person_id || 0]
+        scope.params
       );
       notifications = notificationRows;
     }

@@ -116,3 +116,48 @@ test("Lỗi trả về sau khi đặt lại bố cục không khôi phục dữ 
   assert.equal(errors.length, 0);
   assert.equal(timers.size, 0);
 });
+
+test("Lưu bố cục thay thế bỏ phần chưa gửi, chờ lần ghi đang chạy xong rồi mới lưu", async () => {
+  const { writer, calls, timers, detach, move } = layoutSession();
+  move(40);
+  const running = writer.flushLayoutChanges();
+  move(80);
+  const full = deferred();
+  const order = [];
+  const replacing = writer.replaceLayout(() => { order.push("full"); return full.promise; });
+  assert.equal(timers.size, 0);
+  await Promise.resolve();
+  assert.deepEqual(order, []);
+  calls[0].resolve();
+  await running;
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(order, ["full"]);
+  // Kéo tiếp trong lúc bản đầy đủ đang lưu: hết giờ chờ cũng không gửi chen vào, lưu xong mới hẹn lại.
+  move(120);
+  const early = [...timers.values()][0]();
+  assert.equal(calls.length, 1);
+  full.resolve(true);
+  assert.equal(await replacing, true);
+  await early;
+  assert.equal(timers.size, 1);
+  const last = [...timers.values()][0]();
+  assert.equal(calls[1].batch.nodes[0].tree_x, 120);
+  calls[1].resolve();
+  await last;
+  detach();
+  assert.equal(calls.length, 2);
+});
+
+test("Lưu bố cục thay thế lỗi vẫn mở lại hàng đợi, không gửi lại phần đã bỏ", async () => {
+  const { writer, calls, timers, detach, move } = layoutSession();
+  move(40);
+  await assert.rejects(writer.replaceLayout(async () => { throw new Error("offline"); }));
+  assert.equal(calls.length, 0);
+  assert.equal(timers.size, 0);
+  move(80);
+  const flushed = writer.flushLayoutChanges();
+  assert.equal(calls[0].batch.nodes[0].tree_x, 80);
+  calls[0].resolve();
+  assert.equal(await flushed, true);
+  detach();
+});

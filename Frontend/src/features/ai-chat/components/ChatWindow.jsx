@@ -141,7 +141,7 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
   };
 
   return (
-    <section ref={windowRef} tabIndex={-1} className="ai-chat-window" role="dialog" aria-label={t("aiChat.windowLabel")} onKeyDown={handleKeyDown}>
+    <section ref={windowRef} tabIndex={-1} className="ai-chat-window" data-tree-cover role="dialog" aria-label={t("aiChat.windowLabel")} onKeyDown={handleKeyDown}>
       <ChatHeader hasMessages={chat.messages.length > 0} confirmClear={confirmClear} onToggleClear={() => { chat.setClearError(""); setConfirmClear((value) => !value); }} onClose={onClose} />
       <ChatMessagesPane
         listRef={listRef} onScroll={handleScroll} showWelcome={ready && !contextLoading && !needsPersonSelection && chat.messages.length === 0 && !chat.loading}
