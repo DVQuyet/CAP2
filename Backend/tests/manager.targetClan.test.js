@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const manager = require('../src/modules/manager/dashboard.controller');
+const { updateClan } = require('../src/modules/admin/admin.controller');
 const tree = require('../src/modules/genealogy/tree.controller');
 const audit = require('../src/modules/genealogy/genealogyAudit.controller');
 
@@ -45,5 +46,28 @@ test('sửa thông tin dòng họ trúng đúng họ được nêu; quản lý l
         const res = await call(manager.updateClanInfo, roleId, body, query);
         assert.equal(res.statusCode, 200, JSON.stringify(res.body));
         assert.equal(Number(mock.find(/^UPDATE clans/)[0].params.at(-1)), 9);
+    }
+});
+
+const updated = (mock) => {
+    const { sql, params } = mock.find(/^UPDATE clans/)[0];
+    return Object.fromEntries(/SET (.+) WHERE/.exec(sql)[1].split(', ').map((part, index) => [part.split(' ')[0], params[index]]));
+};
+
+test('chỉ đổi tên dòng họ: lịch sử và địa chỉ nhà thờ họ không bị xóa; gửi trống thì mới xóa', async () => {
+    for (const [body, expected] of [
+        [{ clan_name: 'Tên mới' }, { clan_name: 'Tên mới' }],
+        [{ clan_name: 'Tên mới', history: ' Từ Nghệ An ' }, { clan_name: 'Tên mới', history: 'Từ Nghệ An' }],
+        [info, { clan_name: 'Tên mới', history: null, hall_address: null }],
+    ]) {
+        const asManager = fixture();
+        assert.equal((await call(manager.updateClanInfo, 2, body)).statusCode, 200);
+        assert.deepEqual(updated(asManager), expected);
+
+        const asAdmin = fixture();
+        const res = mockRes();
+        await updateClan({ params: { clanId: '9' }, body }, res);
+        assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+        assert.deepEqual(updated(asAdmin), expected);
     }
 });
