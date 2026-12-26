@@ -30,6 +30,10 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `content.autoApprove` — nội dung/hồ sơ được duyệt tự động | — | ✓ | ✓ |
 | `system.admin` — tài khoản admin, gói cước, thanh toán và ghi âm toàn hệ thống | — | — | ✓ |
 
+Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành mọi việc trong dòng họ mình, kể cả việc do quản lý khác giao
+(trước 26/12/2026 chỉ người giao mới xác nhận hoàn thành được). Admin không giới hạn dòng họ. Quản lý không thao tác được việc đã giao ở dòng họ cũ.
+[assignedTask.repository.js](../Backend/src/modules/manager/assignedTask.repository.js)
+
 ### Khóa sửa tạm và liên hệ
 
 - Admin/manager cấp khóa cho member. Khóa gắn tài khoản, hồ sơ và dòng họ, có hạn 60 phút từ lúc cấp. Cấp khóa mới thay khóa trước của tài khoản. Backend kiểm khóa còn hạn và kiểm các hồ sơ bị tác động. Phạm vi là cùng đời, đời trên và đời dưới trong cùng họ, hoặc chỉ hồ sơ của member nếu thiếu số đời. [manager.routes.js](../Backend/src/modules/manager/manager.routes.js#L19) · [treeEditPermissions.js](../Backend/src/shared/utils/treeEditPermissions.js#L58) · [phạm vi và kiểm khóa](../Backend/src/shared/utils/treeEditPermissions.js#L169)
