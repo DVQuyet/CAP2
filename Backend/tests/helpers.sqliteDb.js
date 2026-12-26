@@ -82,7 +82,8 @@ function createSqliteDb({ dbOffsetHours = 0 } = {}) {
         if (/^SHOW COLUMNS/.test(plain)) {
             return [['visibility', 'scheduled_publish_at', 'receiver_account_id', 'profile_completed'].map((Field) => ({ Field }))];
         }
-        if (/^(CREATE|ALTER|SET TRANSACTION)|INFORMATION_SCHEMA/i.test(plain)) return [[{ present: 1 }]];
+        // Câu dựng schema và câu UPDATE ... JOIN dọn dữ liệu cũ (SQLite không có): bỏ qua.
+        if (/^(CREATE|ALTER|SET TRANSACTION|UPDATE \w+ \w+ INNER JOIN)|INFORMATION_SCHEMA/i.test(plain)) return [[{ present: 1 }]];
         const { text, flat } = expand(plain, params);
         const statement = sqlite.prepare(text);
         if (/^SELECT/i.test(text)) return [statement.all(...flat).map((row) => ({ ...row }))];

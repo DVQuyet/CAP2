@@ -1,8 +1,10 @@
 const { eventStatusSql, eventStatusParams } = require('../../shared/utils/eventStatus');
 const { parsePageParams, finishPage } = require("../../shared/utils/pagination");
 const db = require("../../config/db");
+const { isAdmin } = require("../../config/permissions");
 const { getAccountContext } = require("./memberAccount.helpers");
 const { ensureTaskTables } = require("./memberTasks.helpers");
+const { findAssignedTasks, findAssignment } = require("./memberTask.repository");
 const { emitNotificationToAccount } = require("./memberRealtime.helpers");
 const { createNotification } = require("../../shared/utils/notifications");
 const { tryDelivery } = require("../manager/notification.service");
@@ -10,43 +12,9 @@ const { tryDelivery } = require("../manager/notification.service");
 exports.getAssignedTasks = async (req, res) => {
   try {
     await ensureTaskTables();
-    const accountId = req.user.id;
-    const [rows] = await db.query(
-      `
-        SELECT
-          a.id,
-          a.task_id,
-          t.title,
-          t.description,
-          t.due_date,
-          t.created_at,
-          t.event_id,
-          e.title AS event_title,
-          e.event_date,
-          e.description AS event_description,
-          a.status,
-          a.assigned_at,
-          a.completed_at,
-          COALESCE(pm.display_name, am.email, 'Manager') AS manager_name
-        FROM manager_task_assignments a
-        INNER JOIN manager_tasks t ON t.id = a.task_id
-        LEFT JOIN events e ON e.id = t.event_id
-        INNER JOIN accounts am ON am.id = t.manager_account_id
-        LEFT JOIN people pm ON pm.id = am.person_id
-        WHERE a.member_account_id = ?
-        ORDER BY
-          CASE a.status
-            WHEN 'assigned' THEN 0
-            WHEN 'in_progress' THEN 1
-            WHEN 'completed' THEN 2
-            ELSE 3
-          END,
-          t.created_at DESC,
-          a.id DESC
-      `,
-      [accountId]
-    );
-    return res.json({ success: true, tasks: rows });
+    const context = await getAccountContext(req.user.id);
+    const tasks = await findAssignedTasks(req.user.id, context?.clan_id);
+    return res.json({ success: true, tasks });
   } catch (error) {
     console.error("getAssignedTasks(member) error:", error);
     return res.status(500).json({ success: false, message: "Lỗi lấy công việc được giao" });
@@ -113,8 +81,10 @@ exports.getAssignedEvents = async (req, res) => {
   }
 };
 
-async function notifyTaskStatus(req, task, assignmentId, status) {
-  const member = await getAccountContext(req.user.id);
+async function notifyTaskStatus(req, member, task, assignmentId, status) {
+  // Người giao đã sang họ khác thì không nhận tên thành viên và nội dung việc của họ này nữa.
+  const manager = await getAccountContext(task.manager_account_id);
+  if (!manager?.account_id || !(isAdmin(manager) || Number(manager.clan_id) === Number(member.clan_id))) return;
   const memberName = member?.display_name
     || [member?.surname, member?.middle_name, member?.first_name].filter(Boolean).join(" ")
     || `Thành viên #${task.member_account_id}`;
@@ -129,8 +99,6 @@ async function notifyTaskStatus(req, task, assignmentId, status) {
   });
   if (status !== "completed") return;
 
-  const manager = await getAccountContext(task.manager_account_id);
-  if (!manager?.account_id) return;
   const notice = {
     type: "task_completed",
     title: "Công việc đã hoàn thành",
@@ -155,24 +123,8 @@ exports.updateTaskStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: "Trạng thái không hợp lệ" });
     }
 
-    const [rows] = await db.query(
-      `
-        SELECT
-          a.id,
-          a.status,
-          a.member_account_id,
-          a.member_person_id,
-          t.id AS task_id,
-          t.title,
-          t.manager_account_id
-        FROM manager_task_assignments a
-        INNER JOIN manager_tasks t ON t.id = a.task_id
-        WHERE a.id = ? AND a.member_account_id = ?
-        LIMIT 1
-      `,
-      [assignmentId, req.user.id]
-    );
-    const task = rows[0];
+    const member = await getAccountContext(req.user.id);
+    const task = await findAssignment(assignmentId, req.user.id, member?.clan_id);
     if (!task) {
       return res.status(404).json({ success: false, message: "Không tìm thấy công việc được giao" });
     }
@@ -194,7 +146,7 @@ exports.updateTaskStatus = async (req, res) => {
     }
 
     // Trạng thái đã ghi: lỗi báo cho quản lý không được biến thành lỗi cập nhật.
-    await tryDelivery("trạng thái công việc", () => notifyTaskStatus(req, task, assignmentId, nextStatus));
+    await tryDelivery("trạng thái công việc", () => notifyTaskStatus(req, member, task, assignmentId, nextStatus));
     return res.json({ success: true, message: "Đã cập nhật trạng thái công việc" });
   } catch (error) {
     console.error("updateTaskStatus error:", error);
