@@ -29,16 +29,32 @@ async function writeFont(writer, id, font, name, stream) {
   await stream(id + 4, bytesOf(toUnicode(font)));
 }
 
+// Mục lục bấm được (bookmark): một đối tượng /Outlines rồi mỗi mục một đối tượng, nối nhau bằng /Prev, /Next.
+// items: [{ title, pageId }] đã lọc; firstId: id của đối tượng /Outlines, mục thứ i có id firstId + 1 + i.
+function writeOutline(writer, firstId, items) {
+  writer.object(firstId, `/Type /Outlines /First ${firstId + 1} 0 R /Last ${firstId + items.length} 0 R /Count ${items.length}`);
+  items.forEach(({ title, pageId }, index) => {
+    const id = firstId + 1 + index;
+    const prev = index ? ` /Prev ${id - 1} 0 R` : "";
+    const next = index < items.length - 1 ? ` /Next ${id + 1} 0 R` : "";
+    writer.object(id, `/Title ${pdfText(title)} /Parent ${firstId} 0 R${prev}${next} /Dest [${pageId} 0 R /Fit]`);
+  });
+}
+
 // pages: [{ page: { widthMm, heightMm }, ops }]; fonts: { regular, bold } từ readFont.
 // deflate(bytes) -> bytes nén zlib, null = không nén. Trả { parts, size } như buildPdf.
-export async function buildTextPdf(pages, { fonts, title = "", date = new Date(), deflate = null, onPage } = {}) {
+// outline: [{ title, page }] với page là chỉ số trang từ 0; mục trỏ ra ngoài số trang bị bỏ. Không có mục nào thì tệp không đổi.
+export async function buildTextPdf(pages, { fonts, title = "", date = new Date(), deflate = null, onPage, outline = [] } = {}) {
   if (!pages.length) throw new Error("pdf: no pages");
   const writer = createPdfWriter();
   const stream = async (id, bytes, body = "") => writer.object(id, `${body}${deflate ? "/Filter /FlateDecode" : ""}`, deflate ? await deflate(bytes) : bytes);
   const fontIds = [4, 4 + OBJECTS_PER_FONT];
   const firstPage = 4 + OBJECTS_PER_FONT * 2;
+  const outlineId = firstPage + pages.length * 2;
+  const marks = (outline || []).filter((item) => Number.isInteger(item?.page) && item.page >= 0 && item.page < pages.length)
+    .map((item) => ({ title: item.title, pageId: firstPage + item.page * 2 }));
   writer.push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
-  writer.object(1, "/Type /Catalog /Pages 2 0 R /Lang (vi) /ViewerPreferences << /PrintScaling /None /DisplayDocTitle true >>");
+  writer.object(1, `/Type /Catalog /Pages 2 0 R /Lang (vi) /ViewerPreferences << /PrintScaling /None /DisplayDocTitle true >>${marks.length ? ` /Outlines ${outlineId} 0 R /PageMode /UseOutlines` : ""}`);
   writer.object(2, `/Type /Pages /Count ${pages.length} /Kids [${pages.map((_, index) => `${firstPage + index * 2} 0 R`).join(" ")}]`);
   writer.object(3, `/Title ${pdfText(title)} /Creator ${pdfText("Gia Phả Việt")} /CreationDate ${pdfDate(date)}`);
   await writeFont(writer, fontIds[0], fonts.regular, FONT_NAMES.regular, stream);
@@ -51,5 +67,6 @@ export async function buildTextPdf(pages, { fonts, title = "", date = new Date()
     writer.object(id, `/Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(width)} ${num(height)}] /Resources << /Font << /F1 ${fontIds[0]} 0 R /F2 ${fontIds[1]} 0 R >> >> /Contents ${id + 1} 0 R`);
     await stream(id + 1, bytesOf(opsToPdf(ops, fonts, height)));
   }
+  if (marks.length) writeOutline(writer, outlineId, marks);
   return writer.finish("/Root 1 0 R /Info 3 0 R");
 }
