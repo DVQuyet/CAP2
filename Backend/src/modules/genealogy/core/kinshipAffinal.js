@@ -35,7 +35,8 @@ const affinalFromRelative = (graph, sourceId, target, relative, rel, region) => 
     }
     if (rel.category === 'ancestor') {
         if (rel.depthSource === 1) return null; // xử lý riêng (mẹ kế, cha dượng, mẹ cả, dì)
-        return `${pick(target, 'ông', 'bà', 'ông/bà')} kế (${isWife ? 'vợ' : 'chồng'} sau của ${rel.label})`;
+        // "khác", không phải "sau": người này có thể là vợ cả còn bà ruột là vợ thứ.
+        return `${pick(target, 'ông', 'bà', 'ông/bà')} kế (${pick(target, 'chồng', 'vợ', 'vợ/chồng')} khác của ${rel.label})`;
     }
     return `${pick(target, 'chồng', 'vợ', 'vợ/chồng')} của ${rel.label}`;
 };
@@ -53,7 +54,7 @@ const stepParentTerm = (graph, sourceId, target, parentId, now) => {
         const ownRank = ownFamily.wife_rank;
         const targetRank = targetFamily.wife_rank;
         if (ownRank && targetRank && targetRank < ownRank) {
-            return { label: 'mẹ cả', genealogyLabel: `vợ cả của cha (${labelOf(parent)})` };
+            return { label: 'mẹ cả', genealogyLabel: `${targetRank === 1 ? 'vợ cả' : `vợ thứ ${targetRank}`} của cha (${labelOf(parent)})` };
         }
         const ownInterval = unionInterval(graph, ownFamily, now);
         const targetInterval = unionInterval(graph, targetFamily, now);

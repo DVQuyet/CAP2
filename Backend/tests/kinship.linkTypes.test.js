@@ -1,4 +1,4 @@
-// Xưng hô qua liên kết con nuôi dưỡng (foster) và con riêng (step) khi cây không ghi liên kết nào khác.
+// Xưng hô qua liên kết con nuôi dưỡng (foster), con riêng (step) khi cây không ghi liên kết nào khác, và vợ khác của ông, cha.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../src/modules/genealogy/core');
@@ -61,4 +61,19 @@ test('đã ghi mẹ ruột thì giữ "con riêng của vợ", mẹ ruột khôn
     assert.deepEqual([label(graph, 4, 1), label(graph, 1, 4)], ['cha dượng', 'con riêng của vợ']);
     assert.deepEqual([label(graph, 4, 2), label(graph, 2, 4)], ['mẹ', 'con trai']);
     assert.equal(label(graph, 4, 3), 'anh trai cùng mẹ khác cha');
+});
+
+// Nguồn: familyHandlers.js (hạng 1 là vợ cả, hạng khác là vợ thứ). Cách gọi "mẹ cả" với vợ hai còn chờ xác nhận.
+test('vợ khác của ông và của cha: phần mô tả không nói sai thứ tự', () => {
+    const graph = core.buildKinshipGraph({
+        people: [1, 2, 3, 4, 5, 6].map((id) => ({ id, gender: [1, 5].includes(id) ? MALE : FEMALE })),
+        families: [
+            { id: 10, father_id: 1, mother_id: 2, wife_rank: 1 }, { id: 11, father_id: 1, mother_id: 3, wife_rank: 2 },
+            { id: 12, father_id: 1, mother_id: 4, wife_rank: 3 }, { id: 13, father_id: 5 },
+        ],
+        children: [{ family_id: 12, person_id: 5 }, { family_id: 13, person_id: 6 }],
+    });
+    const kin = (from, to) => core.describeKinship(graph, from, to);
+    assert.equal(kin(6, 2).label, 'bà kế (vợ khác của ông nội)');
+    assert.deepEqual([2, 3].map((id) => kin(5, id).genealogyLabel.split(' (')[0]), ['vợ cả của cha', 'vợ thứ 2 của cha']);
 });
