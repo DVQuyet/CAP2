@@ -80,13 +80,14 @@ function clearLoginFailures(email) {
     if (key) loginFailuresByEmail.reset(key);
 }
 
-// Chặn dò mật khẩu hiện tại bằng một token bị lộ.
+// Chặn dò mật khẩu hiện tại bằng một token bị lộ. Lưu hồ sơ chỉ tính lượt khi có gửi mật khẩu hiện tại (đổi email), chung bộ đếm.
 const passwordChangeRateLimit = createRateLimit({
     name: 'password-change',
     windowMs: envNumber('PASSWORD_CHANGE_RATE_LIMIT_WINDOW_MS', 15 * MINUTE),
     max: envNumber('PASSWORD_CHANGE_RATE_LIMIT_MAX', 10),
     keyGenerator: byAccount,
 });
+const emailChangeRateLimit = (req, res, next) => (req.body?.current_password ? passwordChangeRateLimit(req, res, next) : next());
 
 module.exports = {
     createAuthRateLimit,
@@ -96,9 +97,7 @@ module.exports = {
     forgotPasswordRateLimit,
     resetPasswordRateLimit: [createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }), requirePlainEmail],
     oauthExchangeRateLimit: createRateLimit({ name: 'oauth-exchange', windowMs: DEFAULT_WINDOW_MS, max: 30 }),
-    passwordChangeRateLimit,
-    // Lưu hồ sơ chỉ tính lượt khi có gửi mật khẩu hiện tại (đổi email), chung bộ đếm với đổi mật khẩu.
-    emailChangeRateLimit: (req, res, next) => (req.body?.current_password ? passwordChangeRateLimit(req, res, next) : next()),
+    passwordChangeRateLimit, emailChangeRateLimit,
     // Upload ảnh/video/ghi âm đều vào MySQL LONGBLOB nên cần chặn spam làm phình DB.
     uploadRateLimit: createRateLimit({
         name: 'upload',

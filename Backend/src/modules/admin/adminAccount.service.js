@@ -41,9 +41,7 @@ async function createManagerAccount(data) {
     clan_id: bodyClanId,
   } = data;
 
-  const emailTrim = String(email || "")
-    .trim()
-    .toLowerCase();
+  const emailTrim = String(email || "").trim().toLowerCase();
   const pwd = String(password || "");
   if (!emailTrim || !pwd) {
     reject(400, "Vui lòng nhập email và mật khẩu");

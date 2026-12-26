@@ -157,9 +157,7 @@ async function createMember(user, body) {
     const emailTrim = String(email || '').trim().toLowerCase();
     const pwd = String(password || '');
     const shouldCreateAccount = Boolean(pwd);
-    if (shouldCreateAccount && (!emailTrim || !pwd)) {
-        return failure(400, 'Vui lòng nhập email và mật khẩu');
-    }
+    if (shouldCreateAccount && (!emailTrim || !pwd)) return failure(400, 'Vui lòng nhập email và mật khẩu');
     const weak = shouldCreateAccount && weakPasswordBody(pwd, { email: emailTrim });
     if (weak) return { status: 400, body: weak };
     const sn = surname != null ? String(surname).trim() : '';
@@ -328,9 +326,7 @@ async function saveMemberProfile(conn, full, person, body, user) {
 
 async function updateMemberByManager(user, id, body, disconnect) {
     const targetAccountId = Number(id);
-    if (!Number.isFinite(targetAccountId)) {
-        return failure(400, 'account_id không hợp lệ');
-    }
+    if (!Number.isFinite(targetAccountId)) return failure(400, 'account_id không hợp lệ');
     const revoke = await withRelationTransaction(null, async conn => {
         const gate = await assertCanManageAccount({ user }, targetAccountId, conn, getManagedMemberFullContext);
         if (!gate.ok) throw new MemberUpdateError(gate.status, { message: gate.message });
