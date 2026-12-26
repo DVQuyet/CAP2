@@ -60,6 +60,6 @@ async function insertFamily(conn, clanId, father, mother, family) {
     return row.insertId;
 }
 
-const insertChildren = (conn, links) => insertRows(conn, 'INSERT INTO children (family_id, person_id)', links);
+const insertChildren = (conn, links) => insertRows(conn, 'INSERT INTO children (family_id, person_id, sort_order)', links);
 
 module.exports = { transaction, fields, snapshot, previewHash, reserve, finish, insertPerson, insertFamily, insertChildren };

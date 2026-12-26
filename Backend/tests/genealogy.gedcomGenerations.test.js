@@ -21,8 +21,8 @@ function database(seed) {
             return [{ insertId: id }];
         }
         if (/^INSERT INTO children/.test(sql)) {
-            for (let i = 0; i < params.length; i += 2) {
-                data.children.push({ family_id: params[i], person_id: params[i + 1], sort_order: 0, child_type: 'biological', is_primary_lineage: 1 });
+            for (let i = 0; i < params.length; i += 3) {
+                data.children.push({ family_id: params[i], person_id: params[i + 1], sort_order: params[i + 2], child_type: 'biological', is_primary_lineage: 1 });
             }
             return [{}];
         }
