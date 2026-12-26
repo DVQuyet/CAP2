@@ -208,7 +208,7 @@ function parseSummary(raw) {
         try {
             const parsed = JSON.parse(text);
             text = String(parsed.summary ?? parsed.content ?? '').trim();
-        } catch (_) { /* giữ nguyên văn bản */ }
+        } catch (_) { return null; } // JSON bị cắt giữa chừng: báo thử lại, không hiện JSON thô
     }
     text = text.replace(/\r\n/g, '\n').replace(/\*\*/g, '').trim().slice(0, 2000);
     return text || null;

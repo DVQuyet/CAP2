@@ -7,6 +7,7 @@ const postDraft = require('./postDraft.service');
 const fundSummary = require('./fundSummary.service');
 const fundController = require('../fund/fund.controller');
 const calendar = require('../calendar/calendar.controller');
+const { parseModelJson } = require('./modelJson');
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
 
 const MAX_EVENT_PROMPT_LENGTH = 2000;
@@ -15,30 +16,6 @@ const MAX_EXISTING_TASKS = 50;
 
 const VALID_EVENT_MODES = new Set(['event_create', 'task_create']);
 const VALID_GENEALOGY_INPUT_SOURCES = new Set(['text', 'voice_transcript']);
-
-function stripJsonBlock(value) {
-    return String(value || '')
-        .replace(/```json/gi, '')
-        .replace(/```/g, '')
-        .trim();
-}
-
-function parseJsonObject(value) {
-    const clean = stripJsonBlock(value);
-    if (!clean) return null;
-    try {
-        return JSON.parse(clean);
-    } catch (_) {
-        const start = clean.indexOf('{');
-        const end = clean.lastIndexOf('}');
-        if (start < 0 || end <= start) return null;
-        try {
-            return JSON.parse(clean.slice(start, end + 1));
-        } catch (_error) {
-            return null;
-        }
-    }
-}
 
 function normalizeText(value, maxLength = null) {
     const text = String(value || '').trim();
@@ -346,7 +323,7 @@ exports.generateEventFormAI = async (req, res) => {
         const aiPayload = buildEventAiPayload(body, normalizedPrompt);
         // 20 việc dài hơn 1800 token ở vài model: câu trả lời bị cắt thì JSON hỏng, nên yêu cầu trọn câu trả lời.
         const raw = await callGroq(buildEventFormPrompt(), JSON.stringify(aiPayload, null, 2), 2400, undefined, { requireComplete: true });
-        const parsed = raw ? parseJsonObject(raw) : null;
+        const parsed = raw ? parseModelJson(raw) : null;
         if (!parsed) {
             // Không trả form giả khi AI lỗi để người dùng biết cần thử lại.
             return res.status(503).json({
@@ -452,7 +429,7 @@ exports.generatePostDraftAI = async (req, res) => {
         }
 
         const userPrompt = postDraft.buildUserPrompt(eventFacts, options);
-        const raw = await llm.callGroq(postDraft.buildSystemPrompt(options), userPrompt, 900);
+        const raw = await llm.callGroq(postDraft.buildSystemPrompt(options), userPrompt, 900, undefined, { requireComplete: true });
         const draft = postDraft.parseDraft(raw);
         if (!draft) {
             return res.status(503).json({
@@ -547,11 +524,13 @@ exports.extractGenealogyAI = async (req, res) => {
 
         const aiPayload = { input_source: inputSource, prompt };
 
-        const raw = await callGroq(buildGenealogyPrompt(), JSON.stringify(aiPayload, null, 2), 2400);
-        const parsed = raw ? parseJsonObject(raw) : null;
+        const raw = await callGroq(buildGenealogyPrompt(), JSON.stringify(aiPayload, null, 2), 2400, undefined, { requireComplete: true });
+        const parsed = raw ? parseModelJson(raw) : null;
         const result = normalizeGenealogyExtractResult(parsed || {}, inputSource);
         if (!raw) {
             appendWarning(result, 'ai_model_unavailable', 'Chưa cấu hình GROQ_API_KEY hoặc AI tạm thời không phản hồi.', []);
+        } else if (!Array.isArray(parsed?.members)) {
+            appendWarning(result, 'ai_response_invalid', 'AI trả kết quả dở dang nên chưa trích xuất được. Vui lòng thử lại hoặc chia đoạn mô tả ngắn hơn.', []);
         }
         return res.json(result);
     } catch (error) {

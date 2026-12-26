@@ -2,6 +2,7 @@
 // khi soạn cho sự kiện, server tự đọc dữ kiện sự kiện (không tin dữ kiện client gửi). Kết quả chỉ là bản nháp.
 const db = require('../../config/db');
 const calendar = require('../calendar/calendar.controller');
+const { parseModelJson, looksLikeJson } = require('./modelJson');
 const { toIsoDate } = require('../calendar/lunarConversion');
 
 const MAX_IDEA_LENGTH = 1000;
@@ -142,12 +143,8 @@ function buildUserPrompt(eventFacts, options) {
 function parseDraft(raw) {
     const text = String(raw || '').replace(/```json/gi, '').replace(/```/g, '').trim();
     if (!text) return null;
-    let parsed = null;
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-        try { parsed = JSON.parse(text.slice(start, end + 1)); } catch (_) { parsed = null; }
-    }
+    const parsed = parseModelJson(text);
+    if (!parsed && looksLikeJson(text)) return null; // JSON bị cắt: báo thử lại, không đưa JSON thô làm bản nháp
     let title;
     let content;
     if (parsed && typeof parsed === 'object') {

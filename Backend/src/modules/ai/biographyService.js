@@ -8,23 +8,11 @@ const { assertCanManagePersonId } = require('../manager/managerClan.service');
 const { assertTreeMutationPermission } = require('../../shared/utils/treeEditPermissions');
 const { buildBiographyPrompt, buildBiographyUserContent } = require('./biographyPrompt');
 const { buildTemplateBiography } = require('./biographyTemplate');
+const { parseModelJson } = require('./modelJson');
 
 const MODEL_OPTIONS = { timeout: Number(process.env.BIOGRAPHY_TIMEOUT_MS || 15000), maxRetries: 0 };
 const MAX_DRAFT_CHARS = 4000;
 const MAX_FACTS_USED = 12;
-
-function parseModelJson(value) {
-    const clean = String(value || '').replace(/```json/gi, '').replace(/```/g, '').trim();
-    if (!clean) return null;
-    try {
-        return JSON.parse(clean);
-    } catch (_) {
-        const start = clean.indexOf('{');
-        const end = clean.lastIndexOf('}');
-        if (start < 0 || end <= start) return null;
-        try { return JSON.parse(clean.slice(start, end + 1)); } catch (_error) { return null; }
-    }
-}
 
 // Bản nháp không được chứa thông tin liên lạc dù dữ kiện đã loại chúng (LLM có thể tự thêm).
 const CONTACT_PATTERN = /@|\d{9,}/;
