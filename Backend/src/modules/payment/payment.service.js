@@ -10,6 +10,7 @@ const {
   getSepayQrUrl,
   extractSepayContent,
   extractSepayAmount,
+  getTransferType,
   getWebhookSecret,
   fetchSepayTransactionForPayment,
 } = require('./sepay.service');
@@ -160,6 +161,15 @@ async function handleSepayWebhook(headers, payload) {
         message: 'Invalid webhook secret',
       },
     };
+  }
+
+  // Chỉ tiền vào mới xác nhận đơn. Tiền ra trả 200 để SePay không gửi lại.
+  const transferType = getTransferType(payload);
+  if (transferType === 'out') {
+    return { body: { success: true, message: 'Đã bỏ qua giao dịch tiền ra.' } };
+  }
+  if (transferType !== 'in') {
+    return { status: 400, body: { success: false, message: 'Loại giao dịch của webhook không hợp lệ.' } };
   }
 
   await ensurePaymentPurchaseColumns();

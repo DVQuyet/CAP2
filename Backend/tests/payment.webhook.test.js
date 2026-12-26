@@ -48,3 +48,43 @@ test('sai secret bị từ chối trước khi đọc hay ghi DB', async () => {
         assert.equal(mock.calls.length, 0);
     }
 });
+
+test('giao dịch tiền ra không đổi đơn, không kích hoạt gói và trả 200 để SePay không gửi lại', async () => {
+    for (const fields of [{ transferType: 'out' }, { transferType: 'OUT' }, { transferType: undefined, transfer_type: 'out' }]) {
+        const mock = setup();
+        const res = await webhook(fields);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.success, true);
+        assert.ok(!res.body.purchase);
+        assert.equal(mock.calls.length, 0);
+    }
+});
+
+test('loại giao dịch lạ không kích hoạt gói và không báo thành công', async () => {
+    const mock = setup();
+    const res = await webhook({ transferType: 'unknown' });
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(mock.calls.length, 0);
+});
+
+test('tiền vào kích hoạt gói một lần; SePay gửi lại không cộng hạn lần nữa', async () => {
+    const mock = setup();
+    const first = await webhook();
+    assert.equal(first.statusCode, 200);
+    assert.equal(first.body.purchase.amount_vnd, 100000);
+    assert.equal(activations(mock), 2);
+    const second = await webhook();
+    assert.equal(second.statusCode, 200);
+    assert.ok(!second.body.purchase);
+    assert.equal(activations(mock), 2);
+});
+
+test('số tiền 0, âm hoặc không phải số bị từ chối', async () => {
+    for (const transferAmount of [0, -1, 'hai']) {
+        const mock = setup();
+        const res = await webhook({ transferAmount });
+        assert.equal(res.statusCode, 400);
+        assert.equal(activations(mock), 0);
+    }
+});

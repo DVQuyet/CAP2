@@ -53,6 +53,11 @@ function extractSepayAmount(payload = {}) {
   );
 }
 
+// SePay gửi 'in' (tiền vào) hoặc 'out' (tiền ra). Thiếu trường thì coi là tiền vào, như khi đối soát giao dịch.
+function getTransferType(payload = {}) {
+  return String(payload.transferType || payload.transfer_type || 'in').trim().toLowerCase();
+}
+
 function getWebhookSecret(headers, payload = {}) {
   const authorization = String(headers['authorization'] || '').trim();
 
@@ -181,6 +186,7 @@ module.exports = {
   getSepayQrUrl,
   extractSepayContent,
   extractSepayAmount,
+  getTransferType,
   getWebhookSecret,
   normalizeTransactionContent,
   getTransactionAmountIn,
