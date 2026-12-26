@@ -3373,7 +3373,8 @@
       "addChild": "Add a child",
       "addChildHint": "Create a new child profile and attach it to the current family, if any.",
       "info": "Details",
-      "infoHint": "Edit personal details or link an existing spouse, child or parent."
+      "infoHint": "Edit personal details or link an existing spouse, child or parent.",
+      "exportBranchHint": "Download or print only this person's descendants."
     },
     "apiErrors": {
       "requestFailed": "API request failed",

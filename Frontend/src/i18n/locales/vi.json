@@ -3373,7 +3373,8 @@
       "addChild": "Tạo thêm con",
       "addChildHint": "Tạo hồ sơ con mới và nối vào gia đình hiện tại nếu có.",
       "info": "Thông tin",
-      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có."
+      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có.",
+      "exportBranchHint": "Tải ảnh hoặc in riêng con cháu của người này."
     },
     "apiErrors": {
       "requestFailed": "Yêu cầu API thất bại",
