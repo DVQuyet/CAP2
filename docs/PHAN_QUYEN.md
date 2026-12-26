@@ -155,7 +155,7 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
 2. Người cùng dòng họ ghi trên tệp: xem được ảnh đại diện. Ảnh bài viết và tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
 3. Người thấy được một dòng dữ liệu trong họ mình đang dùng tệp (theo id hoặc theo URL đã lưu):
    - hồ sơ trên cây, bài viết đã duyệt, mã QR đợt quỹ: cả họ; bài chờ duyệt hoặc bị từ chối: tác giả và quản lý;
-   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ);
+   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ); danh sách người được chọn chỉ có tác dụng khi kỷ niệm đang ở chế độ chọn người đọc, riêng tư thì chỉ tác giả và quản lý;
    - minh chứng đóng quỹ: người nộp và quản lý; minh chứng chi: quản lý.
 4. Còn lại, kể cả chưa đăng nhập hoặc chỉ có khóa `?k=`: trả 404, trừ ảnh đang hiện trên trang chủ công khai.
 
