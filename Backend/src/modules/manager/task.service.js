@@ -9,6 +9,7 @@ const {
 const { getManagerClanId } = require('./managerClan.service');
 const { isManager } = require('../../config/permissions');
 const { timeZone } = require('../../shared/utils/vietnamDate');
+const { frontendBaseUrl } = require('../../shared/utils/frontendUrl');
 let hasEnsuredTaskTables = false;
 
 const ensureManagerTaskEventLink = async() => {
@@ -105,7 +106,7 @@ const sendTaskAssignmentEmail = async({ member, title, description, dueDate, eve
         [member.surname, member.first_name].filter(Boolean).join(' ').trim() ||
         member.email;
 
-    const taskLink = `/member/tasks/${taskId}`;
+    const taskLink = `${frontendBaseUrl()}/member/tasks/${encodeURIComponent(taskId)}`;
 
     const text = [
         `Xin chào ${recipientName},`,
@@ -128,6 +129,7 @@ const sendTaskAssignmentEmail = async({ member, title, description, dueDate, eve
             ${description ? `<li><strong>Mô tả:</strong> ${escapeHtml(description)}</li>` : ''}
         </ul>
         <p>Vui lòng đăng nhập hệ thống để xem chi tiết và cập nhật trạng thái.</p>
+        <p><a href="${escapeHtml(taskLink)}">${escapeHtml(taskLink)}</a></p>
     `;
 
     await sendMail({
