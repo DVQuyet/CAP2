@@ -99,14 +99,14 @@ export function getRelatedRootViewIds(rootPersonId, people = [], families = [], 
 }
 
 export function getHiddenDescendantIds(collapsedIds = [], people = [], families = [], childRows = []) {
-  const indexes = buildFamilyIndexes(people, families, childRows);
   const hidden = new Set();
-  asArray(collapsedIds).forEach((id) => {
+  if (!asArray(collapsedIds).length) return hidden;
+  const indexes = buildFamilyIndexes(people, families, childRows);
+  collapsedIds.forEach((id) => {
     getDescendantIds(id, indexes).forEach((descendantId) => hidden.add(descendantId));
   });
   Array.from(hidden).forEach((id) => {
-    const spouses = indexes.spousesByPersonId.get(Number(id)) || new Set();
-    spouses.forEach((spouseId) => hidden.add(Number(spouseId)));
+    indexes.spousesByPersonId.get(id)?.forEach((spouseId) => hidden.add(spouseId));
   });
   return hidden;
 }
