@@ -8,7 +8,7 @@ export function sameLineage(before, after) {
     && before.every((person, index) => person.id === after[index].id && person.generation === after[index].generation));
 }
 
-export function relatedPersonIds(people, families, childRows, pathHighlight, selectedId, selectedType, selectedCoupleNode) {
+function relatedPersonIds(indexes, pathHighlight, selectedId, selectedType, selectedCoupleNode) {
   // Đang tô sáng đường quan hệ và chưa chọn gì: chỉ giữ người trên đường đi, mờ phần còn lại.
   if (pathHighlight && selectedId == null && !selectedCoupleNode) return pathHighlight.nodeIds;
   const id = Number(selectedId);
@@ -18,13 +18,11 @@ export function relatedPersonIds(people, families, childRows, pathHighlight, sel
     return ids;
   }
   if (!Number.isFinite(id) || id <= 0) return new Set();
-  const indexes = buildFamilyIndexes(people, families, childRows);
   const ids = new Set([id]);
   getAncestorIds(id, indexes).forEach((ancestorId) => ids.add(Number(ancestorId)));
   getDescendantIds(id, indexes).forEach((descendantId) => ids.add(Number(descendantId)));
   Array.from(ids).forEach((personId) => {
-    const spouses = indexes.spousesByPersonId.get(Number(personId)) || new Set();
-    spouses.forEach((spouseId) => ids.add(Number(spouseId)));
+    indexes.spousesByPersonId.get(personId)?.forEach((spouseId) => ids.add(spouseId));
   });
   return ids;
 }
@@ -64,7 +62,11 @@ export function directLineageIds(people, families, childRows) {
 }
 
 export function lineageControls(people, families, childRows) {
-  return createLineageLookup(buildFamilyIndexes(people, families, childRows));
+  const indexes = buildFamilyIndexes(people, families, childRows);
+  return {
+    ...createLineageLookup(indexes),
+    relatedIds: (path, id, type, couple) => relatedPersonIds(indexes, path, id, type, couple),
+  };
 }
 
 export function bloodLineIds(families, directLineagePersonIds, founderIds) {

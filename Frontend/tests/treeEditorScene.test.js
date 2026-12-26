@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGenerationLanes, nodeIntersectsRect, normalizeSelectionRect } from "../src/features/tree/model/editorGeometry.js";
-import { bloodLineIds, countChildren, directLineageIds, lineageControls, relatedPersonIds } from "../src/features/tree/model/editorLineage.js";
+import { bloodLineIds, countChildren, directLineageIds, lineageControls } from "../src/features/tree/model/editorLineage.js";
 import { dragPreview } from "../src/features/tree/utils/tree-editor/dragPreview.js";
 
 test("dải đời chỉ hiện khi bật và có nhiều đời, xếp theo đời và phủ hết các thẻ", () => {
@@ -29,7 +29,7 @@ test("tô sáng người, cặp và đường quan hệ giữ đúng các tập 
   const people = [1, 2, 3, 4].map((id) => ({ id, generation: id < 3 ? 1 : 2 }));
   const families = [{ id: 10, father_id: 1, mother_id: 2 }, { id: 11, father_id: 3, mother_id: 4 }];
   const rows = [{ family_id: 10, person_id: 3 }];
-  const related = (...args) => relatedPersonIds(people, families, rows, ...args);
+  const related = lineageControls(people, families, rows).relatedIds;
   const path = { nodeIds: new Set([1, 3]) };
   assert.equal(related(path, null, "person", null), path.nodeIds);
   assert.deepEqual(related(path, 1, "person", null), new Set([1, 2, 3, 4]));
