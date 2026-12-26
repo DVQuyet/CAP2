@@ -2,16 +2,15 @@
 //   { kind, question, options: [{ id, label, hint }] }   label luôn có dấu
 // và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
-const { normalizeAccented, tokenize, sameAt, hasVietnameseMarks } = require('./text/vietnameseText');
+const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { nearMatchAnswer } = require('./nearName');
+const { pickByOrder } = require('./clarificationOrder');
 
 const KINDS = ['ambiguous_person', 'ambiguous_term', 'ambiguous_birth_order'];
 const FILLER = ['chọn', 'tôi', 'là', 'và', 'người', 'số', 'thứ', 'cái', 'bà', 'ông', 'cụ', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'con', 'của', 'sinh', 'đời', 'năm'];
-const ORDER_PREFIX = pattern('^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?(?<core>.+)$');
 // Chỉ có một người gần giống tên đã gõ ("có phải bạn hỏi ...?"): "đúng", "phải rồi", "ừ" là nhận người đó.
 const YES = pattern('^(?:dạ |vâng |ừ |ờ )?(?:đúng|phải|chính xác|vâng|ừ|ừm|ờ|dạ|ok|đúng vậy|đúng thế)(?: rồi| vậy| là người đó| người đó| ạ| nhé)*$');
-const ORDINALS = [['nhất', 1], ['đầu tiên', 1], ['hai', 2], ['ba', 3], ['tư', 4], ['bốn', 4], ['năm', 5]];
 
 function personName(person) {
     if (!person) return null;
@@ -92,14 +91,6 @@ function bestLevel(word, words) {
 
 function isFiller(token) {
     return FILLER.some((word) => sameAt(token, word));
-}
-
-// Chỉ so gần đúng số thứ tự khi gõ không dấu, tránh nhận tên "Hải" thành "hai".
-function pickByOrder(text, options) {
-    const core = ORDER_PREFIX.match(text)?.groups.core ?? text; // mẫu có dấu: "nguoi thu hai" cũng bỏ được phần đệm
-    if (/^\d{1,2}$/.test(core)) return options[Number(core) - 1] || null;
-    const ordinal = ORDINALS.find(([word]) => core === word || (!hasVietnameseMarks(core) && sameAt(core, word)));
-    return ordinal ? options[ordinal[1] - 1] || null : null;
 }
 
 // Câu trả lời của người dùng -> một lựa chọn. status: 'chosen' | 'ambiguous' (nhiều lựa chọn khớp như nhau) | 'none'.
