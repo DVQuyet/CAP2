@@ -7,6 +7,7 @@ const postDraft = require('./postDraft.service');
 const fundSummary = require('./fundSummary.service');
 const fundController = require('../fund/fund.controller');
 const calendar = require('../calendar/calendar.controller');
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 
 const MAX_EVENT_PROMPT_LENGTH = 2000;
 const MAX_GENEALOGY_PROMPT_LENGTH = 6000;
@@ -56,7 +57,7 @@ function normalizeEventMode(value) {
 
 function fallbackEventForm(body = {}) {
     const mode = normalizeEventMode(body.mode);
-    const today = validIsoDate(body.today) || new Date().toISOString().slice(0, 10);
+    const today = validIsoDate(body.today) || vietnamToday();
     const taskCount = Number.isFinite(Number(body.requested_task_count))
         ? Math.min(Math.max(Math.round(Number(body.requested_task_count)), 1), 20)
         : 5;
@@ -141,7 +142,7 @@ function buildEventAiPayload(body, prompt) {
     return {
         mode: normalizeEventMode(body.mode),
         prompt,
-        today: validIsoDate(body.today) || new Date().toISOString().slice(0, 10),
+        today: validIsoDate(body.today) || vietnamToday(),
         requested_task_count: body.requested_task_count,
         current_event: pickEventFields(body.current_event),
         existing_tasks: existingTasks

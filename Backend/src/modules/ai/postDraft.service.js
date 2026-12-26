@@ -2,6 +2,7 @@
 // khi soạn cho sự kiện, server tự đọc dữ kiện sự kiện (không tin dữ kiện client gửi). Kết quả chỉ là bản nháp.
 const db = require('../../config/db');
 const calendar = require('../calendar/calendar.controller');
+const { toIsoDate } = require('../calendar/lunarConversion');
 
 const MAX_IDEA_LENGTH = 1000;
 const MAX_TITLE_LENGTH = 255;
@@ -22,7 +23,8 @@ const clean = (value) => {
 };
 
 function formatIsoDate(value) {
-    const raw = value instanceof Date ? value.toISOString() : value;
+    // Cột DATE: mysql2 trả nửa đêm giờ địa phương, toISOString() sẽ lùi một ngày ở giờ +7.
+    const raw = value instanceof Date ? toIsoDate(value) : value;
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || ''));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
 }
