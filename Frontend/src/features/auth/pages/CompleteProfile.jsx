@@ -6,6 +6,7 @@ import DateInput from "../../../shared/components/DateInput";
 import HometownInput from "../../../shared/components/HometownInput";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession, getStoredUser } from "../../../shared/utils/auth";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import "./invite.css";
 
@@ -66,7 +67,7 @@ export default function CompleteProfile() {
       await ensureMediaToken();
       navigate(dashboardPath(result.user), { replace: true });
     } catch (error) {
-      setMessage(error?.message || t("auth.completeProfile.saveFailed"));
+      setMessage(friendlyErrorMessage(error, t));
     } finally {
       setSaving(false);
     }

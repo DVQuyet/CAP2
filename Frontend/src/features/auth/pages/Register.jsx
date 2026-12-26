@@ -10,6 +10,7 @@ import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import useDelayedAction from "../../../shared/hooks/useDelayedAction.js";
 import useRequestScope from "../../../shared/hooks/useRequestScope.js";
+import { rateLimitMessage } from "../../../shared/utils/friendlyError.js";
 import { passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
 import termsText from "./terms.txt?raw";
 import privacyText from "./privacy.txt?raw";
@@ -205,7 +206,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
         navigate("/waiting");
       }, 650);
     } catch (err) {
-      if (isCurrent(scope)) setError(weakPasswordErrorMessage(t, err) || err?.message || t("auth.register.failed"));
+      if (isCurrent(scope)) setError(weakPasswordErrorMessage(t, err) || rateLimitMessage(err, t) || err?.message || t("auth.register.failed"));
     } finally {
       if (isCurrent(scope)) setLoading(false);
     }

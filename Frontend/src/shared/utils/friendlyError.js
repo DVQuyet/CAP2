@@ -1,5 +1,6 @@
 // Đổi lỗi kỹ thuật thành khóa i18n thân thiện (common.states.error.*), không bao giờ lộ "Network Error"/"Request failed...".
 // Chi tiết kỹ thuật chỉ ghi ra console.
+import { codedErrorMessage } from "./apiErrorCodes.js";
 import { weakPasswordErrorMessage } from "./passwordPolicy.js";
 
 const TECHNICAL_MESSAGE = /network ?error|failed to fetch|load failed|request failed|status code|networkerror|timeout|aborted|unexpected token|<!doctype/i;
@@ -32,6 +33,8 @@ export function friendlyErrorMessage(error, t) {
   if (weakPassword) return weakPassword;
   const rateLimited = rateLimitMessage(error, t);
   if (rateLimited) return rateLimited;
+  const coded = codedErrorMessage(error, t);
+  if (coded) return coded;
   if (status >= 400 && status < 500 && message && !TECHNICAL_MESSAGE.test(message)) return message;
   return t(friendlyErrorKey(error));
 }

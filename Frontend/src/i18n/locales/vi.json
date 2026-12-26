@@ -732,7 +732,6 @@
     "completeProfile": {
       "nameRequired": "Vui lòng nhập họ và tên.",
       "genderRequired": "Vui lòng chọn giới tính.",
-      "saveFailed": "Không thể lưu hồ sơ.",
       "title": "Hoàn thiện hồ sơ cá nhân",
       "account": "Tài khoản: {{email}}",
       "subtitle": "Nhập thông tin tối thiểu để vào hệ thống.",
@@ -748,9 +747,7 @@
     },
     "invite": {
       "missingToken": "Liên kết lời mời thiếu token.",
-      "invalid": "Lời mời không hợp lệ hoặc đã hết hạn.",
       "passwordMismatch": "Mật khẩu xác nhận không khớp.",
-      "acceptFailed": "Không thể chấp nhận lời mời.",
       "title": "Chấp nhận lời mời",
       "subtitle": "Tạo mật khẩu cho tài khoản được mời vào CAP2/Gia phả Việt.",
       "checking": "Đang kiểm tra lời mời...",
@@ -861,6 +858,18 @@
       "passwordChangeFailed": "Không thể đổi mật khẩu.",
       "noAvatarSelected": "Chưa chọn ảnh",
       "clickEditAvatar": "Bấm để chỉnh sửa ảnh"
+    },
+    "apiErrorCodes": {
+      "personLimit": "Gói {{plan}} cho tối đa {{limit}} người, dòng họ đang có {{current}} người. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "personLimitPlain": "Dòng họ đã đủ số người của gói đang dùng. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "accountLimit": "Gói {{plan}} cho tối đa {{limit}} tài khoản đăng nhập, dòng họ đang dùng {{current}}. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "accountLimitPlain": "Dòng họ đã đủ số tài khoản đăng nhập của gói đang dùng. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "noSubscription": "Dòng họ chưa có gói sử dụng. Người quản lý dòng họ cần chọn gói ở trang Gói dịch vụ.",
+      "subscriptionExpired": "Gói sử dụng của dòng họ đã hết hạn. Người quản lý dòng họ cần gia hạn để thêm người hoặc tài khoản.",
+      "clanMoveWithRelations": "Không thể vừa chuyển dòng họ vừa đổi quan hệ trong một lần lưu. Hãy chuyển dòng họ trước, rồi thêm quan hệ trong cây của dòng họ mới.",
+      "accountInOtherClan": "Email này đã có hồ sơ ở dòng họ khác. Hãy nhờ quản trị viên chuyển dòng họ trước khi nhận lời mời.",
+      "fileTooLarge": "Tệp quá lớn: máy chủ chỉ nhận mỗi tệp tối đa {{limit}}. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm.",
+      "fileTooLargePlain": "Tệp quá lớn. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm."
     }
   },
   "timeCapsule": {
@@ -1286,7 +1295,6 @@
         "loading": "Đang tóm tắt...",
         "rangeInvalid": "Hãy chọn đủ ngày bắt đầu và kết thúc (bắt đầu không sau kết thúc).",
         "unavailable": "AI chưa sẵn sàng. Bạn vẫn xem được các biểu đồ bên dưới.",
-        "error": "Không tạo được bản tóm tắt. Vui lòng thử lại.",
         "unverified": "Có số chưa khớp với số liệu quỹ: {{items}}. Hãy đối chiếu với bảng số liệu bên dưới trước khi dùng.",
         "numbersTitle": "Số liệu đã dùng ({{label}})",
         "note": "Bản tóm tắt do AI viết dựa trên số liệu trên; hãy kiểm tra trước khi đăng hoặc báo cáo.",

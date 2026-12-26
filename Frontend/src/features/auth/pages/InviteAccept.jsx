@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { acceptInvitation, verifyInvitation } from "../../../api/invitationService";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession } from "../../../shared/utils/auth";
-import { PASSWORD_MIN_LENGTH, passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { PASSWORD_MIN_LENGTH, passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import "./invite.css";
 
 const initialForm = {
@@ -38,7 +39,7 @@ export default function InviteAccept() {
         if (!cancelled) {
           setState({
             loading: false,
-            error: error?.message || t("auth.invite.invalid"),
+            error: friendlyErrorMessage(error, t),
             invitation: null,
           });
         }
@@ -80,7 +81,7 @@ export default function InviteAccept() {
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: weakPasswordErrorMessage(t, error) || error?.message || t("auth.invite.acceptFailed"),
+        error: friendlyErrorMessage(error, t),
       }));
     } finally {
       setSubmitting(false);

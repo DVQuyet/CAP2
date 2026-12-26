@@ -732,7 +732,6 @@
     "completeProfile": {
       "nameRequired": "Please enter your full name.",
       "genderRequired": "Please select your gender.",
-      "saveFailed": "Could not save your profile.",
       "title": "Complete your profile",
       "account": "Account: {{email}}",
       "subtitle": "Enter the minimum information to get started.",
@@ -748,9 +747,7 @@
     },
     "invite": {
       "missingToken": "The invitation link is missing its token.",
-      "invalid": "The invitation is invalid or has expired.",
       "passwordMismatch": "The confirmation password does not match.",
-      "acceptFailed": "Could not accept the invitation.",
       "title": "Accept invitation",
       "subtitle": "Create a password for the account you were invited to on CAP2/Gia Pha Viet.",
       "checking": "Checking the invitation...",
@@ -861,6 +858,18 @@
       "passwordChangeFailed": "Unable to change password.",
       "noAvatarSelected": "No image selected",
       "clickEditAvatar": "Click to edit image"
+    },
+    "apiErrorCodes": {
+      "personLimit": "The {{plan}} plan allows up to {{limit}} people and this clan has {{current}}. The clan manager needs to upgrade the plan to add more.",
+      "personLimitPlain": "This clan has reached the number of people its plan allows. The clan manager needs to upgrade the plan to add more.",
+      "accountLimit": "The {{plan}} plan allows up to {{limit}} login accounts and this clan is using {{current}}. The clan manager needs to upgrade the plan to add more.",
+      "accountLimitPlain": "This clan has reached the number of login accounts its plan allows. The clan manager needs to upgrade the plan to add more.",
+      "noSubscription": "This clan has no plan yet. The clan manager needs to choose one on the billing page.",
+      "subscriptionExpired": "This clan's plan has expired. The clan manager needs to renew it to add people or accounts.",
+      "clanMoveWithRelations": "You can't move someone to another clan and change their relationships in the same save. Move them first, then add relationships in the new clan's tree.",
+      "accountInOtherClan": "This email already has a profile in another clan. Ask an administrator to move it before accepting the invitation.",
+      "fileTooLarge": "This file is too large: the server accepts up to {{limit}} per file. Choose a smaller file or trim the video or recording.",
+      "fileTooLargePlain": "This file is too large. Choose a smaller file or trim the video or recording."
     }
   },
   "timeCapsule": {
@@ -1286,7 +1295,6 @@
         "loading": "Summarizing...",
         "rangeInvalid": "Pick both a start and an end date (start must not be after end).",
         "unavailable": "AI is not available. You can still use the charts below.",
-        "error": "Could not create the summary. Please try again.",
         "unverified": "Some numbers do not match the fund figures: {{items}}. Check them against the figures below before using.",
         "numbersTitle": "Figures used ({{label}})",
         "note": "This summary is written by AI from the figures above; check it before posting or reporting.",
