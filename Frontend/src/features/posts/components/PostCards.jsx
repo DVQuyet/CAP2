@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { withMediaAccess } from "../../../shared/utils/media";
 import useDialogFocus from "../../../shared/hooks/useDialogFocus.js";
-import { buildPostDescription, formatDate, getAuthorName, isVideoMedia, postCardText } from "../model/generalPosts.js";
+import { formatDate, getAuthorName, isVideoMedia, postCardText } from "../model/generalPosts.js";
 
 function getPostMediaUrl(post) {
   return withMediaAccess(String(post?.image_url || post?.media_url || "").trim());
@@ -136,6 +136,7 @@ export function PostDetailModal({
   const dialogRef = useRef(null);
   const handleKeyDown = useDialogFocus(dialogRef);
   if (!post) return null;
+  const { title, text } = postCardText(post, t);
 
   return (
     <div className="post-modal-backdrop" onMouseDown={onClose}>
@@ -156,8 +157,8 @@ export function PostDetailModal({
         </header>
 
         <div className="post-detail-body">
-          <h3>{buildPostDescription(post, t)}</h3>
-          <p>{post.content || post.description || t("posts.card.imagePost")}</p>
+          {title ? <h3>{title}</h3> : null}
+          {text ? <p>{text}</p> : null}
         </div>
 
         {getPostMediaUrl(post) && (

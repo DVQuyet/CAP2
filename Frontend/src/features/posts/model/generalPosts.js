@@ -13,15 +13,6 @@ export function formatDate(value, t) {
   return formatDateTimeVN(value);
 }
 
-export function buildPostDescription(post, t) {
-  const description = String(post?.description || "").trim();
-  if (description) return description;
-
-  const content = String(post?.content || "").trim();
-  if (!content) return t("posts.card.imagePost");
-  return content.length > 180 ? `${content.slice(0, 177)}...` : content;
-}
-
 export function getAuthorName(post, t) {
   return post?.author_name || post?.created_by_name || post?.email || t("posts.card.clanMember");
 }
