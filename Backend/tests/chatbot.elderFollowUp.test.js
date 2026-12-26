@@ -41,3 +41,17 @@ test('“dì ấy” chỉ dì vừa trả lời, không đổi chủ thể khi 
     assert.equal(resolve('Mẹ cô bé ấy là ai?', { lastQuestion: 'Cô của Vũ Hà là ai?' }), 1);
     assert.equal(resolve('Chồng dì ấy là ai?', { lastAnswerPeople: [{ ...aunt, generation: null }] }), 1);
 });
+
+for (const [i, reference] of ['bác kia', 'bác vừa nhắc', 'bác vừa nói đến'.normalize('NFD'), 'người kia'].entries()) {
+    test(`“${reference}” hỏi lại giữa các bác trước khi tìm chồng`, () =>
+        dialogue(`elder-neutral-${i}`,
+            ['Bác của Đinh Văn Lâm là ai?', /Đinh Văn Hòa, Phạm Văn Đức/],
+            [`Còn chồng ${reference}?`, /5 người hợp với .*Đinh Thị Mai/],
+            ['Mai', /chồng của Đinh Thị Mai là: Phạm Văn Đức/]));
+}
+
+test('“bác lúc nãy” không chọn chủ thể nam khi có hai đáp án nữ', () =>
+    dialogue('elder-neutral-recent',
+        ['Vợ của Đinh Văn Hòa là ai?', /Trần Thị Lan, Lê Thị Cúc/],
+        ['Còn chồng bác lúc nãy?', /2 người hợp với .*Trần Thị Lan, Lê Thị Cúc/],
+        ['Cúc'.normalize('NFD'), /chồng của Lê Thị Cúc là: Đinh Văn Hòa/]));
