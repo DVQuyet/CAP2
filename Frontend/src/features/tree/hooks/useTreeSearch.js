@@ -1,16 +1,7 @@
 import { useMemo, useState } from "react";
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
-
-export function normalizeSearchText(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
 
 function personName(person) {
   return (

@@ -17,6 +17,7 @@ import { onSocketEvent } from "../../../services/socket";
 import { avatarInitial, formatDate, fullName } from "../utils/managerData";
 import "./PendingApprovals.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { normalizeSearchText as normalizeText } from "../../../shared/utils/searchText.js";
 
 const isVideoUrl = (value = "") =>
   /[?&]media=video(?:&|$)/i.test(String(value)) ||
@@ -162,13 +163,6 @@ useEffect(() => {
   ];
 
   const currentTab = tabs.find((tab) => tab.key === activeTab) || tabs[0];
-
-  const normalizeText = (value) =>
-    String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
 
   const runAction = async (action, successMessage, id = "") => {
     setMessage("");
