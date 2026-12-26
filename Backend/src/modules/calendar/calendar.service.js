@@ -41,7 +41,7 @@ const resolveClanIdFor = async (user, requestedClanId) => {
 const readRange = (fromInput, toInput, today) => {
   const from = fromInput ? readDate(fromInput) : `${today.slice(0, 4)}-01-01`;
   const to = toInput ? readDate(toInput) : `${today.slice(0, 4)}-12-31`;
-  if (!from || !to) throw new CalendarError(400, 'Khoảng ngày xem lịch không hợp lệ.');
+  if (!from || !to || from > to) throw new CalendarError(400, 'Khoảng ngày xem lịch không hợp lệ.');
   if (daysBetween(from, to) > MAX_RANGE_DAYS) throw new CalendarError(400, 'Chỉ xem được tối đa 10 năm mỗi lần.');
   return { from, to };
 };
