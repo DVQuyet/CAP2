@@ -18,6 +18,7 @@ const { ensureTaskTables } = require("./memberTasks.helpers");
 const { findAssignedTasks } = require("./memberTask.repository");
 const { notificationScope } = require("./memberNotification.scope");
 const { buildFamilyTree } = require("./memberTree.service");
+const { getTreeRevision } = require("../genealogy/treeRevision");
 
 // Ảnh chưa duyệt chỉ chủ hồ sơ thấy trên cây của mình; người khác thấy ảnh đã duyệt.
 function withOwnPendingAvatar(people, { person_id, pending_avatar_url, pending_avatar_media_id }) {
@@ -175,6 +176,7 @@ exports.getDashboard = async (req, res) => {
       families,
       children,
       layoutSettings,
+      revision: getTreeRevision(clanId),
       familyTree,
       discoverItems,
       reminders,

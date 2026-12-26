@@ -2528,6 +2528,9 @@
       }
     },
     "title": "Family Tree",
+    "revision": {
+      "changedByOthers": "Someone else just changed the tree"
+    },
     "pathHighlight": {
       "banner": "Highlighting relationship path ({{count}} people)",
       "step": "{{index}}/{{total}}",

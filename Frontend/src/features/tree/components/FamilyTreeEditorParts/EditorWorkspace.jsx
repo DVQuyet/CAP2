@@ -10,6 +10,7 @@ import { fullName, toInt } from "../../utils/tree-editor/treePersonUtils.js";
 import TreeCanvasTitle from "./TreeCanvasTitle.jsx";
 import { MissingNextBar } from "./MissingNextBar.jsx";
 import PathBanner from "./PathBanner.jsx";
+import TreeRevisionNotice from "./TreeRevisionNotice.jsx";
 import { CenterNoticeDialog } from "./index.js";
 import { DEFAULT_TREE_TITLE_LABEL } from "../../utils/tree-editor/treeStyle.js";
 
@@ -182,7 +183,7 @@ function EditorViewport({ editor, view, layout, scene, title, drag, dialogs, lay
   );
 }
 
-function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoomIn, zoomOut }) {
+function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoomIn, zoomOut, revisionWatch }) {
   const { mobileSpeedDialActions, toolbarToolGroups, treeStyleControls } = toolbar;
   const { loading, people } = editor;
   const { scaleStore, treeDisplayMode, setTreeDisplayMode, treeFullscreen, isTreeMobile } = view;
@@ -201,6 +202,7 @@ function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoom
       {pathHighlight ? (
         <PathBanner count={pathHighlight.nodeIds.size} tour={pathTour} personById={renderPersonById} onStep={stepPath} onClear={clearPathHighlight} />
       ) : null}
+      {revisionWatch?.stale ? <TreeRevisionNotice onReload={revisionWatch.reloadNow} /> : null}
       {!loading && people.length > 0 ? (
         <TreeZoomControls
           scaleStore={scaleStore} minScale={isTreeMobile ? MOBILE_MIN_ZOOM : 0.18} maxScale={2.6} compact={isTreeMobile}
@@ -223,7 +225,7 @@ function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoom
   );
 }
 
-export function EditorWorkspace({ editor, view, layout, scene, title, drag, dialogs, layers, creation, audit, navigation, fit, toolbar, missing }) {
+export function EditorWorkspace({ editor, view, layout, scene, title, drag, dialogs, layers, creation, audit, navigation, fit, toolbar, missing, revisionWatch }) {
   const { toolbarPrimaryActions, toolbarToolGroups, treeStyleControls } = toolbar;
   const { t, canEditLimited } = editor;
   const { transformApiRef, syncView, setTransformReady, treeDisplayMode, setTreeDisplayMode, isTreeMobile } = view;
@@ -271,7 +273,7 @@ export function EditorWorkspace({ editor, view, layout, scene, title, drag, dial
               drag={drag} dialogs={dialogs} layers={layers} creation={creation} />
             <MissingNextBar missing={missing} />
             <WorkspaceControls editor={editor} view={view} scene={scene} navigation={navigation}
-              fit={fit} toolbar={toolbar} zoomIn={zoomIn} zoomOut={zoomOut} />
+              fit={fit} toolbar={toolbar} zoomIn={zoomIn} zoomOut={zoomOut} revisionWatch={revisionWatch} />
           </div>
         </>
       )}

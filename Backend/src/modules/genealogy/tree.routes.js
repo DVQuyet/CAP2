@@ -7,6 +7,7 @@ const chains = require('./treeRouteChains');
 const router = express.Router();
 
 router.get('/clans/:clanId/family-tree', chains.getFamilyTree);
+router.get('/tree-revision', chains.getTreeRevision);
 router.patch('/clans/:clanId/family-tree/layout', chains.saveClanTreeLayout);
 router.post('/people', chains.createPerson);
 router.patch('/people/layout', chains.saveTreeLayout);

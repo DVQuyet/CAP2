@@ -232,5 +232,5 @@ export function useTreeLayout(editor, view) {
 
   const resets = useLayoutReset(editor, settings, queue);
   const actions = useLayoutActions(editor, view, settings, persistFullLayout, queue.replaceLayout);
-  return { ...settings, ...resets, ...actions, enqueueLayoutChanges, saveLayoutToDatabase };
+  return { ...settings, ...resets, ...actions, enqueueLayoutChanges, saveLayoutToDatabase, hasPendingLayout: queue.hasPendingLayout };
 }
