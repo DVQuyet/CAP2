@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS `calendar_events` (
   `person_id` int DEFAULT NULL,
   `repeat_yearly` tinyint(1) NOT NULL DEFAULT '0',
   `visibility` enum('personal','global') NOT NULL DEFAULT 'global',
+  `approval_status` enum('approved','pending','rejected') NOT NULL DEFAULT 'approved',
+  `rejection_reason` varchar(500) DEFAULT NULL,
   `reminder_days` int NOT NULL DEFAULT '0',
   `reminder_sent_at` datetime DEFAULT NULL,
   `email_sent_at` datetime DEFAULT NULL,
@@ -66,6 +68,7 @@ CREATE TABLE IF NOT EXISTS `calendar_events` (
   PRIMARY KEY (`id`),
   KEY `idx_calendar_events_clan_date` (`clan_id`,`event_date`),
   KEY `idx_calendar_events_visibility` (`clan_id`,`visibility`,`event_date`),
+  KEY `idx_calendar_events_approval` (`clan_id`,`approval_status`),
   KEY `idx_calendar_events_reminder` (`reminder_sent_at`,`event_date`),
   KEY `idx_calendar_events_creator` (`creator_account_id`),
   CONSTRAINT `fk_calendar_events_creator` FOREIGN KEY (`creator_account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE

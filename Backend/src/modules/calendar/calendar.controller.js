@@ -7,6 +7,9 @@ const calendarSchema = require('./calendarSchema');
 const { mapEventRow } = require('./calendarEvent.mapper');
 const { buildYearlyPersonEvents } = require('./personAnniversary.service');
 const { convertLunar2SolarDate, solarIsoToLunar } = require('./lunarConversion');
+const { announcePendingEvent, announcePendingWithdrawn } = require('./calendarApproval.service');
+const { isPendingApproval } = require('./calendarApproval');
+const { realtime } = require('../manager/realtimeChannel');
 
 calendarSchema.forgetPersonLinkSupport();
 
@@ -51,6 +54,8 @@ const emitCalendarUpdated = (req, event, action = 'calendar_updated') => {
   }
 };
 
+const savedMessage = (event, fallback) => (isPendingApproval(event) ? 'Đã gửi sự kiện chung, chờ trưởng họ duyệt mới hiện cho cả họ.' : fallback);
+
 exports.listEvents = async (req, res) => {
   try {
     const result = await calendarService.listEvents({
@@ -69,7 +74,8 @@ exports.createEvent = async (req, res) => {
   try {
     const created = await calendarService.createEvent({ user: req.user, requestedClanId: requestedClanId(req), body: req.body });
     emitCalendarUpdated(req, created, 'calendar_event_created');
-    return res.status(201).json({ success: true, message: 'Đã tạo lịch quan trọng.', event: mapEventRow(created, req.user) });
+    await announcePendingEvent(realtime(req), created);
+    return res.status(201).json({ success: true, message: savedMessage(created, 'Đã tạo lịch quan trọng.'), event: mapEventRow(created, req.user) });
   } catch (error) {
     return sendError(res, error, { log: 'calendar createEvent error:', message: 'Lỗi tạo lịch.' });
   }
@@ -81,7 +87,8 @@ exports.updateEvent = async (req, res) => {
       user: req.user, requestedClanId: requestedClanId(req), eventId: req.params.id, body: req.body,
     });
     emitCalendarUpdated(req, updated, 'calendar_event_updated');
-    return res.json({ success: true, message: 'Đã cập nhật lịch.', event: mapEventRow(updated, req.user) });
+    await announcePendingEvent(realtime(req), updated);
+    return res.json({ success: true, message: savedMessage(updated, 'Đã cập nhật lịch.'), event: mapEventRow(updated, req.user) });
   } catch (error) {
     return sendError(res, error, { log: 'calendar updateEvent error:', message: 'Lỗi cập nhật lịch.' });
   }
@@ -91,6 +98,7 @@ exports.deleteEvent = async (req, res) => {
   try {
     const deleted = await calendarService.deleteEvent({ user: req.user, requestedClanId: requestedClanId(req), eventId: req.params.id });
     emitCalendarUpdated(req, deleted, 'calendar_event_deleted');
+    await announcePendingWithdrawn(realtime(req), deleted);
     return res.json({ success: true, message: 'Đã xóa lịch.' });
   } catch (error) {
     return sendError(res, error, { log: 'calendar deleteEvent error:', message: 'Lỗi xóa lịch.' });

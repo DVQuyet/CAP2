@@ -1463,3 +1463,14 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Tài khoản không có hồ sơ chính mà nối với hai họ thì chỉ hỏi được họ của liên kết đầu tiên, giống các trang thành viên khác | M |
 
 **Chưa kiểm:** hỏi trên trình duyệt và trên DB thật; câu đi qua Groq (bộ đo tắt Groq).
+
+## Duyệt sự kiện chung của dòng họ (nhánh `d2612c-qd-sukien`, 26/12)
+
+Đã làm: thành viên thường tạo/sửa lịch chung thì chờ trưởng họ duyệt (`calendar/calendarApproval*.js`, khung "Sự kiện chung chờ duyệt" trên trang lịch của quản lý). Phải chạy `2026_12_26_calendar_events_approval.sql` trước khi đưa mã lên.
+
+Còn mở:
+
+- Chưa thử trên trình duyệt và chưa có test tích hợp với MySQL thật cho luồng gửi – duyệt – từ chối. **S**
+- Thành viên sửa sự kiện chung đã duyệt thì bản cũ ẩn với cả họ cho tới khi duyệt lại; bị từ chối thì sự kiện thành lịch riêng của người tạo (không tự trở về bản đã duyệt trước đó). Muốn giữ bản cũ hiện trong lúc chờ thì cần bảng lưu bản nháp. **M**
+- Trợ lý tạo lịch qua chat vẫn luôn là lịch cá nhân; chưa có câu lệnh "tạo sự kiện cho cả họ". **S**
+- Sự kiện ở bảng `events` (khu Sự kiện & công việc) chỉ quản lý tạo nên không qua duyệt.

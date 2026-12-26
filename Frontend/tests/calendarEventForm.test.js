@@ -20,9 +20,16 @@ test("bỏ người gắn và tắt lặp thì gửi null / false, không bỏ t
   assert.equal(payload.repeat_yearly, false);
 });
 
-test("lịch mới: không gắn người, không lặp; thành viên luôn là lịch cá nhân", () => {
-  const payload = buildEventPayload({ ...EMPTY_EVENT_FORM, title: " Họp ", visibility: "global" }, { date: "2026-01-02", canCreateGlobal: false });
-  assert.deepEqual([payload.title, payload.person_id, payload.repeat_yearly, payload.visibility], ["Họp", null, false, "personal"]);
+test("lịch mới: không gắn người, không lặp, mặc định cá nhân; thành viên chọn cả dòng họ thì gửi global để máy chủ giữ chờ duyệt", () => {
+  const personal = buildEventPayload({ ...EMPTY_EVENT_FORM, title: " Họp " }, { date: "2026-01-02" });
+  assert.deepEqual([personal.title, personal.person_id, personal.repeat_yearly, personal.visibility], ["Họp", null, false, "personal"]);
+  assert.equal(buildEventPayload({ ...EMPTY_EVENT_FORM, title: "Họp", visibility: "global" }, { date: "2026-01-02" }).visibility, "global");
+});
+
+test("mở sửa sự kiện đang chờ duyệt: vẫn là yêu cầu cả dòng họ; sự kiện bị từ chối là lịch cá nhân cho tới khi gửi lại", () => {
+  assert.equal(eventToForm({ ...SAVED, visibility: "personal", approval_status: "pending" }, false).visibility, "global");
+  assert.equal(eventToForm({ ...SAVED, visibility: "personal", approval_status: "rejected" }, false).visibility, "personal");
+  assert.equal(eventToForm({ ...SAVED, approval_status: "approved" }, false).visibility, "global");
 });
 
 test("loại đang lưu ngoài danh sách vẫn có trong ô chọn", () => {

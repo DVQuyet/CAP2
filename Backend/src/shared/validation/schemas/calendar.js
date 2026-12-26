@@ -25,7 +25,10 @@ const calendarEventId = { id: v.id({ label: 'ID lịch', message: 'ID lịch kh�
 const createCalendarEvent = validate({ body: calendarEventBody });
 const updateCalendarEvent = validate({ params: calendarEventId, body: calendarEventBody });
 const deleteCalendarEvent = validate({ params: calendarEventId });
+// Duyệt / từ chối sự kiện chung do thành viên gửi; lý do lưu ở cột VARCHAR(500).
+const reviewCalendarEvent = validate({ params: calendarEventId });
+const rejectCalendarEvent = validate({ params: calendarEventId, body: { reason: v.string({ max: 500, label: 'lý do' }) } });
 
 module.exports = {
-    createCalendarEvent, updateCalendarEvent, deleteCalendarEvent,
+    createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, reviewCalendarEvent, rejectCalendarEvent,
 };

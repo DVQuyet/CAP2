@@ -74,13 +74,14 @@ export default function useCalendarEventForm({ t, canCreateGlobal, selectedDate,
     }
 
     const date = editingEvent?.date || editingEvent?.event_date || toDateKey(selectedDate);
-    const payload = buildEventPayload(eventForm, { date, canCreateGlobal });
+    const payload = buildEventPayload(eventForm, { date });
     setSavingScope(scope);
     try {
       setCalendarStatus(editingEvent ? t("vnCalendar.messages.updating") : t("vnCalendar.messages.saving"));
-      await sendEvent(editingEvent?.id, payload);
+      const saved = await sendEvent(editingEvent?.id, payload);
+      const scopeKey = saved?.event?.approval_status === "pending" ? "Pending" : payload.visibility === "global" ? "Global" : "Personal";
       if (isCurrent(scope)) closeEventForm();
-      report(t(payload.visibility === "global" ? "vnCalendar.messages.saveSuccessGlobal" : "vnCalendar.messages.saveSuccessPersonal"), "success");
+      report(t(`vnCalendar.messages.saveSuccess${scopeKey}`), "success");
       reload();
     } catch (error) {
       report(friendlyErrorMessage(error, t), "error");

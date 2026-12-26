@@ -73,6 +73,9 @@ const mapEventRow = (row, user = null) => {
     visibility,
     scope: visibility,
     is_global: visibility === 'global',
+    // Sự kiện chung do thành viên gửi: 'pending' (chờ trưởng họ duyệt) hoặc 'rejected'; lịch cũ không có cột là đã duyệt.
+    approval_status: row.approval_status || 'approved',
+    rejection_reason: row.approval_status === 'rejected' ? row.rejection_reason || '' : '',
     can_edit: manageable,
     can_delete: manageable,
     reminder_days: Number(row.reminder_days || 0),
