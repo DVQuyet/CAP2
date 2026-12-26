@@ -3,6 +3,7 @@ const { getManagerClanId } = require("../manager/managerClan.service");
 const { isManager } = require("../../config/permissions");
 const { finishPasswordInvite } = require("./invitationActivation.controller");
 const { ensureInvitationSchema, hashInviteToken, markExpiredInvitations } = require("./invitation.service");
+const { checkExpiry } = require("./invitationGate.service");
 const { createInvitation } = require("./invitationCreate.service");
 const { acceptInvitation, checkInvitation } = require("./invitationAccept.service");
 
@@ -44,6 +45,10 @@ exports.listInvitations = async (req, res) => {
       params
     );
 
+    // Có thể qua hạn trong lúc chờ đọc danh sách sau lần quét.
+    for (const row of rows) {
+      if (row.status === "pending" && checkExpiry(row)) row.status = "expired";
+    }
     return res.json({ success: true, invitations: rows });
   } catch (error) {
     console.error("listInvitations error:", error);

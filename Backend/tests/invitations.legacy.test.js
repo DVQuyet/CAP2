@@ -38,3 +38,21 @@ test('mời lại thu hồi cả email cũ có khoảng trắng, không ảnh h�
     assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id').map(row => row.status),
         ['revoked', 'pending', 'pending', 'pending']);
 });
+
+test('danh sách tính lại hạn sau khi đọc, giữ nguyên lời mời đã nhận hoặc thu hồi', async t => {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    const due = { ...pending, expires_at: '2030-01-01 12:00:00' };
+    state.insert('invitations', due, { ...due, status: 'revoked' },
+        { ...due, accepted_at: '2029-01-01 12:00:00' }, pending);
+    state.before = sql => {
+        if (/FROM invitations i /.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    const result = await call(state, listInvitations, 20);
+    assert.equal(result.statusCode, 200);
+    assert.equal(Date.now(), deadline);
+    const statuses = Object.fromEntries(result.body.invitations.map(row => [row.id, row.status]));
+    assert.deepEqual(statuses, { 1: 'expired', 2: 'revoked', 3: 'accepted', 4: 'pending' });
+});
