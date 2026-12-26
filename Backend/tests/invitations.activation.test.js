@@ -159,14 +159,18 @@ test('đặt mật khẩu rồi gắn Google không kích hoạt lại hồ sơ 
     assertActivation(state, before, events);
 });
 
-test('Google nhận lời mời cho tài khoản cũ thiếu hồ sơ dù cờ hoàn thiện mặc định là 1', async t => {
-    const state = fixture(t);
+function withoutPerson(state) {
     state.sqlite.exec(`
         UPDATE accounts SET person_id = NULL, profile_completed = 1 WHERE id = 12;
         DROP TABLE account_clans;
         CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT,
             status TEXT, created_at TEXT, UNIQUE (account_id, clan_id));
     `);
+}
+
+test('Google nhận lời mời cho tài khoản cũ thiếu hồ sơ dù cờ hoàn thiện mặc định là 1', async t => {
+    const state = fixture(t);
+    withoutPerson(state);
     const before = snapshot();
     const first = await social();
     assert.equal(first.user.profile_completed, 0);
@@ -218,3 +222,59 @@ for (const mode of ['mật khẩu', 'Google']) {
         assert.deepEqual(events, []);
     });
 }
+
+for (const mode of ['mật khẩu', 'Google']) {
+    test(`${mode}: link trùng không đặt lại mật khẩu khi tài khoản đang chờ hoàn thiện hồ sơ`, async t => {
+        const state = fixture(t);
+        withoutPerson(state);
+        state.sqlite.exec("UPDATE invitations SET email = ' TK12@example.test '");
+        const current = 'b'.repeat(40);
+        const pending = { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' };
+        state.insert('invitations',
+            { ...pending, clan_id: 7 },
+            { ...pending, email: 'khac@example.test' },
+            { ...pending, accepted_at: '2024-01-01 00:00:00' },
+            { ...pending, expires_at: '2020-01-01 00:00:00' },
+            { ...pending, token_hash: hashInviteToken(current), generation: 5 });
+        const before = snapshot();
+        const events = [];
+        if (mode === 'Google') await callback(t, events);
+        else {
+            const res = await call(state, acceptInvitation, null, { body: { ...body, token: current }, events });
+            assert.equal(res.statusCode, 200);
+        }
+        const account = () => state.all('SELECT password, password_changed_at, role_id FROM accounts WHERE id = 12');
+        const initial = account();
+        const replay = await call(state, acceptInvitation, null, { body, events });
+        assert.equal(replay.statusCode, 409);
+        assert.equal(replay.body.token, undefined);
+        assert.deepEqual(account(), initial);
+        assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id').map(row => row.status),
+            ['revoked', 'pending', 'pending', 'pending', 'expired', 'accepted']);
+        assert.deepEqual(snapshot(), before);
+        assert.deepEqual(events, []);
+    });
+}
+
+test('thu hồi lời mời trùng lỗi thì hoàn tác cả kích hoạt, lần thử lại chỉ báo cây một lần', async t => {
+    t.mock.method(console, 'error', () => {});
+    const state = fixture(t);
+    state.insert('invitations', { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' });
+    const events = [];
+    const before = snapshot();
+    state.fail = /^UPDATE invitations SET status = 'revoked'/;
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 500);
+    assert.deepEqual(state.all('SELECT status, password FROM accounts WHERE id = 12'),
+        [{ status: 'rejected', password: null }]);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'),
+        Array(2).fill({ status: 'pending', accepted_at: null }));
+    assert.deepEqual(events, []);
+    assert.deepEqual(snapshot(), before);
+    state.fail = null;
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 200);
+    assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id'),
+        [{ status: 'accepted' }, { status: 'revoked' }]);
+    assert.deepEqual(events.map(event => event.room), ['clan_3']);
+    assert.notEqual(getTreeRevision(3), before[3]);
+    assert.equal(getTreeRevision(7), before[7]);
+});

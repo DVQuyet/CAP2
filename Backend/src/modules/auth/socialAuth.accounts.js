@@ -3,6 +3,7 @@ const { signSocialToken, buildSocialUser, socialRegistration } = require("./soci
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { checkInvitedAccount } = require("../invitations/invitationGate.service");
+const { recordAcceptance } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
 function roleToId(role) {
@@ -76,10 +77,7 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
     }
   }
 
-  await connection.query(
-    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [invitation.id]
-  );
+  await recordAcceptance(connection, invitation);
 }
 
 async function getFreshAccount(connection, accountId, extra = {}) {

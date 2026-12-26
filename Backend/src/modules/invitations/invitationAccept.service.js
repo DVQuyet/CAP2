@@ -5,7 +5,7 @@ const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
-  hashInviteToken, markExpiredInvitations, normalizeEmail, roleToId,
+  hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
 const { beginCapacityTransaction, checkExpiry, checkInvitedAccount } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
@@ -90,10 +90,7 @@ async function acceptLocked(connection, token, password) {
   const roleId = roleToId(invitation.role);
   const { accountId, personId } = await saveAccount(connection, { existing, email, hashedPassword, roleId });
   await linkClan(connection, accountId, invitation.clan_id, personId);
-  await connection.query(
-    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [invitation.id]
-  );
+  await recordAcceptance(connection, invitation);
   return { account: await loadSessionAccount(connection, accountId, invitation) };
 }
 

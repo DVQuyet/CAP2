@@ -72,6 +72,25 @@ async function ensureInvitationSchema() {
   ensuredInvitationSchema = true;
 }
 
+async function revokePendingInvitations(connection, email, clanId) {
+  await connection.query(
+    `UPDATE invitations
+     SET status = 'revoked'
+     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending' AND accepted_at IS NULL`,
+    [normalizeEmail(email), clanId]
+  );
+}
+
+// Trong cùng giao dịch kích hoạt, đóng cả các link trùng còn sót từ trước khi mời lại có khóa.
+// Nếu chưa có hồ sơ, một link trùng vẫn có thể đặt lại mật khẩu sau lần nhận đầu tiên.
+async function recordAcceptance(connection, invitation) {
+  await connection.query(
+    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [invitation.id]
+  );
+  if (invitation.clan_id) await revokePendingInvitations(connection, invitation.email, invitation.clan_id);
+}
+
 async function markExpiredInvitations() {
   await ensureInvitationSchema();
   // expires_at do Node ghi theo giờ của tiến trình: so với giờ của Node, không so NOW() của DB (có thể khác múi giờ).
@@ -85,6 +104,8 @@ module.exports = {
   isValidEmail,
   markExpiredInvitations,
   normalizeEmail,
+  recordAcceptance,
+  revokePendingInvitations,
   roleToId,
   roleToName,
 };

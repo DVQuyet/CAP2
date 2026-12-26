@@ -5,7 +5,7 @@ const { getManagerClanId, assertClanExists } = require("../manager/managerClan.s
 const { MEMBER, isManager, isRoleId } = require("../../config/permissions");
 const {
   createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
-  markExpiredInvitations, normalizeEmail, roleToId, roleToName,
+  markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
 const { beginCapacityTransaction } = require("./invitationGate.service");
 const { findClan } = require("../manager/member.repository");
@@ -68,12 +68,7 @@ async function saveInvitation(invite, tokenHash, expiresAt) {
 }
 
 async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash, expiresAt) {
-  await connection.query(
-    `UPDATE invitations
-     SET status = 'revoked'
-     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending' AND accepted_at IS NULL`,
-    [email, clanId]
-  );
+  await revokePendingInvitations(connection, email, clanId);
   const [result] = await connection.query(
     `INSERT INTO invitations
       (email, token_hash, invited_by_account_id, clan_id, role, generation, status, expires_at)
