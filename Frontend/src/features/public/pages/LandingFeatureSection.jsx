@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import LandingFamilyTree from "./LandingFamilyTree";
 import LandingLink from "../landing/LandingLink";
+import LazyImage from "../landing/LazyImage";
 import useLandingContent from "../landing/useLandingContent";
 import { sectionOf, mergeSectionText, mergeItems, itemKey, DEFAULT_FEATURES_IMAGE, DEFAULT_DEMO_BUTTONS } from "../landing/landingContent";
 
@@ -46,7 +47,7 @@ export default function LandingFeatureSection() {
       </section>
       <section className="features-section" id="tin-tuc">
         <div className="container two-col">
-          <img src={merged.image_url} alt={merged.title} />
+          <LazyImage src={merged.image_url} alt={merged.title} />
           <div>
             <span className="section-tag">{merged.tag}</span>
             <h3>{merged.title}</h3>

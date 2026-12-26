@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import LazyImage from "../landing/LazyImage";
 import useLandingContent from "../landing/useLandingContent";
 import { sectionOf, mergeSectionText, paragraphsOf, DEFAULT_ABOUT_IMAGE } from "../landing/landingContent";
 
@@ -24,7 +25,7 @@ export default function AboutSection() {
           ))}
           <blockquote>{merged.quote}</blockquote>
         </div>
-        <img src={merged.image_url} alt={t("public.about.imageAlt")} />
+        <LazyImage src={merged.image_url} alt={t("public.about.imageAlt")} />
       </div>
     </section>
   );

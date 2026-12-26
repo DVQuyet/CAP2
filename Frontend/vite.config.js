@@ -30,7 +30,7 @@ const devServiceWorkerKillSwitch = {
 // Chunk nặng chỉ một số trang hoặc vai trò dùng: không tải nền ngay lần vào đầu, dùng tới mới lưu.
 const LAZY_CHUNKS = [
     "vendor-charts", "ManagerDashboardCharts", "FamilyTreeEditor", "ManagerGenealogy", "ClanFundPage", "TaskManagementPage",
-    "TimeCapsulePage", "BillingPage", "AccountPage", "GeneralPosts", "AIChatGateway", "manager", "en",
+    "TimeCapsulePage", "BillingPage", "AccountPage", "GeneralPosts", "AIChatGateway", "ChatWindow", "manager", "en",
 ].map((name) => `assets/${name}-*`);
 
 // Tên tệp trong /assets/ có mã băm nên lấy từ bộ nhớ là đủ. Vercel trả index.html (200) cho chunk của bản cũ đã gỡ:

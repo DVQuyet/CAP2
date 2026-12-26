@@ -1,0 +1,4 @@
+/* Thuộc tính height của ảnh chỉ để giữ tỉ lệ khung; chiều cao thật theo chiều rộng. Luật riêng của trang (cao hơn về độ ưu tiên) vẫn thắng. */
+.lazy-image {
+  height: auto;
+}

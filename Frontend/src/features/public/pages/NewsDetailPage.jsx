@@ -56,7 +56,7 @@ export default function NewsDetailPage() {
               const label = post.link_label || t("public.news.readMore");
               return (
                 <article key={itemKey(post, index)} className={`news-card feature-card ${index < 2 ? "wide-card" : "small-card"}`}>
-                  {post.image_url && <FallbackImage src={post.image_url} alt={post.title} />}
+                  {post.image_url && <FallbackImage lazy={index >= 2} src={post.image_url} alt={post.title} />}
                   <div className="news-card-body">
                     <span className="news-date">{post.meta}</span>
                     <h2>{post.title}</h2>
@@ -75,7 +75,7 @@ export default function NewsDetailPage() {
                 <div className="latest-list">
                   {latest.items.map((item, index) => (
                     <HrefWrap key={itemKey(item, index)} href={newsItemHref(item)} className="latest-item">
-                      {item.image_url && <FallbackImage src={item.image_url} alt={item.title} />}
+                      {item.image_url && <FallbackImage lazy src={item.image_url} alt={item.title} />}
                       <p>{item.title}</p>
                     </HrefWrap>
                   ))}
