@@ -93,7 +93,7 @@ function matchVietnameseKinshipRule(path = [], context = {}) {
     return vietnameseRuleMatcher.match(path, { ...context, path });
 }
 
-function describeAncestor(path, targetPerson) {
+function describeAncestor(path, targetPerson, region) {
     if (!every(path, isParent)) return null;
     if (path.length === 1 && path[0] === 'parent') {
         return genderedPerson(targetPerson, 'cha', 'mẹ');
@@ -114,7 +114,8 @@ function describeAncestor(path, targetPerson) {
         if (path[0] === 'mother' && path[1] === 'mother') return 'bà ngoại';
     }
     if (path.length === 4) {
-        return genderedPerson(targetPerson, 'cụ ông', 'cụ bà');
+        // Bốn đời là kỵ (miền Nam gọi sơ), như ancestorTerm của lõi; cụ là ba đời.
+        return region === 'south' ? genderedPerson(targetPerson, 'ông sơ', 'bà sơ') : genderedPerson(targetPerson, 'kỵ ông', 'kỵ bà', 'kỵ');
     }
     return genderedPerson(
         targetPerson,
@@ -225,7 +226,7 @@ function describeRelationshipPath(path = [], context = {}) {
     });
     if (interpreted?.label) return interpreted.label;
 
-    const direct = describeAncestor(path, targetPerson) ||
+    const direct = describeAncestor(path, targetPerson, context.region) ||
         describeDescendant(path, targetPerson) ||
         describeParentSibling(path, targetPerson) ||
         describeParentCousin(path, targetPerson) ||
