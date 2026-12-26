@@ -3,7 +3,7 @@ import { asArray } from "./treePersonUtils";
 import { buildDisplayTree } from "../../model/scene/displayTree.js";
 import { buildDisplayTreeLines } from "../../model/scene/lines.js";
 import { TREE_CARD_ORIENTATION, TREE_THEME, TREE_THEMES } from "./treeDisplayConfig";
-import { EXPORT_FRAME_PADDING, EXPORT_PADDING, EXPORT_TITLE_HEIGHT, computeContentBounds, decideRasterScale, exportFileName, normalizeExportScale } from "./treeExportMath";
+import { EXPORT_FRAME_PADDING, EXPORT_PADDING, EXPORT_TITLE_HEIGHT, computeContentBounds, decideRasterScale, exportFileName, normalizeExportScale } from "../../model/export/exportMath.js";
 import { buildTreeSvg } from "./treeExportSvg";
 import { collectAvatarSources, loadExportAvatars } from "./treeExportAvatars";
 import { withMediaAccess } from "../../../../shared/utils/media";

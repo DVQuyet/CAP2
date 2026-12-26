@@ -9,7 +9,7 @@ import {
   exportSlug,
   normalizeExportScale,
   widenBoundsToFit,
-} from "../src/features/tree/utils/tree-editor/treeExportMath.js";
+} from "../src/features/tree/model/export/exportMath.js";
 import { initialOf, wrapText } from "../src/features/tree/utils/tree-editor/treeExportTheme.js";
 import { avatarPixelSize, avatarSvg, collectAvatarSources, loadExportAvatars } from "../src/features/tree/utils/tree-editor/treeExportAvatars.js";
 

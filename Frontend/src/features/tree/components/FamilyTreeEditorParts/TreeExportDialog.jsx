@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 import { DEFAULT_TREE_EXPORT_OPTIONS, TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "../../utils/tree-editor/treeExportConfig";
-import { EXPORT_SCALES } from "../../utils/tree-editor/treeExportMath";
+import { EXPORT_SCALES } from "../../model/export/exportMath.js";
 import TreeStyleControls from "../TreeToolbarParts/TreeStyleControls";
 import { useDialogFocus } from "../../hooks/useDialogFocus.js";
 import "./TreeExportDialog.css";
