@@ -306,9 +306,8 @@ const oauthExchange = validate({
 const updateClanInfo = validate({
     body: {
         clan_name: v.string({ required: true, max: 255, label: 'tên dòng họ', message: 'Tên dòng họ không được để trống' }),
-        history: v.string({ max: 50000, label: 'lịch sử' }),
+        history: v.string({ max: 50000, label: 'lịch sử' }), clan_id: v.id({ label: 'dòng họ' }),
         hall_address: v.string({ max: 500, label: 'địa chỉ nhà thờ họ' }),
-        clan_id: v.id({ label: 'dòng họ' }),
     },
 });
 const registerClan = validate({
