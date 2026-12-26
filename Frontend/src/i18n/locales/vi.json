@@ -3291,8 +3291,6 @@
     "mentionedPeople": "Những người được nhắc tới",
     "askWho": "{{name}} là ai?",
     "limitedErrorTitle": "Bạn hỏi hơi nhanh",
-    "viewPathOnTree": "Xem đường quan hệ trên cây",
-    "relationOf": "{{target}} trong quan hệ với {{source}}",
     "askMyParents": "Cha mẹ của tôi là ai?",
     "askMyGeneration": "Tôi thuộc đời thứ mấy?",
     "askFirstGeneration": "Đời 1 gồm những ai?",

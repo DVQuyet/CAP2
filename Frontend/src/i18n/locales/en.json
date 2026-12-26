@@ -3291,8 +3291,6 @@
     "mentionedPeople": "People mentioned",
     "askWho": "Who is {{name}}?",
     "limitedErrorTitle": "You are asking a little fast",
-    "viewPathOnTree": "Show relationship on tree",
-    "relationOf": "{{target}} in relation to {{source}}",
     "askMyParents": "Who are my parents?",
     "askMyGeneration": "Which generation am I in?",
     "askFirstGeneration": "Who is in generation 1?",

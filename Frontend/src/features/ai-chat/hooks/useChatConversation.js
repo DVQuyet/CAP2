@@ -77,8 +77,6 @@ export default function useChatConversation({ context, ready, isOnline, t, onBef
     });
     try {
       const data = await askChatbot({ message: messageText, clanId: context.clanId, currentMemberId: context.currentMemberId, ...extra });
-      const nextSuggestions = normalizeSuggestions(data.suggestions, `reply-${Date.now()}`);
-      if (nextSuggestions.length) setApiSuggestions(nextSuggestions);
       setMessages((prev) => [...prev, makeLocalMessage("assistant", data.answer || t("aiChat.noAnswer"), { metadata: data, candidates: data.candidates || [] })]);
     } catch (error) {
       setMessages((prev) => [...prev, buildErrorMessage(error, messageText, extra, isOnline, t)]);
