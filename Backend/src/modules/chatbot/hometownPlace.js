@@ -25,7 +25,8 @@ const KEYS = ENTRIES.flatMap((entry) => [entry.name, ...(ALIASES.find(([name]) =
 const PREFIXES = ['tỉnh ', 'thành phố ', 'tp '];
 
 // Các mức được phép so: chữ gõ có dấu thì đúng dấu rồi sai thanh; gõ không dấu mới so không dấu.
-const foldsFor = (text) => (sentenceMode(text) === 'plain' ? [stripAll] : [(value) => value, stripTone]);
+const exact = (value) => value;
+const foldsFor = (text) => (sentenceMode(text) === 'plain' ? [stripAll] : [exact, stripTone]);
 
 // Bỏ "tỉnh", "thành phố", "TP" ở đầu; so đúng dấu để "Tĩnh Gia" không mất chữ "Tĩnh".
 function withoutPrefix(key) {
@@ -34,8 +35,8 @@ function withoutPrefix(key) {
     return prefix ? key.slice(prefix.length) : key;
 }
 
-function findKey(key, matches) {
-    for (const fold of foldsFor(key)) {
+function findKey(key, matches, folds = foldsFor(key)) {
+    for (const fold of folds) {
         const hits = KEYS.filter((item) => matches(fold(key), fold(item.key))).sort((a, b) => b.key.length - a.key.length);
         if (hits.length) return hits[0].entry;
     }
@@ -43,31 +44,36 @@ function findKey(key, matches) {
 }
 
 // Tỉnh, thành trong câu hỏi ("quê Quảng Nam", "que o tp hcm"), hoặc null khi là tên làng, xã, huyện.
-function provinceOf(text) {
+function provinceOf(text, folds = undefined) {
     const key = normalizeAccented(text);
     if (!key) return null;
     const equal = (left, right) => left === right;
-    return findKey(key, equal) || findKey(withoutPrefix(key), equal);
+    return findKey(key, equal, folds) || findKey(withoutPrefix(key), equal, folds);
 }
 
 // Tỉnh, thành của một quê quán đã ghi: phần cuối sau dấu phẩy; không có dấu phẩy thì xét tên đứng cuối ("Đức Thọ - Hà Tĩnh").
-function recordedProvince(hometown) {
+// strict: chỉ nhận tên ghi đúng dấu (câu hỏi có dấu xét mức này trước, không ai khớp mới nới ra "Hà Tỉnh", "Ha Tinh").
+function recordedProvince(hometown, { strict = false } = {}) {
     const parts = String(hometown || '').split(',').map((part) => part.trim()).filter(Boolean);
     while (parts.length > 1 && matchLevel(parts[parts.length - 1], 'Việt Nam')) parts.pop();
     const last = parts[parts.length - 1];
     if (!last) return null;
-    return provinceOf(last) || findKey(normalizeAccented(last), (left, right) => left.endsWith(` ${right}`));
+    const folds = strict ? [exact] : undefined;
+    return provinceOf(last, folds) || findKey(normalizeAccented(last), (left, right) => left.endsWith(` ${right}`), folds);
 }
 
-// "Quê Đức Thọ", "quê ở Điện Bàn, Quảng Nam": tìm cụm chữ trong cả ô quê quán, trọn từ.
-function mentionsPlace(hometown, place) {
+// "Quê Đức Thọ", "quê ở Điện Bàn, Quảng Nam": người có cụm chữ này (trọn từ) trong ô quê quán, lấy mức khớp cao nhất có người.
+function peopleMentioning(people, place) {
     const typed = normalizeAccented(place);
-    const recorded = normalizeAccented(hometown);
-    if (!typed || !recorded) return false;
-    return foldsFor(typed).some((fold) => ` ${fold(recorded)} `.includes(` ${fold(typed)} `));
+    if (!typed) return [];
+    for (const fold of foldsFor(typed)) {
+        const matched = people.filter((person) => ` ${fold(normalizeAccented(person.hometown))} `.includes(` ${fold(typed)} `));
+        if (matched.length) return matched;
+    }
+    return [];
 }
 
 // Hai tên cùng chỉ một nơi: cùng tên, hoặc chỉ đổi tên (Thừa Thiên Huế và Huế).
 const samePlace = (left, right) => left.name === right.name || (left.now === right.now && (left.renamed || left.name === left.now) && (right.renamed || right.name === right.now));
 
-module.exports = { ENTRIES, provinceOf, recordedProvince, mentionsPlace, samePlace };
+module.exports = { ENTRIES, provinceOf, recordedProvince, peopleMentioning, samePlace };

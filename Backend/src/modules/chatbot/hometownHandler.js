@@ -2,7 +2,8 @@
 // Chỉ kể người có trong đồ thị theo quyền người hỏi, chỉ đọc cột quê quán (không đụng địa chỉ hiện tại).
 // Tỉnh đã sáp nhập năm 2025: hỏi tên mới thì kể thêm người ghi tên cũ và nói rõ "nay thuộc..."; hỏi tên cũ thì chỉ người ghi tên cũ.
 const relationshipEngine = require('./relationshipEngine');
-const { provinceOf, recordedProvince, mentionsPlace, samePlace } = require('./hometownPlace');
+const { provinceOf, recordedProvince, peopleMentioning, samePlace } = require('./hometownPlace');
+const { sentenceMode } = require('./text/vietnameseText');
 const { listText } = require('./peopleListText');
 const { loadAskedPerson, peopleRefs } = require('./askedPerson');
 const { loadPeopleFields } = require('./peopleFields.repository');
@@ -10,10 +11,10 @@ const { loadPeopleFields } = require('./peopleFields.repository');
 const hasHometown = (person) => Boolean(String(person.hometown || '').trim());
 
 // Người ghi tên tỉnh khác nhưng nay cùng một đơn vị, gộp theo tên đã ghi.
-function mergedGroups(people, province) {
+function mergedGroups(people, province, options) {
     const groups = new Map();
     for (const person of people) {
-        const recorded = recordedProvince(person.hometown);
+        const recorded = recordedProvince(person.hometown, options);
         if (!recorded || recorded.now !== province.now || samePlace(recorded, province)) continue;
         if (!groups.has(recorded.name)) groups.set(recorded.name, []);
         groups.get(recorded.name).push(person);
@@ -26,13 +27,15 @@ function missingNote(people) {
     return missing ? ` (${missing} người chưa ghi quê quán nên không tính được.)` : '';
 }
 
-function describeProvince(people, province) {
-    const direct = people.filter((person) => {
-        const recorded = recordedProvince(person.hometown);
-        return recorded && samePlace(recorded, province);
-    });
+const peopleOfProvince = (people, province, options) => people.filter((person) => {
+    const recorded = recordedProvince(person.hometown, options);
+    return recorded && samePlace(recorded, province);
+});
+
+function describeProvince(people, province, options) {
+    const direct = peopleOfProvince(people, province, options);
     const isOldName = province.name !== province.now;
-    const merged = isOldName ? [] : mergedGroups(people, province);
+    const merged = isOldName ? [] : mergedGroups(people, province, options);
     const nowNote = isOldName ? ` ${province.name} nay thuộc ${province.unit}.` : '';
     const mergedText = merged.map(({ name, members }) => `${members.length} người ghi quê ${name}, nay thuộc ${province.unit}: ${listText(members)}`).join('; ');
     const all = [...direct, ...merged.flatMap((group) => group.members)];
@@ -47,8 +50,11 @@ function describeProvince(people, province) {
 // Hàm thuần: danh sách theo nơi. Tên tỉnh thì so phần cuối của quê quán; tên làng, xã, huyện thì tìm trong cả ô.
 function describeByPlace(people, place) {
     const province = provinceOf(place);
-    if (province) return describeProvince(people, province);
-    const matched = people.filter((person) => mentionsPlace(person.hometown, place));
+    if (province) {
+        const strict = sentenceMode(place) === 'plain' ? null : describeProvince(people, province, { strict: true });
+        return strict?.people.length ? strict : describeProvince(people, province);
+    }
+    const matched = peopleMentioning(people, place);
     if (!matched.length) return { answer: `Gia phả chưa ghi ai có quê quán ở "${place}".${missingNote(people)}`, people: [] };
     return { answer: `Gia phả ghi ${matched.length} người có quê quán ở "${place}": ${listText(matched)}.${missingNote(people)}`, people: matched };
 }
@@ -61,10 +67,7 @@ function describeSameHometown(people, reference, self = false) {
     const province = recordedProvince(reference.hometown);
     const intro = `Quê quán của ${who} ghi trong gia phả là ${String(reference.hometown).trim()}.`;
     const place = province ? province.name : String(reference.hometown).trim();
-    const same = others.filter((person) => {
-        const recorded = province && recordedProvince(person.hometown);
-        return province ? recorded && samePlace(recorded, province) : mentionsPlace(person.hometown, place);
-    });
+    const same = province ? peopleOfProvince(others, province) : peopleMentioning(others, place);
     const merged = province ? mergedGroups(others, province) : [];
     const mergedText = merged.length
         ? ` Nay cùng thuộc ${province.unit} còn có ${merged.map(({ name, members }) => `${members.length} người ghi quê ${name}: ${listText(members)}`).join('; ')}.`

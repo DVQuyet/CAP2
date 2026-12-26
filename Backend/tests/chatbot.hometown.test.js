@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const parser = require('../src/modules/chatbot/intentParserService');
 const { ENTRIES, provinceOf, recordedProvince } = require('../src/modules/chatbot/hometownPlace');
+const { describeByPlace } = require('../src/modules/chatbot/hometownHandler');
 const { loadPeopleFields } = require('../src/modules/chatbot/peopleFields.repository');
 const { plainLower } = require('../src/modules/chatbot/text/vietnameseText');
 const { PROVINCES } = require('../src/shared/data/vnProvinces');
@@ -63,6 +64,14 @@ test('tên làng, huyện: tìm trọn từ trong cả ô quê quán', async () 
     assert.deepEqual((await askProfile('Ai quê Hội An?')).people.map((item) => item.id), [2]);
     assert.match((await askProfile('Ai quê Hội?')).answer, /ghi 1 người/);
     assert.match((await askProfile('Ai quê Hộ?')).answer, /chưa ghi ai/);
+});
+
+test('câu có dấu: tên ghi đúng dấu trước; không ai ghi đúng thì mới nhận quê ghi sai thanh, sót dấu', () => {
+    const people = [{ id: 1, display_name: 'A', hometown: 'Đức Thọ, Hà Tĩnh' }, { id: 2, display_name: 'B', hometown: 'Hà Tỉnh' }, { id: 3, display_name: 'C', hometown: 'Nam Dinh' }];
+    const ids = (place) => describeByPlace(people, place).people.map((item) => item.id);
+    assert.deepEqual(ids('Hà Tĩnh'), [1]);
+    assert.deepEqual(ids('ha tinh'), [1, 2]);
+    assert.deepEqual(ids('Nam Định'), [3]);
 });
 
 test('thành viên thường không thấy người bị ẩn; quản lý thấy; không ai nhận địa chỉ', async () => {
