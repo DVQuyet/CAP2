@@ -187,7 +187,11 @@ exports.proposeProfileUpdate = async (req, res) => {
     const pendingAvatarMediaId =
       normalizeMediaId(avatar_media_id) || extractMediaIdFromUrl(pendingAvatarUrl);
 
-    if (pendingBio === null && pendingAvatarUrl === null && pendingAvatarMediaId === null) {
+    // Phần không gửi lần này thì giữ bản đang chờ duyệt; bản đã bị từ chối thì không đưa vào lại.
+    const sendsBio = pendingBio !== null;
+    const sendsAvatar = pendingAvatarUrl !== null || pendingAvatarMediaId !== null;
+
+    if (!sendsBio && !sendsAvatar) {
       return res.status(400).json({
         success: false,
         message: "Không có dữ liệu cập nhật",
@@ -219,13 +223,13 @@ exports.proposeProfileUpdate = async (req, res) => {
 
     await db.query(
       `UPDATE people
-       SET pending_bio = ?,
-           pending_avatar_url = ?,
-           pending_avatar_media_id = ?,
+       SET pending_bio = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_bio END,
+           pending_avatar_url = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_avatar_url END,
+           pending_avatar_media_id = CASE WHEN ? THEN ? WHEN moderation_status = 'pending' THEN pending_avatar_media_id END,
            moderation_status = 'pending',
            moderation_reason = NULL
        WHERE id = ?`,
-      [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+      [sendsBio, pendingBio, sendsAvatar, pendingAvatarUrl, sendsAvatar, pendingAvatarMediaId, context.person_id]
     );
 
     await notifyManagersAboutPendingApproval(req, {
