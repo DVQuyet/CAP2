@@ -1,5 +1,6 @@
 const { toIsoDate } = require('./lunarConversion');
 const { can } = require('../../config/permissions');
+const { isoParts, isoFromParts } = require('../../shared/utils/isoCalendar');
 
 // Chuẩn hóa dữ liệu người dùng gửi lên và dựng JSON sự kiện lịch trả cho client. Hàm thuần, không đụng DB, không đụng req/res.
 const EVENT_TYPES = new Set(['family', 'study', 'holiday', 'personal', 'lunar', 'birthday', 'death_anniversary', 'manager_event']);
@@ -10,6 +11,15 @@ const toDisplayDate = (dateValue) => {
   if (!iso) return '';
   const [year, month, day] = iso.split('-');
   return `${day}/${month}/${year}`;
+};
+
+// Ngày người dùng gửi -> YYYY-MM-DD; không đọc được hoặc không có thật (31/02) thì null.
+const readDate = (value) => {
+  const iso = toIsoDate(value);
+  if (!iso) return null;
+  const { year, month, day } = isoParts(iso);
+  const real = new Date(Date.UTC(year, month - 1, day));
+  return Number.isNaN(real.getTime()) || isoFromParts(year, month, day) !== iso ? null : iso;
 };
 
 const normalizeText = (value, max = 255) => String(value || '').trim().slice(0, max);
@@ -74,6 +84,6 @@ const mapEventRow = (row, user = null) => {
 };
 
 module.exports = {
-  toDisplayDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays,
+  toDisplayDate, readDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays,
   canManageClanCalendar, canManageCalendarEvent, mapEventRow,
 };

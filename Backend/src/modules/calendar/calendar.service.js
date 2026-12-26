@@ -7,7 +7,7 @@ const { buildManagerEventsForCalendar } = require('./managerCalendarEvents.servi
 const { buildYearlyPersonEvents } = require('./personAnniversary.service');
 const { remindOnCreate } = require('./calendarReminder.service');
 const {
-  normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays, canManageClanCalendar, canManageCalendarEvent, mapEventRow,
+  readDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays, canManageClanCalendar, canManageCalendarEvent, mapEventRow,
 } = require('./calendarEvent.mapper');
 const repository = require('./calendar.repository');
 
@@ -19,6 +19,7 @@ class CalendarError extends Error {
   }
 }
 
+const INVALID_DATE = 'Ngày lịch không hợp lệ.';
 const PERSON_NOT_IN_CLAN = 'Người được gắn với lịch không thuộc dòng họ này.';
 
 // requestedClanId chỉ có tác dụng với admin; vai trò khác luôn dùng dòng họ của mình.
@@ -85,7 +86,7 @@ const createEvent = async ({ user, requestedClanId, body }) => {
     clan_id: clanId,
     creator_account_id: user.id,
     title: normalizeText(body.title),
-    event_date: toIsoDate(body.date || body.event_date),
+    event_date: readDate(body.date || body.event_date),
     event_time: normalizeText(body.time || body.event_time, 10) || null,
     type: normalizeEventType(body.type),
     note: normalizeText(body.note, 2000) || null,
@@ -93,7 +94,7 @@ const createEvent = async ({ user, requestedClanId, body }) => {
     reminder_days: normalizeReminderDays(body.reminder_days ?? body.reminderDays),
   };
   if (!event.title) throw new CalendarError(400, 'Tên lịch không được để trống.');
-  if (!event.event_date) throw new CalendarError(400, 'Ngày lịch không hợp lệ.');
+  if (!event.event_date) throw new CalendarError(400, INVALID_DATE);
 
   const withPersonLink = await hasPersonLinkColumns();
   Object.assign(event, await readPersonLink(body, clanId, withPersonLink));
@@ -126,13 +127,14 @@ const updateEvent = async ({ user, requestedClanId, eventId: idInput, body }) =>
 
   const event = {
     title: normalizeText(body.title || existing.title),
-    event_date: toIsoDate(body.date || body.event_date || existing.event_date),
+    event_date: readDate(body.date || body.event_date || existing.event_date),
     event_time: normalizeText(body.time ?? body.event_time ?? existing.event_time, 10) || null,
     type: normalizeEventType(body.type || existing.type),
     note: normalizeText(body.note ?? existing.note, 2000) || null,
     visibility: canManageClanCalendar(user) ? normalizeVisibility(body.visibility || body.scope || existing.visibility) : 'personal',
     reminder_days: normalizeReminderDays(body.reminder_days ?? body.reminderDays ?? existing.reminder_days),
   };
+  if (!event.event_date) throw new CalendarError(400, INVALID_DATE);
   const resetReminder = event.event_date !== toIsoDate(existing.event_date) || event.reminder_days !== Number(existing.reminder_days || 0);
 
   const withPersonLink = await hasPersonLinkColumns();
