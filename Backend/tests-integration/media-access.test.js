@@ -94,9 +94,9 @@ test('kỷ niệm riêng tư, chọn người đọc, chờ duyệt: ảnh theo 
     };
     const everyone = await add('clan', 'approved');
     await expectAccess(everyone.url, { author: 200, member: 200, manager: 200, outsider: 404 });
-    for (const [visibility, status] of [['private', 'approved'], ['clan', 'pending']]) {
-        await expectAccess((await add(visibility, status)).url, { author: 200, member: 404, manager: 200, outsider: 404 });
-    }
+    // Quyết định 26/12: kỷ niệm riêng tư chỉ chủ đọc được, quản lý và admin cũng không mở được ảnh.
+    await expectAccess((await add('private', 'approved')).url, { author: 200, member: 404, manager: 404, admin: 404, outsider: 404 });
+    await expectAccess((await add('clan', 'pending')).url, { author: 200, member: 404, manager: 200, outsider: 404 });
     const selected = await add('selected', 'approved');
     await db.query('INSERT INTO family_memory_readers (memory_id, clan_id, reader_person_id) VALUES (?, ?, ?)', [selected.memory, ctx.clanA, ctx.reader.personId]);
     await expectAccess(selected.url, { author: 200, reader: 200, member: 404, manager: 200 });

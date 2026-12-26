@@ -81,8 +81,14 @@ function setupDb(rows = []) {
         }
         return [[]];
     });
-    const notices = (type) => mock.find(/^INSERT INTO notifications/).filter(({ params }) => !type || params[2] === type)
-        .map(({ params }) => ({ to: params[0], type: params[2], title: params[3], message: params[4] }));
+    // Nhắc lịch ghi nhiều người trong một câu INSERT (nhiều bộ dấu hỏi): tách lại thành từng người.
+    const rowsOf = ({ sql, params }) => {
+        const count = (sql.match(/\(\?[?, ]*\)/g) || [null]).length;
+        const width = params.length / count;
+        return Array.from({ length: count }, (_, index) => params.slice(index * width, (index + 1) * width));
+    };
+    const notices = (type) => mock.find(/^INSERT INTO notifications/).flatMap(rowsOf).filter((params) => !type || params[2] === type)
+        .map((params) => ({ to: params[0], type: params[2], title: params[3], message: params[4] }));
     return { mock, store, notices };
 }
 
