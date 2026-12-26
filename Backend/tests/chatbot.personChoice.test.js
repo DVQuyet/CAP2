@@ -36,8 +36,9 @@ test('hỏi một mục cụ thể: vài người thì trả lời từng ngư�
 });
 
 test('người bị ẩn và thông tin liên hệ không có trong lựa chọn của thành viên thường', async () => {
-    const { body } = await ask('Thị là ai?', 'choice-5', 'profile');
-    assert.doesNotMatch(JSON.stringify(body), /Lê Thị Kín|đường Kín|phone|address/);
+    const { body } = await ask('Lê Thị là ai?', 'choice-5', 'profile');
+    assert.match(body.answer, /chưa tìm thấy/);
+    assert.doesNotMatch(JSON.stringify(body), /Kín|1960|phone|address/);
 });
 
 test('distinctBriefs: mô tả trùng nhau thì thêm vợ/chồng, con, cuối cùng là số hồ sơ', () => {
