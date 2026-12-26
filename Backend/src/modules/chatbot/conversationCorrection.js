@@ -1,5 +1,8 @@
 const { pattern } = require('./text/pattern');
 
+const { normalizeAccented, sentenceMode, matchLevel } = require('./text/vietnameseText');
+const { plainTermToKey } = require('./kinshipTermService');
+
 const CONTRAST = pattern('^không phải (?<old>.+?)(?:,? mà là|, là|,? ý (?:tôi|mình) là) (?<next>.+)$');
 const REJECT = pattern('^không phải(?: .+)?$');
 const INTENDED = pattern('^(?:(?:không|(?:tôi|mình) (?:chọn|nói|gõ) nhầm),? )?ý (?:tôi|mình) là (?<next>.+)$');
@@ -12,4 +15,35 @@ function correction(message) {
     return REJECT.match(text) ? { next: null } : null;
 }
 
-module.exports = { correction };
+const RELATION = pattern('^{kin} (?:của )?(?<owner>.+?) (?:là ai|tên gì)[?.!]*$');
+const PROFILE = pattern('^(?<owner>.+?) (?:sinh năm nào|sinh ngày nào|mất năm nào|bao nhiêu tuổi)[?.!]*$');
+const KIN = pattern('^{kin}$');
+const CHOICE = pattern('^(?:người|số|thứ|sinh) ');
+const NAME = /^\p{L}+(?:\s+\p{L}+){0,5}$/u;
+
+function agrees(old, value) {
+    return !old || matchLevel(old, value) === 1 || (sentenceMode(old) === 'plain' && matchLevel(old, value) > 0);
+}
+
+// Chỉ thay đúng một thành phần của câu tra cứu đã nhận diện. Không phát lại lệnh lịch hay câu nhiều người.
+function correctQuestion(message, memory) {
+    const change = correction(message);
+    const question = memory?.lastQuestion;
+    if (!change?.next || !question || !memory.lastFocusText) return null;
+    const { old, next } = change;
+    const previous = RELATION.match(question) || PROFILE.match(question);
+    if (!previous || normalizeAccented(previous.groups.owner) !== normalizeAccented(memory.lastFocusText)) return null;
+    const { kin, owner } = previous.groups;
+    if (KIN.match(next)) {
+        if (!kin || !agrees(old, kin)) return null;
+        const term = sentenceMode(next) === 'plain' ? plainTermToKey(next.toLowerCase()) : next;
+        if (!term) return null;
+        const subject = normalizeAccented(memory.lastSubject?.name) === normalizeAccented(owner) ? memory.lastSubject : null;
+        return { message: term + ' của ' + question.slice(previous.spans.owner.start), subject };
+    }
+    if (CHOICE.match(next) || !NAME.test(next) || !agrees(old, owner)) return null;
+    const { start, end } = previous.spans.owner;
+    return { message: question.slice(0, start) + next + question.slice(end) };
+}
+
+module.exports = { correction, correctQuestion };

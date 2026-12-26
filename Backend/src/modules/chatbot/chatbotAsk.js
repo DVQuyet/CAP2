@@ -10,6 +10,7 @@ const { toPositiveId } = require('./chatbotUtils');
 const { clarifyChild } = require('./childQuestions');
 const { resolvePendingClarification, rememberedPersonFor, persistPendingFromPayload } = require('./clarificationFlow');
 const { viewKey, visibleMemory } = require('./currentVisibility');
+const { correctQuestion } = require('./conversationCorrection');
 const { rewriteEllipsis, findPronoun, rewritePronoun } = require('./conversationFlowService');
 const { buildConversationSessionId, getConversationMemory } = require('./conversationMemoryService');
 const { buildEventCommandPayload } = require('./handlers/eventCommands');
@@ -106,11 +107,12 @@ async function resolveQuestion(context, message, memory) {
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
     if (resolution.restarted) message = resolution.message;
     memory = await visibleMemory(memory, { clanId, currentMemberId });
-    const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
+    const corrected = !resolution.option && !resolution.restarted && correctQuestion(message, memory);
+    const remembered = resolution.option || corrected ? null : rememberedPersonFor(memorySessionId, message);
     if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
     else if (memory) {
-        const followUp = rewriteEllipsis(message, memory);
+        const followUp = corrected || rewriteEllipsis(message, memory);
         message = followUp?.message || message;
         if (followUp?.subject) turn.forced = { personId: followUp.subject.id, subject: followUp.subject.name };
         if (findPronoun(message)) {
