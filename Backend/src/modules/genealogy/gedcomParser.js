@@ -74,7 +74,7 @@ function dateFields(event, prefix, warn) {
     const raw = valueOf(node);
     let date = null;
     let precision = 'unknown';
-    const m = /^(?:(ABT) )?(?:(?:(\d{1,2}) )?([A-Z]{3}) )?([1-9]\d{3})$/.exec(raw.toUpperCase());
+    const m = /^(?:(ABT) )?(?:(?:(\d{1,2}) )?([A-Z]{3}) )?([1-9]\d{3})$/.exec(raw.toUpperCase().replace(/[ \t]+/g, ' '));
     if (m) {
         const [, approx, rawDay, rawMonth, year] = m;
         const month = rawMonth ? months.indexOf(rawMonth) + 1 : 1;
@@ -85,7 +85,9 @@ function dateFields(event, prefix, warn) {
         }
     }
     if (node && (!date || precision === 'approximate')) {
-        warn(node.line, date ? 'APPROXIMATE_DATE' : 'UNREPRESENTABLE_DATE', 'Ngày trong tệp: ' + raw);
+        const field = { birth: 'ngày sinh', death: 'ngày mất', marriage: 'ngày kết hôn' }[prefix];
+        if (date) warn(node.line, 'APPROXIMATE_DATE', `Chỉ lưu năm ước tính cho ${field}: ${raw}`);
+        else warn(node.line, 'UNREPRESENTABLE_DATE', `Không thể lưu ${field}: ${raw || '(trống)'}`);
     }
     return { [prefix + '_date']: date, [prefix + '_date_precision']: precision };
 }

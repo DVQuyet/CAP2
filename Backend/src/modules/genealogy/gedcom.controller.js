@@ -2,7 +2,7 @@
 const { db } = require('../manager/common.service');
 const { resolveManagedClanId } = require('../manager/managerClan.service');
 const { loadClanRows } = require('./relationCommand.service');
-const { buildGedcom } = require('./gedcom.service');
+const { buildGedcom, GedcomExportError } = require('./gedcom.service');
 const { buildContentDisposition } = require('../../shared/utils/contentDisposition');
 
 const exportGedcom = async (req, res) => {
@@ -30,6 +30,9 @@ const exportGedcom = async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         return res.send(text);
     } catch (error) {
+        if (error instanceof GedcomExportError) {
+            return res.status(422).json({ success: false, message: error.message });
+        }
         console.error('exportGedcom error:', error);
         return res.status(500).json({ success: false, message: 'Không thể xuất file GEDCOM' });
     }
