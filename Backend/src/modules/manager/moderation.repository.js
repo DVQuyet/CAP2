@@ -1,5 +1,6 @@
 const { db } = require('./common.service');
 const { REVIEWED_FIELDS } = require('./reviewVersion');
+const { vietnamIsoSql } = require('../../shared/utils/vietnamDateTime');
 
 function listPendingUsers(clanId) {
     let sql = `
@@ -159,7 +160,7 @@ function listPendingMemories(clanId) {
     }
 
     return db.query(
-        `SELECT fm.*, COALESCE(p.display_name, a.email) AS author_name, a.email AS author_email
+        `SELECT fm.*, ${vietnamIsoSql('fm.scheduled_publish_at')} AS scheduled_publish_vn, COALESCE(p.display_name, a.email) AS author_name, a.email AS author_email
          FROM family_memories fm
          LEFT JOIN accounts a ON a.id = fm.author_account_id
          LEFT JOIN people p ON p.id = fm.author_person_id

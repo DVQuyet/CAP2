@@ -50,3 +50,13 @@ for (const [label, id, list, approve, pick, edit, read, done] of KINDS) {
         assert.equal(state.all(read)[0].status, done);
     });
 }
+
+test('kỷ niệm hẹn giờ: giờ hẹn trả kèm +07:00 như trang thành viên, và vẫn duyệt được đúng bản đã xem', async () => {
+    const state = setup();
+    state.sqlite.exec("UPDATE family_memories SET scheduled_publish_at = '2027-01-15 20:30:00' WHERE id = 6");
+    const [seen] = (await call(state, moderation.getPendingMemories, 20)).body.memories;
+    assert.equal(seen.scheduled_publish_at, '2027-01-15T20:30:00+07:00');
+    assert.ok(!('scheduled_publish_vn' in seen));
+    const res = await call(state, moderation.approveMemory, 20, { params: { id: '6' }, body: { review_version: seen.review_version } });
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+});
