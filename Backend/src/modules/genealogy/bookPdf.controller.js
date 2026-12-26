@@ -67,7 +67,7 @@ const exportBookPdfManager = async (req, res) => {
 const exportBookPdfMember = async (req, res) => {
     try {
         const context = await getAccountContext(req.user.id);
-        if (!context?.clan_id) return res.status(403).json({ success: false, message: 'Tài khoản chưa thuộc dòng họ nào' });
+        if (!context?.clan_id) return res.status(403).json({ success: false, code: 'NO_CLAN', message: 'Tài khoản chưa thuộc dòng họ nào' });
         return await streamBook(req, res, context.clan_id);
     } catch (error) {
         return fail(res, error);

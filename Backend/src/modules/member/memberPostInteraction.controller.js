@@ -13,7 +13,7 @@ exports.getGeneralPosts = async (req, res) => {
     const accountId = req.user.id;
     const context = await getAccountContext(accountId);
     if (!context || !context.clan_id) {
-      return res.status(400).json({ success: false, message: "Tài khoản chưa thuộc dòng họ nào." });
+      return res.status(400).json({ success: false, code: "NO_CLAN", message: "Tài khoản chưa thuộc dòng họ nào." });
     }
 
     const { limit: postsLimit, beforeId: postsBeforeId } = parsePageParams(req.query);
@@ -59,7 +59,7 @@ exports.getPostComments = async (req, res) => {
     const accountId = req.user.id;
     const context = await getAccountContext(accountId);
     if (!context || !context.clan_id) {
-      return res.status(400).json({ success: false, message: "Tài khoản chưa thuộc dòng họ nào." });
+      return res.status(400).json({ success: false, code: "NO_CLAN", message: "Tài khoản chưa thuộc dòng họ nào." });
     }
 
     const post = await getApprovedClanPost(req.params.id, context.clan_id);

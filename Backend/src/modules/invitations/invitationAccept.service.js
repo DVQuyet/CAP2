@@ -10,10 +10,10 @@ const {
 const { beginCapacityTransaction, checkInvitedAccount } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
 
-const refuse = (status, message) => ({ status, body: { success: false, message } });
+const refuse = (status, message, code) => ({ status, body: { success: false, message, ...(code ? { code } : {}) } });
 
 function checkInvitation(invitation) {
-  if (!invitation) return refuse(404, "Lời mời không hợp lệ.");
+  if (!invitation) return refuse(404, "Lời mời không hợp lệ.", "INVITATION_INVALID");
   if (invitation.status === "accepted" || invitation.accepted_at) return refuse(409, "Lời mời đã được sử dụng.");
   if (invitation.status === "revoked") return refuse(409, "Lời mời đã bị thu hồi.");
   if (new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired") {

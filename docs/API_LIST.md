@@ -182,16 +182,16 @@ Prefix: `/api/chatbot` (role admin, manager, member; giới hạn lượt gọi 
 
 ## Dòng họ đích, giới hạn gói và mã lỗi liên quan
 
-- Admin gọi `PUT /clan-info`, `POST /people`, tạo gia đình, tính lại đời, đổi chính sách gia phả mà không gửi `clan_id`: 400 "Vui lòng chọn dòng họ (thiếu clan_id)".
-- Lỗi nghiệp vụ trả thêm `code`:
-
 | `code` | HTTP | Khi nào |
 |---|---|---|
 | `PERSON_LIMIT_REACHED`, `ACCOUNT_LIMIT_REACHED`, `NO_SUBSCRIPTION`, `SUBSCRIPTION_EXPIRED` | 403 | Thêm người, duyệt, nhận lời mời, hoàn thiện hồ sơ, chuyển sang họ đã đầy, chưa có gói hoặc gói hết hạn |
 | `PERSON_LIMIT_REACHED`, `NO_SUBSCRIPTION` | 409 | Bước ghi GEDCOM (chỉ đếm người tạo mới, không đếm người gộp) |
 | `CLAN_MOVE_WITH_RELATIONS` | 400 | Vừa đổi dòng họ vừa đặt quan hệ trong một yêu cầu |
 | `ACCOUNT_IN_OTHER_CLAN` | 409 | Lời mời dành cho tài khoản đang chờ hoặc bị từ chối ở họ khác |
+| `INVITATION_INVALID` | 404 | Không tìm thấy lời mời khi xác minh hoặc nhận lời mời |
+| `NO_CLAN` | 400, 403 | Tài khoản chưa thuộc dòng họ nào khi xem danh sách bài viết hoặc bình luận (400), hoặc khi thành viên xuất sổ gia phả PDF (403) |
 
+- Admin gọi `PUT /clan-info`, `POST /people`, tạo gia đình, tính lại đời, đổi chính sách gia phả mà không gửi `clan_id`: 400 "Vui lòng chọn dòng họ (thiếu clan_id)".
 - Xem trước GEDCOM trả thêm `plan_limit { ok, code, incoming, over_by, plan_name, person_limit, current_people }`; vượt gói thì cảnh báo đầu tiên có `code: "PLAN_LIMIT"`.
 - Thông báo `approval_result` (socket `new_notification` và danh sách thông báo) có `id`, `link_url`, `is_read`, `created_at`; bỏ `createdAt`.
 

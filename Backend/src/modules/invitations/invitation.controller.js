@@ -70,7 +70,7 @@ exports.verifyInvitation = async (req, res) => {
     const invitation = rows[0];
 
     if (!invitation) {
-      return res.status(404).json({ success: false, message: "Lời mời không hợp lệ." });
+      return res.status(404).json({ success: false, code: "INVITATION_INVALID", message: "Lời mời không hợp lệ." });
     }
 
     const expired = new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired";
