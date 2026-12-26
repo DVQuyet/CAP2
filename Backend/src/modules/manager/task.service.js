@@ -7,7 +7,6 @@ const {
     parseOptionalPositiveInt,
 } = require('./common.service');
 const { getManagerClanId } = require('./managerClan.service');
-const { ensureManagerEventScheduleColumns } = require('./event.service');
 const { isManager } = require('../../config/permissions');
 const { timeZone } = require('../../shared/utils/vietnamDate');
 let hasEnsuredTaskTables = false;
@@ -91,7 +90,6 @@ const ensureTaskTables = async() => {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     await ensureManagerTaskEventLink();
-    await ensureManagerEventScheduleColumns();
     hasEnsuredTaskTables = true;
 };
 

@@ -4,7 +4,6 @@
 const path = require('path');
 
 const STEPS = [
-    ['manager events', '../../modules/manager/event.service', ['ensureManagerEventScheduleColumns']],
     ['manager tasks', '../../modules/manager/task.service', ['ensureTaskTables']],
     ['admin tasks', '../../modules/admin/admin.controller', ['ensureTaskTables']],
     ['member tasks', '../../modules/member/member.controller', ['ensureTaskTables']],
