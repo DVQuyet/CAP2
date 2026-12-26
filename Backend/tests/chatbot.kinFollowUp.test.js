@@ -106,3 +106,15 @@ test('“chú này” chỉ người nam dù câu trả lời vừa nêu ngườ
     await answer('Vợ của Đinh Văn Lâm là ai?', session);
     assert.match(await answer('Còn mẹ chú này?', session), /mẹ của Đinh Văn Lâm là: Hoàng Thị Nga/);
 });
+
+for (const [i, [question, expected]] of [
+    ['Còn chồng cô vừa nhắc?', /chồng của Ngô Thị Hoa là: Đinh Văn Lâm/],
+    ['Còn mẹ chú hồi nãy?', /mẹ của Đinh Văn Lâm là: Hoàng Thị Nga/],
+    ['Còn chồng bác gái vừa nói đến?', /chồng của Ngô Thị Hoa là: Đinh Văn Lâm/],
+].entries()) {
+    test(`giữ đúng quan hệ và giới tính trong “${question}”`, async () => {
+        const session = `recent-title-${i}`;
+        await answer('Vợ của Đinh Văn Lâm là ai?', session);
+        assert.match(await answer(question, session), expected);
+    });
+}

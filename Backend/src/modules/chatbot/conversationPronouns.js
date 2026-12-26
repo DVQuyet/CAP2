@@ -6,6 +6,7 @@ const { pattern } = require('./text/pattern');
 const { sentenceMode } = require('./text/vietnameseText');
 
 const MALE = 1, FEMALE = 2;
+const MALE_TITLE = '(?:chú|cậu|dượng|bác trai)', FEMALE_TITLE = '(?:cô|dì|thím|mợ|bác gái)';
 const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
 const RECENT = '(?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)';
@@ -26,11 +27,11 @@ const CONTRACTED = [
 const PRONOUNS = [
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
     { source: `anh ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `(?:chú|cậu|dượng|bác trai) ${DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
+    { source: `${MALE_TITLE} ${DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
     { source: `ba ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'ba (cha)' },
     { source: `bà ${DEMONSTRATIVE}`, gender: 'female', label: 'bà' },
     { source: `chị ${DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
-    { source: `(?:cô|dì|thím|mợ|bác gái) ${DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
+    { source: `${FEMALE_TITLE} ${DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
     { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
@@ -41,8 +42,8 @@ const PRONOUNS = [
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
     { source: `người ${RECENT}`, gender: null, recent: true, label: 'người' },
-    { source: `(?:ông|anh) ${RECENT}`, gender: 'male', recent: true, label: 'nam' },
-    { source: `(?:bà|chị) ${RECENT}`, gender: 'female', recent: true, label: 'nữ' },
+    { source: `(?:ông|anh|${MALE_TITLE}) ${RECENT}`, gender: 'male', recent: true, label: 'nam' },
+    { source: `(?:bà|chị|${FEMALE_TITLE}) ${RECENT}`, gender: 'female', recent: true, label: 'nữ' },
     // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
     { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
 ].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED);
@@ -98,8 +99,7 @@ function answersAreYounger(memory, lookup) {
     const subject = memory?.lastSubject?.id && generation(memory.lastSubject);
     return subject > 0 && memory?.lastAnswerPeople?.every((person) => person?.id && generation(person) > subject);
 }
-
-// gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
+// Ưu tiên người được hỏi, trừ đại từ chỉ kết quả vừa nêu hoặc người đời sau.
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
     const answersFirst = readings.some((reading) => reading.recent)
