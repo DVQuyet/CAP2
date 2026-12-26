@@ -32,6 +32,11 @@ const ABBREVIATIONS = [
     [re(`${B}(tía|tia)${E}`), 'bố', 'bo', 'kin'],
     [re(`${B}(má|bầm)${E}`), 'mẹ', 'me', 'kin'],
     [re(`${B}u(?=\\s+(?:tôi|toi|tui|của|cua|mình|minh))`), 'mẹ', 'me', 'kin'],
+    // "bu" (Bắc Bộ) là mẹ, "chế" (Tây Nam Bộ) là chị: chỉ khi ngay sau là "tôi/của" ("Chế Linh" là họ tên).
+    [re(`${B}bu(?=\\s+(?:tôi|tui|của|mình)${E})`), 'mẹ', null, 'kin'],
+    [re(`${B}chế(?=\\s+(?:tôi|tui|của|mình)${E})`), 'chị gái', null, 'kin'],
+    // Miền Trung "là chi của" = "là gì của"; "là chi của họ/dòng họ" là chi nhánh.
+    [re(`${B}là\\s+chi(?=\\s+(?:của|với)\\s+(?!(?:dòng |cả |gia )?(?:họ|tộc|phả)${E}))`), 'là gì', null, 'phrase'],
     // "ông nội và bà nội tôi", "bố và mẹ tôi": gộp về cụm đã có trong bảng xưng hô (trước đây hiểu là tên một người).
     [re(`${B}ông (nội|ngoại) (?:và|với) bà \\1(?=\\s+(?:tôi|mình|tui|của)${E})`), 'ông bà $1', null, 'kin'],
     [re(`${B}(bố|cha|ba) (?:và|với) (mẹ|má)(?=\\s+(?:tôi|mình|tui|của)${E})`), '$1 $2', null, 'kin'],

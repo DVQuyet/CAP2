@@ -6,9 +6,10 @@ const { words, cutTail, isSelf } = require('./accentMatch');
 const { parseKinshipLookup } = require('./kinshipLookup');
 const { splitKinshipTerms } = require('../kinshipTermService');
 const { TITLE_WORDS } = require('./shared');
+const { splitShort } = require('./kinOfNameText');
 
 const PAIR = words(
-    '^(?<left>.+?) (?:với|và) (?<right>.+?) (?:là gì của nhau|ai là anh(?: ai là em)?|ai lớn hơn|ai nhỏ hơn|có quan hệ gì'
+    '^(?<left>.+?) (?:với|và) (?<right>.+?) (?:là gì của nhau|ai là (?:anh|chị)(?:,? ai là em)?|ai lớn hơn|ai nhỏ hơn|có quan hệ gì'
     + '|quan hệ (?:thế nào|ra sao|gì)|là họ hàng gì|có họ hàng gì không|có họ với nhau không'
     + '|có phải (?:là )?(?:anh em|chị em|anh chị em)(?: ruột| họ)? không)(?: với nhau)?$',
 );
@@ -56,7 +57,22 @@ const ownKinName = (value) => {
     if (hasSelfWord(text)) return text;
     return `${text} ${/[^\u0000-\u007f]/u.test(text) ? 'tôi' : 'toi'}`; // câu không dấu thêm "toi" cho đồng bộ
 };
-const sideNames = (value) => (looksLikeName(value) ? makeNameAlternatives(value) : looksLikeOwnKin(value) ? [ownKinName(value)] : null);
+// "bố của Khôi", "vợ của chú Nam": cách gọi + tên người, giữ nguyên để kinOfName.js tra. "cô Út" viết hoa là tên.
+const KIN_OF_NAME = words('^(?<relation>.+) của (?<owner>.+?)$');
+const NAMED_ORDER = /^\S+ \p{Lu}\S*$/u;
+function looksLikeKinOfName(value) {
+    const found = KIN_OF_NAME.match(value)?.groups || splitShort(value);
+    if (!found || !looksLikeName(found.owner)) return false;
+    const { terms, rest } = splitKinshipTerms(found.relation);
+    return terms.length > 0 && !rest.length && terms.every((term) => term.keys.length === 1);
+}
+
+function sideNames(value) {
+    if (looksLikeName(value)) return makeNameAlternatives(value);
+    if (looksLikeOwnKin(value)) return [ownKinName(value)];
+    if (looksLikeKinOfName(value)) return [String(value).trim()];
+    return TITLE_ORDER.test(value) && NAMED_ORDER.test(String(value).trim()) ? makeNameAlternatives(value) : null;
+}
 
 // "Trần Văn Nam là gì của Phạm Văn Cường?", "Chú tôi là gì của Phạm Văn Cường?": trả lời theo góc nhìn người đứng sau
 // (personA), để câu đầu đọc đúng "Trần Văn Nam là … của Phạm Văn Cường". Vế sau là "tôi" thì để RELATION_TO_ME lo.
