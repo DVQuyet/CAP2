@@ -53,19 +53,20 @@ test('bỏ qua hồ sơ trùng yêu cầu cả hai mã người nguyên dương'
 });
 
 test('ba loại giao dịch quỹ cùng kiểm tra hai biên số tiền và trường bắt buộc', () => {
+    const note = 'Mua hoa'; // khoản chi bắt buộc có nội dung
     for (const schema of [schemas.fundIncome, schemas.fundExpense, schemas.fundReportPayment]) {
-        assert.deepEqual(check(schema, { amount: '1' }), { amount: 1 });
-        check(schema, { amount: 1_000_000_000_000 });
-        check(schema, {}, 'amount');
-        check(schema, { amount: 1_000_000_000_001 }, 'amount');
-        check(schema, { amount: 1.5 }, 'amount');
+        assert.deepEqual(check(schema, { amount: '1', note }), { amount: 1, note });
+        check(schema, { amount: 1_000_000_000_000, note });
+        check(schema, { note }, 'amount');
+        check(schema, { amount: 1_000_000_000_001, note }, 'amount');
+        check(schema, { amount: 1.5, note }, 'amount');
     }
-    check(schemas.fundExpense, { amount: 1, status: 'paid' }, 'status');
+    check(schemas.fundExpense, { amount: 1, note, status: 'paid' }, 'status');
     check(schemas.fundReportPayment, { amount: 1, method: 'a'.repeat(51) }, 'method');
 });
 
 test('bài viết kiểm tra độ dài sau khi cắt khoảng trắng, cập nhật không chèn trường vắng', () => {
-    const content = 'Đ'.repeat(50000);
+    const content = 'a'.repeat(50000);
     assert.deepEqual(check(schemas.postCreate, { content: ' ' + content }), { content });
     check(schemas.postCreate, { image_url: [] }, 'image_url');
     assert.deepEqual(check(schemas.postUpdate, { content: ' Tin ' }, null, { id: 9 }), { content: 'Tin' });

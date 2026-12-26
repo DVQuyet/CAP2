@@ -42,7 +42,8 @@ const checkOne = (r, raw, label) => {
             }
             const length = r.codePoints ? [...text].length : text.length; // codePoints: đếm như passwordPolicy
             if (r.min && length < r.min) return { error: `${label} tối thiểu ${r.min} ký tự.` };
-            if (r.max && length > r.max) return { error: `${label} tối đa ${r.max} ký tự.` };
+            if (r.max && length > r.max) return { error: `${label} tối đa ${r.max} ký tự.`, tooLong: true };
+            if (r.maxBytes && Buffer.byteLength(text) > r.maxBytes) return { error: `${label} quá dài.`, tooLong: true };
             if (r.email && !EMAIL_RE.test(text)) return { error: `${label} không hợp lệ.` };
             if (r.pattern && !r.pattern.test(text)) return { error: `${label} không hợp lệ.` };
             return { value: text };
@@ -110,7 +111,8 @@ function validateObject(source, schema) {
     const src = source && typeof source === 'object' ? source : {};
     for (const [field, r] of Object.entries(schema)) {
         const label = r.label || field;
-        const fail = (msg) => errors.push({ field, message: r.message || msg });
+        // message của trường bắt buộc nói về việc bỏ trống, không dùng cho lỗi quá dài.
+        const fail = (msg, tooLong) => errors.push({ field, message: (tooLong && r.required ? null : r.message) || msg });
         const raw = src[field];
         if (raw === undefined) {
             if (r.required) fail(`Vui lòng nhập ${label}.`);
@@ -123,7 +125,7 @@ function validateObject(source, schema) {
             continue;
         }
         const res = checkOne(r, raw, label);
-        if (res.error) fail(res.error);
+        if (res.error) fail(res.error, res.tooLong);
         else values[field] = res.value;
     }
     return { values, errors };

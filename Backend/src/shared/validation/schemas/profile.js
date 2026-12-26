@@ -1,6 +1,6 @@
 // Schema kỷ niệm gia đình và hồ sơ cá nhân.
 const { validate, v } = require('../validate');
-const { EMAIL_MAX, name, nullableId } = require('./fields');
+const { EMAIL_MAX, TEXT_BYTES, name, nullableId } = require('./fields');
 
 // ---- Kỷ niệm / time capsule ----
 const memoryReader = v.object({
@@ -45,11 +45,11 @@ const updateMyProfile = validate({
         display_name: name('họ và tên', 150),
         gender: v.string({ max: 20, label: 'giới tính' }),
         birth_date: v.date({ label: 'ngày sinh' }),
-        phone: name('số điện thoại', 30),
+        phone: name('số điện thoại', 20),
         address: name('địa chỉ', 255),
         hometown: name('quê quán', 255),
         bio: v.string({ max: 5000, label: 'tiểu sử' }),
-        avatar_url: v.string({ max: 500000, label: 'ảnh đại diện' }), // có thể là data URL
+        avatar_url: v.string({ maxBytes: TEXT_BYTES, label: 'ảnh đại diện' }), // có thể là data URL
     },
 });
 // Chọn "tôi là ai" cho trợ lý; client cũ gửi cả camelCase lẫn snake_case.

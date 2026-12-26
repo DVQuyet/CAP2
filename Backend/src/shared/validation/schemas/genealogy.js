@@ -10,7 +10,7 @@ const personFields = {
     first_name: name('tên'),
     hometown: name('quê quán', 255),
     address: name('địa chỉ', 255),
-    phone: name('số điện thoại', 30),
+    phone: name('số điện thoại', 20),
     email: name('email', EMAIL_MAX),
     bio: v.string({ max: 5000, label: 'tiểu sử' }),
     note: v.string({ max: 5000, label: 'ghi chú' }),

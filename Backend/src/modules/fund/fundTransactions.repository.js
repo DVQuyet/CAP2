@@ -107,7 +107,7 @@ function insertExpense({
             event_id || null,
             campaign_id || null,
             recipient_person_id || null,
-            note,
+            [...String(note || '')].slice(0, 255).join(''), // tên khoản chi ngắn hơn ghi chú
             validAmount,
             note,
             recipient_note || null,

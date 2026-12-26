@@ -20,7 +20,9 @@ const fundIncome = validate({
 const fundExpense = validate({
     body: {
         amount: amount(),
-        note: v.string({ max: 1000, label: 'ghi chú' }),
+        note: v.string({ required: true, max: 1000, label: 'nội dung chi' }),
+        method: method(),
+        category: v.string({ max: 100, label: 'loại chi' }),
         date: dateLike(),
         event_id: nullableId('sự kiện'),
         campaign_id: nullableId('đợt quỹ'),
