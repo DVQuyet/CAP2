@@ -31,7 +31,7 @@ FROM (SELECT COUNT(*) AS so_dong FROM archived_members WHERE account_id IS NOT N
 
 Bản sao lưu là đường duy nhất để lấy lại dữ liệu mà migration 3 và 4 bỏ đi.
 
-### A2. Bảy migration mới so với `main`
+### A2. Mười migration mới so với `main`
 
 Thư mục `database/migrations/`. Cột "khóa bảng" là ước lượng, **chưa đo**: dữ liệu thật ghi nhận ngày 25/11 còn nhỏ (119 người, 2 tài khoản), nên mỗi file dự kiến tính bằng giây.
 
@@ -41,10 +41,12 @@ Thư mục `database/migrations/`. Cột "khóa bảng" là ước lượng, **c
 | 2 | `2026_12_02_gedcom_imports.sql` | Tạo bảng ghi lần nhập GEDCOM | Không | Được | Không đáng kể | Bước ghi GEDCOM lỗi |
 | 3 | `2026_12_26_archived_members_account_json.sql` | Kho lưu trữ chỉ giữ lại email của tài khoản, bỏ mật khẩu băm và các trường khác | **Có, sửa mọi dòng; không hoàn lại được** | Được | Khóa các dòng của `archived_members` trong lúc chạy | Mật khẩu băm cũ còn nằm trong kho |
 | 4 | `2026_12_26_archived_members_unique_account.sql` | Mỗi tài khoản chỉ giữ dòng lưu trữ mới nhất, rồi tạo khóa duy nhất | **Có, xóa dòng trùng** | Được | Đọc cả bảng và tạo chỉ mục trên `archived_members` | Xóa người hai lần sinh hai dòng; phục hồi một dòng thì người đó vẫn bị ẩn |
-| 5 | `2026_12_26_calendar_runtime_schema.sql` | Thêm cột và chỉ mục cho lịch, điền ngày bắt đầu/kết thúc còn trống | Có, chỉ điền chỗ trống trong `events` | Được | Tạo chỉ mục trên `calendar_events` và `events` | Thiếu cột thì mở lịch lỗi 500 |
-| 6 | `2026_12_26_bo_sung_cot_va_chi_muc.sql` | Thêm 2 cột nếu thiếu và 9 chỉ mục | Không | Được | Tạo chỉ mục đọc hết bảng | Chạy được nhưng chậm hơn khi dữ liệu lớn |
-| 8 | `2026_12_26_calendar_events_approval.sql` | Thêm `approval_status` (mặc định `approved`), `rejection_reason` và một chỉ mục cho `calendar_events` | Không; lịch đang có thành "đã duyệt" nhờ giá trị mặc định | Được | Thêm cột và tạo chỉ mục trên `calendar_events` | Thành viên gửi sự kiện chung và màn chờ duyệt của quản lý lỗi 500; xem lịch, lịch cá nhân, lịch chung của quản lý vẫn chạy |
-| 7 | `2026_12_26_password_reset_failed_attempts.sql` | Thêm cột đếm sai mã đặt lại mật khẩu nếu thiếu | Không | Được | Không đáng kể | DB cũ thiếu cột mà bật `DISABLE_RUNTIME_DDL` thì quên mật khẩu lỗi |
+| 5 | `2026_12_26_bo_sung_cot_va_chi_muc.sql` | Thêm 2 cột nếu thiếu và 9 chỉ mục | Không | Được | Tạo chỉ mục đọc hết bảng | Chạy được nhưng chậm hơn khi dữ liệu lớn |
+| 6 | `2026_12_26_calendar_events_approval.sql` | Thêm `approval_status` (mặc định `approved`), `rejection_reason` và một chỉ mục cho `calendar_events` | Không; lịch đang có thành "đã duyệt" nhờ giá trị mặc định | Được | Thêm cột và tạo chỉ mục trên `calendar_events` | Thành viên gửi sự kiện chung và màn chờ duyệt của quản lý lỗi 500; xem lịch, lịch cá nhân, lịch chung của quản lý vẫn chạy |
+| 7 | `2026_12_26_calendar_runtime_schema.sql` | Thêm cột và chỉ mục cho lịch, điền ngày bắt đầu/kết thúc còn trống | Có, chỉ điền chỗ trống trong `events` | Được | Tạo chỉ mục trên `calendar_events` và `events` | Thiếu cột thì mở lịch lỗi 500 |
+| 8 | `2026_12_26_password_reset_failed_attempts.sql` | Thêm cột đếm sai mã đặt lại mật khẩu nếu thiếu | Không | Được | Không đáng kể | DB cũ thiếu cột mà bật `DISABLE_RUNTIME_DDL` thì quên mật khẩu lỗi |
+| 9 | `2026_12_27_member_tree_edit_keys.sql` | Tạo bảng khóa sửa cây `member_tree_edit_keys` nếu chưa có, thêm cột `raw_key` nếu thiếu (trước đây mã tự làm khi đang chạy) | Không | Được | Chưa đo; bảng đã có đủ cột thì không đổi gì | DB cũ chưa có bảng: quản lý cấp khóa sửa cây lỗi 500; thành viên coi như chưa được cấp khóa |
+| 10 | `2026_12_27_posts_indexes.sql` | Thêm 2 chỉ mục cho bảng `posts`: "Bài của tôi" và bảng tin của dòng họ | Không | Được | Chưa đo; tạo chỉ mục đọc hết bảng `posts`, nên chạy lúc vắng | Chạy được nhưng chậm hơn khi nhiều bài viết |
 
 Phục hồi thành viên không cần dữ liệu mà migration 3 bỏ: lưu trữ không xóa dòng trong bảng `accounts`.
 
@@ -60,12 +62,12 @@ npm run migrate   # node scripts/migrate.js
 - Lệnh chạy theo thứ tự: `database/schema/*.sql` → các migration chưa chạy → các hàm `ensure*()` cũ. Mỗi migration chạy một lần, ghi tên vào bảng `schema_migrations` (`Backend/scripts/sqlFiles.js`).
 - Hai lệnh chạy cùng lúc không giẫm nhau: lệnh sau chờ tối đa 120 giây.
 - Kết thúc đúng thì in `Hoàn tất: file .sql xong; ensure X/X bước thành công`. Hai số khác nhau hoặc mã thoát là 1 thì **dừng, chưa đưa mã lên**; sửa lỗi rồi chạy lại.
-- `RUN_MIGRATIONS_ON_START=true` chỉ chạy các hàm `ensure*()`, **không chạy file `.sql`**. Vẫn phải chạy `npm run migrate` bằng tay.
+- `RUN_MIGRATIONS_ON_START=true` chạy lúc Backend khởi động đúng ba bước trên (cả file `.sql`); file `.sql` lỗi thì Backend báo lỗi và dừng. Backend nhận request ngay trong lúc migrate còn chạy, nên vẫn nên chạy `npm run migrate` bằng tay trước khi đưa mã lên.
 
 ### A4. Kiểm sau khi chạy
 
 ```sql
-SELECT filename, applied_at FROM schema_migrations ORDER BY filename;   -- phải có đủ 7 file ở trên
+SELECT filename, applied_at FROM schema_migrations ORDER BY filename;   -- phải có đủ 10 file ở trên
 SELECT account_id, COUNT(*) FROM archived_members WHERE account_id IS NOT NULL GROUP BY account_id HAVING COUNT(*) > 1;   -- không có dòng nào
 SELECT COUNT(*) FROM archived_members WHERE JSON_LENGTH(account_json) > 1;   -- 0
 SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
