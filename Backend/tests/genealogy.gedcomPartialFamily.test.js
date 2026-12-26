@@ -47,3 +47,31 @@ test('Bỏ qua hai người cha không được tự gộp con của hai hộ c�
         error.problem.line === parsed.families[1].line && /@F1@.*@F2@/.test(error.message));
     assert.ok(!writes.some(([table]) => table === 'children'));
 });
+
+test('Mã mẹ trống hoặc trỏ sai không được biến thành hộ mồ côi khi ghi', async () => {
+    const source = buildGedcom({ people, families: [{ id: 3, mother_id: 1 }],
+        children: [{ family_id: 3, person_id: 2 }] });
+    for (const target of ['', '@F3@', '@I99@']) {
+        const edited = source.replace('1 WIFE @I1@', ('1 WIFE ' + target).trim());
+        const { families, warnings } = parseGedcom(Buffer.from(edited));
+        const warning = warnings.find(w => w.code === 'INVALID_PERSON_REF');
+        assert.equal(warning.line, edited.split('\r\n').findIndex(line => line.startsWith('1 WIFE')) + 1);
+        assert.match(warning.message, /WIFE.*@F3@/);
+        assert.ok(warning.message.includes(target || 'trống'));
+        assert.ok(warnings.some(w => w.code === 'NO_PARENTS' && w.message.includes('bỏ qua')));
+        const conn = { query() { assert.fail('Không được ghi hộ hoặc liên kết con'); } };
+        await writeFamilies(conn, 8, families, new Map([['@I2@', 102]]),
+            { families: [], children: [] }, { created: { families: 0, children: 0 } });
+    }
+});
+
+test('Thiếu mã con báo đúng hộ và dòng, vẫn giữ liên kết với con còn lại', () => {
+    const source = buildGedcom({ people, families: [{ id: 3, father_id: 1 }],
+        children: [{ family_id: 3, person_id: 2 }, { family_id: 3, person_id: 4 }] });
+    const edited = source.replace('1 CHIL @I2@', '1 CHIL');
+    const { families, warnings } = parseGedcom(Buffer.from(edited));
+    const warning = warnings.find(w => w.code === 'INVALID_PERSON_REF');
+    assert.equal(warning.line, edited.split('\r\n').indexOf('1 CHIL') + 1);
+    assert.match(warning.message, /CHIL.*@F3@.*trống/);
+    assert.deepEqual(families[0].children, ['@I4@']);
+});

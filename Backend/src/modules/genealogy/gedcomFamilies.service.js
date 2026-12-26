@@ -40,7 +40,8 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
     for (const family of families) {
         const father = ids.get(family.husbandRef) ?? null;
         const mother = ids.get(family.wifeRef) ?? null;
-        if (!father && !mother && (family.husbandRef || family.wifeRef || !family.children.some(ref => ids.has(ref)))) continue;
+        if (!father && !mother && (family.husbandRef != null || family.wifeRef != null ||
+            !family.children.some(ref => ids.has(ref)))) continue;
         if (father && father === mother) throw new GedcomError('INVALID_FAMILY', 'Hai vai trò cha mẹ trỏ đến cùng một người.', family.line);
         const key = pair(father, mother);
         const existing = byPair.get(key);

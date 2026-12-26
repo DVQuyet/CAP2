@@ -166,7 +166,8 @@ function parseGedcom(buffer) {
                 ...dateFields(first(record, 'MARR'), 'marriage', warn) };
             for (const item of record.children.filter((n) => ['HUSB', 'WIFE', 'CHIL'].includes(n.tag))) {
                 const target = item.value.trim();
-                links.push({ target, line: item.line });
+                links.push({ target, line: item.line, familyRef: ref, role: item.tag });
+                if (item.tag === 'CHIL' && !target) continue;
                 const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
                 if (item.tag === 'CHIL') family.children.push(target);
                 else if (family[key]) {
@@ -175,12 +176,24 @@ function parseGedcom(buffer) {
                 } else family[key] = target;
                 familyMembers.add(JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']));
             }
-            if (!family.husbandRef && !family.wifeRef) warn(line, 'NO_PARENTS', 'Gia đình thiếu cả hai phụ huynh.');
+            if (family.husbandRef === null && family.wifeRef === null) {
+                warn(line, 'NO_PARENTS', `Gia đình ${ref} thiếu cả hai phụ huynh.`);
+            }
             families.push(family);
         }
     }
-    for (const { target, line } of links) {
-        if (refs.get(target) !== 'INDI') warn(line, 'INVALID_PERSON_REF', 'Không tìm thấy người ' + target);
+    for (const { target, line, familyRef, role } of links) {
+        if (refs.get(target) === 'INDI') continue;
+        const reason = !target ? 'mã người trống' : refs.has(target)
+            ? `${target} không phải bản ghi người` : `không tìm thấy người ${target}`;
+        warn(line, 'INVALID_PERSON_REF', `Bỏ qua liên kết ${role} của ${familyRef} vì ${reason}.`);
+    }
+    // Có thể khai báo INDI sau FAM. Chỉ kết luận sau khi đọc đủ các mã trong tệp.
+    for (const { husbandRef, wifeRef, importRef, line } of families) {
+        if (husbandRef === null && wifeRef === null) continue;
+        if (refs.get(husbandRef) !== 'INDI' && refs.get(wifeRef) !== 'INDI') {
+            warn(line, 'NO_PARENTS', `Sẽ bỏ qua gia đình ${importRef} và liên kết con vì không có mã phụ huynh hợp lệ.`);
+        }
     }
     for (const item of memberships) {
         if (!familyMembers.has(item.key)) warn(item.line, 'FAMILY_MISMATCH', 'Liên kết không khớp gia đình của ' + item.ref);
