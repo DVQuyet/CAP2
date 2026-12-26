@@ -5,47 +5,39 @@ import {
   getPaymentStatus,
   cancelPendingPayment,
 } from "../../../api/paymentService";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { getPlanPeriodQuantity, getPurchaseQuantity, paymentMatchesPlanPurchase } from "../model/billingPlans.js";
 import { isPaymentExpired } from "../model/billingStatus.js";
 import { getNewPaymentDialog, getPaymentPayload, getSelectedPaymentDialog } from "../model/paymentDialog.js";
 
 function usePaymentStatus(t, { clanId, paymentDialog, setPaymentDialog, setMessage, loadBillingForClan }) {
-  const [paymentChecking, setPaymentChecking] = useState(false);
+  const orderCode = paymentDialog?.orderCode;
+  // Đóng hộp hoặc mở đơn khác là một phạm vi mới: kết quả của đơn cũ không ghi vào đơn đang xem.
+  const { scope, isCurrent } = useRequestScope(`${clanId || ""}|${orderCode || ""}`);
+  const [checkingScope, setCheckingScope] = useState(null);
+  const paymentChecking = checkingScope === scope;
 
   const checkCurrentPaymentStatus = async () => {
-    if (!paymentDialog?.orderCode) return;
+    if (!orderCode) return;
 
     try {
-      setPaymentChecking(true);
+      setCheckingScope(scope);
       setMessage("");
 
-      const result = await getPaymentStatus(paymentDialog.orderCode);
+      const result = await getPaymentStatus(orderCode);
       const payment = result?.payment;
 
       if (payment?.status === "paid") {
-        setPaymentDialog((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: "paid",
-              }
-            : prev
-        );
+        setPaymentDialog((prev) => (prev?.orderCode === orderCode ? { ...prev, status: "paid" } : prev));
 
         await loadBillingForClan(clanId);
-        setMessage(t("billingPayment.messages.paySuccess"));
+        if (isCurrent(scope)) setMessage(t("billingPayment.messages.paySuccess"));
         return;
       }
 
-      setPaymentDialog((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: payment?.status || "pending",
-            }
-          : prev
-      );
+      if (!isCurrent(scope)) return;
+      setPaymentDialog((prev) => (prev ? { ...prev, status: payment?.status || "pending" } : prev));
 
       if (payment?.reconciliation?.reason === "missing_api_token") {
         setMessage(t("billingPayment.messages.missingApiToken"));
@@ -59,16 +51,16 @@ function usePaymentStatus(t, { clanId, paymentDialog, setPaymentDialog, setMessa
 
       setMessage(t("billingPayment.messages.payNotConfirmed"));
     } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
+      if (isCurrent(scope)) setMessage(friendlyErrorMessage(error, t));
     } finally {
-      setPaymentChecking(false);
+      setCheckingScope((checking) => (checking === scope ? null : checking));
     }
   };
 
   return { paymentChecking, checkCurrentPaymentStatus };
 }
 
-function usePendingPayment(t, confirm, data, { isPlanDowngrade }, { getPlanPeriodUnit }) {
+function usePendingPayment(t, confirm, data, { isPlanDowngrade }, { getPlanPeriodUnit }, stillHere) {
   const { clanId, setSelectedPayment, setPaymentDialog, loadBillingForClan, setMessage } = data;
   const [paymentActionLoading, setPaymentActionLoading] = useState(false);
 
@@ -88,15 +80,16 @@ function usePendingPayment(t, confirm, data, { isPlanDowngrade }, { getPlanPerio
       setMessage("");
 
       await cancelPendingPayment(payment.id);
+      if (!stillHere()) return;
 
       setSelectedPayment(null);
       setPaymentDialog(null);
 
       await loadBillingForClan(clanId);
 
-      setMessage(t("billingPayment.messages.cancelSuccess"));
+      if (stillHere()) setMessage(t("billingPayment.messages.cancelSuccess"));
     } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
+      if (stillHere()) setMessage(friendlyErrorMessage(error, t));
     } finally {
       setPaymentActionLoading(false);
     }
@@ -135,7 +128,7 @@ function usePendingPayment(t, confirm, data, { isPlanDowngrade }, { getPlanPerio
   return { paymentActionLoading, setPaymentActionLoading, handleCancelPendingPayment, handlePaySelectedPayment };
 }
 
-function getManualUpgradeHandler(t, confirm, data, { getPlanNameText }, purchaseQuantities) {
+function getManualUpgradeHandler(t, confirm, data, { getPlanNameText }, purchaseQuantities, stillHere) {
   const { clanId, setMessage, loadBillingForClan } = data;
   return async (plan) => {
     const ok = await confirm({ message: t("billingPayment.messages.upgradeTestConfirm", { id: clanId, name: getPlanNameText(plan) }) });
@@ -147,9 +140,9 @@ function getManualUpgradeHandler(t, confirm, data, { getPlanNameText }, purchase
         period_quantity: getPlanPeriodQuantity(plan, purchaseQuantities),
       });
       await loadBillingForClan(clanId);
-      setMessage(t("billingPayment.messages.upgradeTestSuccess", { id: clanId, name: getPlanNameText(plan) }));
+      if (stillHere()) setMessage(t("billingPayment.messages.upgradeTestSuccess", { id: clanId, name: getPlanNameText(plan) }));
     } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
+      if (stillHere()) setMessage(friendlyErrorMessage(error, t));
     }
   };
 }
@@ -158,10 +151,13 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
   const { clanId, isAdmin, loadBillingForClan, setMessage, setPaymentDialog, setSelectedPayment } = data;
   const { activePendingPayment, isPlanDowngrade } = status;
   const { getPlanNameText, getPlanPeriodUnit } = labels;
+  // Đổi dòng họ (hoặc rời trang) trong lúc chờ máy chủ thì bỏ kết quả, không hiện đơn của họ này dưới họ kia.
+  const { scope, isCurrent } = useRequestScope(clanId);
+  const stillHere = () => isCurrent(scope);
   const { paymentChecking, checkCurrentPaymentStatus } = usePaymentStatus(t, data);
   const {
     paymentActionLoading, setPaymentActionLoading, handleCancelPendingPayment, handlePaySelectedPayment,
-  } = usePendingPayment(t, confirm, data, status, labels);
+  } = usePendingPayment(t, confirm, data, status, labels, stillHere);
   const [purchaseQuantities, setPurchaseQuantities] = useState({});
 
   const handlePeriodQuantityChange = (planId, value) => {
@@ -194,6 +190,7 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
     } finally {
       setPaymentActionLoading(false);
     }
+    if (!stillHere()) return false;
     // Đơn cũ đã hủy: cất mã QR và chi tiết của nó.
     setSelectedPayment(null);
     setPaymentDialog(null);
@@ -217,10 +214,11 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
       }
 
       const result = await createSepayPayment(getPaymentPayload(isAdmin, clanId, plan, periodQuantity));
+      if (!stillHere()) return;
       await loadBillingForClan(clanId); // lịch sử có đơn vừa tạo, lần bấm mua sau mới biết đang có đơn chờ
-      setPaymentDialog(getNewPaymentDialog(result, plan, periodQuantity, getPlanPeriodUnit));
+      if (stillHere()) setPaymentDialog(getNewPaymentDialog(result, plan, periodQuantity, getPlanPeriodUnit));
     } catch (error) {
-      await showCreateError(error);
+      if (stillHere()) await showCreateError(error);
     }
   };
 
@@ -229,6 +227,7 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
     const pendingId = error?.status === 400 ? error.data?.payment?.id : null;
     const bundle = pendingId || activePendingPayment ? await loadBillingForClan(clanId) : null;
     const pending = pendingId && bundle?.payments.find((payment) => String(payment.id) === String(pendingId));
+    if (!stillHere()) return;
     if (pending) showPendingPayment(pending);
     else setMessage(friendlyErrorMessage(error, t));
   };
@@ -236,6 +235,6 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
   return {
     paymentChecking, checkCurrentPaymentStatus, paymentActionLoading, handleCancelPendingPayment,
     handlePaySelectedPayment, purchaseQuantities, handlePeriodQuantityChange, handleCreateSepayPayment,
-    handleManualUpgrade: getManualUpgradeHandler(t, confirm, data, labels, purchaseQuantities),
+    handleManualUpgrade: getManualUpgradeHandler(t, confirm, data, labels, purchaseQuantities, stillHere),
   };
 }
