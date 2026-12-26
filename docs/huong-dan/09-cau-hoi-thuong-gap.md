@@ -102,7 +102,7 @@ Lịch **Cá nhân** chỉ mình bạn thấy và không cần duyệt. Nếu b�
 2. Tìm tên rồi đánh dấu người nhận việc. Bấm ra ngoài danh sách.
 3. Kiểm tra người nhận và hạn hoàn thành rồi bấm **Giao việc**.
 
-## Bài viết, kỷ niệm và quỹ
+## Bài viết, kỉ niệm và quỹ
 
 ### 19. Tôi đã viết câu chuyện, sao vẫn cần tiêu đề?
 
@@ -110,11 +110,11 @@ Câu chuyện cần cả tiêu đề và nội dung. Bạn giữ nguyên **Nội
 
 ### 20. Tệp vượt giới hạn, tôi chọn tệp nào?
 
-1. Xem mức tối đa ghi trong thông báo. Mức thường dùng cho mỗi tệp bài viết hoặc kỷ niệm là 5,9 MB. Ảnh đại diện là 5 MB.
+1. Xem mức tối đa ghi trong thông báo. Mức thường dùng cho mỗi tệp bài viết hoặc kỉ niệm là 5,9 MB. Ảnh đại diện là 5 MB.
 2. Chọn ảnh nhỏ hơn hoặc cắt ngắn video, bản ghi âm. Chọn lại tệp và chờ tải xong.
 3. Với **Chỉ mình tôi**, kiểm tra cả số tệp và tổng dung lượng. Mỗi tài khoản được lưu tối đa 10 tệp riêng tư, tổng cộng 20 MB. Bạn vẫn có thể lưu lời nhắn không kèm tệp.
 
-### 21. Vì sao kỷ niệm của tôi còn thiếu người đọc?
+### 21. Vì sao kỉ niệm của tôi còn thiếu người đọc?
 
 1. Xem lại **Ai được đọc kỉ niệm này**. Nếu chọn **Người được chọn**, bạn cần đánh dấu ít nhất một tên.
 2. Kiểm tra đúng người và giờ hẹn rồi bấm **Gửi kỉ niệm**.

@@ -92,7 +92,7 @@ Xem thêm [20 câu hỏi mẫu](04-tro-ly-hoi-dap.md). Để [xuất riêng mộ
 
 1. Bấm **Khóa sửa tạm thời** ở trang **Cây gia phả**.
 2. Nhập tên hoặc email và đánh dấu đúng tài khoản cần cấp mã.
-3. Nếu chọn một người, bấm **Tạo 1 khóa sửa**. Số trên nút thay đổi theo số người đã chọn.
+3. Nếu chọn một người, bấm nút tạo khóa sửa. Số trên nút thay đổi theo số người đã chọn.
 4. Trong **Khóa vừa tạo**, bấm **Sao chép** bên cạnh đúng tên. Gửi riêng mã cho người đó.
 
 Mã có hiệu lực 1 giờ kể từ lúc tạo. Mã mới thay mã cũ của cùng tài khoản. Hãy sao chép ngay vì bạn không thể xem lại mã cũ.

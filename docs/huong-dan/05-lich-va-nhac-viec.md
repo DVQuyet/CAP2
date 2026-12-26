@@ -26,7 +26,7 @@ Nếu chưa thấy ngày cần tìm, hãy nhờ quản lý kiểm tra lại hồ
 ## Đặt lời nhắc cho mình
 
 1. Bấm **Lịch**. Chọn đúng ngày dương lịch bạn muốn ghi việc.
-2. Bấm **Thêm lịch** hoặc **Thêm lịch cá nhân**, tùy nút bạn thấy.
+2. Bấm **Thêm lịch**.
 3. Điền **Tên ngày lễ / sự kiện quan trọng**. Chọn loại việc và giờ.
 4. Kiểm tra **Kiểu hiển thị** là **Cá nhân - chỉ người tạo nhìn thấy**.
 5. Ở **Nhắc trước**, chọn **Đúng ngày** hoặc chọn số ngày báo trước. Bạn có thể chọn 1, 2, 3, 7, 14 hoặc 30 ngày.
@@ -72,4 +72,4 @@ Phần này dành cho tài khoản thành viên.
 3. Bấm **Đang làm** khi bắt đầu.
 4. Khi đã làm xong, bấm **Hoàn thành**. Kiểm tra dòng **Đã đánh dấu hoàn thành.**
 
-[Trở về mục lục](README.md) · [Đăng bài và gửi kỷ niệm](06-bang-tin-ky-niem.md)
+[Trở về mục lục](README.md) · [Đăng bài và gửi kỉ niệm](06-bang-tin-ky-niem.md)
