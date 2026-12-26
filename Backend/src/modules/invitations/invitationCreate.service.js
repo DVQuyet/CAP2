@@ -42,10 +42,6 @@ async function readInvite(user, body) {
   const clanId = await resolveInviteClanId(user, body?.clan_id);
   if (!clanId) return { refused: refuse(400, "Không xác định được dòng họ để gửi lời mời.") };
 
-  const [accounts] = await db.query("SELECT id, status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [email]);
-  if (accounts[0] && String(accounts[0].status) === "active") {
-    return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
-  }
   return { invite: { email, role, generation, clanId, invitedBy: user?.id || user?.account_id || null } };
 }
 
@@ -56,9 +52,17 @@ async function saveInvitation(invite, tokenHash, expiresAt) {
   try {
     await beginCapacityTransaction(connection);
     await findClan(connection, invite.clanId);
+    // Lần nhận trước có thể vừa kích hoạt tài khoản trong lúc yêu cầu mời lại chờ khóa cùng họ.
+    const [accounts] = await connection.query(
+      "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [invite.email]
+    );
+    if (accounts[0]?.status === "active") {
+      await connection.rollback();
+      return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
+    }
     const id = await replaceInvitation(connection, invite, tokenHash, expiresAt);
     await connection.commit();
-    return id;
+    return { id };
   } catch (error) {
     try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
     throw error;
@@ -97,7 +101,8 @@ async function createInvitation(user, body) {
 
   const rawToken = createRawInviteToken();
   const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
-  const id = await saveInvitation(invite, hashInviteToken(rawToken), expiresAt);
+  const { id, refused: conflict } = await saveInvitation(invite, hashInviteToken(rawToken), expiresAt);
+  if (conflict) return conflict;
   const inviteLink = makeInviteLink(rawToken);
   let mail;
   try {

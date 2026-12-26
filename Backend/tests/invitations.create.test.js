@@ -40,3 +40,25 @@ test('gửi thư lỗi: báo lỗi rõ và không để lại lời mời đang 
     assert.equal(res.body.invite_link, undefined);
     assert.deepEqual(statuses(state), ['revoked']);
 });
+
+test('tài khoản vừa kích hoạt trước khi lấy khóa dòng họ thì không phát thêm link hoặc gửi thư', async t => {
+    const sent = [];
+    const state = setup(t, async message => sent.push(message));
+    t.after(() => state.sqlite.close());
+    state.insert('accounts', { id: 80, email: ' MOI@example.test ', status: 'pending', profile_completed: 0 });
+    state.insert('invitations', { email: EMAIL, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' });
+    // Mô phỏng giao dịch nhận link cũ vừa commit trong lúc yêu cầu mời lại đang xử lý.
+    state.before = sql => {
+        if (/^SET TRANSACTION/.test(sql)) {
+            state.sqlite.exec(`
+                UPDATE accounts SET status = 'active' WHERE id = 80;
+                UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = 1;
+            `);
+        }
+    };
+    const res = await invite(state);
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(statuses(state), ['accepted']);
+    assert.equal(sent.length, 0);
+    assert.equal(state.sqlite.isTransaction, false);
+});
