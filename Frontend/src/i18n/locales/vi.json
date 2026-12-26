@@ -481,6 +481,17 @@
     "month": "Tháng",
     "year": "Năm",
     "day": "Ngày",
+    "export": {
+      "button": "Tải về lịch (.ics)",
+      "loading": "Đang tạo file...",
+      "hint": "Tải ngày giỗ, sinh nhật và sự kiện để mở bằng Google Calendar, lịch iPhone hoặc Outlook",
+      "success": "Đã tải lịch từ năm {{from}} đến {{to}}. Mở file để thêm vào lịch điện thoại.",
+      "empty": "Chưa có ngày giỗ, sinh nhật hay sự kiện nào từ năm {{from}} đến {{to}}.",
+      "calendarName": "Lịch {{clan}}",
+      "calendarNameFallback": "Lịch dòng họ",
+      "anniversary": "Giỗ ngày {{day}} tháng {{month}} âm lịch",
+      "birthday": "Sinh nhật tính theo ngày dương lịch."
+    },
     "syncing": "Đang đồng bộ lịch...",
     "noEvents": "Ngày này chưa có lịch trình.",
     "selectedDate": "Ngày đang chọn",

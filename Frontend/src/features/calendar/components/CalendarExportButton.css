@@ -1,0 +1,17 @@
+/* Màu, viền, bo góc lấy từ kiểu nút chung của .vn-toolbar-actions. */
+.vn-toolbar-actions .vn-export-ics {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+
+.vn-export-ics .material-symbols-outlined { font-size: 1.25rem; }
+.vn-export-ics:disabled { opacity: 0.65; cursor: progress; }
+
+/* Khung hẹp: nút nằm riêng một hàng, không chen vào hàng Hôm nay / Ngày / Tuần / Tháng. */
+@container (max-width: 40rem) {
+  .vn-toolbar-actions { flex-wrap: wrap; }
+  .vn-toolbar-actions .vn-export-ics { flex: 1 0 100%; }
+}

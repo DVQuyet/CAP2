@@ -7,6 +7,7 @@ const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
 const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDisplay } = require('./lunarConversion');
 const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
 const { buildReminderEmail } = require('./reminderEmail');
+const { findClanName } = require('./calendar.repository');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { ensureArchivedMembersTable } = require('../manager/archive.service');
@@ -72,7 +73,6 @@ const emitCalendarUpdated = (req, event, action = 'calendar_updated') => {
     io.to(`account_${accountId}`).emit('calendar_updated', payload);
   }
 };
-
 
 let managerEventSchemaReady = false;
 
@@ -749,7 +749,7 @@ exports.listEvents = async (req, res) => {
       return String(a.title || '').localeCompare(String(b.title || ''), 'vi');
     });
 
-    return res.json({ success: true, events, clan_id: clanId });
+    return res.json({ success: true, events, clan_id: clanId, clan_name: await findClanName(clanId) });
   } catch (error) {
     console.error('calendar listEvents error:', error);
     return res.status(500).json({ success: false, message: 'Lỗi lấy lịch.' });

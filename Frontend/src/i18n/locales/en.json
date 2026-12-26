@@ -481,6 +481,17 @@
     "month": "Month",
     "year": "Year",
     "day": "Day",
+    "export": {
+      "button": "Download calendar (.ics)",
+      "loading": "Creating file...",
+      "hint": "Download death anniversaries, birthdays and events for Google Calendar, iPhone Calendar or Outlook",
+      "success": "Downloaded the calendar from {{from}} to {{to}}. Open the file to add it to your phone's calendar.",
+      "empty": "There are no death anniversaries, birthdays or events from {{from}} to {{to}}.",
+      "calendarName": "{{clan}} calendar",
+      "calendarNameFallback": "Clan calendar",
+      "anniversary": "Death anniversary: day {{day}} of lunar month {{month}}",
+      "birthday": "Birthday follows the solar calendar date."
+    },
     "syncing": "Syncing calendar...",
     "noEvents": "No events scheduled for this day.",
     "selectedDate": "Selected Date",
