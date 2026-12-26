@@ -25,7 +25,7 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
     const graph = new Map();
     const byPair = new Map();
     const byId = new Map();
-    const links = new Set();
+    const links = new Set(), pending = [];
     for (const family of snapshot.families) {
         byPair.set(pair(family.father_id, family.mother_id), family.id);
         byId.set(family.id, family);
@@ -58,11 +58,11 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
                 if (reaches(graph, child, parent)) throw new GedcomError('ANCESTRY_CYCLE', 'Quan hệ tạo vòng tổ tiên.', family.line);
                 addEdge(graph, parent, child);
             }
-            await repo.insertChild(conn, familyId, child);
+            pending.push([familyId, child]);
             links.add(link);
             result.created.children++;
         }
     }
+    await repo.insertChildren(conn, pending);
 }
-
 module.exports = { writeFamilies };
