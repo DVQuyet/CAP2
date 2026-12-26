@@ -1,4 +1,5 @@
-const { ensureTaskTables, ensureManagerTaskEventLink } = require('../manager/task.service');
+const { ensureManagerTaskEventLink } = require('../manager/task.service');
+const { ensureTaskTables } = require('../member/memberTasks.helpers');
 const { dashboardStats } = require('./adminDashboard.service');
 const clan = require('./adminClan.controller');
 const account = require('./adminAccount.controller');

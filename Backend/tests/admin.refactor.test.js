@@ -74,3 +74,12 @@ test('Đổi tên dòng họ trùng trả 409, không ghi đè', async () => {
     assert.deepEqual(res.body, { success: false, message: 'Tên dòng họ này đã tồn tại' });
     assert.equal(fake.find(/^UPDATE/).length, 0);
 });
+
+test('Mở danh sách và công việc dòng họ chỉ đọc: không UPDATE hay đổi bảng events', async () => {
+    const fake = createMockDb(() => [[{ id: 2 }]]);
+    const res = mockRes();
+    await admin.listClans({ query: {} }, res);
+    await admin.getTasksByClan({ params: { clanId: '2' } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(fake.find(/^UPDATE|(ALTER TABLE|SHOW COLUMNS FROM|ON) events/).map(call => call.sql), []);
+});

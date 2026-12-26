@@ -3,7 +3,8 @@ const { loadClanTreeForAdmin } = require('../member/memberTree.service');
 const { transaction, reject, checkPassword } = require('./adminTransaction');
 const { insertManager } = require('./adminAccount.repository');
 const { buildDisplayNameFromParts } = require('./adminAccount.service');
-const { ensureTaskTables } = require('../manager/task.service');
+// Không dùng bản của manager/task.service: bản đó còn UPDATE ngày sự kiện của mọi dòng họ.
+const { ensureTaskTables } = require('../member/memberTasks.helpers');
 const bcrypt = require("bcryptjs");
 const { ensureFreeSubscriptionForClan } = require("../billing/billing.service");
 
