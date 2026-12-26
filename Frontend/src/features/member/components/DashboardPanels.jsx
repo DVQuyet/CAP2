@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import DateInput from "../../../shared/components/DateInput";
 import { formatDateTimeVN, formatDateVN } from "../../../shared/utils/dateFormat";
 import { withMediaAccess } from "../../../shared/utils/media";
+import { requestAssistantOpen } from "../../../shared/utils/assistantLauncher.js";
+import { buildAssistantPrompts } from "../model/assistantPrompts.js";
 
 function formatDate(value, t, withTime = false) {
   if (!value) return t("posts.card.notUpdated");
@@ -141,7 +143,9 @@ export function DashboardPosts({ t, posts }) {
   );
 }
 
-export function DashboardChat({ t, chat, chatListRef, chatInput, setChatInput, sendingChat, handleSendChat }) {
+// Một trợ lý duy nhất: ô này chỉ gợi ý câu hỏi rồi mở trợ lý nổi ở góc màn hình (qua sự kiện, không import feature ai-chat).
+export function DashboardAssistant({ t }) {
+  const prompts = buildAssistantPrompts(t);
   return (
     <section className="member-panel">
       <div className="member-panel-header">
@@ -151,27 +155,20 @@ export function DashboardChat({ t, chat, chatListRef, chatInput, setChatInput, s
         </div>
       </div>
 
-      <div className="member-chat">
-        <div className="member-chat-list" ref={chatListRef}>
-          {chat.map((message, index) => (
-            <div className={`member-chat-message ${message.role === "user" ? "is-user" : "is-ai"}`} key={`${message.role}-${index}`}>
-              <span>{message.text}</span>
-            </div>
+      <div className="member-assistant">
+        <p className="member-assistant-hint">{t("member.dashboard.aiChat.suggestionsLabel")}</p>
+        <ul className="member-assistant-prompts">
+          {prompts.map((prompt) => (
+            <li key={prompt.id}>
+              <button type="button" className="member-btn member-btn-ghost member-assistant-prompt" onClick={() => requestAssistantOpen(prompt.ask)}>
+                {prompt.text}
+              </button>
+            </li>
           ))}
-        </div>
-        <div className="member-chat-composer">
-          <input
-            value={chatInput}
-            onChange={(event) => setChatInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleSendChat();
-            }}
-            placeholder={t("member.dashboard.aiChat.placeholder")}
-          />
-          <button className="member-btn member-btn-primary" type="button" disabled={sendingChat} onClick={handleSendChat}>
-            {t("member.dashboard.aiChat.send")}
-          </button>
-        </div>
+        </ul>
+        <button type="button" className="member-btn member-btn-primary" onClick={() => requestAssistantOpen()}>
+          {t("member.dashboard.aiChat.open")}
+        </button>
       </div>
     </section>
   );

@@ -1601,7 +1601,7 @@
     },
     "planCatalog": {
       "free": {
-        "name": "Free",
+        "name": "Miễn phí",
         "description": "Gói miễn phí cho cây gia phả nhỏ"
       },
       "basic": {
@@ -1750,9 +1750,8 @@
       "aiChat": {
         "title": "Trợ lý AI",
         "subtitle": "Hỏi nhanh về dữ liệu gia phả và thông tin dòng họ.",
-        "welcome": "Chào bạn, tôi có thể hỗ trợ tra cứu thông tin dòng họ, công việc được giao và lịch nhắc.",
-        "placeholder": "Nhập câu hỏi...",
-        "send": "Gửi"
+        "suggestionsLabel": "Chọn một câu hỏi gợi ý hoặc mở trợ lý để tự hỏi.",
+        "open": "Hỏi trợ lý"
       },
       "notifications": {
         "title": "Thông báo gần đây",
@@ -4394,8 +4393,6 @@
       "verifyEditKey": "Không thể xác thực khóa sửa tạm thời",
       "updateInfo": "Không thể cập nhật thông tin",
       "changePassword": "Không thể đổi mật khẩu",
-      "loadChat": "Không thể tải lịch sử chat",
-      "sendMessage": "Không thể gửi tin nhắn",
       "createReminder": "Không thể tạo nhắc việc",
       "loadTasks": "Không thể tải công việc được giao",
       "loadEvents": "Không thể tải danh sách sự kiện",

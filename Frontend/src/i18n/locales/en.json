@@ -1750,9 +1750,8 @@
       "aiChat": {
         "title": "AI Assistant",
         "subtitle": "Quickly ask about genealogy and clan information.",
-        "welcome": "Hello, I can help you search for clan info, assigned tasks, and reminders.",
-        "placeholder": "Enter question...",
-        "send": "Send"
+        "suggestionsLabel": "Pick a suggested question or open the assistant to ask your own.",
+        "open": "Ask the assistant"
       },
       "notifications": {
         "title": "Recent Notifications",
@@ -4394,8 +4393,6 @@
       "verifyEditKey": "Could not verify the temporary edit key",
       "updateInfo": "Could not update the information",
       "changePassword": "Could not change the password",
-      "loadChat": "Could not load the chat history",
-      "sendMessage": "Could not send the message",
       "createReminder": "Could not create the reminder",
       "loadTasks": "Could not load your assigned tasks",
       "loadEvents": "Could not load the event list",

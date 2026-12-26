@@ -49,7 +49,7 @@ test("mã lỗi nghiệp vụ có câu riêng theo ngôn ngữ giao diện, kèm
   const origError = console.error;
   console.error = () => {};
   try {
-    const say = (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key);
+    const say = (key, params) => (params?.defaultValue ?? (params ? `${key} ${JSON.stringify(params)}` : key)); // tên gói: lấy tên gốc
     const reply = (status, data) => friendlyErrorMessage(Object.assign(new Error("Câu tiếng Việt của máy chủ"), { status, data }), say);
     const billing = { plan_name: "Free", person_limit: 50, current_people: 50, account_limit: 5, current_accounts: 5 };
     assert.equal(reply(403, { code: "PERSON_LIMIT_REACHED", billing }), 'shared.apiErrorCodes.personLimit {"plan":"Free","limit":50,"current":50}');

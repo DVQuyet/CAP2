@@ -240,7 +240,7 @@ Nhánh `d2612c-fe-fix`, chỉ sửa giao diện. Các lỗi đã sửa xem trong
 
 **Giao diện, còn mở:**
 
-- Khung "Trợ lý AI" ở `/user/dashboard` luôn trả lời "đã được tắt" (`memberChat.controller.js`), trong khi trợ lý nổi ở góc màn hình vẫn chạy. Cần quyết: bỏ khung hay nối sang trợ lý nổi. **S**
+- `GET/POST /api/member/chat` (`memberChat.controller.js`) không còn giao diện nào gọi: ô "Trợ lý AI" ở `/user/dashboard` nay chỉ gợi ý câu hỏi và mở trợ lý nổi. Cần quyết: gỡ route, controller, schema và test, hay giữ lại. **S**
 - Nút mở trang trùng tên ở `ManagerGenealogy.jsx` chưa gắn `?clan_id=`; trang `/manager/duplicates` đã nhận tham số này. **S**
 - `features/tree/model/gedcomImport.js` chưa hiện câu riêng khi máy chủ trả 409 `PERSON_LIMIT_REACHED`. **S**
 - Chữ "kỷ niệm" ở phần quản trị, trang giới thiệu và câu trả lời của máy chủ chưa đổi về "kỉ niệm". **S**

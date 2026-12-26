@@ -4,7 +4,7 @@ import ErrorState from "../../../shared/components/ErrorState";
 import UpcomingAnniversaries from "../components/UpcomingAnniversaries";
 import { DashboardHero, DashboardStats } from "../components/DashboardOverview";
 import {
-  DashboardTasks, DashboardReminders, DashboardPosts, DashboardChat, DashboardNotifications,
+  DashboardTasks, DashboardReminders, DashboardPosts, DashboardAssistant, DashboardNotifications,
 } from "../components/DashboardPanels";
 import useMemberDashboard from "../hooks/useMemberDashboard.js";
 import "./MemberDashboard.css";
@@ -15,7 +15,6 @@ export default function MemberDashboard() {
     dashboard, loading, loadError, loadDashboard, shownError, notice,
     profile, clan, stats, tasks, reminders, posts, notifications,
     savingTaskId, handleTaskStatus, reminderForm, setReminderForm, savingReminder, handleCreateReminder,
-    chat, chatListRef, chatInput, setChatInput, sendingChat, handleSendChat,
   } = useMemberDashboard(t);
 
   if (!dashboard && loading) {
@@ -64,15 +63,7 @@ export default function MemberDashboard() {
 
       <div className="member-content-grid">
         <DashboardPosts t={t} posts={posts} />
-        <DashboardChat
-          t={t}
-          chat={chat}
-          chatListRef={chatListRef}
-          chatInput={chatInput}
-          setChatInput={setChatInput}
-          sendingChat={sendingChat}
-          handleSendChat={handleSendChat}
-        />
+        <DashboardAssistant t={t} />
       </div>
 
       <DashboardNotifications t={t} notifications={notifications} />

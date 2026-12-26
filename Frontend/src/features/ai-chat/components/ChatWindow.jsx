@@ -8,6 +8,7 @@ import useChatAutoScroll from "../hooks/useChatAutoScroll";
 import useChatConversation from "../hooks/useChatConversation";
 import useOnlineStatus from "../hooks/useOnlineStatus";
 import useOpenOnTree from "../hooks/useOpenOnTree";
+import usePendingQuestion from "../hooks/usePendingQuestion";
 import useVisualViewport from "../hooks/useVisualViewport";
 import ChatComposer from "./ChatComposer";
 import ChatStatusBanners from "./ChatStatusBanners";
@@ -89,7 +90,7 @@ function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, welcom
   );
 }
 
-export default function ChatWindow({ context, contextLoading, contextError, onRetryContext, people = [], peopleLoading, onBindPerson, onClose }) {
+export default function ChatWindow({ context, contextLoading, contextError, onRetryContext, people = [], peopleLoading, onBindPerson, onClose, pendingQuestion = null, onPendingConsumed }) {
   const { t } = useTranslation();
   const windowRef = useRef(null);
   const inputRef = useRef(null);
@@ -113,6 +114,9 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
     if (ready && !needsPersonSelection && hasFinePointer()) inputRef.current?.focus();
     else windowRef.current?.focus();
   }, [ready, needsPersonSelection]);
+
+  const canChat = ready && !needsPersonSelection && !contextLoading;
+  usePendingQuestion({ pending: pendingQuestion, canSend: canChat && !chat.loading, blocked: !contextLoading && !canChat, send: chat.sendMessage, setInput, onConsumed: onPendingConsumed });
 
   const suggestions = useMemo(() => buildContextualSuggestions({ apiSuggestions: chat.apiSuggestions, messages: chat.messages, ready, needsPersonSelection, t }), [chat.apiSuggestions, chat.messages, ready, needsPersonSelection, t]);
   const lastFailed = useMemo(() => [...chat.messages].reverse().find((item) => item.retryText) || null, [chat.messages]);

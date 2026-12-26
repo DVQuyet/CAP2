@@ -4,6 +4,7 @@ import { getStoredUser } from "../../../shared/utils/auth";
 import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api/chatbotService";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { subscribeAssistantOpen } from "../../../shared/utils/assistantLauncher.js";
 import { useLauncherAway } from "../hooks/useLauncherAway.js";
 import { preloadChatWindow } from "./chatWindowLoader.js";
 import LazyChatWindow from "./LazyChatWindow";
@@ -14,6 +15,7 @@ const AIChatGateway = () => {
   const launcherRef = useRef(null);
   const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState(null);
   const launcherAway = useLauncherAway(!open);
   const user = useMemo(() => getStoredUser() || {}, []);
   const fallbackAccountId = user.account_id || user.id || null;
@@ -37,6 +39,15 @@ const AIChatGateway = () => {
   const context = data?.context ?? null;
   const people = data?.people ?? [];
   const contextError = useMemo(() => (error ? friendlyErrorMessage(error, t) : ""), [error, t]);
+
+  // Trang khác (ví dụ ô "Hỏi trợ lý" ở trang chính) yêu cầu mở trợ lý, có thể kèm câu hỏi gửi luôn.
+  useEffect(() => subscribeAssistantOpen((question) => {
+    setOpen(true);
+    if (question) setPendingQuestion({ id: Date.now(), text: question });
+  }), []);
+  const clearPendingQuestion = useCallback(() => setPendingQuestion(null), []);
+  // Nút nổi và nút đóng: câu hỏi kèm theo chưa kịp gửi thì bỏ, lần mở sau không tự gửi lại.
+  const toggleOpen = useCallback(() => { setPendingQuestion(null); setOpen((value) => !value); }, []);
 
   // Đóng cửa sổ (Esc / nút đóng): trả focus về nút mở.
   useEffect(() => {
@@ -73,14 +84,16 @@ const AIChatGateway = () => {
           people={people}
           peopleLoading={contextLoading}
           onBindPerson={handleBindPerson}
-          onClose={() => setOpen(false)}
+          onClose={toggleOpen}
+          pendingQuestion={pendingQuestion}
+          onPendingConsumed={clearPendingQuestion}
         />
       ) : null}
       <button
         type="button" className="ai-chat-btn"
         ref={launcherRef}
         onPointerEnter={preloadChatWindow}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggleOpen}
         aria-label={open ? t("aiChat.launcherClose") : t("aiChat.launcherOpen")}
         aria-expanded={open}
         title={open ? t("aiChat.launcherClose") : t("aiChat.launcherOpen")}

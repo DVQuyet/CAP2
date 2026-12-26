@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import { createMemberReminder, getGeneralPosts, getMemberChat, getMemberDashboard, sendMemberChat, updateMemberTaskStatus } from "../../../api/memberService";
+import { createMemberReminder, getGeneralPosts, getMemberDashboard, updateMemberTaskStatus } from "../../../api/memberService";
 import { getSocket } from "../../../services/socket";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
@@ -8,24 +8,15 @@ import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 const DASHBOARD_POLL_INTERVAL_MS = 60000;
 const EMPTY_LIST = [];
 
-function toChatLines(messages, welcome) {
-  if (!messages.length) return [{ role: "ai", text: welcome }];
-  return messages.map((m) => ({ role: m.sender_type === "user" ? "user" : "ai", text: m.content }));
-}
-
-// Bảng tin và chat lỗi thì bỏ qua; chỉ lỗi bảng điều khiển mới tính là lỗi tải.
+// Bảng tin lỗi thì bỏ qua; chỉ lỗi bảng điều khiển mới tính là lỗi tải.
 async function loadDashboardData() {
-  const requestedAt = Date.now();
-  const [dashResult, chatResult, postResult] = await Promise.allSettled([
+  const [dashResult, postResult] = await Promise.allSettled([
     getMemberDashboard(),
-    getMemberChat(),
     getGeneralPosts(),
   ]);
   if (dashResult.status === "rejected") throw dashResult.reason;
   return {
-    requestedAt,
     dashboard: dashResult.value,
-    chatMessages: chatResult.status === "fulfilled" ? chatResult.value.messages || [] : null,
     posts: postResult.status === "fulfilled" ? postResult.value.posts || [] : EMPTY_LIST,
   };
 }
@@ -211,54 +202,6 @@ function useDashboardReminders(loadDashboard, setError, setNotice, t) {
   return { reminderForm, setReminderForm, savingReminder, handleCreateReminder };
 }
 
-function useDashboardChat(data, setError, t) {
-  const [chat, setChat] = useState([]);
-  const [chatSource, setChatSource] = useState(null);
-  const [chatInput, setChatInput] = useState("");
-  const [sendingChat, setSendingChat] = useState(false);
-  const [chatSyncedAt, setChatSyncedAt] = useState(0); // lần tải nền hỏi trước lúc gửi xong tin thì khung chat của nó đã cũ
-  const chatListRef = useRef(null);
-
-  // Có dữ liệu mới thì nạp lại khung chat (chỉnh state lúc render, không dùng effect), trừ khi đang gửi tin.
-  if (data && data !== chatSource) {
-    setChatSource(data);
-    if (data.chatMessages && !sendingChat && data.requestedAt >= chatSyncedAt) setChat(toChatLines(data.chatMessages, t("member.dashboard.aiChat.welcome")));
-  }
-
-  useEffect(() => {
-    if (!chatListRef.current) return;
-    chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
-  }, [chat]);
-
-  const handleSendChat = useCallback(async () => {
-    const text = chatInput.trim();
-    if (!text || sendingChat) return;
-
-    setSendingChat(true);
-    setError("");
-    setChat((current) => [...current, { role: "user", text }]);
-    setChatInput("");
-
-    try {
-      await sendMemberChat(text);
-      const response = await getMemberChat();
-      setChat(
-        (response.messages || []).map((m) => ({
-          role: m.sender_type === "user" ? "user" : "ai",
-          text: m.content,
-        })),
-      );
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setChatSyncedAt(Date.now());
-      setSendingChat(false);
-    }
-  }, [chatInput, sendingChat, setError, t]);
-
-  return { chat, chatListRef, chatInput, setChatInput, sendingChat, handleSendChat };
-}
-
 export default function useMemberDashboard(t) {
   const { data, loading, error: loadError, reload: loadDashboard } = useAsyncData(loadDashboardData);
   const dashboard = data?.dashboard ?? null;
@@ -267,7 +210,6 @@ export default function useMemberDashboard(t) {
   const [notice, setNotice] = useState("");
 
   useDashboardRefresh(loadDashboard);
-  const chat = useDashboardChat(data, setError, t);
 
   const profile = useMemo(() => dashboard?.profile || {}, [dashboard]);
   const clan = useMemo(() => dashboard?.clan || {}, [dashboard]);
@@ -285,6 +227,6 @@ export default function useMemberDashboard(t) {
   return {
     dashboard, loading, loadError, loadDashboard, shownError, notice,
     profile, clan, stats, tasks, reminders, posts, notifications,
-    ...taskActions, ...reminderActions, ...chat,
+    ...taskActions, ...reminderActions,
   };
 }
