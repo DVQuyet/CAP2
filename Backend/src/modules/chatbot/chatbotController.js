@@ -18,7 +18,9 @@ const { parseEventEditCommand } = require('./eventEditCommandService');
 const { resolveRelationshipExpression } = require('./relationshipExpressionResolver');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { resolveViewerPersonId } = require('./viewerPerson');
-const { ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
+const { loadVisiblePeople, peopleOfGeneration } = require('./visiblePeople');
+const { buildParentAnswer } = require('./parentAnswer');
+const { normalizePlannedEntities, askedName, ASK_WHO_ANSWER } = require('./plannedEntities');
 const { canSeeSensitiveRelations } = require('../genealogy/treeVisibility');
 const { normalizeTypingDetailed } = require('./typingNormalizer');
 const { resolvePossibleOrder } = require('./possibleOrder');
@@ -169,12 +171,7 @@ const {
     restrictedAnswer,
 } = require('./permissionAwareResponseService');
 
-// LLM planner có thể trả entities là mảng tên; đổi về dạng handler mới dùng.
-function withNamedEntities(parsed) {
-    if (!Array.isArray(parsed.entities)) return parsed;
-    return { ...parsed, entities: { source: 'named_person', targetName: parsed.entities.filter(Boolean) } };
-}
-
+// LLM planner có thể trả entities là mảng; tên người đã được normalizePlannedEntities đổi dạng ngay sau khi lập kế hoạch.
 function withKeywordEntity(parsed) {
     if (!Array.isArray(parsed.entities)) return parsed;
     return { ...parsed, entities: { keyword: String(parsed.entities.find(Boolean) || '') } };
@@ -432,7 +429,7 @@ async function notFoundResponse(res, intent, name) {
         success: false,
         code: 'PERSON_NOT_FOUND',
         intent,
-        answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy thành viên khớp với "${Array.isArray(name) ? name[0] : name}".`,
+        answer: askedName(name) ? `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy thành viên khớp với "${askedName(name)}".` : ASK_WHO_ANSWER,
         confidence: 0,
         personIds: [],
     };
@@ -507,7 +504,7 @@ async function handleFindRelationship({ res, clanId, currentMemberId, parsed }) 
             confidence: 0.2,
         };
     }
-    if (!target) return null;
+    if (!target) return res.headersSent ? null : { success: true, intent: parsed.intent, answer: ASK_WHO_ANSWER, confidence: 0.3, needsClarification: true };
 
     const relation = await relationshipEngine.findRelationship(currentMemberId, target.id, { clanId });
     if (!relation.found) {
@@ -712,8 +709,8 @@ function describeUnion(family, spouseWord) {
 }
 
 async function handleFindSpouse({ res, clanId, currentMemberId, parsed }) {
-    const target = await resolveNamedPerson(res, clanId, parsed.intent, parsed.entities.targetName, currentMemberId);
-    if (!target) return null;
+    const { target, reply } = await require('./selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
+    if (!target) return reply;
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const targetName = relationshipEngine.personName(target);
     const spouseWord = Number(target.gender) === 2 ? 'chồng' : (Number(target.gender) === 1 ? 'vợ' : 'vợ/chồng');
@@ -776,23 +773,18 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
     }
     if (!target) return null;
     const parentResult = await relationshipEngine.getParentWithSpouseFallback(target.id, parsed.entities.parentType, { clanId });
-    const parents = parentResult.parents;
-    const people = [];
-    if (parsed.entities.parentType !== 'mother' && parents.father) people.push(parents.father);
-    if (parsed.entities.parentType !== 'father' && parents.mother) people.push(parents.mother);
+    const isSelf = isSelfReferenceName(parsed.entities.targetName);
     const targetName = relationshipEngine.personName(target);
-
+    const { answer, people } = buildParentAnswer({ parentType: parsed.entities.parentType, parentResult, subject: isSelf ? 'bạn' : targetName });
     return {
         success: true,
         intent: parsed.intent,
-        answer: people.length
-            ? `Theo dữ liệu gia phả hiện tại, ${parsed.entities.parentType === 'both' ? 'cha mẹ' : parsed.entities.parentType === 'mother' ? 'mẹ' : 'bố/cha'} của ${isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : targetName} là: ${formatPeopleList(people)}.${parentResult.inferred ? ' Quan hệ này được suy ra từ dữ liệu vợ/chồng của cha hoặc mẹ trong gia phả.' : ''}`
-            : `Theo dữ liệu gia phả hiện tại, tôi chưa thấy dữ liệu ${parsed.entities.parentType === 'mother' ? 'mẹ' : parsed.entities.parentType === 'father' ? 'bố/cha' : 'cha mẹ'} của ${isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : targetName}.`,
-        confidence: parentResult.inferred ? Math.min(parsed.confidence, 0.72) : parsed.confidence,
-        subjectPerson: isSelfReferenceName(parsed.entities.targetName) ? null : { id: target.id, name: targetName },
+        answer,
+        confidence: parsed.confidence,
+        subjectPerson: isSelf ? null : { id: target.id, name: targetName },
         people: people.map((person) => ({ id: person.id, name: relationshipEngine.personName(person) })),
-        inferred: parentResult.inferred || false,
-        inferredFrom: parentResult.inferredFrom || null,
+        inferred: false,
+        inferredFrom: null,
     };
 }
 
@@ -1212,16 +1204,8 @@ async function handleSameGeneration({ res, clanId, currentMemberId, parsed }) {
         };
     }
 
-    const rows = await queryOptional(
-        `SELECT p.id, p.display_name, p.surname, p.middle_name, p.first_name, p.gender
-         FROM people p
-         LEFT JOIN accounts a ON a.person_id = p.id
-         ${ARCHIVED_MEMBER_JOIN_SQL}
-         WHERE p.clan_id = ? AND p.generation = ? AND p.id <> ? AND am.id IS NULL
-         ORDER BY p.display_name ASC, p.id ASC
-         LIMIT 31`,
-        [clanId, generation, person.id]
-    );
+    // Lấy từ đồ thị theo quyền người hỏi: không kể người bị ẩn khỏi cây với thành viên thường.
+    const rows = peopleOfGeneration(await loadVisiblePeople(clanId), generation, person.id);
     const shown = rows.slice(0, 30);
     return {
         success: true,
@@ -2086,7 +2070,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             },
             forceAI: true,
         });
-        const parsed = planning.plan;
+        const parsed = normalizePlannedEntities(planning.plan);
         const planner = planning.planner;
         timings.planMs = Date.now() - startedAt;
         const explicitTargetPersonId = toPositiveId(body.targetPersonId || body.target_person_id);
@@ -2142,9 +2126,9 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         } else if (parsed.intent === 'list_ancestors') {
             responsePayload = await handleListAncestors({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'child_status') {
-            responsePayload = await handleChildStatus({ res, clanId, currentMemberId, parsed: withNamedEntities(parsed) });
+            responsePayload = await handleChildStatus({ res, clanId, currentMemberId, parsed });
         } else if (parsed.intent === 'person_anniversary') {
-            responsePayload = await handlePersonAnniversary({ res, clanId, currentMemberId, accountId, parsed: withNamedEntities(parsed) });
+            responsePayload = await handlePersonAnniversary({ res, clanId, currentMemberId, accountId, parsed });
         } else if (parsed.intent === 'event_lookup') {
             responsePayload = await handleEventLookup({ clanId, accountId, parsed: withKeywordEntity(parsed) });
         } else if (parsed.intent === 'clan_info') {
@@ -2185,6 +2169,8 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             };
         }
 
+        // Handler không trả gì và cũng chưa tự gửi phản hồi: trả câu "chưa hiểu" thay vì để yêu cầu treo.
+        if (!responsePayload && !res.headersSent) responsePayload = { success: true, intent: 'unknown', answer: buildUnknownAnswer(message), confidence: parsed.confidence, planner };
         await settleTurnPayload(turn, responsePayload, message); // câu chờ cách gọi; câu nói rõ cách đếm thứ bậc
         if (!responsePayload || res.headersSent) return;
         if (!responsePayload.planner) responsePayload.planner = planner;
