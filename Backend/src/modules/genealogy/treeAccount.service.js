@@ -1,6 +1,6 @@
 const { bcrypt, ensureCanAddAccount } = require('../manager/common.service');
 const { weakPasswordBody } = require('../../shared/validation/passwordPolicy');
-const { MANAGER, MEMBER, ROLE_IDS, isAdmin, isManager, isRoleId } = require('../../config/permissions');
+const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 const repo = require('./treePerson.repository');
 
 const { TreeInputError, reject, checkLimit } = require('./treeInput');
@@ -35,6 +35,8 @@ async function planAccountUpdate(personId, person, body, user, scope) {
         const email = String(body.account_email || '').trim().toLowerCase();
         return newAccount(person.clan_id, email, String(body.account_password || ''), false);
     }
+    // Như màn hình tài khoản: vai trò Admin không đổi ở đây, kể cả bởi admin.
+    if (isRoleId(target.role_id, ADMIN)) reject(403, 'Khong doi duoc vai tro cua tai khoan Admin.');
     if (isManager(user)) {
         if (Number(target.id) === Number(user.id) && rid !== Number(target.role_id)) {
             reject(400, 'Manager khong the tu doi vai tro cua chinh minh.');

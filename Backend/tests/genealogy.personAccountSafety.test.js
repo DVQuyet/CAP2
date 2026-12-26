@@ -101,3 +101,14 @@ for (const [name, handler, roleId, body] of [
         assert.ok(base.calls.length > 0);
     });
 }
+
+test('form sửa người không đổi được vai trò của tài khoản Admin', async () => {
+    for (const [roleId, target, nextRole] of [
+        [2, { id: 9, role_id: 1 }, 2], [1, { id: 9, role_id: 1 }, 3], [1, { id: 1, role_id: 1 }, 2],
+    ]) {
+        const fake = database(target);
+        const res = await call(tree.updateTreePerson, request(roleId, { role_id: nextRole }));
+        assert.equal(res.statusCode, 403, JSON.stringify(res.body));
+        assert.equal(fake.find(/^UPDATE/).length, 0);
+    }
+});
