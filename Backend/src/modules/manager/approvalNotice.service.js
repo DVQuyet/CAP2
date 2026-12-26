@@ -23,4 +23,33 @@ async function notifyApprovalResult(realtime, receiverId, { relatedType, related
     }));
 }
 
-module.exports = { ACCOUNT_REJECTED, notifyApprovalResult };
+function emitPendingChange(realtime, clanId, type, action, id) {
+    realtime.emitToClan(clanId, "pending_approval_changed", {
+        type,
+        action,
+        id: Number(id),
+        clanId,
+        at: new Date().toISOString(),
+    });
+}
+
+const POST_TITLES = { approved: 'Bài viết đã được duyệt', rejected: 'Bài viết bị từ chối' };
+
+// Sau khi bài viết đổi trạng thái: màn chờ duyệt và bảng tin tải lại, tác giả nhận thông báo. post: { id, clan_id, author_account_id }.
+async function announcePostResult(realtime, post, status, { actor, message }) {
+    emitPendingChange(realtime, post.clan_id, 'post', status, post.id);
+    if (status === 'approved') {
+        realtime.emitToClan(post.clan_id, 'post_feed_updated', {
+            action: 'post_approved',
+            post_id: Number(post.id),
+            clan_id: post.clan_id,
+            actor_account_id: actor?.id || actor?.account_id || null,
+            updated_at: new Date().toISOString(),
+        });
+    }
+    await notifyApprovalResult(realtime, post.author_account_id, {
+        title: POST_TITLES[status], message, relatedType: 'post', relatedId: post.id,
+    });
+}
+
+module.exports = { ACCOUNT_REJECTED, announcePostResult, emitPendingChange, notifyApprovalResult };

@@ -7,21 +7,11 @@ const {
     mapManagerMemoryRow,
 } = require('./memoryModeration.service');
 const { withRelationTransaction } = require('../genealogy/relationCommand.service');
-const { ACCOUNT_REJECTED, notifyApprovalResult } = require('./approvalNotice.service');
+const { ACCOUNT_REJECTED, announcePostResult, emitPendingChange, notifyApprovalResult } = require('./approvalNotice.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure } = require('./managerOperation.service');
 const moderation = require('./moderation.repository');
 const { reviewVersion, withReviewVersion } = require('./reviewVersion');
-
-function emitPendingChange(realtime, clanId, type, action, id) {
-    realtime.emitToClan(clanId, "pending_approval_changed", {
-        type,
-        action,
-        id: Number(id),
-        clanId,
-        at: new Date().toISOString(),
-    });
-}
 
 // Hai người cùng bấm duyệt/từ chối: chỉ người đổi được trạng thái 'pending' mới gửi thông báo, người sau nhận 409.
 function alreadyHandled(subject) {
@@ -136,20 +126,7 @@ async function approvePost(user, postId, seenVersion, realtime) {
     const refused = await approveReviewed('posts', postId, 'Bài viết', seenVersion, conn => moderation.approvePost(conn, postId));
     if (refused) return refused;
 
-    emitPendingChange(realtime, post.clan_id, "post", "approved", postId);
-
-    realtime.emitToClan(post.clan_id, "post_feed_updated", {
-        action: "post_approved",
-        post_id: Number(postId),
-        clan_id: post.clan_id,
-        actor_account_id: user?.id || user?.account_id || null,
-        updated_at: new Date().toISOString(),
-    });
-
-    await notifyApprovalResult(realtime, post.author_account_id, {
-        title: "Bài viết đã được duyệt", message: "Bài viết của bạn đã được trưởng họ duyệt.",
-        relatedType: "post", relatedId: postId,
-    });
+    await announcePostResult(realtime, post, 'approved', { actor: user, message: 'Bài viết của bạn đã được trưởng họ duyệt.' });
 
     return success({ success: true, message: 'Đã phê duyệt bài viết!' });
 }
@@ -165,12 +142,7 @@ async function rejectPost(user, postId, reason, realtime) {
     const [result] = await moderation.rejectPost(postId, rejectReason);
     if (!result.affectedRows) return alreadyHandled('Bài viết');
 
-    emitPendingChange(realtime, post.clan_id, "post", "rejected", postId);
-
-    await notifyApprovalResult(realtime, post.author_account_id, {
-        title: "Bài viết bị từ chối", message: rejectReason,
-        relatedType: "post", relatedId: postId,
-    });
+    await announcePostResult(realtime, post, 'rejected', { actor: user, message: rejectReason });
 
     return success({
         success: true,

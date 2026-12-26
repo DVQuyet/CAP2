@@ -1,22 +1,8 @@
-const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { realtime } = require('./realtimeChannel');
 const moderation = require('./moderation.service');
 
 function send(res, { status, body }) {
     return status ? res.status(status).json(body) : res.json(body);
-}
-
-function realtime(req) {
-    return {
-        emitToAccount(accountId, eventName, payload) {
-            if (!req?.app?.locals?.emitToAccount || !accountId) return;
-            req.app.locals.emitToAccount(accountId, eventName, payload);
-        },
-        emitToClan(clanId, eventName, payload) {
-            if (!req?.app?.locals?.emitToClan || !clanId) return;
-            req.app.locals.emitToClan(clanId, eventName, payload);
-        },
-        disconnectAccount: id => disconnectAccountSockets(req, id),
-    };
 }
 
 async function getPendingUsers(req, res) {
