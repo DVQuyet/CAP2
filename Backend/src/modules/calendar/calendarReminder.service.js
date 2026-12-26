@@ -1,0 +1,173 @@
+const { vietnamToday, vietnamMidnight } = require('../../shared/utils/vietnamDate');
+const { createNotification } = require('../../shared/utils/notifications');
+const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
+const { PERSON_EVENT_TYPES } = require('./calendarRecurrence');
+const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
+const { buildReminderEmail } = require('./reminderEmail');
+const { canSendRemindersNow } = require('./reminderSchedule');
+const { mapEventRow, toDisplayDate } = require('./calendarEvent.mapper');
+const { ensureCalendarSchema, hasPersonLinkColumns } = require('./calendarSchema');
+const { buildYearlyPersonEvents } = require('./personAnniversary.service');
+const repository = require('./calendarReminder.repository');
+
+const MAX_REMINDERS_PER_RUN = 50;
+let schedulerStarted = false;
+
+// Lịch chung nhắc cả dòng họ, lịch cá nhân chỉ nhắc người tạo.
+const getEventRecipients = async (event) => {
+  if ((event.visibility || 'personal') === 'global') {
+    return event.clan_id ? repository.listClanRecipients(event.clan_id) : [];
+  }
+  return repository.listCreatorRecipient(event.creator_account_id);
+};
+
+const sendReminderEmail = async ({ recipient, event }) => {
+  if (!recipient?.email || !isSmtpConfigured()) return { sent: false, skipped: true };
+
+  const { subject, text, html } = buildReminderEmail({ recipient, event, eventDate: toDisplayDate(event.event_date || event.date) });
+  await sendMail({ to: recipient.email, subject, text, html });
+  return { sent: true, skipped: false };
+};
+
+const notifyEventRecipients = async (eventRow) => {
+  await ensureCalendarSchema();
+  const event = mapEventRow(eventRow);
+  const recipients = await getEventRecipients(event);
+  const eventDate = toDisplayDate(event.event_date);
+  const linkUrl = '/user/calendar';
+  let notificationCount = 0;
+  let emailSent = 0;
+  let emailSkipped = 0;
+  let emailFailed = 0;
+
+  for (const recipient of recipients) {
+    try {
+      await createNotification({
+        receiverAccountId: recipient.account_id,
+        receiverPersonId: recipient.person_id,
+        type: 'calendar_reminder',
+        title: `Nhắc lịch: ${event.title}`,
+        message: `${event.title} vào ngày ${eventDate}${event.time ? ` lúc ${event.time}` : ''}.`,
+        linkUrl,
+      });
+      notificationCount += 1;
+    } catch (error) {
+      console.error('calendar notification error:', error);
+    }
+
+    try {
+      const emailResult = await sendReminderEmail({ recipient, event });
+      if (emailResult.sent) emailSent += 1;
+      else emailSkipped += 1;
+    } catch (error) {
+      emailFailed += 1;
+      console.error('calendar email error:', { account_id: recipient.account_id, error: error.message });
+    }
+  }
+
+  return { notificationCount, emailSent, emailSkipped, emailFailed };
+};
+
+// windowStart: ngày bắt đầu khoảng nhắc của lần lặp đang xét (sự kiện lặp). Trả null nếu tiến trình khác đã giành gửi.
+const claimAndNotify = async (event, windowStart = null) => {
+  if (!(await repository.claimReminder(event.id, windowStart && vietnamMidnight(windowStart)))) return null;
+
+  let result;
+  try {
+    result = await notifyEventRecipients(event);
+  } catch (error) {
+    // Gửi thất bại hoàn toàn: trả lại để lần quét sau thử lại.
+    await repository.releaseReminder(event.id);
+    throw error;
+  }
+
+  if (result.emailSent > 0) await repository.markEmailSent(event.id);
+  return { event_id: event.id, ...result };
+};
+
+// Ngày giỗ/sinh nhật tự tính của những người gắn với sự kiện lặp, khóa `người|loại`: nhắc đúng ngày đang hiện trên lịch.
+const loadAutoDates = async (events, today) => {
+  const peopleByClan = new Map();
+  for (const event of events) {
+    if (!event.person_id || !event.clan_id || !PERSON_EVENT_TYPES.has(event.type)) continue;
+    peopleByClan.set(event.clan_id, (peopleByClan.get(event.clan_id) || new Set()).add(event.person_id));
+  }
+  const dates = new Map();
+  for (const [clanId, personIds] of peopleByClan) {
+    const autoEvents = await buildYearlyPersonEvents({ clanId, from: addDays(today, -1), to: addDays(today, 400), personIds: [...personIds] });
+    for (const auto of autoEvents) {
+      const key = `${auto.person_id}|${auto.type}`;
+      dates.set(key, [...(dates.get(key) || []), auto.event_date]);
+    }
+  }
+  return dates;
+};
+
+// Sự kiện lặp hằng năm có ngày gốc đã qua: nhắc theo lần lặp kế tiếp. eventId: chỉ xét một sự kiện (vừa tạo).
+const processRecurringReminders = async ({ today, clanId = null, eventId = null, limit = MAX_REMINDERS_PER_RUN }) => {
+  if (limit <= 0 || !(await hasPersonLinkColumns())) return [];
+  const events = await repository.listRecurringEvents({ before: addDays(today, -1), clanId, eventId });
+  if (!events.length) return [];
+
+  const autoDates = await loadAutoDates(events, today);
+  const summary = [];
+  for (const event of events) {
+    if (summary.length >= limit) break;
+    const occurrence = nextOccurrence(event, today, autoDates.get(`${event.person_id}|${event.type}`));
+    const sentOn = event.sent_seconds == null ? null : vietnamToday(Number(event.sent_seconds) * 1000);
+    const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn });
+    if (!windowStart) continue;
+    const result = await claimAndNotify({ ...event, event_date: occurrence }, windowStart);
+    if (result) summary.push(result);
+  }
+  return summary;
+};
+
+// clanId = null: quét toàn hệ thống (tác vụ nền, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
+const processDueReminders = async (clanId = null) => {
+  await ensureCalendarSchema();
+  const today = vietnamToday();
+  const events = await repository.listDueEvents({ clanId, today, earliest: addDays(today, -1) });
+
+  const summary = [];
+  for (const event of events) {
+    const result = await claimAndNotify(event);
+    if (result) summary.push(result);
+  }
+  return [...summary, ...(await processRecurringReminders({ today, clanId, limit: MAX_REMINDERS_PER_RUN - summary.length }))];
+};
+
+// Nhắc ngay lúc tạo nếu lịch đã tới hạn nhắc. Trả true nếu đã nhắc.
+const remindOnCreate = async (created, { eventDate, reminderDays, repeatYearly }) => {
+  const today = vietnamToday();
+  const reminderDate = addDays(eventDate, -reminderDays);
+  if (repeatYearly && eventDate < today) {
+    // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn. Lỗi thì lần quét nền sau nhắc lại.
+    const sent = await processRecurringReminders({ today, eventId: created.id }).catch((error) => {
+      console.error('calendar recurring reminder error:', error);
+      return [];
+    });
+    return sent.length > 0;
+  }
+  if (reminderDate > today) return false;
+  const result = await notifyEventRecipients(created);
+  await repository.markReminderSent(created.id, result.emailSent);
+  return true;
+};
+
+const startCalendarReminderScheduler = () => {
+  if (schedulerStarted) return;
+  schedulerStarted = true;
+  const run = async () => {
+    try {
+      if (canSendRemindersNow()) await processDueReminders();
+    } catch (error) {
+      console.error('calendar reminder scheduler error:', error.message);
+    }
+  };
+
+  setTimeout(run, 10000);
+  setInterval(run, 5 * 60 * 1000);
+};
+
+module.exports = { processDueReminders, remindOnCreate, startCalendarReminderScheduler };
