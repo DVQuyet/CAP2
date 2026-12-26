@@ -5,7 +5,7 @@ const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
-  ensureInvitationSchema, hashInviteToken, markExpiredInvitations, normalizeEmail, roleToId,
+  hashInviteToken, markExpiredInvitations, normalizeEmail, roleToId,
 } = require("./invitation.service");
 const { beginCapacityTransaction, checkInvitedAccount } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
@@ -53,7 +53,7 @@ async function linkClan(connection, accountId, clanId, personId) {
 
 async function loadSessionAccount(connection, accountId, invitation) {
   const [rows] = await connection.query(
-    `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed, p.display_name
+    `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed, p.display_name, p.clan_id AS person_clan_id
      FROM accounts a
      LEFT JOIN people p ON p.id = a.person_id
      WHERE a.id = ?
@@ -101,7 +101,6 @@ async function acceptLocked(connection, token, password) {
 }
 
 async function acceptInvitation(body) {
-  await ensureInvitationSchema();
   await markExpiredInvitations();
 
   const token = String(body?.token || "").trim();
@@ -122,6 +121,7 @@ async function acceptInvitation(body) {
     await connection.commit();
     return {
       status: 200,
+      treeClanId: account.person_clan_id,
       body: {
         success: true,
         message: "Đã chấp nhận lời mời.",

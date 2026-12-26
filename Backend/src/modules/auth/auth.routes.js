@@ -15,7 +15,7 @@ const {
 } = require('../../middleware/authRateLimit');
 const { createOAuthCode } = require('./oauthCodeStore');
 const { verifyToken } = require('../../middleware/authMiddleware');
-const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { finishSocialLink } = require('../invitations/invitationActivation.controller');
 const {
     buildOAuthRedirectUrl,
     handleSocialLogin, isProviderEmailVerified,
@@ -130,7 +130,7 @@ function oauthCallback(provider) {
             }));
         }
 
-        return passport.authenticate(provider, { session: false }, (error, result) => {
+        return passport.authenticate(provider, { session: false }, async (error, result) => {
             if (error) {
                 console.error(`${provider} OAuth callback error:`, error);
                 return res.redirect(buildOAuthRedirectUrl({
@@ -155,7 +155,7 @@ function oauthCallback(provider) {
                 return res.redirect(buildOAuthRedirectUrl({ error: 'oauth_failed', message: 'Đăng nhập mạng xã hội thất bại.' }));
             }
             // Lần đầu gắn vào tài khoản có sẵn: token cũ đã bị thu hồi, ngắt luôn các kết nối realtime đang mở bằng token đó.
-            if (result.passwordVoided) disconnectAccountSockets(req, result.user.id);
+            if (result.passwordVoided) await finishSocialLink(req, result);
             return res.redirect(buildOAuthRedirectUrl({ code: createOAuthCode(result.token) }));
         })(req, res, next);
     };

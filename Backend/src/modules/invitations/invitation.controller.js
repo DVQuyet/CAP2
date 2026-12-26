@@ -1,7 +1,7 @@
 const db = require("../../config/db");
 const { getManagerClanId } = require("../manager/managerClan.service");
 const { isManager } = require("../../config/permissions");
-const { refreshAccountSession } = require("../../shared/utils/accountSession");
+const { finishPasswordInvite } = require("./invitationActivation.controller");
 const { ensureInvitationSchema, hashInviteToken, markExpiredInvitations } = require("./invitation.service");
 const { createInvitation } = require("./invitationCreate.service");
 const { acceptInvitation, checkInvitation } = require("./invitationAccept.service");
@@ -94,9 +94,9 @@ exports.verifyInvitation = async (req, res) => {
 
 exports.acceptInvitation = async (req, res) => {
   try {
-    const { status, body } = await acceptInvitation(req.body);
+    const { status, body, treeClanId } = await acceptInvitation(req.body);
     // Tài khoản vừa đổi trạng thái, vai trò, mật khẩu: bỏ trạng thái nhớ đệm và phiên cũ, không thì token mới bị báo "đã khóa".
-    if (body.success) refreshAccountSession(req, body.user.id);
+    if (body.success) await finishPasswordInvite(req, body.user.id, treeClanId);
     return res.status(status).json(body);
   } catch (error) {
     console.error("acceptInvitation error:", error);

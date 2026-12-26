@@ -1,0 +1,140 @@
+process.env.JWT_SECRET ||= 'test-secret';
+process.env.GOOGLE_CLIENT_ID = 'test';
+process.env.GOOGLE_CLIENT_SECRET = 'test';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const passport = require('passport');
+const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
+const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
+const { acceptInvitation } = require('../src/modules/invitations/invitation.controller');
+const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
+const { getTreeRevision } = require('../src/modules/genealogy/treeRevision');
+const { mockRes } = require('./helpers.mockDb');
+const routes = require('../src/modules/auth/auth.routes');
+
+const email = 'tk12@example.test';
+const token = 'a'.repeat(40);
+const password = 'Matkhau4789!';
+const body = { token, password, confirm_password: password };
+const social = () => handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: true });
+
+function fixture(t) {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    state.sqlite.exec(`
+        UPDATE accounts SET status = 'rejected' WHERE id = 12;
+        CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT,
+            avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id));
+    `);
+    state.insert('subscriptions', { clan_id: 3, plan_id: 1, status: 'active' });
+    state.insert('invitations', {
+        email, token_hash: hashInviteToken(token), clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00',
+    });
+    return state;
+}
+
+function assertActivation(state, before, events) {
+    assert.deepEqual(state.all('SELECT status FROM accounts WHERE id = 12'), [{ status: 'active' }]);
+    assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'accepted' }]);
+    assert.notEqual(getTreeRevision(3), before[3]);
+    assert.equal(getTreeRevision(7), before[7]);
+    assert.equal(events.length, 1);
+    const [{ room, event, data }] = events;
+    assert.equal(room, 'clan_3');
+    assert.equal(event, 'tree_updated');
+    assert.equal(data.action, 'person_updated');
+    assert.equal(data.previous_revision, before[3]);
+    assert.equal(data.revision, getTreeRevision(3));
+}
+
+const snapshot = () => ({ 3: getTreeRevision(3), 7: getTreeRevision(7) });
+
+test('kích hoạt hồ sơ cũ rồi nhận lại lời mời chỉ đổi phiên bản cây một lần', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const events = [];
+    const res = await call(state, acceptInvitation, null, { body, events });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.treeClanId, undefined);
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 409);
+    assertActivation(state, before, events);
+});
+
+test('quay lui khi ghi lời mời lỗi không đổi phiên bản cây', async t => {
+    t.mock.method(console, 'error', () => {});
+    const state = fixture(t);
+    const before = snapshot();
+    state.fail = /^UPDATE invitations SET status = 'accepted'/;
+    assert.equal((await call(state, acceptInvitation, null, { body })).statusCode, 500);
+    assert.deepEqual(state.all('SELECT status FROM accounts WHERE id = 12'), [{ status: 'rejected' }]);
+    assert.deepEqual(snapshot(), before);
+});
+
+test('socket lỗi sau commit vẫn cấp phiên, số mới vẫn đọc được qua HTTP', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    t.mock.method(console, 'error', () => {});
+    let duringTransaction;
+    const io = {
+        to() {
+            duringTransaction = state.sqlite.isTransaction;
+            throw new Error('socket offline');
+        },
+    };
+    const res = mockRes();
+    await acceptInvitation({ app: { locals: { io } }, body }, res);
+    assert.equal(res.statusCode, 200);
+    assert.ok(res.body.token);
+    assert.equal(duringTransaction, false);
+    assert.notEqual(getTreeRevision(3), before[3]);
+});
+
+test('chưa có hồ sơ thì chờ hoàn thiện hồ sơ mới báo cây', async t => {
+    const state = fixture(t);
+    state.sqlite.exec(`
+        UPDATE accounts SET person_id = NULL, profile_completed = 0 WHERE id = 12;
+        DROP TABLE account_clans;
+        CREATE TABLE account_clans (account_id INT, clan_id INT, person_id INT, status TEXT, created_at TEXT);
+    `);
+    const before = snapshot();
+    const events = [];
+    const res = await call(state, acceptInvitation, null, { body, events });
+    assert.equal(res.body.next, '/complete-profile');
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(events, []);
+});
+
+// Chỉ giả bước Passport gọi nhà cung cấp. Chạy callback thật sau khi dịch vụ đã commit.
+async function callback(t, events) {
+    const result = await social();
+    assert.ok(result.token);
+    const route = routes.stack.find(layer => layer.route?.path === '/google/callback').route;
+    const io = { to: room => ({ emit: (event, data) => events.push({ room, event, data }) }) };
+    const auth = t.mock.method(passport, 'authenticate', (_provider, _opts, done) => () => done(null, result));
+    try {
+        const redirect = await route.stack[0].handle({ app: { locals: { io } } }, { redirect: url => url });
+        assert.ok(new URL(redirect).searchParams.has('code'));
+    } finally {
+        auth.mock.restore();
+    }
+}
+
+test('Google kích hoạt hồ sơ cũ báo đúng họ, lần đăng nhập sau không báo lại', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const events = [];
+    await callback(t, events);
+    await callback(t, events);
+    assertActivation(state, before, events);
+});
+
+test('Google gắn tài khoản đã hoạt động không dùng lời mời và không báo đổi cây', async t => {
+    const state = fixture(t);
+    state.sqlite.exec("UPDATE accounts SET status = 'active' WHERE id = 12");
+    const before = snapshot();
+    const events = [];
+    await callback(t, events);
+    assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'pending' }]);
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(events, []);
+});

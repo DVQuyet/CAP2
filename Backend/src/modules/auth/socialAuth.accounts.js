@@ -55,8 +55,6 @@ async function isArchivedAccount(connection, accountId) {
 }
 
 async function acceptInvitationForAccount(connection, { account, invitation }) {
-  if (!invitation) return account;
-
   const roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(invitation.role);
   const profileCompleted = account.person_id ? 1 : Number(account.profile_completed || 0);
 
@@ -81,21 +79,12 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
     "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
     [invitation.id]
   );
-
-  return {
-    ...account,
-    role_id: roleId,
-    status: "active",
-    profile_completed: profileCompleted,
-    invite_clan_id: invitation.clan_id || null,
-    invite_generation: invitation.generation || null,
-  };
 }
 
 async function getFreshAccount(connection, accountId, extra = {}) {
   const [rows] = await connection.query(
     `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed,
-       p.display_name, p.avatar_url, ac.clan_id
+       p.display_name, p.avatar_url, p.clan_id AS person_clan_id, ac.clan_id
      FROM accounts a
      LEFT JOIN people p ON p.id = a.person_id
      LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
@@ -138,7 +127,8 @@ async function resolveSocialLogin(connection, profile) {
 
   // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực. Lời mời không áp được thì giữ nguyên trạng thái.
   const extra = {};
-  if (invitation && !await checkInvitedAccount(connection, invitation, account)) {
+  const accepting = invitation && !await checkInvitedAccount(connection, invitation, account);
+  if (accepting) {
     await acceptInvitationForAccount(connection, { account, invitation });
     extra.invite_clan_id = invitation.clan_id || null;
     extra.invite_generation = invitation.generation || null;
@@ -157,7 +147,12 @@ async function resolveSocialLogin(connection, profile) {
   // Lần đầu gắn: vô hiệu mật khẩu cũ và thu hồi token cũ trước, token mới ký sau mốc thu hồi.
   if (!linked) await voidPassword(connection, account.id);
   await linkProvider(connection, { ...profile, accountId: account.id });
-  return { token: signSocialToken(fresh), user: buildSocialUser(fresh), ...(!linked && { passwordVoided: true }) };
+  return {
+    token: signSocialToken(fresh),
+    user: buildSocialUser(fresh),
+    ...(!linked && { passwordVoided: true }),
+    ...(accepting && { treeClanId: fresh.person_clan_id }),
+  };
 }
 
 module.exports = {
