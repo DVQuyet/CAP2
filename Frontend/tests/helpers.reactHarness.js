@@ -50,7 +50,7 @@ export function stubModule(key, exports) {
 
 export const translate = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
 const translation = { t: translate, i18n: { language: "vi", resolvedLanguage: "vi" } };
-stubModule("react-i18next", { useTranslation: () => translation });
+stubModule("react-i18next", { useTranslation: () => translation, initReactI18next: { type: "3rdParty", init() {} } });
 
 const internals = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
 const sameDeps = (a, b) => Boolean(a && b) && a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
