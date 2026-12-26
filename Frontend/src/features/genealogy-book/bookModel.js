@@ -98,7 +98,7 @@ export function branchIds(rootId, relations) {
 
 const byName = (a, b) => a.name.localeCompare(b.name, "vi");
 
-export function buildBook({ people, families, children } = {}, { rootId = "", livingOnly = false } = {}) {
+export function buildBook({ people, families, children } = {}, { rootId = "", livingOnly = false, generationFrom = null, generationTo = null } = {}) {
   const list = (Array.isArray(people) ? people : []).filter((p) => p && p.id != null);
   const relations = buildRelations(list, Array.isArray(families) ? families : [], Array.isArray(children) ? children : []);
   const nameOf = (id) => personName(relations.byId.get(id));
@@ -124,6 +124,7 @@ export function buildBook({ people, families, children } = {}, { rootId = "", li
         children: names(relations.childrenOf.get(id)),
       };
     })
+    .filter((e) => (!generationFrom || e.generation >= generationFrom) && (!generationTo || e.generation <= generationTo))
     .filter((e) => !livingOnly || e.status === "living");
 
   const groups = new Map();

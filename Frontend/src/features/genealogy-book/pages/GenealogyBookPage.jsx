@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getMemberDashboard } from "../../../api/memberService";
 import { getManagerTree } from "../../../api/managerService";
@@ -8,7 +8,8 @@ import EmptyState from "../../../shared/components/EmptyState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { branchRootOptions, buildBook } from "../bookModel";
-import { rootIdFromSearch } from "../bookFilters";
+import { parseGenerationRange, rootIdFromSearch } from "../bookFilters";
+import BookToolbar from "../components/BookToolbar";
 import { downloadGenealogyBookPdf } from "../api";
 import "./GenealogyBookPage.css";
 
@@ -19,8 +20,9 @@ export default function GenealogyBookPage({ role = "member" }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [searchParams] = useSearchParams();
-  const [rootChoice, setRootChoice] = useState(null); // null: chưa chọn tay, lấy nhánh từ ?root_id=
-  const [livingOnly, setLivingOnly] = useState(false);
+  // rootId null: chưa chọn tay, lấy nhánh từ ?root_id=. Hai ô đời giữ nguyên chữ đang gõ, kiểm ở parseGenerationRange.
+  const [choice, setChoice] = useState({ rootId: null, livingOnly: false, generationFrom: "", generationTo: "" });
+  const onFilter = useCallback((patch) => setChoice((current) => ({ ...current, ...patch })), []);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
@@ -64,19 +66,21 @@ export default function GenealogyBookPage({ role = "member" }) {
   const clanName = data?.clan?.clan_name || t("genealogyBook.defaultClan");
 
   const roots = useMemo(() => branchRootOptions(people, families, children), [people, families, children]);
-  const rootId = rootChoice ?? rootIdFromSearch(searchParams, roots);
+  const { livingOnly } = choice;
+  const rootId = choice.rootId ?? rootIdFromSearch(searchParams, roots);
+  const range = useMemo(() => parseGenerationRange(choice.generationFrom, choice.generationTo), [choice.generationFrom, choice.generationTo]);
   const book = useMemo(
-    () => buildBook({ people, families, children }, { rootId, livingOnly }),
-    [people, families, children, rootId, livingOnly],
+    () => buildBook({ people, families, children }, { rootId, livingOnly, generationFrom: range.from, generationTo: range.to }),
+    [people, families, children, rootId, livingOnly, range],
   );
 
   // Tải PDF thật từ máy chủ (font tiếng Việt nhúng sẵn), theo đúng bộ lọc đang chọn.
   const downloadPdf = async () => {
-    if (pdfBusy) return;
+    if (pdfBusy || range.error) return;
     setPdfBusy(true);
     setPdfError("");
     try {
-      const { blob, filename } = await downloadGenealogyBookPdf(role, { rootId, livingOnly, lang: i18n.language });
+      const { blob, filename } = await downloadGenealogyBookPdf(role, { rootId, livingOnly, generationFrom: range.from, generationTo: range.to, lang: i18n.language });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -112,36 +116,8 @@ export default function GenealogyBookPage({ role = "member" }) {
 
   return (
     <div className="gb-page">
-      <div className="gb-toolbar" role="toolbar" aria-label={t("genealogyBook.toolbar")}>
-        <Link className="gb-btn" to={treePath}>
-          <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          {t("genealogyBook.backToTree")}
-        </Link>
-        <label className="gb-field">
-          <span>{t("genealogyBook.branchFilter")}</span>
-          <select value={rootId} onChange={(event) => setRootChoice(event.target.value)}>
-            <option value="">{t("genealogyBook.allBranches")}</option>
-            {roots.map((option) => (
-              <option key={option.id} value={option.id}>
-                {t("genealogyBook.optionLabel", { name: option.name, generation: option.generation })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="gb-check">
-          <input type="checkbox" checked={livingOnly} onChange={(event) => setLivingOnly(event.target.checked)} />
-          {t("genealogyBook.livingOnly")}
-        </label>
-        <button type="button" className="gb-btn gb-btn-primary" onClick={downloadPdf} disabled={pdfBusy || people.length === 0} title={t("genealogyBook.pdfHint")}>
-          <span className="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-          {pdfBusy ? t("genealogyBook.pdfBusy") : t("genealogyBook.pdf")}
-        </button>
-        <button type="button" className="gb-btn" onClick={() => window.print()}>
-          <span className="material-symbols-outlined" aria-hidden="true">print</span>
-          {t("genealogyBook.print")}
-        </button>
-        {pdfError ? <p className="gb-error" role="alert">{pdfError}</p> : null}
-      </div>
+      <BookToolbar t={t} treePath={treePath} roots={roots} filters={{ ...choice, rootId }} range={range} onFilter={onFilter}
+        pdf={{ busy: pdfBusy, error: pdfError, download: downloadPdf }} canDownload={people.length > 0} />
 
       {people.length === 0 ? (
         <EmptyState icon="menu_book" title={t("genealogyBook.emptyTitle")} hint={t("genealogyBook.emptyHint")} />

@@ -4239,6 +4239,13 @@
     "allBranches": "Entire clan",
     "optionLabel": "{{name}} (generation {{generation}})",
     "livingOnly": "Living members only",
+    "generationRange": "Generation range",
+    "generationFrom": "From generation",
+    "generationTo": "To generation",
+    "rangeErrors": {
+      "invalid": "A generation must be a whole number from 1 to {{max}}.",
+      "order": "\"From generation\" cannot be greater than \"To generation\"."
+    },
     "pdf": "Download PDF",
     "pdfBusy": "Generating PDF...",
     "pdfHint": "Download the genealogy book as a PDF file using the current filters",

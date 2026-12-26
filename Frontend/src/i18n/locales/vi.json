@@ -4239,6 +4239,13 @@
     "allBranches": "Toàn bộ dòng họ",
     "optionLabel": "{{name}} (đời {{generation}})",
     "livingOnly": "Chỉ người còn sống",
+    "generationRange": "Khoảng đời",
+    "generationFrom": "Từ đời",
+    "generationTo": "Đến đời",
+    "rangeErrors": {
+      "invalid": "Đời phải là số nguyên từ 1 đến {{max}}.",
+      "order": "\"Từ đời\" không được lớn hơn \"Đến đời\"."
+    },
     "pdf": "Tải PDF",
     "pdfBusy": "Đang tạo PDF...",
     "pdfHint": "Tải file PDF sổ gia phả (đã nhúng font tiếng Việt) theo bộ lọc hiện tại",
