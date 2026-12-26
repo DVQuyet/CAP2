@@ -214,6 +214,9 @@ const withRelationTransaction = async (connection, fn) => {
     if (!isPool(base)) return fn(base);
     const conn = await base.getConnection();
     try {
+        // TiDB đọc theo ảnh chụp lúc BEGIN: chờ khóa dòng họ xong vẫn thấy dữ liệu cũ và ghi đè người vừa sửa.
+        // READ COMMITTED (chỉ cho transaction kế tiếp) để lần đọc sau khi có khóa thấy bản mới nhất.
+        await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         await conn.beginTransaction();
         const result = await fn(conn);
         await conn.commit();
