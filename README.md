@@ -79,7 +79,7 @@ cd Backend
 npm run migrate
 ```
 
-`npm run migrate` chạy `database/schema/init.sql`, `02_modules.sql`, `03_modules.sql`, `04_seed.sql` (đủ 48 bảng, ba vai trò, gói `FREE`),
+`npm run migrate` chạy `database/schema/init.sql`, `02_modules.sql`, `03_modules.sql`, `04_seed.sql` (đủ bảng, ba vai trò, gói `FREE`),
 rồi các file `database/migrations/*.sql` mới hơn mốc 15/11/2026 (mỗi file một lần, ghi ở bảng `schema_migrations`), rồi các hàm `ensure*()`.
 File `.sql` mới phải chạy được trên cả TiDB và MySQL 8: không trigger/procedure, không `ALTER ... MODIFY` để thêm `AUTO_INCREMENT`,
 không thêm cột generated `STORED` bằng `ALTER`, tách `ALTER` khi mệnh đề sau dùng cột vừa thêm.
@@ -118,20 +118,29 @@ Voice worker đọc cấu hình DB từ `Backend/.env`.
 
 ## Kiểm Tra
 
-Frontend:
+Chạy ở gốc repo (test cả hai phần, rồi ESLint của Frontend):
 
 ```powershell
-cd Frontend
-npm run build
+npm test
+npm run lint
 ```
 
-Backend:
+Trước khi đẩy, chạy thêm các bước CI cũng chạy (`.github/workflows/ci.yml`):
 
 ```powershell
 cd Backend
-node --check server.js
-npm run test:chatbot
+node scripts/check-file-size.js
+node scripts/check-accent-strip.js
+node scripts/chatbot-e2e-check.js --min 199 --min-conversation 20
+node scripts/chatbot-e2e-check.js --suite accent --min 322
+cd ../Frontend
+npm run check:css
+npm run check:z
+npm run build
 ```
+
+CI còn đòi mức tối thiểu cho từng nhóm câu ở bộ `accent` (các tham số `--min-group`). Không hạ các ngưỡng này.
+Riêng trợ lý: `cd Backend; npm run test:chatbot`. Test tích hợp (`npm run test:integration`) cần DB thử, không chạy với DB thật.
 
 Bộ thử trình duyệt (Playwright, thư mục `e2e/`): đăng nhập ba vai trò, mở cây, bật/tắt toàn màn hình, trang quản lý gia phả của admin,
 AI điền form sự kiện với LLM giả (không gọi Groq). Cần `Backend/.env.local` trỏ vào DB thử đã `npm run migrate` (mục Database thử).
@@ -156,7 +165,12 @@ Python voice worker:
 python -m py_compile voice\worker\worker.py
 ```
 
-## Tài Liệu Theo Module
+## Tài Liệu
+
+- `docs/TRIEN_KHAI_2026_12.md`: đưa bản tháng 12/2026 lên môi trường thật.
+- `docs/VIEC_CON_MO.md`: việc còn mở và việc cần quyết, bản đã lọc.
+- `docs/API_LIST.md`, `docs/PHAN_QUYEN.md`: danh sách API; ai được làm gì, thấy gì.
+- `docs/SAO_LUU.md`: sao lưu và khôi phục DB.
 
 - `Frontend/README.md`: cấu trúc UI, env Vite, quy ước frontend.
 - `Backend/README.md`: route, module backend, env và tích hợp.

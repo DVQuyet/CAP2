@@ -159,7 +159,10 @@ PATCH  /recordings/:id/transcript
 POST   /recordings/:id/retry
 POST   /recordings/:id/send
 GET    /recordings/recipient-options
+POST   /recording-recipients/process-due   (chỉ admin; bình thường tự chạy mỗi phút)
 ```
+
+Nghe file ghi âm qua đường dẫn thì dùng token ảnh (`GET /api/auth/media-token`), không dùng token đăng nhập.
 
 Frontend thường dùng:
 
