@@ -16,7 +16,7 @@ const {
   roleToId,
   roleToName,
 } = require("./invitation.service");
-
+const { timeZone } = require('../../shared/utils/vietnamDate');
 const INVITE_TTL_HOURS = Number(process.env.INVITE_TTL_HOURS || 72);
 const DEFAULT_INVITE_FRONTEND_URL = "https://cap-2-seven.vercel.app";
 
@@ -93,7 +93,7 @@ async function resolveInviteClanId(req, requestedClanId) {
 }
 
 async function sendInviteEmail({ req, email, inviteLink, expiresAt }) {
-  const expiresText = new Date(expiresAt).toLocaleString("vi-VN");
+  const expiresText = new Date(expiresAt).toLocaleString("vi-VN", { timeZone });
   const subject = "Loi moi tham gia he thong Gia pha Viet";
   const text = [
     "Ban duoc moi tham gia he thong CAP2/Gia pha Viet.",

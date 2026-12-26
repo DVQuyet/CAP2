@@ -1,6 +1,6 @@
 const db = require("../../config/db");
 const { ensureNotificationSchema } = require("../../shared/utils/notifications");
-
+const { timeZone } = require('../../shared/utils/vietnamDate');
 const emitNotificationToAccount = async (req, receiverAccountId, payload) => {
   const io = req.app?.locals?.io;
 
@@ -16,7 +16,7 @@ const emitNotificationToAccount = async (req, receiverAccountId, payload) => {
     is_read: Number(payload.is_read ?? 0),
     created_at: payload.created_at || new Date().toISOString(),
     ...payload,
-    time: new Date().toLocaleTimeString(),
+    time: new Date().toLocaleTimeString(undefined, { timeZone }),
   };
 
   io.to(`account_${receiverAccountId}`).emit("new_notification", realtimePayload);

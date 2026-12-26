@@ -917,3 +917,13 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Nhánh `d2312-quet`** (chưa push, chưa gộp vào `tu-dong-2026-12-11`): Đợt 1–4 của `docs/KE_HOACH_SUA_GIAO_DIEN.md` đã sửa và kiểm trên trình duyệt; số đo và danh sách còn mở ở mục 6 của file đó.
 - **Chưa làm:** Đợt 5 (sửa bộ dò, dữ liệu thử lớn cho `cap2_test`); chụp lại bộ ảnh mẫu `docs/anh/cay-0112`; thử điện thoại thật, Safari, Firefox.
 
+## Ngày giờ Việt Nam ở Backend (nhánh `d2612-cx-gio`, 26/12)
+
+- **Đã xong:** "hôm nay", tuổi, nhắc lịch, trạng thái sự kiện, thống kê quỹ tính theo giờ Việt Nam. Mã mới lấy ngày từ `shared/utils/vietnamDate.js`, cộng trừ ngày bằng `shared/utils/isoCalendar.js`; không dùng `CURDATE()` hay `new Date().getDate()` để lấy hôm nay. Cột DATE đã là ngày trên lịch, không đổi múi giờ lần nữa.
+- **Còn dùng giờ máy chủ hoặc giờ DB** (sai từ 0h đến 7h sáng khi máy chạy UTC):
+  - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
+  - Sửa sự kiện của quản lý: câu UPDATE còn `CURDATE()` khi lưu cột `status` (`manager/eventTask.controller.js`, sau khi tách là `event.repository.js`); chỗ hiển thị đã tính lại nên không sai. **S**
+  - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
+- **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
+- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
+- **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).

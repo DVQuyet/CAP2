@@ -102,7 +102,7 @@ function longevityPlan({ person, message, now }) {
     const lines = [`Kế hoạch ${title}:`];
     const birth = person ? dateParts(person.birth_date) : null;
     if (birth) {
-        const year = eventIso ? Number(eventIso.slice(0, 4)) : now.getFullYear();
+        const year = Number((eventIso || plan.isoOf(now)).slice(0, 4));
         lines.push(`- Theo năm sinh ${birth.year} trong gia phả, năm ${year} ${name} tròn ${year - birth.year} tuổi. Nhiều nơi mừng thọ ở tuổi 60, 70, 80, 90 (có nơi tính tuổi âm).`);
     }
     lines.push(eventIso ? `- Ngày tổ chức: ${whenLine(eventIso, now)}.` : '- Chưa có ngày tổ chức: nhiều gia đình mừng thọ dịp đầu xuân hoặc đúng ngày sinh. Bạn hỏi lại kèm ngày để có mốc cụ thể.');

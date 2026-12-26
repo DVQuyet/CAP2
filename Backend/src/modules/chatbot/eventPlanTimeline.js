@@ -43,21 +43,11 @@ const TASKS = {
     },
 };
 
-const pad2 = (value) => String(value).padStart(2, '0');
-const isoOf = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-const dateOfIso = (iso) => {
-    const [year, month, day] = String(iso).slice(0, 10).split('-').map(Number);
-    return new Date(year, month - 1, day);
-};
-const addDaysIso = (iso, days) => {
-    const date = dateOfIso(iso);
-    return isoOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
-};
-// Số ngày từ fromIso tới toIso (âm nếu toIso đã qua).
-const daysBetween = (fromIso, toIso) => Math.round((dateOfIso(toIso) - dateOfIso(fromIso)) / 86400000);
+const { vietnamToday: isoOf } = require('../../shared/utils/vietnamDate');
+const { addDays: addDaysIso, daysBetween, weekday } = require('../../shared/utils/isoCalendar');
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-const weekdayOf = (iso) => WEEKDAYS[dateOfIso(iso).getDay()];
+const weekdayOf = (iso) => WEEKDAYS[weekday(iso)];
 const formatIso = (iso) => {
     const [year, month, day] = String(iso).slice(0, 10).split('-');
     return `${day}/${month}/${year}`;
@@ -115,7 +105,7 @@ function suggestYearEndDates({ now = new Date(), lunarToSolar, solarToLunar }) {
         const sundays = [];
         let day = addDaysIso(limit, -1);
         while (sundays.length < 2 && daysBetween(today, day) >= 14) {
-            if (dateOfIso(day).getDay() === 0) sundays.push(day);
+            if (weekday(day) === 0) sundays.push(day);
             day = addDaysIso(day, -1);
         }
         if (sundays.length) return { lunarYear: year, limitIso: limit, dates: sundays.reverse() };

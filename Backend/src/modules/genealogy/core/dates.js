@@ -1,7 +1,7 @@
 // Ngày tháng trong gia phả thường không đầy đủ: chỉ biết năm, tháng, hoặc chỉ ước lượng.
 // Mỗi ngày được quy về một khoảng [start, end] (đơn vị: ngày kể từ 1970-01-01, UTC) để so sánh
 // "chắc chắn trước/sau" mà không coi ngày giả định 01-01 là ngày thật.
-
+const { vietnamToday } = require('../../../shared/utils/vietnamDate');
 const DATE_PRECISIONS = ['exact', 'month', 'year', 'approximate', 'unknown'];
 const APPROXIMATE_YEAR_SPAN = 5;
 const DAY_MS = 86400000;
@@ -78,8 +78,7 @@ const parseHistoricalDate = (value, precision = 'exact') => {
     };
 };
 
-const todayDayNumber = (now = new Date()) =>
-    dayNumber(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+const todayDayNumber = (now) => Date.parse(vietnamToday(now)) / DAY_MS;
 
 const isDefinitelyBefore = (a, b, toleranceDays = 0) => Boolean(a && b && a.end + toleranceDays < b.start);
 

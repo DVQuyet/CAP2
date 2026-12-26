@@ -9,7 +9,7 @@ const {
 const { getManagerClanId } = require('./managerClan.service');
 const { ensureManagerEventScheduleColumns } = require('./event.service');
 const { isManager } = require('../../config/permissions');
-
+const { timeZone } = require('../../shared/utils/vietnamDate');
 let hasEnsuredTaskTables = false;
 
 const ensureManagerTaskEventLink = async() => {
@@ -155,7 +155,7 @@ const emitNotificationToAccount = async(req, receiverAccountId, payload) => {
     if (io && socketId) {
         io.to(socketId).emit('new_notification', {
             ...payload,
-            time: new Date().toLocaleTimeString(),
+            time: new Date().toLocaleTimeString(undefined, { timeZone }),
         });
     }
 };
