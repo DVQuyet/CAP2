@@ -121,7 +121,10 @@ function describeUnion(family, spouseWord) {
 }
 
 async function handleFindSpouse({ res, clanId, currentMemberId, parsed }) {
-    const { target, reply } = await require('../selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
+    // "Vợ của cháu trai tôi", "cháu dâu của tôi": người cháu tra theo xưng hô và lọc theo giới (handlers/spouseOfKin.js).
+    const { target, reply } = parsed.entities.ofKin
+        ? await require('./spouseOfKin').resolveSpouseKin({ res, clanId, currentMemberId, parsed })
+        : await require('../selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
     if (!target) return reply;
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const targetName = relationshipEngine.personName(target);
@@ -186,6 +189,10 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
         };
     }
     if (!target) return null;
+    if (parsed.entities.adoptive) { // "Cha nuôi của X là ai?": chỉ cha mẹ nuôi, câu "Cha của X" giữ nguyên
+        const subject = isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : relationshipEngine.personName(target);
+        return require('./adoptiveParents').adoptiveParentsAnswer({ clanId, parsed, target, subject });
+    }
     const parentResult = await relationshipEngine.getParentWithSpouseFallback(target.id, parsed.entities.parentType, { clanId });
     const isSelf = isSelfReferenceName(parsed.entities.targetName);
     const targetName = relationshipEngine.personName(target);

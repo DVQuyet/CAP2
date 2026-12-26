@@ -109,4 +109,20 @@ module.exports = [
     [KIN, 'Con út của Phan Văn Lộc là ai?', /con út của Phan Văn Lộc là Phan Văn Dần/, 'con của hai đời vợ so theo ngày sinh', null, WIDE],
     [OUTSIDE, 'Lâm Thị Khuê là ai?', /chưa tìm thấy/, 'người chỉ quản lý được thấy', /Phan Văn Quang|1930/, WIDE],
     [OUTSIDE, 'Phan Văn Quang có mấy vợ?', /Lưu Thị Thảo/, '', /Khuê/, WIDE],
+    // Cháu dâu, cháu rể và vợ/chồng của cháu (26/12 đêm): "cháu" gồm cháu nội, cháu ngoại, cháu bên anh chị em như câu "Cháu trai của tôi là ai?".
+    [KIN, 'Cháu dâu của tôi là ai?', /cháu dâu của bạn là: Tiết Thị Quyên \(vợ của Phan Văn Phát\)/, '', null, WIDE],
+    [KIN, 'Chau dau cua toi la ai?', /Tiết Thị Quyên/, 'không dấu', /chưa nắm/, WIDE],
+    [KIN, 'Cháu rể của tôi là ai?', /chưa tìm thấy cháu rể của bạn/, 'gia phả chưa ghi chồng của cháu gái nào', null, WIDE],
+    [KIN, 'Chồng của cháu gái tôi là ai?', /cháu gái của bạn[\s\S]*Phan Thị Hiên[\s\S]*Phan Thị Trúc/, 'hai cháu gái: hỏi lại', /"gái tôi"|\d\. Phan Văn/, WIDE],
+    [KIN, 'Vợ của cháu trai tôi là ai?', /cháu trai của bạn[\s\S]*Phan Văn Phát/, 'bảy cháu trai: hỏi lại, không có cháu gái', /"trai tôi"|\d\. Phan Thị/, WIDE],
+    [KIN, 'Vợ của cháu nội tôi là ai?', /vợ của Phan Văn Phát là: Tiết Thị Quyên/, 'chỉ còn một cháu nội trai: trả lời thẳng', /Phan Thị Trúc|nội tôi/, WIDE],
+    [KIN, 'vo cua chau noi toi la ai', /vợ của Phan Văn Phát là: Tiết Thị Quyên/, 'không dấu', /Phan Thị Trúc/, WIDE],
+    [KIN, 'Chồng của cháu nội tôi là ai?', /chưa thấy dữ liệu chồng của Phan Thị Trúc/, '', /Phan Văn Phát|nội tôi/, WIDE],
+    // Con nuôi, con riêng của người hỏi; cha mẹ nuôi (26/12 đêm).
+    [KIN, 'Con riêng của tôi là ai?', /con riêng của Phan Văn Khải là: Mạc Thị Vy/, 'con ghi là con riêng trong gia đình của người hỏi', /Phan Văn Bách/, WIDE],
+    [KIN, 'Con nuôi của tôi là ai?', /chưa thấy dữ liệu con nuôi của Phan Văn Khải/, '', /chưa nắm/, WIDE],
+    [KIN, 'Cha nuôi của tôi là ai?', /chưa ghi cha nuôi của bạn/, 'không lấy cha ruột thay vào', /Phan Văn Vinh/, WIDE],
+    [KIN, 'Mẹ nuôi của Phan Văn Phước là ai?', /mẹ nuôi của Phan Văn Phước là: Bạch Thị Liên/, '', null, WIDE],
+    [KIN, 'Cha nuôi của Đinh Văn Phúc là ai?', /cha nuôi của Đinh Văn Phúc là: Đinh Văn Bình/, '', null, 'dinh'],
+    [KIN, 'cha nuoi cua Dinh Van Phuc la ai', /Đinh Văn Bình/, 'không dấu', /chưa tìm thấy/, 'dinh'],
 ];
