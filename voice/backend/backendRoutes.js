@@ -12,6 +12,7 @@ const { isAdmin: isAdminRole, isManager: isManagerRole } = require('../../Backen
 const backendRequire = createRequire(path.resolve(__dirname, "..", "..", "Backend", "package.json"));
 const express = backendRequire("express");
 const { receiveMedia } = require("../../Backend/src/middleware/upload");
+const { UPLOAD_LIMITS } = require("../../Backend/src/config/uploadLimits");
 const { recordingPath } = require("../../Backend/src/shared/utils/uploadPaths");
 const { streamFile } = require("../../Backend/src/shared/utils/diskMedia");
 
@@ -23,14 +24,12 @@ const STORAGE_ROOT = process.env.VOICE_STORAGE_ROOT
   : path.join(BACKEND_DIR, "storage");
 const RECORDINGS_DIR = path.join(STORAGE_ROOT, "recordings");
 const MAX_DURATION_SECONDS = Number(process.env.VOICE_MAX_DURATION_SECONDS || 180);
-const MAX_FILE_MB = Number(process.env.VOICE_MAX_FILE_MB || 25);
-const MAX_FILE_BYTES = Math.max(1, MAX_FILE_MB) * 1024 * 1024;
 let schemaReadyPromise = null;
 let scheduledJobStarted = false;
 
 fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
 
-const receiveAudio = receiveMedia("audio", MAX_FILE_BYTES, true);
+const receiveAudio = receiveMedia("audio", UPLOAD_LIMITS.voice, true);
 const audioExtension = {
   "audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/flac": ".flac",
   "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/aac": ".aac",

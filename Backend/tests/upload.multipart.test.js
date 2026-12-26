@@ -145,7 +145,7 @@ function checkUploads() {
                     const response = await post('a.png', bytes, 'image/png', count);
                     assert.equal(response.status, code);
                     const data = await response.json();
-                    assert.deepEqual(Object.keys(data).sort(), ['message', 'success']);
+                    assert.deepEqual(Object.keys(data).sort(), code === 413 ? ['code', 'limit_bytes', 'message', 'success'] : ['message', 'success']);
                     assert.match(data.message, /[^\x00-\x7f]/);
                 }
                 const avatar = await fetch(base + '/' + field, { method: 'POST', body: avatarForm(field, wav, 'a.wav') });
