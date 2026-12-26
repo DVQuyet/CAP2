@@ -86,6 +86,27 @@ test('Range không mở được tệp của người khác và không đọc n�
     assert.equal(mock.find(/image_data/).length, 0);
 });
 
+test('ảnh bài viết: cùng họ chưa đủ, thành viên phải thấy bài đang dùng ảnh theo luật duyệt bài', async () => {
+    const { canRead } = require('../src/shared/utils/mediaAccess');
+    let rows = [];
+    const db = createMockDb((sql) => {
+        if (/FROM accounts a/.test(sql)) return [[{ person_id: 5, person_clan: 9, account_clan: 9 }]];
+        return [/FROM posts/.test(sql) ? rows : []];
+    });
+    for (const usage of ['post_image', 'other']) {
+        const file = { owner_account_id: 21, clan_id: 9, usage_type: usage };
+        rows = [];
+        assert.equal(await canRead({ id: 40, role_id: 3 }, { mediaId: 7 }, file), false, usage);
+        assert.equal(await canRead({ id: 41, role_id: 2 }, { mediaId: 7 }, file), true, 'quản lý');
+        rows = [{ image_media_id: 7 }];
+        assert.equal(await canRead({ id: 40, role_id: 3 }, { mediaId: 7 }, file), true);
+    }
+    const query = db.find(/FROM posts/)[0];
+    assert.match(query.sql, /\(r\.status = 'approved' OR r\.author_id = \?\)$/);
+    assert.equal(query.params.at(-1), 40);
+    assert.equal(await canRead({ id: 40, role_id: 3 }, { mediaId: 7 }, { owner_account_id: 21, clan_id: 9, usage_type: 'avatar' }), true);
+});
+
 test('giới hạn: một nguồn, không vượt mức DB nhận, biến môi trường 50 MB cũ bị hạ', async () => {
     const res = await fetch(`${base}/api/media/limits`);
     assert.deepEqual((await res.json()).limits, { ...UPLOAD_LIMITS });

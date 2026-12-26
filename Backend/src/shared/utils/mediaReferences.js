@@ -24,7 +24,9 @@ const MEMORY_RULE = `(r.author_account_id = ? OR (r.status = 'approved'
 // rule: điều kiện thêm cho thành viên thường; quản lý thấy mọi dòng trong họ mình.
 const SOURCES = [
     { table: 'people', ids: ['avatar_media_id', 'pending_avatar_media_id'], urls: ['avatar_url', 'pending_avatar_url'] },
-    { table: 'posts', ids: ['image_media_id'], urls: ['image_url'] },
+    // author_id là id tài khoản. Bài chờ duyệt, bị từ chối: chỉ tác giả (và quản lý).
+    { table: 'posts', ids: ['image_media_id'], urls: ['image_url'], rule: "(r.status = 'approved' OR r.author_id = ?)",
+        params: (who) => [who.accountId] },
     { table: 'family_memories', ids: ['media_id'], urls: ['media_url'], rule: MEMORY_RULE,
         params: (who) => [who.accountId, who.accountId, who.personId] },
     { table: 'fund_campaigns', ids: ['qr_code_media_id'], urls: [] },
