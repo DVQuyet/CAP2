@@ -48,7 +48,7 @@ async function updatedPerson(personId) {
 
 async function accountForPerson(personId) {
     const [[account]] = await db.query(
-        'SELECT id, role_id FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
+        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
     );
     return account;
 }
@@ -89,14 +89,8 @@ async function archivePerson(personId) {
     return personRows[0];
 }
 
-async function saveArchive(person, personId, archivedBy) {
+async function saveArchive(person, personId, account, archivedBy) {
     const clanId = person.clan_id || null;
-    const [accountRows] = await db.query(
-        'SELECT id, email FROM accounts WHERE person_id = ? LIMIT 1',
-        [personId]
-    );
-
-    const account = accountRows[0] || null;
     const targetAccountId = account ? account.id : -personId;
     // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts (phục hồi không cần tới).
     const accountJson = JSON.stringify(account ? { email: account.email } : {});

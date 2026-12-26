@@ -124,7 +124,7 @@ const deleteTreePerson = async (req, res) => {
         }
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const clanId = await people.archive(personId, req.user.id);
+        const clanId = await people.archive(personId, req.user);
 
         emitTreeUpdated(req, clanId, {
             action: 'person_deleted',
