@@ -8,7 +8,7 @@ const tree = require('../src/modules/genealogy/tree.controller');
 // moved: những người bị chuyển sang họ 7 sau khi máy chủ đã đọc dòng họ của họ, ngay trước câu ghi vị trí.
 function setup(moved) {
     const state = seedTwoClans(createSqliteDb());
-    state.sqlite.exec('ALTER TABLE people ADD COLUMN tree_x INT DEFAULT 1; ALTER TABLE people ADD COLUMN tree_y INT DEFAULT 1');
+    state.sqlite.exec('UPDATE people SET tree_x = 1, tree_y = 1');
     state.before = (sql) => {
         if (/^UPDATE people SET tree_x/.test(sql)) moved.forEach((id) => state.sqlite.exec(`UPDATE people SET clan_id = 7 WHERE id = ${id}`));
     };
