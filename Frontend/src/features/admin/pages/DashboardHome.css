@@ -63,7 +63,7 @@
 }
 
 .dashboard-hero-panel h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   color: #761515;
   font-size: clamp(1.65rem, 2.6vw, 2.6rem);
   line-height: 1.05;
@@ -101,8 +101,8 @@
 }
 
 .stats-grid-premium {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 
@@ -110,7 +110,8 @@
   opacity: 0.72;
 }
 
-.stat-card-glass {
+:where(.stats-grid-premium) .stat-card-glass {
+  flex: 1 1 230px;
   background: var(--glass-bg);
   padding: 1.25rem;
   border-radius: 22px;
@@ -168,7 +169,7 @@
 }
 
 .stat-info .value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 2.15rem;
   color: #111827;
   line-height: 1.05;
@@ -209,7 +210,7 @@
 }
 
 .card-header h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   color: var(--color-red-900);
   font-size: 1.35rem;
   margin: 0.2rem 0 0;
@@ -252,7 +253,7 @@
 
 .donut-center strong {
   display: block;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 2rem;
   color: var(--color-red-900);
   line-height: 1;
@@ -481,10 +482,6 @@
 }
 
 @media (max-width: 1180px) {
-  .stats-grid-premium {
-    grid-template-columns: repeat(2, minmax(220px, 1fr));
-  }
-
   .analytics-grid-two {
     grid-template-columns: 1fr;
   }
@@ -514,9 +511,11 @@
   }
 
   .stats-grid-premium {
-    grid-template-columns: 1fr;
+    flex-direction: column;
     gap: 0.85rem;
   }
+
+  .stats-grid-premium .stat-card-glass { flex-basis: auto; }
 
   .dashboard-hero-panel,
   .card-glass {

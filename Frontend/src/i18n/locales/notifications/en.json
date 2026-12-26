@@ -1,0 +1,17 @@
+{
+  "campaign": "New fundraising campaign",
+  "campaignMessage": "Campaign opened: {{value}}",
+  "payment": "Fund contribution reported",
+  "paymentMessage": "{{value}} just reported a contribution.",
+  "assigned": "You have a new task",
+  "assignedMessage": "You have been assigned the task “{{value}}”.",
+  "event": "New event: {{value}}",
+  "eventMessage": "“{{value}}” is scheduled for {{when}}.",
+  "memory": "Memory awaiting approval",
+  "memoryMessage": "{{value}} submitted a family memory for review.",
+  "memoryEdited": "{{value}} edited a family memory. Please review it again.",
+  "post": "Post awaiting approval",
+  "postMessage": "{{value}} submitted a new post for review.",
+  "postEdited": "{{value}} edited a post. Please review it again.",
+  "member": "A member"
+}

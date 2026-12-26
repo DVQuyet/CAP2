@@ -50,10 +50,10 @@ function StatsBody({ stats, treePath, listPath, clanId, busy }) {
         <div className="cst-col">
           <GenerationChart generations={stats.generations} />
           <HometownChart hometowns={stats.hometowns} total={stats.summary.total} />
+          <CompletenessCard completeness={stats.completeness} treePath={treePath} listPath={listPath} clanId={clanId} />
         </div>
         <div className="cst-col">
           <AgePyramid pyramid={stats.age_pyramid} />
-          <CompletenessCard completeness={stats.completeness} treePath={treePath} listPath={listPath} clanId={clanId} />
           <MonthChart kind="birth" counts={stats.months.birth_solar} />
           <MonthChart kind="death" counts={stats.months.death_lunar} />
         </div>

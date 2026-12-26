@@ -1895,7 +1895,7 @@
       "folders": {
         "title": "Select a folder to view accounts",
         "subtitle": "Select \"Admin Accounts\" or a clan to open the account list inside.",
-        "searchPlaceholder": "Search clans or admin accounts...",
+        "searchPlaceholder": "Find a clan or admin",
         "adminFolder": "Admin Accounts",
         "adminSubtitle": "System administrator accounts",
         "allFolder": "All Clans",
@@ -1907,7 +1907,7 @@
         "folderTitle": "Account Folder: {{name}}",
         "adminNote": "Viewing system Admin accounts only.",
         "generalNote": "Viewing accounts in the selected folder. You can search, add, edit or delete accounts below.",
-        "searchPlaceholder": "Search by name, email or clan...",
+        "searchPlaceholder": "Name, email or clan",
         "filterRoleAll": "All Roles"
       },
       "table": {

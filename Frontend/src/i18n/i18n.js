@@ -6,8 +6,8 @@ const STORAGE_KEY = "app_language";
 
 // Bản dịch tải theo nhu cầu: người dùng tiếng Việt không phải tải en.json (và ngược lại) -> bundle vào trang nhẹ hơn.
 const loaders = {
-  vi: () => import("./locales/vi.json"),
-  en: () => import("./locales/en.json"),
+  vi: () => Promise.all([import("./locales/vi.json"), import("./locales/notifications/vi.json")]),
+  en: () => Promise.all([import("./locales/en.json"), import("./locales/notifications/en.json")]),
 };
 
 const lazyLocaleBackend = {
@@ -19,7 +19,7 @@ const lazyLocaleBackend = {
       callback(null, {});
       return;
     }
-    load().then((module) => callback(null, module.default), (error) => callback(error, false));
+    load().then(([main, notices]) => callback(null, { ...main.default, notices: notices.default }), (error) => callback(error, false));
   },
 };
 

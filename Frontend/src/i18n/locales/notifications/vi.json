@@ -1,0 +1,17 @@
+{
+  "campaign": "Đợt thu mới",
+  "campaignMessage": "Mở đợt thu: {{value}}",
+  "payment": "Báo cáo nộp quỹ",
+  "paymentMessage": "{{value}} vừa nộp quỹ.",
+  "assigned": "Bạn có công việc mới",
+  "assignedMessage": "Bạn được phân công công việc: {{value}}",
+  "event": "Sự kiện mới: {{value}}",
+  "eventMessage": "Sự kiện \"{{value}}\" diễn ra {{when}}.",
+  "memory": "Có kỷ niệm chờ duyệt",
+  "memoryMessage": "{{value}} vừa gửi kỷ niệm dòng họ cần duyệt.",
+  "memoryEdited": "{{value}} vừa sửa kỷ niệm dòng họ, cần duyệt lại.",
+  "post": "Có bài viết chờ duyệt",
+  "postMessage": "{{value}} vừa gửi bài viết mới cần duyệt.",
+  "postEdited": "{{value}} vừa sửa bài viết, cần duyệt lại.",
+  "member": "Một thành viên"
+}

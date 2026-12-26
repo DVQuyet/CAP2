@@ -69,7 +69,7 @@ export default function UserLayout() {
   };
 
   return (
-    <>
+    <div className="public-layout">
       <Header
         isLoggedIn={isLoggedIn}
         currentUsername={currentUser?.name || currentUser?.display_name || currentUser?.email || t("layout.userFallback")}
@@ -95,6 +95,6 @@ export default function UserLayout() {
         onClose={closeAuth}
         onLoginClick={openLogin}
       />
-    </>
+    </div>
   );
 }

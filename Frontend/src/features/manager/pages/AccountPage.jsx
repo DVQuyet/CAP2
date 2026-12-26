@@ -54,7 +54,7 @@ export default function AccountPage() {
         filters={filters}
         loading={loading}
         setRelationOpen={relations.setRelationOpen}
-        openEdit={openEdit}
+        editFor={(member) => isAdmin || Number(member.role_id) === 3 ? openEdit : null}
       />
 
       {editAccountId && (

@@ -2,7 +2,7 @@
 .dup-page { color: var(--text); display: grid; gap: 14px; padding: 16px; max-width: 980px; margin: 0 auto; }
 .dup-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .dup-head h1 { margin: 0 0 4px; font-size: 1.4rem; }
-.dup-head p, .dup-count { margin: 0; font-size: 14px; color: var(--chrome-muted); }
+.dup-head p, .dup-count { margin: 0; font-size: 14px; color: var(--chrome-text); text-shadow: 0 0 4px var(--chrome-bg-deep), 0 1px 2px var(--chrome-bg-deep); }
 .dup-error { background: var(--surface); color: var(--accent); padding: 12px; border-radius: var(--radius-md); }
 .dup-page .ui-btn { white-space: normal; overflow-wrap: anywhere; padding-block: 8px; }
 .dup-card { display: grid; gap: 10px; padding: 12px; border: 1px solid #e3d8c8; border-radius: 10px; background: var(--color-white); }

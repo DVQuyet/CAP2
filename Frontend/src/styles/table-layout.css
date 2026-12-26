@@ -1,0 +1,26 @@
+table.ui-table-cards {
+  width: 100%;
+}
+
+/* Bảng lời mời nằm cạnh biểu mẫu. Chỉ email có thể cần ngắt giữa từ. */
+@media (min-width: 768px) {
+  table.invite-table {
+    overflow-wrap: normal;
+  }
+
+  .invite-table td:first-child {
+    overflow-wrap: anywhere;
+  }
+
+  .invite-table th,
+  .invite-table td:nth-child(2),
+  .invite-table td:nth-child(3),
+  .invite-table td:nth-child(4) {
+    white-space: nowrap;
+  }
+}
+
+.invite-management-header .page-heading-on-dark > p {
+  color: var(--chrome-text);
+  text-shadow: 0 0 4px var(--chrome-bg-deep), 0 1px 2px var(--chrome-bg-deep);
+}

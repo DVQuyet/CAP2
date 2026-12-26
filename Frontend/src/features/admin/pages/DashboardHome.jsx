@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { getAdminDashboardStats } from "../../../api/adminService";
 import {
@@ -49,12 +48,16 @@ function ChartTooltip({ active, payload, label }) {
     );
 }
 
+function planLabel(item, t) {
+    return item.plan_code?.toLowerCase() === "free" ? t("billingPayment.admin.cycleFree") : item.plan_name;
+}
+
 function PlanTooltip({ active, payload, t }) {
     if (!active || !payload?.length) return null;
     const item = payload[0]?.payload || {};
     return (
         <div className="admin-chart-tooltip">
-            <strong>{item.plan_name || t("admin.dashboard.plans.unknownPlan")}</strong>
+            <strong>{planLabel(item, t) || t("admin.dashboard.plans.unknownPlan")}</strong>
             <span>{t("admin.dashboard.plans.clanCount", { count: item.total })}</span>
             <span>{percent(item.percent)} {t("admin.dashboard.plans.systemPercent")}</span>
         </div>
@@ -67,16 +70,13 @@ export default function DashboardHome() {
     const error = loadError ? friendlyErrorMessage(loadError, t) : "";
 
     const stats = data?.stats || {};
-    const planDistribution = useMemo(() => data?.plan_distribution || [], [data]);
+    const planDistribution = data?.plan_distribution || [];
     const topClans = data?.top_clans_by_members || [];
     const upgradeAlerts = data?.upgrade_alerts || [];
     const monthlyAccounts = data?.monthly_accounts || [];
     const monthlyClans = data?.monthly_clans || [];
 
-    const totalPlanClans = useMemo(
-        () => planDistribution.reduce((sum, item) => sum + Number(item.total || 0), 0),
-        [planDistribution]
-    );
+    const totalPlanClans = planDistribution.reduce((sum, item) => sum + Number(item.total || 0), 0);
 
     const statItems = [
         {
@@ -193,7 +193,7 @@ export default function DashboardHome() {
                                 <div className="plan-legend-item" key={`${item.plan_name}-${index}`}>
                                     <span className="legend-dot" style={{ background: PLAN_COLORS[index % PLAN_COLORS.length] }} />
                                     <div>
-                                        <strong>{item.plan_name || t("admin.dashboard.plans.unknownPlan")}</strong>
+                                        <strong>{planLabel(item, t) || t("admin.dashboard.plans.unknownPlan")}</strong>
                                         <small>{t("admin.dashboard.plans.clanCount", { count: item.total })} · {percent(item.percent)}</small>
                                     </div>
                                 </div>
@@ -242,9 +242,9 @@ export default function DashboardHome() {
                     </div>
 
                     <ResponsiveContainer width="100%" height={300}>
-                        <LineChart data={monthlyAccounts} margin={{ top: 12, right: 18, bottom: 8, left: 0 }}>
+                        <LineChart data={monthlyAccounts} margin={{ top: 12, right: 36, bottom: 8, left: 0 }}>
                             <CartesianGrid strokeDasharray="4 8" />
-                            <XAxis dataKey="label" tick={{ fill: "#7c503c", fontWeight: 700, fontSize: 12 }} />
+                            <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} tick={{ fill: "var(--text-muted)", fontWeight: 700, fontSize: 12 }} />
                             <YAxis allowDecimals={false} tick={{ fill: "#7c503c", fontWeight: 700 }} />
                             <Tooltip content={<ChartTooltip />} />
                             <Legend />
@@ -271,7 +271,7 @@ export default function DashboardHome() {
                     </div>
 
                     <ResponsiveContainer width="100%" height={300}>
-                        <AreaChart data={monthlyClans} margin={{ top: 12, right: 18, bottom: 8, left: 0 }}>
+                        <AreaChart data={monthlyClans} margin={{ top: 12, right: 36, bottom: 8, left: 0 }}>
                             <defs>
                                 <linearGradient id="clanAreaFill" x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor="#d4af37" stopOpacity={0.44} />
@@ -279,7 +279,7 @@ export default function DashboardHome() {
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="4 8" />
-                            <XAxis dataKey="label" tick={{ fill: "#7c503c", fontWeight: 700, fontSize: 12 }} />
+                            <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} tick={{ fill: "var(--text-muted)", fontWeight: 700, fontSize: 12 }} />
                             <YAxis allowDecimals={false} tick={{ fill: "#7c503c", fontWeight: 700 }} />
                             <Tooltip content={<ChartTooltip />} />
                             <Legend />
@@ -313,7 +313,7 @@ export default function DashboardHome() {
                                     <span className="material-symbols-outlined">warning</span>
                                     <div>
                                         <strong>{item.clan_name}</strong>
-                                        <small>{t("admin.dashboard.upgrades.currentPlan", { name: item.plan_name || t("admin.dashboard.upgrades.noPlan") })}</small>
+                                        <small>{t("admin.dashboard.upgrades.currentPlan", { name: planLabel(item, t) || t("admin.dashboard.upgrades.noPlan") })}</small>
                                     </div>
                                 </div>
 

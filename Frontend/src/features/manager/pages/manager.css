@@ -996,7 +996,7 @@
 }
 
 .member-pro-btn {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 13px;
   border-radius: 13px;
   border: 0;
@@ -1180,7 +1180,7 @@
 }
 
 .member-manager-pro .mgr-btnGhost {
-  border-radius: 13px;
+  min-height: 44px;
   background: rgba(255, 250, 244, 0.86) !important;
   border: 1px solid rgba(74, 29, 18, 0.18) !important;
   color: var(--color-ink-brown-2) !important;
@@ -1298,7 +1298,7 @@
   white-space: nowrap;
 }
 
-.member-pro-pill {
+.member-pro-pill:not(.no_account) {
   background: rgba(34, 120, 60, 0.12);
   color: #22783c;
 }
@@ -1313,7 +1313,7 @@
   color: #ae2a1f;
 }
 
-.member-pro-soft-pill {
+.member-pro-pill.no_account, .member-pro-soft-pill {
   background: rgba(139, 30, 23, 0.08);
   color: var(--color-brick-2);
 }

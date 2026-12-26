@@ -1,7 +1,9 @@
+@import "./PublicLayout.css";
+
 /* Header trang công khai. Mọi kiểu của header nằm ở file này.
    --header-h là chiều cao thật của header; trang nào nằm dưới header thì chừa chỗ theo biến này. */
 :root {
-  --header-h: 128px;
+  --header-h: 80px;
 }
 
 .site-header {
@@ -12,9 +14,9 @@
   z-index: 20;
   height: var(--header-h);
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 20px;
   padding: 0 1rem;
   background: transparent;
   transition: background var(--ui-motion);
@@ -29,8 +31,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: min(1200px, 100%);
-  margin: 0 auto;
 }
 
 .brand {
@@ -52,9 +52,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  width: min(1200px, 100%);
+  flex: 0 1 985px;
   height: 58px;
-  margin: 0 auto;
   padding: 0 14px;
   border: 1px solid var(--chrome-border);
   border-radius: var(--radius-2xl);
@@ -153,14 +152,15 @@
 }
 
 /* Đã đăng nhập trên màn hình hẹp: bỏ lời chào để menu không tràn khung. */
-@media (min-width: 901px) and (max-width: 1080px) {
+@media (min-width: 1151px) and (max-width: 1360px) {
   .auth-user {
     display: none;
   }
 }
 
 /* Điện thoại và máy tính bảng: một hàng, menu mở xuống dưới header. */
-@media (max-width: 900px) {
+@media (max-width: 1150px) {
+  .header-top { width: 100%; }
   :root {
     --header-h: 64px;
   }
