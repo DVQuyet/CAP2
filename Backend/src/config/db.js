@@ -2,6 +2,7 @@ const dns = require('dns');
 const net = require('net');
 const mysql = require('mysql2');
 require('./loadEnv');
+const { redactDbError } = require('./dbErrorRedact');
 
 const dbHost = process.env.DB_HOST;
 const dbPort = Number(process.env.DB_PORT || 3306);
@@ -101,9 +102,13 @@ const guardMethods = (target) => {
     for (const method of ['query', 'execute']) {
         const original = target[method];
         if (typeof original !== 'function') continue;
-        target[method] = function guardedQuery(sql, ...rest) {
-            if (shouldSkipDdl(sql)) return Promise.resolve(SKIPPED_RESULT());
-            return original.call(this, sql, ...rest);
+        target[method] = async function guardedQuery(sql, ...rest) {
+            if (shouldSkipDdl(sql)) return SKIPPED_RESULT();
+            try {
+                return await original.call(this, sql, ...rest);
+            } catch (error) {
+                throw redactDbError(error, sql);
+            }
         };
     }
     return target;
@@ -115,5 +120,7 @@ const originalGetConnection = db.getConnection.bind(db);
 db.getConnection = async (...args) => guardMethods(await originalGetConnection(...args));
 
 db.allowDdl = (callback) => ddlAllowedStore.run(true, callback);
+
+db.guardMethods = guardMethods;
 
 module.exports = db;
