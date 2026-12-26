@@ -388,12 +388,11 @@ const getAccountContext = async (accountId) => {
 const canReadRecording = async (req, recording) => {
   if (!recording) return false;
   if (isAdminRole(req.user)) return true;
-  const owner = Number(recording.account_id) === Number(req.user?.id);
-  if (!recording.clan_id) return owner;
-  if (!owner && !isManagerRole(req.user)) return false;
+  // Người ghi luôn nghe được bản của mình, kể cả khi tài khoản đã chuyển dòng họ.
+  if (Number(recording.account_id) === Number(req.user?.id)) return true;
+  if (!isManagerRole(req.user) || !recording.clan_id) return false;
   const ctx = await getAccountContext(req.user.id);
-  return Number(ctx?.clan_id) === Number(recording.clan_id)
-    || (owner && (await getAuthorizedClanIds(req.user.id)).includes(Number(recording.clan_id)));
+  return Number(ctx?.clan_id) === Number(recording.clan_id);
 };
 
 // <audio> không gửi được header Authorization: tải ghi âm nhận token media (scope 'media') qua ?token=.

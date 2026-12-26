@@ -254,7 +254,7 @@ def resolve_audio_path(storage_path: str) -> Path:
     if not raw.startswith("recordings/") or raw.count("/") != 1 or any(c in raw for c in ("..", "\\", ":", "\0")):
         raise ValueError("Đường dẫn ghi âm không hợp lệ")
     candidate = (STORAGE_ROOT / raw).resolve()
-    if candidate.parent != STORAGE_ROOT / "recordings":
+    if candidate.parent != (STORAGE_ROOT / "recordings").resolve():
         raise ValueError("Đường dẫn ghi âm không hợp lệ")
     return candidate
 
