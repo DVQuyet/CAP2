@@ -9,7 +9,7 @@ import {
   suggestedAnniversary,
 } from "../../utils/tree-editor/historicalDates";
 
-function DateWithPrecision({ prefix, form, setField, disabled, label, lunarHintLabel }) {
+function DateWithPrecision({ prefix, form, setField, disabled, label, lunarHintLabel, missing = false }) {
   const { t } = useLanguage();
   const precision = form[`${prefix}_date_precision`] || "exact";
   const calendar = form[`${prefix}_calendar`] || "solar";
@@ -17,7 +17,7 @@ function DateWithPrecision({ prefix, form, setField, disabled, label, lunarHintL
   const solarIso = calendar === "solar" && !yearOnly ? isoFromDateField(form, prefix).iso : null;
 
   return (
-    <div className="fte-historicalDate">
+    <div className="fte-historicalDate" data-missing-field={missing ? "true" : undefined}>
       <span className="fte-fieldLabel">{label}</span>
       <div className="fte-historicalDateRow">
         <select aria-label={t("a11y.datePrecision")}
@@ -79,7 +79,8 @@ function DateWithPrecision({ prefix, form, setField, disabled, label, lunarHintL
 }
 
 // Tình trạng còn sống / đã mất / không rõ, ngày sinh, ngày mất, ngày giỗ, nguồn dữ liệu.
-export default function HistoricalPersonFields({ form, setField, disabled = false, showSource = true }) {
+// missingField: tên trường (birth_date | death_date) đang được nhắc bổ sung, để form đưa tiêu điểm tới.
+export default function HistoricalPersonFields({ form, setField, disabled = false, showSource = true, missingField = null }) {
   const { t } = useLanguage();
   const deathKnown = form.is_living !== "1";
   const suggestion = deathKnown && form.death_date_precision === "exact" && form.death_calendar !== "lunar"
@@ -104,6 +105,7 @@ export default function HistoricalPersonFields({ form, setField, disabled = fals
         disabled={disabled}
         label={t("tree.inspector.fields.birthDate")}
         lunarHintLabel={t("tree.inspector.fields.lunarBirth")}
+        missing={missingField === "birth_date"}
       />
 
       {deathKnown ? (
@@ -115,6 +117,7 @@ export default function HistoricalPersonFields({ form, setField, disabled = fals
             disabled={disabled}
             label={t("tree.inspector.fields.deathDate")}
             lunarHintLabel={t("tree.inspector.fields.lunarDeath")}
+            missing={missingField === "death_date"}
           />
           <label>
             {t("tree.historical.deathAnniversary")}

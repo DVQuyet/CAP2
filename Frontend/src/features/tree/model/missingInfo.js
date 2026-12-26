@@ -112,6 +112,21 @@ export function missingInfoReport(sourcePeople, families, childRows, today = tod
 
 export const filterMissingRows = (rows, filter) => (filter === ALL_MISSING ? rows : rows.filter((row) => row.missing.includes(filter)));
 
+// Mục thiếu -> tên trường trong form sửa người (PersonInspector). "parents" không có ô trong form nên không có ở đây.
+export const MISSING_FORM_FIELD = Object.freeze({
+  birth: "birth_date", birthPartial: "birth_date", death: "death_date", deathPartial: "death_date",
+  gender: "gender", hometown: "hometown", photo: "avatar_url",
+});
+
+// Ô cần đưa tiêu điểm tới khi mở form từ danh sách: đang lọc theo một mục mà người này thiếu đúng mục đó thì lấy ô của
+// mục đó; không thì ô của mục thiếu đầu tiên (theo MISSING_KEYS) có ô trong form. Không có ô nào: null.
+export function missingFieldFor(missingKeys, filter = ALL_MISSING) {
+  const keys = asArray(missingKeys);
+  if (filter !== ALL_MISSING && keys.includes(filter) && MISSING_FORM_FIELD[filter]) return MISSING_FORM_FIELD[filter];
+  const first = MISSING_KEYS.find((key) => keys.includes(key) && MISSING_FORM_FIELD[key]);
+  return first ? MISSING_FORM_FIELD[first] : null;
+}
+
 // Người kế tiếp theo thứ tự danh sách lúc bắt đầu (queue), bỏ người đã bổ sung xong; hết danh sách thì vòng lại đầu.
 export function nextMissingRow(rows, queue, currentId) {
   const rowById = new Map(rows.map((row) => [row.id, row]));
