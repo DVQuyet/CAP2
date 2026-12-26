@@ -38,6 +38,18 @@ async function findPendingInvitation(connection, email) {
   return invitation && !checkExpiry(invitation) ? invitation : null;
 }
 
+async function eligibleInvitation(connection, account, email, invitation) {
+  if (!invitation) return null;
+  const refused = await checkInvitedAccount(connection, invitation, account);
+  if (!refused) return invitation;
+  // Chỉ tìm lại một lần khi link vừa hết hạn trong lúc chờ hồ sơ hoặc dòng họ.
+  // Link thay thế vẫn phải qua toàn bộ kiểm tra tài khoản và sức chứa.
+  if (refused.status !== 410) return null;
+  const next = await latestPendingInvitation(connection, email);
+  if (!next || await checkInvitedAccount(connection, next, account)) return null;
+  return next;
+}
+
 async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }) {
   await connection.query(
     `INSERT INTO user_auth_providers
@@ -136,11 +148,11 @@ async function resolveSocialLogin(connection, profile) {
 
   // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực. Lời mời không áp được thì giữ nguyên trạng thái.
   const extra = {};
-  const accepting = invitation && !await checkInvitedAccount(connection, invitation, account);
+  const accepting = await eligibleInvitation(connection, account, email, invitation);
   if (accepting) {
-    await acceptInvitationForAccount(connection, { account, invitation });
-    extra.invite_clan_id = invitation.clan_id || null;
-    extra.invite_generation = invitation.generation || null;
+    await acceptInvitationForAccount(connection, { account, invitation: accepting });
+    extra.invite_clan_id = accepting.clan_id || null;
+    extra.invite_generation = accepting.generation || null;
   }
   const fresh = await getFreshAccount(connection, account.id, extra);
   if (fresh.status === "pending") return { accountPending: true };

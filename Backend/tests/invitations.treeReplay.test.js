@@ -17,6 +17,8 @@ const accept = (state, token, events) => call(state, acceptInvitation, null, {
     body: { token, password, confirm_password: password }, events,
 });
 
+const social = () => handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: true });
+
 function fixture(t) {
     const state = seedTwoClans(createSqliteDb());
     t.after(() => state.sqlite.close());
@@ -85,7 +87,7 @@ test('chuyển họ khi đang chờ: link chỉ kích hoạt một lần khi h�
     const refused = await accept(state, first, events);
     assert.equal(refused.statusCode, 409);
     assert.equal(refused.body.code, 'ACCOUNT_IN_OTHER_CLAN');
-    const google = await handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: true });
+    const google = await social();
     assert.equal(google.accountPending, true);
     assert.equal(google.token, undefined);
     assert.equal(google.treeClanId, undefined);
@@ -104,4 +106,50 @@ test('chuyển họ khi đang chờ: link chỉ kích hoạt một lần khi h�
     assert.equal(events[0].data.revision, getTreeRevision(3));
     assert.equal(getTreeRevision(7), before[1]);
     assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'revoked']);
+});
+
+function expireLatestWhileWaiting(t, state) {
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    state.sqlite.prepare("UPDATE invitations SET role = 'manager', generation = 8, expires_at = '2030-01-01 12:00:00' WHERE token_hash = ?")
+        .run(hashInviteToken(other));
+    state.before = sql => {
+        if (/^SELECT clan_id FROM people/.test(sql)) t.mock.timers.setTime(deadline);
+    };
+}
+
+test('Google: link mới hết hạn lúc chờ hồ sơ, nhận đúng vai trò từ link còn hạn', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET generation = 4 WHERE token_hash = ?').run(hashInviteToken(first));
+    expireLatestWhileWaiting(t, state);
+    const google = await social();
+    assert.equal(google.treeClanId, 3);
+    assert.equal(google.user.id, 12);
+    assert.equal(google.user.role_id, 3);
+    assert.equal(google.user.invite_generation, 4);
+    assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'expired']);
+    assert.equal((await social()).treeClanId, undefined);
+    assert.equal((await accept(state, other, [])).statusCode, 410);
+    assert.equal((await accept(state, first, [])).statusCode, 409);
+});
+
+test('Google: vẫn kiểm tra dòng họ của link còn hạn sau khi chờ hồ sơ', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET clan_id = 7 WHERE token_hash = ?').run(hashInviteToken(first));
+    expireLatestWhileWaiting(t, state);
+    const before = snapshot(state);
+    const google = await social();
+    assert.equal(google.accountPending, true);
+    assert.equal(google.token, undefined);
+    assert.equal(google.treeClanId, undefined);
+    assert.deepEqual(snapshot(state), before);
+    assert.equal((await accept(state, other, [])).statusCode, 410);
+});
+
+test('Google: không bỏ qua link mới còn hạn của họ khác để kích hoạt bằng link cũ', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET clan_id = 7 WHERE token_hash = ?').run(hashInviteToken(other));
+    const before = snapshot(state);
+    assert.equal((await social()).accountPending, true);
+    assert.deepEqual(snapshot(state), before);
 });
