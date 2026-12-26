@@ -107,7 +107,7 @@ async function generatePostDraftAI(user, input, resolveClanId) {
     let eventFacts = null;
     if (eventId) {
         const clanId = await resolveClanId();
-        eventFacts = await postDraft.loadEventFacts(eventId, { clanId, userId: user.id });
+        eventFacts = await postDraft.loadEventFacts(eventId, { clanId, user });
         if (!eventFacts) {
             return failure(404, 'Không tìm thấy sự kiện hoặc bạn không có quyền xem');
         }
