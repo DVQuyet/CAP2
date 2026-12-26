@@ -23,7 +23,9 @@ function reaches(graph, from, target) {
 
 async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
     const graph = new Map();
-    const byPair = new Map(snapshot.families.map(f => [pair(f.father_id, f.mother_id), f.id]));
+    // Khóa cặp trong DB không phân biệt vai trò, nên phải đối chiếu lại trước khi dùng hộ cũ.
+    const byPair = new Map(snapshot.families.map(f => [pair(f.father_id, f.mother_id), f]));
+    const singleParentRefs = new Map();
     const byId = new Map(snapshot.families.map(f => [f.id, f]));
     const lastOrder = new Map();
     const links = new Set(), pending = [];
@@ -41,13 +43,27 @@ async function writeFamilies(conn, clanId, families, ids, snapshot, result) {
         if (!father && !mother && (family.husbandRef || family.wifeRef || !family.children.some(ref => ids.has(ref)))) continue;
         if (father && father === mother) throw new GedcomError('INVALID_FAMILY', 'Hai vai trò cha mẹ trỏ đến cùng một người.', family.line);
         const key = pair(father, mother);
-        let familyId = byPair.get(key);
+        const existing = byPair.get(key);
+        let familyId = existing?.id;
         if (familyId && !father && !mother) {
             throw new GedcomError('INVALID_FAMILY', 'Không thể phân biệt hai gia đình cùng thiếu cha mẹ.', family.line);
         }
+        if (existing && (Number(existing.father_id || 0) !== Number(father) ||
+            Number(existing.mother_id || 0) !== Number(mother))) {
+            throw new GedcomError('INVALID_FAMILY', `Sai vai trò cha mẹ trong ${family.importRef} so với gia đình đã ghi.`, family.line);
+        }
+        if (!father || !mother) {
+            const previous = singleParentRefs.get(key);
+            if (previous) {
+                throw new GedcomError('INVALID_FAMILY',
+                    `Không thể phân biệt ${previous} và ${family.importRef} khi chỉ còn cùng một phụ huynh. Kiểm tra lại người bị bỏ qua hoặc thiếu.`,
+                    family.line);
+            }
+            singleParentRefs.set(key, family.importRef);
+        }
         if (!familyId) {
             familyId = await repo.insertFamily(conn, clanId, father, mother, family);
-            byPair.set(key, familyId);
+            byPair.set(key, { id: familyId, father_id: father, mother_id: mother });
             result.created.families++;
         }
         for (const ref of family.children) {

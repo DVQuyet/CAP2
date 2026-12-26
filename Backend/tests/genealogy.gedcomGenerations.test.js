@@ -86,3 +86,18 @@ test('người được gộp đã có cha mẹ ruột khác: chặn cả lần 
     assert.equal(fake.find(/^INSERT INTO children/).length, 0);
     assert.equal(fake.find(/^ROLLBACK$/).length, 1);
 });
+
+test('Gộp mẹ vào người đang đứng vai trò cha của hộ một phụ huynh phải hoàn tác cả lần nhập', async () => {
+    const file = Buffer.from(buildGedcom({
+        people: [person(1, 'Đỗ Minh', null), person(2, 'Đỗ Tú', 2)],
+        families: [{ id: 1, mother_id: 1 }], children: [{ family_id: 1, person_id: 2 }],
+    }));
+    const { fake } = database({
+        people: [{ id: 4, clan_id: 8, display_name: 'Đỗ Minh', gender: null, generation: 1 }],
+        families: [{ id: 9, clan_id: 8, father_id: 4, mother_id: null }],
+    });
+    await assert.rejects(run(file, [{ importRef: '@I1@', action: 'merge', targetPersonId: 4 }]),
+        error => error.problem?.code === 'INVALID_FAMILY' && error.status === 400 && /@F1@/.test(error.message));
+    assert.equal(fake.find(/^INSERT INTO children/).length, 0);
+    assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
+});
