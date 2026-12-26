@@ -1,12 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  changeMemberPassword,
-  getMemberDashboard,
-  proposeProfileUpdate,
-  updateMemberProfile,
-} from "../../../api/memberService";
+import { changeMemberPassword, getMemberDashboard, proposeProfileUpdate, updateMemberProfile } from "../../../api/memberService";
 import ImageUpload from "../../../shared/components/ImageUpload";
+import HometownInput from "../../../shared/components/HometownInput";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { resolveImageUrl } from "../../../shared/utils/media";
 import "./MemberDashboard.css";
@@ -259,7 +255,7 @@ export default function MemberProfile() {
               </label>
               <label className="member-label member-form-full">
                 {t("member.profile.basicInfo.fields.hometown")}
-                <input value={basicForm.hometown} onChange={(event) => setBasicForm((current) => ({ ...current, hometown: event.target.value }))} />
+                <HometownInput value={basicForm.hometown} onChange={(event) => setBasicForm((current) => ({ ...current, hometown: event.target.value }))} />
               </label>
             </div>
             <button className="member-btn member-btn-primary" type="submit" disabled={savingBasic || !profile.person_id}>

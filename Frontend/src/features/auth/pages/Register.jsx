@@ -5,6 +5,7 @@ import "./register.css";
 import { fetchSocialRegistrationProfileAPI, registerAPI } from "../../../api/authService";
 import FormAlert from "../../../shared/components/FormAlert";
 import PasswordInput from "../../../shared/components/PasswordInput";
+import HometownInput from "../../../shared/components/HometownInput";
 import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
@@ -241,7 +242,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
 
           <input name="email" value={form.email} placeholder={t("auth.register.emailPlaceholder")} type="email" autoComplete="username" onChange={handleChange} required readOnly={isSocialRegistration} />
           <PasswordInput name="password" value={form.password} placeholder={t("auth.register.passwordPlaceholder")} autoComplete="new-password" onChange={handleChange} required />
-          <input name="hometown" value={form.hometown} placeholder={t("auth.register.hometownPlaceholder")} onChange={handleChange} required />
+          <HometownInput name="hometown" value={form.hometown} placeholder={t("auth.register.hometownPlaceholder")} onChange={handleChange} required />
 
           <label className="form-field" htmlFor="clan_id">
             <span>{t("auth.register.clanId")}</span>

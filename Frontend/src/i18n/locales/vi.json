@@ -66,6 +66,8 @@
     "fullName": "Họ và tên",
     "gender": "Giới tính",
     "hometown": "Quê quán",
+    "hometownMerged": "{{name}} nay thuộc {{unit}} (sáp nhập năm {{year}}).",
+    "hometownRenamed": "{{name}} nay là {{unit}} (từ năm {{year}}).",
     "help": "Hỗ trợ",
     "currentPlan": "gói hiện tại",
     "loading": "Đang tải...",
