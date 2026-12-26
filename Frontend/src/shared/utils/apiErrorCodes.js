@@ -9,7 +9,12 @@ function planLimit(name, limitField, currentField) {
   return (t, data) => {
     const billing = data.billing;
     if (billing?.[limitField] == null) return t(`shared.apiErrorCodes.${name}Plain`);
-    return t(`shared.apiErrorCodes.${name}`, { plan: localizedPlanName(billing, t), limit: billing[limitField], current: billing[currentField] });
+    // Tên trong DB không suy ra được khóa free khi phản hồi thiếu mã gói.
+    const planInfo = !billing.plan_code && billing.plan_name === "Miễn phí"
+      ? { ...billing, plan_code: "FREE" }
+      : billing;
+    const plan = localizedPlanName(planInfo, t);
+    return t(`shared.apiErrorCodes.${name}`, { plan, limit: billing[limitField], current: billing[currentField] });
   };
 }
 

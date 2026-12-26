@@ -1,12 +1,12 @@
+import { getPlanCodeKey } from "./planCode.js";
+
 // Tên gói cước theo ngôn ngữ giao diện. Tên trong DB là tiếng Việt ("Miễn phí") nên bản tiếng Anh phải dịch theo mã gói
 // (code): FREE → billingPayment.planCatalog.free.name. Gói lạ (admin tự tạo, chưa có trong i18n) thì giữ tên gốc.
 export function planCodeKey(planCodeOrName) {
-  return String(planCodeOrName || "")
-    .trim()
-    .toLowerCase()
-    .replace(/family[\s_-]*plus/g, "plus")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  const value = String(planCodeOrName || "").toLowerCase();
+  if (!/[a-z0-9]/.test(value)) return "";
+  // Giữ cách nhận cả FAMILY_PLUS và FAMILY-PLUS như Family Plus.
+  return getPlanCodeKey(value.replace(/[_-]/g, " "));
 }
 
 export function localizedPlanName(plan, t) {

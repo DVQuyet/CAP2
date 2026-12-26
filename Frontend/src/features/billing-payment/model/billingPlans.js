@@ -1,16 +1,7 @@
+export { getPlanCodeKey } from "../../../shared/utils/planCode.js";
+
 export function getClanName(clan) {
   return clan?.clan_name || clan?.name || `Clan #${clan?.id}`;
-}
-
-export function getPlanCodeKey(planCodeOrName) {
-  return (
-    String(planCodeOrName || "")
-      .trim()
-      .toLowerCase()
-      .replace(/family\s*plus/g, "plus")
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || "unknown"
-  );
 }
 
 // Success messages come from translated strings, so match the wording in both languages.
