@@ -306,6 +306,7 @@ async function setCurrentPerson(connection, user, body) {
   }
 
   await repository.ensureAccountPeopleTable(connection);
+  await ensureArchivedMembersTable();
   await connection.beginTransaction();
 
   const context = await resolveMyContext(connection, accountId);
@@ -326,6 +327,11 @@ async function setCurrentPerson(connection, user, body) {
   if (!clanId || !allowedClanId || Number(clanId) !== Number(allowedClanId)) {
     await connection.rollback();
     return failure(403, "Thành viên không thuộc dòng họ hiện tại.");
+  }
+  // Người bị ẩn trên cây: trả lời như không tồn tại, không để lộ tên.
+  if (!(await withoutHiddenPeople(clanId, user, [person], row => row.id)).length) {
+    await connection.rollback();
+    return failure(404, "Không tìm thấy thành viên trong gia phả.");
   }
   if (person.is_living !== null && person.is_living !== undefined && Number(person.is_living) === 0) {
     await connection.rollback();

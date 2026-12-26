@@ -37,3 +37,17 @@ test('tài khoản không còn thuộc họ nào không dùng được góc nhì
     state.sqlite.exec('UPDATE accounts SET role_id = 1 WHERE id = 12');
     assert.equal((await call(state, me.listContextPeople, 12)).body.clanId, 7);
 });
+
+test('gửi thẳng id của người bị ẩn hoặc đã lưu trữ: thành viên nhận 404, không biết tên; quản lý chọn được người bị ẩn', async () => {
+    const state = seedTwoClans(createSqliteDb());
+    state.insert('people', { id: 115, clan_id: 3, display_name: 'Người Ẩn' }, { id: 116, clan_id: 3, display_name: 'Người Lưu Trữ' });
+    state.insert('families', { id: 1, clan_id: 3, father_id: 113, mother_id: 115, visibility: 'managers' });
+    state.insert('archived_members', { person_json: '{"id":116}' });
+    for (const personId of [115, 116]) {
+        const res = await call(state, me.setCurrentPerson, 12, { body: { personId } });
+        assert.equal(res.statusCode, 404, JSON.stringify(res.body));
+        assert.doesNotMatch(JSON.stringify(res.body), /Người (Ẩn|Lưu)/);
+    }
+    assert.deepEqual(state.all('SELECT * FROM account_people'), []);
+    assert.equal((await call(state, me.setCurrentPerson, 20, { body: { personId: 115 } })).statusCode, 200);
+});

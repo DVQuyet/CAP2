@@ -145,9 +145,9 @@ async function listContextPeople(clanId, search, limit) {
 async function findPersonForUpdate(connection, personId) {
   const [personRows] = await connection.query(
     `
-    SELECT id, clan_id, display_name, surname, middle_name, first_name, is_living
-    FROM people
-    WHERE id = ?
+    SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name, p.is_living
+    FROM people p
+    WHERE p.id = ? AND ${NOT_ARCHIVED_SQL}
     LIMIT 1
     FOR UPDATE
     `,
