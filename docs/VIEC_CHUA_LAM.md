@@ -41,6 +41,44 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
 - Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
 
+## Lượt 26/12/2026 tối – bản in xếp gọn (nhánh `d2612c-in-gon`)
+
+Đã làm: hộp "Xuất cây gia phả" có mục **Bố cục in** với ba lựa chọn. Bố cục là hàm thuần ở `features/tree/model/export/` (`foldPlan.js`, `listPlan.js`, `rectPack.js`…), phần vẽ ở `utils/tree-editor/treeExportPrint.js`.
+
+- **Như trên cây**: giữ nguyên cách in ghép cũ. Tấm ghép quá dài thì hộp gợi ý chuyển sang "Gập theo nhánh".
+- **Gập theo nhánh**: mỗi nhánh là một khối có số, nằm trọn trong một tờ, không phải cắt dán; thẻ cụt ghi "→ khối N, tờ M". Từ hai tờ trở lên có thêm một tờ mục lục.
+- **Danh sách**: mỗi người một dòng, thụt theo đời, vợ hoặc chồng ghi cùng dòng.
+- PDF của hai bố cục mới là chữ thật, nét vẽ vector, không thêm thư viện. Tên có chữ ngoài bộ chữ nhúng (Hán, Nôm) thì PDF chuyển sang trang ảnh và có câu báo.
+
+Số đo (trang xem thử, Chromium, cây mẫu; số tờ chưa tính tờ mục lục; thời gian đo lúc máy đang nặng tải):
+
+| Cây | Bố cục | Số tờ | Treo cạnh nhau (cm) | Cỡ tên | Tệp PDF | Thời gian |
+| --- | --- | --- | --- | --- | --- | --- |
+| 400 người | Như trên cây, A3 | 26 | 846 × 19 | 6,4pt | 7,0 MB | 44,5 s |
+| 400 người | Gập, A3 | 3 | 89 × 42 | 6,6pt | 140 KB | 0,5 s |
+| 400 người | Gập, A2 | 2 | 59 × 84 | 6pt | 135 KB | 0,6 s |
+| 400 người | Danh sách, A4 | 7 | – | 10pt | 92 KB | 0,6 s |
+| 1.000 người | Như trên cây, A3 | 59 | 1.991 × 21 | – | – | – |
+| 1.000 người | Gập, A3 | 6 | 119 × 84 | 6pt | 240 KB | 0,9 s |
+| 1.000 người | Gập, A2 | 4 | 119 × 84 | 6pt | 228 KB | 0,7 s |
+| 1.000 người | Danh sách, A4 | 16 | – | 10pt | 122 KB | 1,4 s |
+
+Phông `assets/fonts/NotoSansPrint-{Regular,Bold}.ttf` (khoảng 50 KB mỗi tệp, giấy phép `OFL.txt`) cắt từ `Backend/assets/fonts`. Cần thêm ký tự thì chạy lại, `$w` là `Regular` rồi `Bold`:
+
+```
+python -m fontTools.subset Backend/assets/fonts/NotoSans-$w.ttf --unicodes="U+0020-007E,U+00A0-024F,U+0300-0303,U+0306,U+0309,U+031B,U+0323,U+1EA0-1EF9,U+2010-2015,U+2018-201E,U+2020-2022,U+2026,U+2030,U+2039,U+203A,U+20AB,U+2116,U+2122" --layout-features='' --no-hinting --name-IDs='*' --output-file=Frontend/src/features/tree/assets/fonts/NotoSansPrint-$w.ttf
+```
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Chưa in ra giấy; chưa thử Safari/iOS, Firefox; PDF chưa mở bằng Acrobat (mới xem qua PyMuPDF) | S |
+| Khối gập còn nhiều chỗ trống và đường nối ngang dài khi một nhánh rộng treo ở thanh bên; tờ đầu khổ A2 thưa nhất. Nên xếp lại thứ tự con trong khối hoặc tách khối theo diện tích trống | M |
+| Khối của nhánh sau có thể nằm ở tờ trước (khối 9 ở tờ 2 tiếp từ khối 11). 1.000 người trên A3 có 34 khối nên phải lần số nhiều; nên ưu tiên đặt khối con cạnh khối cha | M |
+| Tên 6pt thì năm sinh, năm mất chỉ khoảng 5pt; người lớn tuổi khó đọc. Chọn 8pt thì 1.000 người thành 9 tờ A3 | S |
+| Hai bố cục mới không có ảnh chân dung | M |
+| Danh sách chưa có bảng tra tên ở cuối; PDF chưa có mục lục bấm được (bookmark) | S |
+| "Danh sách" gần với "Sổ gia phả" (`features/genealogy-book`, PDF từ máy chủ); cần chốt giữ cả hai hay gộp | cần người quyết |
+
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
 Đã sửa, xem `git log 525e5c0..d2612c-be-f`: duyệt giữ vai trò; giới hạn gói đếm trong khóa (duyệt, thêm người, chuyển họ, lời mời, GEDCOM); admin thiếu `clan_id` trả 400; cấp khóa sửa cây trong một transaction; quản lý hoàn thành được mọi việc trong họ; gia đình ẩn không lộ loại quan hệ; phản hồi sửa người không trả email đăng nhập; lưu thông báo kết quả duyệt; dò mã đặt lại mật khẩu bằng nhiều yêu cầu cùng lúc. Không có migration. Test SQL thật: `tests-integration/capacity-approval.test.js`.

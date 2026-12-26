@@ -31,8 +31,8 @@ function ReadableNotice({ estimate, options, onChange, disabled }) {
   if (readability.level === READABLE.OK) return null;
   const paper = isPaper(options.paper);
   const size = readability.level === READABLE.TINY ? "Tiny" : "Small";
-  const poster = suggestion?.sheets;
-  const advice = !paper ? t("tree.export.readable.useSharper") : poster ? t("tree.export.readable.useBranch") : "";
+  const fold = suggestion?.layout;
+  const advice = !paper ? t("tree.export.readable.useSharper") : fold ? t("tree.export.readable.useBranch") : "";
   const suggestedPaper = suggestion ? t(`tree.export.papers.${suggestion.paper}`) : "";
   return (
     <div className={`fte-exportNotice is-${readability.level}`} role="status">
@@ -40,8 +40,8 @@ function ReadableNotice({ estimate, options, onChange, disabled }) {
       <span>{t(`tree.export.readable.${paper ? "paper" : "pixel"}${size}`, { value: readability.value.toLocaleString(language) })} {advice}</span>
       {suggestion ? (
         <button type="button" onClick={() => onChange(suggestion)} disabled={disabled}>
-          {poster
-            ? t("tree.export.readable.usePoster", { paper: suggestedPaper })
+          {fold
+            ? t("tree.export.useFold")
             : t("tree.export.readable.usePaper", { paper: `${suggestedPaper} ${t(`tree.export.orientations.${suggestion.orientation}`).toLocaleLowerCase()}` })}
         </button>
       ) : null}
