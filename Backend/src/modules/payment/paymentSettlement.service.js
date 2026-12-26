@@ -71,6 +71,8 @@ async function recordLateTransfer(connection, payment, payload) {
   await paymentsRepo.recordCancelledTransfer(connection, payment.id, String(key), transfer);
 }
 
+// Trả về thông tin mua khi đơn đã được ghi nhận; null khi đơn đã hủy (tiền được lưu để đối soát);
+// undefined khi đơn không còn, chưa ghi nhận gì.
 async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_webhook_paid') {
   const purchase = buildPurchaseFromPayment(payment);
   const connection = await db.getConnection();
@@ -80,7 +82,11 @@ async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_
 
     // Khóa dòng thanh toán và chỉ ghi nhận một lần: webhook gửi trùng không được cộng hạn lần nữa.
     const [lockedRows] = await ordersRepo.lockPayment(connection, payment.id);
-    if (!lockedRows.length || lockedRows[0].status === 'paid') {
+    if (!lockedRows.length) {
+      await connection.rollback();
+      return undefined;
+    }
+    if (lockedRows[0].status === 'paid') {
       await connection.rollback();
       return purchase;
     }

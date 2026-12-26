@@ -129,3 +129,30 @@ test('đơn cũ thiếu period_months vẫn tính 1 tháng hoặc 12 tháng theo
         assert.equal(mock.find(/INTO subscriptions/)[0].params[2], months);
     }
 });
+
+test('đơn bị xóa trước khi khóa được dòng: không báo đã kích hoạt gói', async (t) => {
+    const previous = process.env.SEPAY_API_TOKEN;
+    process.env.SEPAY_API_TOKEN = 'mock-api-token';
+    t.after(() => {
+        if (previous === undefined) delete process.env.SEPAY_API_TOKEN;
+        else process.env.SEPAY_API_TOKEN = previous;
+    });
+    t.mock.method(global, 'fetch', async () => ({
+        ok: true, json: async () => ({ data: [{ id: 1, transfer_type: 'in', amount_in: '100000.00', transaction_content: 'CK DH501' }] }),
+    }));
+    const row = { id: 5, order_code: 'DH501', clan_id: 7, plan_id: 2, provider: 'sepay', status: 'pending', amount_vnd: 100000, created_at: new Date() };
+    const mock = createMockDb((sql) => {
+        if (/INFORMATION_SCHEMA/.test(sql)) return [[{ COLUMN_NAME: 'present' }]];
+        if (/FROM payments pay/.test(sql)) return [[{ ...row }]];
+        return [[]];
+    });
+    const hook = await webhook();
+    const status = mockRes();
+    await payment.getPaymentStatus({ user: { id: 1, role_id: 1 }, params: { orderCode: 'DH501' } }, status);
+    for (const res of [hook, status]) {
+        assert.equal(res.statusCode, 404);
+        assert.equal(res.body.success, false);
+    }
+    assert.equal(mock.find(/^ROLLBACK/).length, 2);
+    assert.equal(activations(mock), 0);
+});

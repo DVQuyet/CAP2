@@ -54,6 +54,10 @@ function acknowledgeLateTransfer() {
   return { body: { success: true, message: 'Đã ghi nhận giao dịch của đơn đã hủy để đối soát.' } };
 }
 
+function paymentNotFound() {
+  return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
+}
+
 async function createSepayPayment(user, input) {
   await ensurePaymentPurchaseColumns();
   await ordersRepo.cancelExpiredPendingPayments();
@@ -227,6 +231,7 @@ async function handleSepayWebhook(headers, rawPayload) {
   }
 
   const purchase = await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
+  if (purchase === undefined) return paymentNotFound();
   if (!purchase) return acknowledgeLateTransfer();
 
   return confirmedPaymentResult(purchase);
@@ -292,6 +297,7 @@ async function getPaymentStatus(user, params) {
 
     if (reconciliation.transaction) {
       const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
+      if (purchase === undefined) return paymentNotFound();
       payment.status = purchase ? 'paid' : 'cancelled';
       if (purchase) payment.paid_at = new Date();
       payment.reconciliation = {
