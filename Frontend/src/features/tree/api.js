@@ -176,7 +176,7 @@ export const saveTreeLayoutBatchAPI = (data = {}) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Khong the luu bo cuc cay"
+    apiError("saveLayout")
   );
 
 export const deletePersonAPI = (personId) =>

@@ -4,7 +4,7 @@ import { normalizeSelectionRect, nodeIntersectsRect } from "../model/editorGeome
 import { dragPreview } from "../utils/tree-editor/dragPreview.js";
 
 export function useBulkSelection(editor, view, scene) {
-  const { canEditAll, canEditPerson, setStatus } = editor;
+  const { t, canEditAll, canEditPerson, setStatus } = editor;
   const { treeRef, scaleRef } = view;
   const { displayNodes } = scene;
   const [bulkMoveMode, setBulkMoveMode] = useState(false);
@@ -65,12 +65,14 @@ export function useBulkSelection(editor, view, scene) {
         nodeIntersectsRect(node, rect) && asArray(node.personIds).some((personId) => canEditPerson(personId)),
       );
       setSelectedDisplayNodeIds(new Set(selectedNodes.map((node) => node.id)));
-      setStatus(selectedNodes.length ? `Da chon ${selectedNodes.length} card. Keo mot card trong vung de di chuyen ca mang.` : "Khong co card nao trong vung chon.");
+      const count = selectedNodes.length;
+      if (!count) return setStatus(t("tree.messages.bulkEmpty"));
+      setStatus(t(count === 1 ? "tree.messages.bulkSelectedOne" : "tree.messages.bulkSelected", { count }));
     };
 
     window.addEventListener("pointermove", handleMove, { passive: false });
     window.addEventListener("pointerup", handleUp);
-  }, [bulkMoveMode, canEditAll, canEditPerson, canvasPointFromEvent, displayNodes, setStatus]);
+  }, [bulkMoveMode, canEditAll, canEditPerson, canvasPointFromEvent, displayNodes, setStatus, t]);
 
   return {
     bulkMoveMode, bulkSelectionRect, selectedDisplayNodeIds, setSelectedDisplayNodeIds, toggleBulkMoveMode,
