@@ -133,6 +133,8 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
         }
       }, 500);
     } catch (error) {
+      stopMediaStream(streamRef.current); // đã được cấp micro nhưng không ghi được
+      streamRef.current = null;
       setState("failed");
       setMessage(friendlyErrorMessage(error, t));
     }
