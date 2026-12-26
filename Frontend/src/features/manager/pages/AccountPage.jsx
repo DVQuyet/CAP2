@@ -157,6 +157,7 @@ export default function AccountPage() {
     return t("manager.accounts.form.genderUnknown");
   };
 
+  const familyStatusLabel = ({ relationship_status: status = "" }) => t(`manager.accounts.form.familyStatus.${status || "active"}`, { defaultValue: status });
   const getLivingLabel = (member) => {
     if (isDeceasedMember(member)) return t("manager.accounts.form.statusDead");
     return t("manager.accounts.form.statusLiving");
@@ -617,7 +618,7 @@ export default function AccountPage() {
                           <option value="">{t("manager.accounts.form.marriagePrompt")}</option>
                           {(relationDetails?.marriage?.families || []).map((family) => (
                             <option key={family.family_id || family.id} value={family.family_id || family.id}>
-                              {`#${family.family_id || family.id} - ${family.spouse_name || "Chua co vo/chong"} (${family.relationship_status || "active"})`}
+                              {`#${family.family_id || family.id} - ${family.spouse_name || t("manager.accounts.form.noSpouse")} (${familyStatusLabel(family)})`}
                             </option>
                           ))}
                         </select>
@@ -718,11 +719,10 @@ export default function AccountPage() {
                     <div className="relation-summary">
                       {(relationDetails?.marriage?.families || []).map((family) => (
                         <span key={family.family_id || family.id}>
-                          {`Family #${family.family_id || family.id}: ${family.spouse_name || "Chua co vo/chong"} - ${family.relationship_status || "active"} - con: ${
-                            family.children?.length
-                              ? family.children.map((child) => child.name || child.display_name).join(", ")
-                              : "Chua co"
-                          }`}
+                          {t("manager.accounts.form.familyLine", {
+                            id: family.family_id || family.id, spouse: family.spouse_name || t("manager.accounts.form.noSpouse"), status: familyStatusLabel(family),
+                            children: family.children?.map((child) => child.name || child.display_name).join(", ") || t("manager.accounts.form.noInfo"),
+                          })}
                         </span>
                       ))}
                     </div>

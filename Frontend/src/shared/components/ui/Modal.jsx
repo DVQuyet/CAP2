@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import useDismissable from "../../hooks/useDismissable";
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from "../../utils/focusTrap";
+import { lockPageScroll } from "../../utils/scrollLock";
 import IconButton from "./IconButton";
 import { cx, isTopOfStack, popStack, pushStack } from "./uiUtils";
 
@@ -21,16 +22,15 @@ function ModalBody({
   // Mở: nhớ nơi đang focus, khóa cuộn nền, đưa focus vào hộp. Đóng: trả focus (nếu nơi cũ còn).
   useEffect(() => {
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
     stack = pushStack(stack, id);
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockPageScroll();
     const target = initialFocusRef?.current
       || dialogRef.current.querySelector(".ui-modal__body input, .ui-modal__body select, .ui-modal__body textarea, .ui-modal__body button, .ui-modal__body [href]")
       || titleRef.current;
     target?.focus();
     return () => {
       stack = popStack(stack, id);
-      document.body.style.overflow = overflow;
+      unlockScroll();
       if (trigger && document.contains(trigger)) setTimeout(() => trigger.focus(), 0);
     };
   }, [id, initialFocusRef]);

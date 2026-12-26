@@ -1,0 +1,32 @@
+.vn-event-form .vn-reminder-field + .vn-reminder-field,
+.vn-event-form .vn-repeat-field,
+.vn-event-form .vn-repeat-field + textarea {
+  margin-top: 0.75rem;
+}
+
+.vn-repeat-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 40px;
+  color: var(--color-ink-brown-2);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.vn-event-form .vn-repeat-field input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+}
+
+.vn-repeat-field small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  opacity: 0.75;
+}

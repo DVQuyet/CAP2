@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const API_FILES = [
   ...readdirSync(new URL("../src/api/", import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => `../src/api/${name}`),
   "../src/services/api.js",
+  "../src/features/genealogy-book/api.js",
 ];
 const LOCALES = Object.fromEntries(["vi", "en"].map((lang) => [lang, JSON.parse(read(`../src/i18n/locales/${lang}.json`))]));
 const VIETNAMESE_LETTER = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/;

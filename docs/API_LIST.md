@@ -323,7 +323,6 @@ Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: B
 |---|---|
 | `register_user` | Join room theo account/clan hiện tại |
 | `family_tree_join` | Join room realtime cây gia phả |
-| `family_tree_leave` | Rời room realtime cây gia phả |
 | `person_editing_start` | Báo bắt đầu sửa một người trong cây |
 | `person_editing_stop` | Báo dừng sửa một người trong cây |
 | `send_task` | Gửi thông báo task mới tới user nhận |

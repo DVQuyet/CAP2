@@ -1,11 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   deletePost,
   submitMaterial,
   togglePostLike,
-  updatePost as updatePostApi,
 } from "../../../api/memberService";
 import ImageUpload from "../../../shared/components/ImageUpload";
 import LoadingState from "../../../shared/components/LoadingState";
@@ -14,7 +13,10 @@ import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
+import useDialogFocus from "../../../shared/hooks/useDialogFocus.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
+import { isAwaitingReview } from "../../../shared/utils/contentReview.js";
+import EditPostDialog from "../components/EditPostDialog";
 import PostAIAssist from "../components/PostAIAssist";
 import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
 import usePostComments from "../hooks/usePostComments.js";
@@ -166,9 +168,11 @@ function AddPostModal({ form, error, notice, submitting, onChange, onClose, onSu
   // Có nội dung đang soạn thì hỏi lại trước khi đóng.
   const dirty = Boolean(form.description?.trim() || form.content?.trim() || form.image_url);
   const handleClose = () => requestClose(onClose, dirty);
+  const dialogRef = useRef(null);
+  const handleKeyDown = useDialogFocus(dialogRef, { initialSelector: "input" });
   return (
     <div className="post-modal-backdrop" {...backdropProps(onClose, dirty)}>
-      <section className="post-modal post-compose-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+      <section ref={dialogRef} onKeyDown={handleKeyDown} className="post-modal post-compose-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
         <header className="post-modal-head">
           <div>
             <h2>{t("posts.modal.create.title")}</h2>
@@ -282,11 +286,13 @@ function PostDetailModal({
   onCommentSubmit,
   t,
 }) {
+  const dialogRef = useRef(null);
+  const handleKeyDown = useDialogFocus(dialogRef);
   if (!post) return null;
 
   return (
     <div className="post-modal-backdrop" onMouseDown={onClose}>
-      <article className="post-modal post-detail-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+      <article ref={dialogRef} onKeyDown={handleKeyDown} className="post-modal post-detail-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
         <header className="post-modal-head">
           <div className="post-detail-title-row">
             <span className="feed-avatar is-small">
@@ -399,14 +405,8 @@ export default function GeneralPosts() {
     onError: showFeedError,
   });
   const [likingPostId, setLikingPostId] = useState(null);
-  const [editingPost, setEditingPost] = useState(null); // { id, description, content }
-  const { requestClose, backdropProps } = useDismissable();
-  const closeEditPost = () => setEditingPost(null);
-  // Đã sửa so với bài đang lưu trong danh sách thì hỏi lại trước khi đóng.
-  const isEditPostDirty = () => {
-    const original = posts.find((p) => p.id === editingPost?.id);
-    return Boolean(original) && ((original.description || "") !== (editingPost.description || "") || (original.content || "") !== (editingPost.content || ""));
-  };
+  const [editingPost, setEditingPost] = useState(null);
+  const [reviewNotice, setReviewNotice] = useState(false);
   const selectedPostData = useMemo(
     () => (selectedPost ? posts.find((post) => post.id === selectedPost.id) || selectedPost : null),
     [posts, selectedPost],
@@ -508,15 +508,13 @@ export default function GeneralPosts() {
     }
   };
 
-  const handleSaveEditPost = async () => {
-    if (!editingPost) return;
-    try {
-      await updatePostApi(editingPost.id, { description: editingPost.description, content: editingPost.content });
-      updatePost(editingPost.id, { description: editingPost.description, content: editingPost.content });
-      setEditingPost(null);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    }
+  // Bài phải duyệt lại thì rời bảng tin (máy chủ chỉ trả bài đã duyệt); người viết theo dõi ở trang bài đã gửi.
+  const handlePostSaved = (values, result) => {
+    const awaiting = isAwaitingReview(result);
+    if (awaiting) dropPost(editingPost.id);
+    else updatePost(editingPost.id, values);
+    setReviewNotice(awaiting);
+    setEditingPost(null);
   };
 
   const openAddModal = (type = "story") => {    setForm((current) => ({
@@ -552,6 +550,11 @@ export default function GeneralPosts() {
         <main className="feed-main-column">
           <FeedComposer onOpen={openAddModal} t={t} />
           {error && <div className="post-form-message is-error">{error}</div>}
+          {reviewNotice && (
+            <div className="post-form-message is-success" role="status">
+              {t("posts.messages.savedAwaitingReview")} <Link to="/user/submissions" style={{ textDecoration: "underline" }}>{t("posts.messages.viewSubmissions")}</Link>
+            </div>
+          )}
 
           {loading ? (
             <LoadingState variant="cards" count={2} />
@@ -569,7 +572,7 @@ export default function GeneralPosts() {
                   onLike={handleToggleLike}
                   liking={likingPostId === post.id}
                   onDelete={handleDeletePost}
-                  onEdit={(p) => setEditingPost({ id: p.id, description: p.description || "", content: p.content || "" })}
+                  onEdit={setEditingPost}
                   canModify={canModifyPost(contentActor, post)}
                   t={t}
                 />
@@ -635,31 +638,7 @@ export default function GeneralPosts() {
         />
       )}
 
-      {/* Modal sửa bài đăng */}
-      {editingPost && (
-        <div className="post-modal-backdrop" {...backdropProps(closeEditPost, isEditPostDirty)}>
-          <section className="post-modal post-compose-modal" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
-            <header className="post-modal-head">
-              <h2>{t("posts.modal.edit.title")}</h2>
-              <button aria-label={t("common.close")} type="button" className="post-icon-btn" onClick={() => requestClose(closeEditPost, isEditPostDirty)}><span className="material-symbols-outlined">close</span></button>
-            </header>
-            <div className="post-compose-form">
-              <label className="post-field">
-                <span>{t("posts.modal.edit.titleField")}</span>
-                <input value={editingPost.description} onChange={(e) => setEditingPost((p) => ({ ...p, description: e.target.value }))} />
-              </label>
-              <label className="post-field">
-                <span>{t("posts.modal.edit.contentField")}</span>
-                <textarea rows={6} value={editingPost.content} onChange={(e) => setEditingPost((p) => ({ ...p, content: e.target.value }))} />
-              </label>
-              <div className="post-form-actions">
-                <button type="button" className="post-secondary-btn" onClick={() => requestClose(closeEditPost, isEditPostDirty)}>{t("common.cancel")}</button>
-                <button type="button" className="post-primary-btn" onClick={handleSaveEditPost}>{t("common.save")}</button>
-              </div>
-            </div>
-          </section>
-        </div>
-      )}
+      {editingPost && <EditPostDialog key={editingPost.id} post={editingPost} onClose={() => setEditingPost(null)} onSaved={handlePostSaved} />}
     </div>
   );
 }

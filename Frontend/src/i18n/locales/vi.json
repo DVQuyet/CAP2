@@ -446,7 +446,17 @@
         "currentRelations": "Quan hệ hiện tại",
         "branch": "Nhánh/Chi",
         "note": "Ghi chú",
-        "noInfo": "Chưa có"
+        "noInfo": "Chưa có",
+        "noSpouse": "Chưa có vợ/chồng",
+        "familyLine": "Gia đình #{{id}}: {{spouse}} - {{status}} - con: {{children}}",
+        "familyStatus": {
+          "active": "đang chung sống",
+          "widowed": "góa",
+          "divorced": "đã ly hôn",
+          "separated": "ly thân",
+          "annulled": "đã hủy",
+          "unknown": "không rõ"
+        }
       },
       "messages": {
         "loadError": "Không thể tải thành viên từ database",
@@ -529,6 +539,14 @@
         "30": "Trước 30 ngày"
       },
       "reminderHint": "Đến hạn nhắc, hệ thống tạo thông báo trên web và gửi email cho người được thấy lịch.",
+      "person": "Người trong gia phả",
+      "personNone": "Không gắn với ai",
+      "personHint": "Không bắt buộc. Nên chọn khi đây là ngày giỗ hoặc sinh nhật.",
+      "personLoading": "Đang tải danh sách người...",
+      "personGeneration": "đời {{generation}}",
+      "personFallback": "Thành viên #{{id}}",
+      "repeatYearly": "Lặp lại hằng năm",
+      "repeatYearlyHint": "Các năm sau lịch tự hiện vào cùng ngày dương lịch và nhắc lại.",
       "notePlaceholder": "Ghi chú",
       "cancel": "Hủy",
       "save": "Lưu lịch",
@@ -882,7 +900,8 @@
     "messages": {
       "uploaded": "Đã lưu tệp kỉ niệm vào database. Bạn có thể gửi kỉ niệm để chờ duyệt.",
       "submitted": "Đã gửi kỉ niệm dòng họ.",
-      "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?"
+      "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?",
+      "savedAwaitingReview": "Kỉ niệm đã lưu và đang chờ trưởng họ duyệt lại."
     },
     "postMemory": {
       "title": "Đăng kỉ niệm",
@@ -2274,6 +2293,8 @@
       "noPosts": "Chưa có bài viết nào được phê duyệt.",
       "loadMore": "Tải thêm bài viết",
       "confirmDelete": "Bạn có chắc muốn xóa bài đăng này không?",
+      "savedAwaitingReview": "Bài đã lưu và đang chờ quản lý duyệt lại. Duyệt xong bài sẽ hiện lại trên bảng tin.",
+      "viewSubmissions": "Xem bài đã gửi",
       "deleteError": "Không thể xóa bài đăng.",
       "updateError": "Không thể cập nhật bài đăng."
     },
@@ -3812,6 +3833,7 @@
   },
   "apiErrors": {
     "generic": "Có lỗi xảy ra.",
+    "genealogyBookPdf": "Không thể tải PDF sổ gia phả",
     "admin": {
       "loadClans": "Không lấy được danh sách dòng họ",
       "createClan": "Tạo dòng họ thất bại",

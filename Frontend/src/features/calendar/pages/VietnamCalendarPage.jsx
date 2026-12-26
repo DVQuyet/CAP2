@@ -11,13 +11,16 @@ import "../../../shared/components/StateComponents.css";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import { canDraftAnnouncement, postsPathFromCalendarPath, toIsoLocal } from "../../posts/postAiHelpers";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
+import { fetchCalendarRange } from "../api";
+import CalendarEventForm from "../components/CalendarEventForm";
 import CalendarExportButton from "../components/CalendarExportButton";
+import useClanPeople from "../hooks/useClanPeople.js";
+import { buildEventPayload, EMPTY_EVENT_FORM, eventToForm } from "../model/eventForm.js";
 import "./VietnamCalendarPage.css";
 import "./VietnamCalendarResponsive.css";
 
 const EMPTY_LIST = [];
-// Lịch mới mặc định là lịch cá nhân; quản lý tự chọn "cả dòng họ" khi cần (tránh gửi nhắc tới cả họ ngoài ý muốn).
-const EMPTY_EVENT_FORM = { title: "", type: "holiday", time: "", note: "", visibility: "personal", reminder_days: "1" };
+const EMPTY_RANGE = { events: EMPTY_LIST, clanId: null };
 
 function pad2(v) {
   return String(v).padStart(2, "0");
@@ -184,17 +187,15 @@ export default function VietnamCalendarPage() {
     return { from: toDateKey(first), to: toDateKey(last) };
   }, [selectedDate, visibleDays, viewMode]);
 
-  const loadEvents = useCallback(async () => {
-    const data = await apiRequest(`/api/calendar/events?from=${range.from}&to=${range.to}`);
-    return Array.isArray(data.events) ? data.events : [];
-  }, [range.from, range.to]);
-  const { data: loadedEvents, loading: loadingEvents, error: loadError, reload: loadCalendarEvents } = useAsyncData(
+  const loadEvents = useCallback(() => fetchCalendarRange({ from: range.from, to: range.to }), [range.from, range.to]);
+  const { data: loadedRange, loading: loadingEvents, error: loadError, reload: loadCalendarEvents } = useAsyncData(
     loadEvents,
-    { initialData: EMPTY_LIST },
+    { initialData: EMPTY_RANGE },
   );
+  const clanPeople = useClanPeople({ enabled: showEventForm, asManager: canCreateGlobal, clanId: loadedRange.clanId });
   // Tải lỗi thì không hiện lịch cũ của khoảng khác.
   const loadFailed = Boolean(loadError);
-  const savedEvents = loadFailed ? EMPTY_LIST : loadedEvents;
+  const savedEvents = loadFailed ? EMPTY_LIST : loadedRange.events;
   const statusText = loadFailed ? friendlyErrorMessage(loadError, t) : calendarStatus;
   
   useEffect(() => {
@@ -281,35 +282,22 @@ export default function VietnamCalendarPage() {
 
     setEditingEvent(event);
     setSelectedDate(new Date(event.date || event.event_date));
-    setEventForm({
-      title: event.title || "",
-      type: event.type || "holiday",
-      time: event.time || event.event_time || "",
-      note: event.note || "",
-      visibility: canCreateGlobal ? event.visibility || "global" : "personal",
-      reminder_days: String(event.reminder_days ?? 1),
-    });
+    setEventForm(eventToForm(event, canCreateGlobal));
     setShowEventForm(true);
   };
 
   const saveEvent = async (event) => {
     event.preventDefault();
-    const title = eventForm.title.trim();
-    if (!title) {
+    if (!eventForm.title.trim()) {
       setCalendarStatus(t("vnCalendar.messages.titleRequired"));
       notify(t("vnCalendar.messages.titleRequired"), "error");
       return;
     }
 
-    const payload = {
+    const payload = buildEventPayload(eventForm, {
       date: editingEvent?.date || editingEvent?.event_date || toDateKey(selectedDate),
-      title,
-      type: eventForm.type,
-      time: eventForm.time,
-      note: eventForm.note.trim(),
-      visibility: canCreateGlobal ? eventForm.visibility : "personal",
-      reminder_days: Number(eventForm.reminder_days || 0),
-    };
+      canCreateGlobal,
+    });
 
     try {
       setCalendarStatus(editingEvent ? t("vnCalendar.messages.updating") : t("vnCalendar.messages.saving"));
@@ -512,54 +500,15 @@ export default function VietnamCalendarPage() {
         </div>
 
         {showEventForm ? (
-          <form className="vn-event-form" onSubmit={saveEvent}>
-            <div className="vn-form-heading">
-              <strong>{editingEvent ? t("vnCalendar.editTitle") : t("vnCalendar.createTitle")}</strong>
-              <span>{canCreateGlobal ? t("vnCalendar.form.managerHint") : t("vnCalendar.form.memberHint")}</span>
-            </div>
-            <input value={eventForm.title} onChange={(event) => setEventForm((current) => ({ ...current, title: event.target.value }))} placeholder={t("vnCalendar.form.titlePlaceholder")} />
-            <div className="vn-event-form-row">
-              <select aria-label={t("a11y.type")} value={eventForm.type} onChange={(event) => setEventForm((current) => ({ ...current, type: event.target.value }))}>
-                <option value="holiday">{t("vnCalendar.types.holiday")}</option>
-                <option value="family">{t("vnCalendar.types.family")}</option>
-                <option value="study">{t("vnCalendar.types.study")}</option>
-                <option value="personal">{t("vnCalendar.types.personal")}</option>
-              </select>
-              <input aria-label={t("a11y.time")} type="time" value={eventForm.time} onChange={(event) => setEventForm((current) => ({ ...current, time: event.target.value }))} />
-            </div>
-
-            <label className="vn-reminder-field">
-              {t("vnCalendar.form.visibility")}
-              <select
-                value={eventForm.visibility}
-                disabled={!canCreateGlobal}
-                onChange={(event) => setEventForm((current) => ({ ...current, visibility: event.target.value }))}
-              >
-                <option value="personal">{t("vnCalendar.form.visibilityPersonal")}</option>
-                <option value="global">{t("vnCalendar.form.visibilityGlobal")}</option>
-              </select>
-              <small>{canCreateGlobal ? t("vnCalendar.form.visibilityHintManager") : t("vnCalendar.form.visibilityHintMember")}</small>
-            </label>
-
-            <label className="vn-reminder-field">
-              {t("vnCalendar.form.reminder")}
-              <select value={eventForm.reminder_days} onChange={(event) => setEventForm((current) => ({ ...current, reminder_days: event.target.value }))}>
-                <option value="0">{t("vnCalendar.form.reminderOption.0")}</option>
-                <option value="1">{t("vnCalendar.form.reminderOption.1")}</option>
-                <option value="2">{t("vnCalendar.form.reminderOption.2")}</option>
-                <option value="3">{t("vnCalendar.form.reminderOption.3")}</option>
-                <option value="7">{t("vnCalendar.form.reminderOption.7")}</option>
-                <option value="14">{t("vnCalendar.form.reminderOption.14")}</option>
-                <option value="30">{t("vnCalendar.form.reminderOption.30")}</option>
-              </select>
-              <small>{t("vnCalendar.form.reminderHint")}</small>
-            </label>
-            <textarea value={eventForm.note} onChange={(event) => setEventForm((current) => ({ ...current, note: event.target.value }))} placeholder={t("vnCalendar.form.notePlaceholder")} rows={3} />
-            <div className="vn-event-actions">
-              <button type="button" onClick={() => { setShowEventForm(false); resetEventForm(); }}>{t("vnCalendar.form.cancel")}</button>
-              <button type="submit">{editingEvent ? t("vnCalendar.form.update") : t("vnCalendar.form.save")}</button>
-            </div>
-          </form>
+          <CalendarEventForm
+            form={eventForm}
+            onChange={(field, value) => setEventForm((current) => ({ ...current, [field]: value }))}
+            editing={Boolean(editingEvent)}
+            canCreateGlobal={canCreateGlobal}
+            people={clanPeople}
+            onSubmit={saveEvent}
+            onCancel={() => { setShowEventForm(false); resetEventForm(); }}
+          />
         ) : null}
 
         <div className="vn-event-list">
