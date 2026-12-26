@@ -58,7 +58,7 @@
     },
     "closeCamera": "Đóng camera",
     "content": "Nội dung",
-    "dashboard": "Dashboard",
+    "dashboard": "Tổng quan",
     "deleteFile": "Xóa tệp",
     "editProfile": "Chỉnh sửa thông tin cá nhân",
     "email": "Email",
@@ -180,7 +180,7 @@
     "managerNavigation": "Điều hướng quản lý",
     "adminNavigation": "Điều hướng hệ thống",
     "manager": "Quản lý",
-    "admin": "Admin",
+    "admin": "Quản trị viên",
     "member": "Thành viên",
     "guest": "Khách",
     "footer": {
@@ -527,7 +527,7 @@
       "visibilityPersonal": "Cá nhân - chỉ người tạo nhìn thấy",
       "visibilityGlobal": "Tổng thể - cả dòng họ nhìn thấy",
       "visibilityHintManager": "Lịch tổng thể sẽ hiện cho mọi thành viên cùng dòng họ.",
-      "visibilityHintMember": "Tài khoản member chỉ được tạo lịch cá nhân của mình.",
+      "visibilityHintMember": "Tài khoản thành viên chỉ được tạo lịch cá nhân của mình.",
       "reminder": "Nhắc trước",
       "reminderOption": {
         "0": "Đúng ngày",
@@ -645,7 +645,7 @@
       "forgotTitle": "Nhận mã 6 số qua email đã đăng ký",
       "missingEmail": "Vui lòng nhập email.",
       "failed": "Đăng nhập không thành công.",
-      "missingUser": "Phản hồi từ server thiếu thông tin tài khoản.",
+      "missingUser": "Phản hồi từ máy chủ thiếu thông tin tài khoản.",
       "or": "Hoặc"
     },
     "register": {
@@ -847,7 +847,7 @@
       "basicSaved": "Đã lưu thông tin cơ bản vào database.",
       "basicSaveFailed": "Không thể lưu thông tin cá nhân.",
       "notLinkedContent": "Tài khoản chưa liên kết hồ sơ người nên chưa thể cập nhật ảnh/tiểu sử.",
-      "uploadMissingUrl": "Upload ảnh thành công nhưng server không trả về url.",
+      "uploadMissingUrl": "Tải ảnh lên thành công nhưng máy chủ không trả về URL.",
       "contentSubmitted": "Đã lưu yêu cầu cập nhật ảnh và tiểu sử vào database để quản lý duyệt.",
       "contentSubmitFailed": "Lỗi gửi yêu cầu cập nhật hồ sơ.",
       "passwordRequired": "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.",
@@ -1246,7 +1246,7 @@
       },
       "messages": {
         "loadCampaignDetailError": "Không thể tải chi tiết đợt thu",
-        "uploadBillError": "Lỗi khi upload ảnh bill",
+        "uploadBillError": "Lỗi khi tải ảnh bill lên",
         "reportSuccess": "Gửi báo cáo thành công! Chờ trưởng họ xác nhận.",
         "reportError": "Lỗi khi gửi báo cáo",
         "generalSuccess": "Đã ghi nhận đóng góp của bạn.",
@@ -1467,7 +1467,7 @@
       "adminDesc": "Bạn có thể chọn cây gia phả để kiểm tra hoặc nâng cấp thử nghiệm gói sử dụng.",
       "adminSelectClan": "Chọn cây gia phả",
       "payReadyTitle": "Thanh toán SePay / VietQR đã sẵn sàng",
-      "payReadyDesc": "Tài khoản manager có thể nâng cấp gói cho dòng họ bằng chuyển khoản VietQR.",
+      "payReadyDesc": "Tài khoản quản lý có thể nâng cấp gói cho dòng họ bằng chuyển khoản VietQR.",
       "loadingBilling": "Đang tải gói sử dụng của cây gia phả đã chọn..."
     },
     "currentPlan": {
@@ -1570,7 +1570,7 @@
       "loadingDesc": "Hệ thống đang kiểm tra thông tin dòng họ và lịch sử thanh toán.",
       "loadError": "Không tải được thông tin gói sử dụng.",
       "noClans": "Chưa có cây gia phả nào để kiểm tra gói sử dụng.",
-      "unknownClan": "Không xác định được dòng họ của manager.",
+      "unknownClan": "Không xác định được dòng họ của người quản lý.",
       "loadDataError": "Không tải được dữ liệu billing.",
       "pendingExists": "Bạn đang có giao dịch chờ thanh toán. Vui lòng thanh toán hoặc hủy giao dịch đó trước khi tạo giao dịch mới.",
       "downgradeError": "Không thể mua gói thấp hơn khi gói hiện tại vẫn còn hiệu lực.",
@@ -1727,7 +1727,7 @@
       "relations": {
         "title": "Quan hệ gia đình",
         "subtitle": "Chọn vợ/chồng và con trong danh sách thành viên cùng dòng họ.",
-        "lockedNote": "Member không còn chỉnh sửa quan hệ gia đình từ trang hồ sơ. Khi manager cấp temporary edit key hợp lệ, hãy vào trang cây gia phả để sửa trong phạm vi được phép.",
+        "lockedNote": "Thành viên không còn chỉnh sửa quan hệ gia đình từ trang hồ sơ. Khi quản lý cấp khóa sửa tạm thời hợp lệ, hãy vào trang cây gia phả để sửa trong phạm vi được phép.",
         "spouse": "Vợ / chồng",
         "unselected": "Chưa chọn",
         "children": "Con cái",
@@ -1808,8 +1808,8 @@
     "dashboard": {
       "title": "Bảng điều khiển quản trị",
       "overview": "Tổng quan hệ thống",
-      "subtitle": "Thống kê riêng cho Admin: dòng họ, thành viên, sự kiện, media, gói sử dụng và cảnh báo nâng cấp.",
-      "adminOnly": "Chỉ tài khoản Admin",
+      "subtitle": "Thống kê riêng cho quản trị viên: dòng họ, thành viên, sự kiện, media, gói sử dụng và cảnh báo nâng cấp.",
+      "adminOnly": "Chỉ tài khoản quản trị viên",
       "stats": {
         "totalClans": "Tổng số dòng họ",
         "totalClansNote": "Tất cả dòng họ trong hệ thống",
@@ -1862,12 +1862,12 @@
       },
       "messages": {
         "loading": "Đang tải dữ liệu hệ thống...",
-        "loadError": "Không tải được dữ liệu dashboard"
+        "loadError": "Không tải được dữ liệu tổng quan"
       }
     },
     "accounts": {
       "title": "Quản lý tài khoản đăng nhập",
-      "subtitle": "Quản lý toàn bộ tài khoản của hệ thống. Tài khoản Admin được tách thành một tệp riêng, không nằm trong các dòng họ.",
+      "subtitle": "Quản lý toàn bộ tài khoản của hệ thống. Tài khoản quản trị viên được tách thành một tệp riêng, không nằm trong các dòng họ.",
       "stats": {
         "total": "Tổng tài khoản:"
       },
@@ -1879,9 +1879,9 @@
       },
       "folders": {
         "title": "Chọn tệp để xem tài khoản",
-        "subtitle": "Chọn “Tài khoản Admin” hoặc một dòng họ để mở danh sách tài khoản bên trong.",
-        "searchPlaceholder": "Tìm kiếm dòng họ hoặc tài khoản admin...",
-        "adminFolder": "Tài khoản Admin",
+        "subtitle": "Chọn “Tài khoản quản trị viên” hoặc một dòng họ để mở danh sách tài khoản bên trong.",
+        "searchPlaceholder": "Tìm kiếm dòng họ hoặc tài khoản quản trị viên...",
+        "adminFolder": "Tài khoản quản trị viên",
         "adminSubtitle": "Tài khoản quản trị hệ thống",
         "allFolder": "Tất cả dòng họ",
         "noneFolder": "Chưa gán dòng họ",
@@ -1890,7 +1890,7 @@
       },
       "detail": {
         "folderTitle": "Tệp tài khoản: {{name}}",
-        "adminNote": "Đang xem riêng các tài khoản Admin của hệ thống.",
+        "adminNote": "Đang xem riêng các tài khoản quản trị viên của hệ thống.",
         "generalNote": "Đang xem tài khoản thuộc tệp đã chọn. Có thể tìm kiếm, thêm, sửa hoặc xóa tài khoản bên dưới.",
         "searchPlaceholder": "Tìm theo tên, email hoặc dòng họ...",
         "filterRoleAll": "Tất cả vai trò"
@@ -1932,9 +1932,9 @@
         "deleteTitle": "Xóa tài khoản"
       },
       "roles": {
-        "admin": "Admin",
-        "manager": "Manager",
-        "member": "Member"
+        "admin": "Quản trị viên",
+        "manager": "Quản lý",
+        "member": "Thành viên"
       },
       "messages": {
         "loading": "Đang tải dữ liệu...",
@@ -2008,7 +2008,7 @@
         "searchPlaceholder": "Tìm kiếm dòng họ...",
         "clearSearch": "Xóa tìm kiếm",
         "empty": "Không tìm thấy dòng họ phù hợp.",
-        "stats": "{{count}} thành viên · {{managerCount}} manager",
+        "stats": "{{count}} thành viên · {{managerCount}} quản lý",
         "owner": "QL: {{name}}"
       },
       "main": {
@@ -2025,16 +2025,16 @@
           "hallAddress": "Địa chỉ nhà thờ họ",
           "hallAddressPlaceholder": "Nhập địa chỉ nếu có",
           "managerSection": {
-            "title": "Tài khoản Manager phụ trách",
-            "subtitle": "Manager này sẽ được gán quyền quản lý dòng họ vừa tạo và có quyền thêm người vào cây gia phả.",
-            "email": "Email Manager",
-            "password": "Mật khẩu Manager",
+            "title": "Tài khoản quản lý phụ trách",
+            "subtitle": "Người quản lý này sẽ được gán quyền quản lý dòng họ vừa tạo và có quyền thêm người vào cây gia phả.",
+            "email": "Email quản lý",
+            "password": "Mật khẩu quản lý",
             "passwordHint": "Tối thiểu 8 ký tự, có chữ và số",
-            "surname": "Họ Manager",
+            "surname": "Họ của quản lý",
             "surnamePlaceholder": "Ví dụ: Nguyễn",
             "middleName": "Tên đệm",
             "middleNamePlaceholder": "Ví dụ: Văn",
-            "firstName": "Tên Manager",
+            "firstName": "Tên của quản lý",
             "firstNamePlaceholder": "Ví dụ: An"
           }
         },
@@ -2047,8 +2047,8 @@
       "messages": {
         "loadClansError": "Không tải được danh sách dòng họ",
         "clanNameRequired": "Vui lòng nhập tên dòng họ.",
-        "managerAccountRequired": "Vui lòng nhập email và mật khẩu tài khoản Manager phụ trách dòng họ.",
-        "managerNameRequired": "Vui lòng nhập ít nhất họ hoặc tên của Manager phụ trách.",
+        "managerAccountRequired": "Vui lòng nhập email và mật khẩu tài khoản quản lý phụ trách dòng họ.",
+        "managerNameRequired": "Vui lòng nhập ít nhất họ hoặc tên của người quản lý phụ trách.",
         "operationFailed": "Thao tác thất bại.",
         "deleteConfirm": "Xóa dòng họ \"{{name}}\"? Toàn bộ phả hệ, thành viên, bài viết, sự kiện và dữ liệu liên quan của dòng họ này sẽ bị xóa.",
         "deleteTitle": "Xóa dòng họ",
@@ -2453,9 +2453,9 @@
     "page": {
       "memberFallback": "Thành viên",
       "clanFallback": "Dòng họ",
-      "keyDefaultExpiry": "1 giờ từ lúc tạo key",
+      "keyDefaultExpiry": "1 giờ từ lúc tạo khóa",
       "clanInfo": "Thông tin dòng họ",
-      "managerClanInfoHelp": "Manager có thể chỉnh sửa tên dòng họ, lịch sử và địa chỉ nhà thờ/từ đường.",
+      "managerClanInfoHelp": "Quản lý có thể chỉnh sửa tên dòng họ, lịch sử và địa chỉ nhà thờ/từ đường.",
       "memberClanInfoHelp": "Thành viên chỉ được xem thông tin dòng họ do quản trị viên cập nhật.",
       "clanDbId": "ID dòng họ trong database",
       "clanId": "ID dòng họ",
@@ -2476,29 +2476,29 @@
       "temporaryEditKey": "Khóa sửa tạm thời",
       "exportGedcom": "Xuất GEDCOM",
       "gedcomHint": "Tải file .ged (GEDCOM 5.5.1) để dùng ở phần mềm gia phả khác. Không gồm số điện thoại, email, địa chỉ.",
-      "temporaryEditKeyHelp": "Hiệu lực 1 giờ từ lúc tạo key",
-      "searchMemberByName": "Tìm member theo tên",
-      "searchMemberPlaceholder": "Nhập tên, email hoặc account id",
-      "selectedMembers": "{{count}} member đã chọn",
+      "temporaryEditKeyHelp": "Hiệu lực 1 giờ từ lúc tạo khóa",
+      "searchMemberByName": "Tìm thành viên theo tên",
+      "searchMemberPlaceholder": "Nhập tên, email hoặc ID tài khoản",
+      "selectedMembers": "{{count}} thành viên đã chọn",
       "selectFiltered": "Chọn kết quả lọc",
       "clearSelection": "Bỏ chọn",
       "generating": "Đang tạo...",
-      "generateKeys": "Generate {{count}} edit key",
-      "noMatchingMember": "Không có member phù hợp",
-      "activeKeys": "Key còn hiệu lực",
-      "noActiveKeys": "Chưa có key còn hiệu lực",
-      "noNewKeys": "Không có key mới",
-      "copy": "Copy",
-      "copyAllNewKeys": "Copy tất cả key mới",
-      "hiddenOldKey": "Key cũ không thể hiển thị",
+      "generateKeys": "Tạo {{count}} khóa sửa",
+      "noMatchingMember": "Không có thành viên phù hợp",
+      "activeKeys": "Khóa còn hiệu lực",
+      "noActiveKeys": "Chưa có khóa còn hiệu lực",
+      "noNewKeys": "Không có khóa mới",
+      "copy": "Sao chép",
+      "copyAllNewKeys": "Sao chép tất cả khóa mới",
+      "hiddenOldKey": "Khóa cũ không thể hiển thị",
       "keyCreatedAt": "Tạo: {{value}}",
       "keyExpiresAt": "Hết hạn: {{value}}",
       "managerDescription": "Thêm, sửa thành viên và quan hệ cha mẹ, vợ chồng, con cái của dòng họ ngay trên cây.",
       "editorTitle": "Trình chỉnh sửa cây gia phả",
       "memberCount": "{{count}} thành viên",
-      "generatedKeysTitle": "Key vừa tạo",
-      "generatedKeysSubtitle": "{{count}} key mới, sắp xếp theo thời gian tạo mới nhất",
-      "refreshActiveKeys": "Cập nhật key còn hiệu lực",
+      "generatedKeysTitle": "Khóa vừa tạo",
+      "generatedKeysSubtitle": "{{count}} khóa mới, sắp xếp theo thời gian tạo mới nhất",
+      "refreshActiveKeys": "Cập nhật khóa còn hiệu lực",
       "newestFirst": "Mới nhất đến lâu nhất",
       "exitFullscreen": "Thu nhỏ",
       "treeInfo": "Thông tin cây",
@@ -2521,11 +2521,11 @@
       },
       "errors": {
         "loadTree": "Không thể tải cây gia phả từ database.",
-        "loadKeys": "Không thể tải danh sách key còn hiệu lực.",
-        "selectMemberForKey": "Vui lòng chọn ít nhất một member cần cấp quyền.",
+        "loadKeys": "Không thể tải danh sách khóa còn hiệu lực.",
+        "selectMemberForKey": "Vui lòng chọn ít nhất một thành viên cần cấp quyền.",
         "createKey": "Không thể tạo khóa sửa tạm thời.",
-        "copyKey": "Không thể copy key tự động. Hãy copy thủ công.",
-        "copyKeyList": "Không thể copy danh sách key tự động. Hãy copy thủ công.",
+        "copyKey": "Không thể tự động sao chép khóa. Hãy sao chép thủ công.",
+        "copyKeyList": "Không thể tự động sao chép danh sách khóa. Hãy sao chép thủ công.",
         "saveClan": "Không thể lưu thông tin dòng họ.",
         "enterTemporaryKey": "Vui lòng nhập khóa sửa tạm thời.",
         "keyExpiredAskManager": "Khóa sửa tạm thời đã hết hạn. Vui lòng xin người quản trị họ tạo khóa mới.",
@@ -2631,8 +2631,8 @@
       "notes": "Ghi chú",
       "relationshipType": "Loại quan hệ",
       "relationshipOptions": {
-        "parentChild": "Cha/mẹ - Con / Parent - Child (parent_child)",
-        "spouse": "Vợ/chồng / Spouse (spouse)"
+        "parentChild": "Cha/mẹ - Con",
+        "spouse": "Vợ/chồng"
       },
       "parent": "Cha/mẹ",
       "child": "Con",
@@ -2695,7 +2695,7 @@
       "resize": "Kéo để đổi kích thước ô",
       "badges": {
         "self": "Tôi",
-        "online": "Online",
+        "online": "Đang trực tuyến",
         "search": "Kết quả tìm",
         "editing": "Đang sửa",
         "error": "Lỗi dữ liệu",
@@ -3293,7 +3293,7 @@
     "stop": "Dừng ghi",
     "transcript": "Văn bản chuyển đổi",
     "recorder": {
-      "idle": "Mic",
+      "idle": "Micro",
       "uploading": "Đang tải ghi âm...",
       "transcribing": "Đang chuyển giọng nói...",
       "receiveSuccess": "Đã nhận bản văn.",
