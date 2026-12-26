@@ -73,3 +73,28 @@ test('khoản đã từ chối không bị lần duyệt thứ hai đổi thành
     assert.equal(second.body.message, 'Không tìm thấy khoản đóng góp đang chờ duyệt.');
     assert.equal(status, 'rejected');
 });
+
+const FUND_COLUMNS = ['recipient_person_id', 'recipient_note', 'paid_to_manager', 'status', 'method', 'evidence_media_id', 'target_goal'];
+const expenseDb = (insertId) => setup((sql) => {
+    if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [FUND_COLUMNS.map((COLUMN_NAME) => ({ COLUMN_NAME }))];
+    return /^INSERT INTO event_costs/.test(sql) ? [{ insertId }] : [[]];
+});
+
+test('khoản chi không ghi ngày: thời điểm tạo gửi dạng FROM_UNIXTIME, không phải Date theo giờ máy Node', async (t) => {
+    // 17:30 UTC ngày 30/11 đã là 00:30 ngày 01/12 giờ Việt Nam: cùng một thời điểm dù máy chạy múi giờ nào.
+    const now = Date.parse('2026-11-30T17:30:00Z');
+    t.mock.timers.enable({ apis: ['Date'], now });
+    const mock = expenseDb(5);
+    const res = await call('addExpense', { user: manager, body: { amount: 1000, note: 'Mua hoa' } });
+    assert.equal(res.body.id, 5);
+    const createdAt = mock.find(/^INSERT INTO event_costs/)[0].params[9];
+    assert.equal(createdAt instanceof Date, false);
+    assert.equal(createdAt.toSqlString(), `FROM_UNIXTIME(${now / 1000})`);
+    assert.equal(require('mysql2').format('?', [createdAt]), 'FROM_UNIXTIME(1796059800)');
+});
+
+test('khoản chi có ghi ngày: giữ đúng giá trị người dùng gửi', async () => {
+    const mock = expenseDb(6);
+    await call('addExpense', { user: manager, body: { amount: 1000, note: 'Mua hoa', date: '2026-03-04' } });
+    assert.equal(mock.find(/^INSERT INTO event_costs/)[0].params[9], '2026-03-04');
+});

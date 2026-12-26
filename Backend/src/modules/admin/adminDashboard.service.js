@@ -1,28 +1,29 @@
 const repo = require('./adminDashboard.repository');
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
+const { isoFromParts } = require('../../shared/utils/isoCalendar');
 
 /** Lấy thống kê cho Dashboard */
-const monthSeriesFromRows = (rows = []) => {
+const monthSeriesFromRows = (rows = [], now = new Date()) => {
   const rowMap = new Map(rows.map((item) => [item.month_key, Number(item.total || 0)]));
-  const now = new Date();
+  const current = vietnamParts(now); // tháng hiện tại theo giờ Việt Nam, không theo giờ máy chủ
 
   return Array.from({ length: 12 }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - 11 + index, 1);
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const key = `${date.getFullYear()}-${month}`;
+    const key = isoFromParts(current.year, current.month - 11 + index, 1).slice(0, 7);
+    const [year, month] = key.split("-");
 
     return {
       month_key: key,
-      label: `${month}/${date.getFullYear()}`,
+      label: `${month}/${year}`,
       total: rowMap.get(key) || 0,
     };
   });
 };
 
-async function dashboardStats() {
+async function dashboardStats(now = new Date()) {
   const tables = await repo.availableTables();
   const { total_accounts, total_members, total_clans, total_events, total_media } =
     await repo.totals(tables.has('media_files'));
-  const { monthlyAccountRows, monthlyClanRows, top_clans_by_members } = await repo.activity();
+  const { monthlyAccountRows, monthlyClanRows, top_clans_by_members } = await repo.activity(now);
   let plan_distribution = [];
   let upgrade_alerts = [];
 
@@ -72,8 +73,8 @@ async function dashboardStats() {
       member_count: Number(item.member_count || 0),
     })),
     upgrade_alerts,
-    monthly_accounts: monthSeriesFromRows(monthlyAccountRows),
-    monthly_clans: monthSeriesFromRows(monthlyClanRows),
+    monthly_accounts: monthSeriesFromRows(monthlyAccountRows, now),
+    monthly_clans: monthSeriesFromRows(monthlyClanRows, now),
   };
 }
 

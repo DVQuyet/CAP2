@@ -36,4 +36,4 @@ async function insertFundRows({ income, expenses }) {
     }
 }
 
-module.exports = { insertFundRows };
+module.exports = { insertFundRows, bindMoment };

@@ -9,13 +9,16 @@ const getSocketAuthToken = (socket) => {
 };
 
 // Người và dòng họ hiện tại của tài khoản: quyết định phòng clan_<id> mà kết nối được vào.
+// Cùng thứ tự với API (memberAccount.helpers.getAccountContext): hồ sơ chính trước, rồi liên kết có id nhỏ nhất.
 async function findSocketContext(accountId) {
     const [rows] = await db.query(
         `SELECT a.id AS account_id, COALESCE(p.id, ac.person_id) AS person_id, COALESCE(p.clan_id, ac.clan_id) AS clan_id
          FROM accounts a
          LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
          LEFT JOIN people p ON p.id = COALESCE(a.person_id, ac.person_id)
-         WHERE a.id = ? LIMIT 1`,
+         WHERE a.id = ?
+         ORDER BY ac.id ASC
+         LIMIT 1`,
         [accountId]
     );
     return rows[0] || null;
