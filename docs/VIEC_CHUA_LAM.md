@@ -41,6 +41,13 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
 - Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
 
+## Lượt 26/12/2026 tối – soát cơ sở dữ liệu (nhánh `d2612c-cx-db`)
+
+Chi tiết, cách sửa và các bước trước khi bật `DISABLE_RUNTIME_DDL=true`: `docs/SOAT_CSDL_2026_12_26.md`. Có migration mới
+`2026_12_26_bo_sung_cot_va_chi_muc.sql` (chỉ thêm 2 cột, 9 chỉ mục), chưa chạy trên DB nào. Còn mở, làm trước: `RUN_MIGRATIONS_ON_START` không
+chạy file `.sql` (**S**); sửa bài chỉ có ảnh luôn lỗi 500 (**S**); cột `password_reset_tokens.failed_attempts` không có trong registry (**S**);
+giới hạn nhập dài hơn cột (**S**).
+
 ## Lượt 26/12/2026 tối – bản in xếp gọn (nhánh `d2612c-in-gon`)
 
 Đã làm: hộp "Xuất cây gia phả" có mục **Bố cục in** với ba lựa chọn. Bố cục là hàm thuần ở `features/tree/model/export/` (`foldPlan.js`, `listPlan.js`, `rectPack.js`…), phần vẽ ở `utils/tree-editor/treeExportPrint.js`.
