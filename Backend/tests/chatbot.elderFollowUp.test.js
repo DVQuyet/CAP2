@@ -85,3 +85,16 @@ for (const [i, [first, expected]] of [
         dialogue(`elder-side-mismatch-${i}`, [first, expected],
             ['Còn vợ ông ngoại kia?', /Chưa rõ “ông ngoại kia” .*tên/]));
 }
+
+for (const [i, [first, next]] of [
+    ['Dì của Đinh Thị Linh là ai?', 'Còn chồng dì ấy?'],
+    ['Chú của Đinh Văn Lâm là ai?', 'Còn mẹ chú ấy?'],
+    ['Ông ngoại của Đinh Văn Nam là ai?', 'Còn vợ ông ấy?'],
+].entries()) {
+    test(`${next} không quay về cháu hoặc người cũ khi lượt trước thiếu dữ liệu`, () =>
+        dialogue(`elder-missing-${i}`,
+            ['Vợ của Đinh Văn Hòa là ai?', /Trần Thị Lan, Lê Thị Cúc/],
+            [first, /chưa có thông tin/],
+            [next, /^Chưa rõ “.+” là ai.*tên[^\n]*$/],
+            ['Vợ của Đinh Văn Lâm là ai?', /vợ của Đinh Văn Lâm là: Ngô Thị Hoa/]));
+}

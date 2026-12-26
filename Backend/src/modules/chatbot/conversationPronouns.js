@@ -102,11 +102,7 @@ function repeatsOlderKin(question, reference) {
     return titles.includes(title === 'ổng' ? 'ông' : title === 'bả' ? 'bà' : title);
 }
 
-function rememberedPeople(memory, readings, lookup, reference = '') {
-    if (reference && !readings.some((reading) => reading.child) && repeatsOlderKin(memory?.lastQuestion, reference)
-        && answersAcrossGenerations(memory, lookup, (answer, subject) => answer < subject)) {
-        return memory.lastAnswerPeople;
-    }
+function rememberedPeople(memory, readings, lookup) {
     const younger = readings.every((reading) => reading.younger) && answersAcrossGenerations(memory, lookup, (answer, subject) => answer > subject);
     // “Cô bé ấy” sau danh sách con trai cần hỏi lại, không lùi về mẹ hoặc người ở lượt trước.
     if (younger && readings.every((reading) => reading.child)) return memory.lastAnswerPeople;
@@ -155,12 +151,16 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     // “Ông ngoại ấy” không thể suy từ giới tính của cháu, hoặc từ lượt hỏi ông nội.
     const required = pronoun.readings[0].previousQuestion;
     if (required && !memory?.lastQuestion) return null;
-    const remembered = required ? (memory?.lastAnswerPeople || []).filter((item) => item?.id)
-        : rememberedPeople(memory, pronoun.readings, lookup, pronoun.text);
-    if (required && (!required.match(memory.lastQuestion) || !remembered.length)) {
+    const repeated = !required && !pronoun.readings.some((reading) => reading.child)
+        && repeatsOlderKin(memory?.lastQuestion, pronoun.text);
+    const answers = (memory?.lastAnswerPeople || []).filter((item) => item?.id);
+    // Không có đáp án: không lấy cháu hoặc người ở lượt cũ làm chú, dì, ông, bà.
+    if ((required && !required.match(memory.lastQuestion)) || ((required || repeated) && !answers.length)) {
         return askWhich(text, pronoun, [], 'pronoun_mismatch',
-            `Chưa rõ “${pronoun.text}” là ai. Bạn hỏi lại kèm tên người đó hoặc cho biết đây là ${pronoun.readings[0].label} của ai nhé.`);
+            `Chưa rõ “${pronoun.text}” là ai. Bạn hỏi lại kèm tên người đó nhé.`);
     }
+    const older = repeated && answersAcrossGenerations(memory, lookup, (answer, subject) => answer < subject);
+    const remembered = required || older ? answers : rememberedPeople(memory, pronoun.readings, lookup);
     if (!remembered.length) return null;
     const self = options.self || (options.selfId ? lookup(options.selfId) : null);
     const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self, remembered });
