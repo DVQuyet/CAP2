@@ -217,6 +217,24 @@ exports.deleteFamilyMemory = async (req, res) => {
   }
 };
 
+// Người không được tự duyệt sửa nội dung thì kỷ niệm về lại hàng chờ, nếu không sẽ lách được bước duyệt.
+const needsReview = (user, memory, { title, content }) =>
+  !can(user, 'content.autoApprove') && (
+    (title !== undefined && title !== String(memory.title || '').trim())
+    || (content !== undefined && content !== String(memory.content || '').trim())
+  );
+
+const notifyMemoryEdited = async (req, memory) => {
+  const context = await getAccountContext(req.user.id);
+  await notifyManagersAboutPendingApproval(req, {
+    clanId: memory.clan_id,
+    relatedType: 'memory',
+    relatedId: memory.id,
+    title: 'Có kỷ niệm chờ duyệt',
+    message: `${context?.display_name || 'Một thành viên'} vừa sửa kỷ niệm dòng họ, cần duyệt lại.`,
+  });
+};
+
 exports.updateFamilyMemory = async (req, res) => {
   try {
     await ensureFamilyMemoriesSchema();
@@ -225,7 +243,7 @@ exports.updateFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID kỷ niệm không hợp lệ.' });
     }
 
-    const [rows] = await db.query('SELECT id, author_account_id, clan_id FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
+    const [rows] = await db.query('SELECT id, author_account_id, clan_id, title, content, status FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
     const memory = rows[0];
     if (!memory) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
 
@@ -247,9 +265,19 @@ exports.updateFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Không có dữ liệu cập nhật.' });
     }
 
+    const backToPending = needsReview(req.user, memory, { title, content });
+    if (backToPending) {
+      sets.push("status = 'pending'", 'rejection_reason = NULL', 'approved_by_account_id = NULL', 'approved_at = NULL');
+    }
+
     values.push(memoryId);
     await db.query(`UPDATE family_memories SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, values);
-    return res.json({ success: true, message: 'Đã cập nhật kỷ niệm.' });
+    if (backToPending && memory.status !== 'pending') await notifyMemoryEdited(req, memory);
+    return res.json({
+      success: true,
+      status: backToPending ? 'pending' : memory.status,
+      message: backToPending ? 'Đã lưu thay đổi, vui lòng chờ trưởng họ duyệt lại.' : 'Đã cập nhật kỷ niệm.',
+    });
   } catch (error) {
     console.error('updateFamilyMemory error:', error);
     return res.status(500).json({ success: false, message: 'Không thể cập nhật kỷ niệm.' });

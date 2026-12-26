@@ -129,6 +129,24 @@ exports.deletePost = async (req, res) => {
   }
 };
 
+// Người không được tự duyệt sửa nội dung thì bài về lại hàng chờ, nếu không sẽ lách được bước duyệt.
+const needsReview = (user, post, { description, content }) =>
+  !can(user, 'content.autoApprove') && (
+    (description !== undefined && description !== String(post.description || '').trim())
+    || (content !== undefined && content !== String(post.content || '').trim())
+  );
+
+const notifyPostEdited = async (req, post) => {
+  const context = await getAccountContext(req.user.id);
+  await notifyManagersAboutPendingApproval(req, {
+    clanId: post.clan_id,
+    relatedType: 'post',
+    relatedId: post.id,
+    title: 'Có bài viết chờ duyệt',
+    message: `${context?.display_name || 'Một thành viên'} vừa sửa bài viết, cần duyệt lại.`,
+  });
+};
+
 exports.updatePost = async (req, res) => {
   try {
     const postId = Number(req.params.id);
@@ -136,7 +154,7 @@ exports.updatePost = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID bài đăng không hợp lệ.' });
     }
 
-    const [rows] = await db.query('SELECT id, author_id, clan_id FROM posts WHERE id = ? LIMIT 1', [postId]);
+    const [rows] = await db.query('SELECT id, author_id, clan_id, description, content, status FROM posts WHERE id = ? LIMIT 1', [postId]);
     const post = rows[0];
     if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài đăng.' });
 
@@ -156,6 +174,9 @@ exports.updatePost = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Không có dữ liệu cập nhật.' });
     }
 
+    const backToPending = needsReview(req.user, post, { description, content });
+    if (backToPending) sets.push("status = 'pending'", 'rejection_reason = NULL');
+
     values.push(postId);
     await db.query(`UPDATE posts SET ${sets.join(', ')} WHERE id = ?`, values);
 
@@ -168,7 +189,13 @@ exports.updatePost = async (req, res) => {
       });
     }
 
-    return res.json({ success: true, message: 'Đã cập nhật bài đăng.' });
+    if (backToPending && post.status !== 'pending') await notifyPostEdited(req, post);
+
+    return res.json({
+      success: true,
+      status: backToPending ? 'pending' : post.status,
+      message: backToPending ? 'Đã lưu thay đổi, vui lòng đợi quản lý duyệt lại.' : 'Đã cập nhật bài đăng.',
+    });
   } catch (error) {
     console.error('updatePost error:', error);
     return res.status(500).json({ success: false, message: 'Không thể cập nhật bài đăng.' });
