@@ -4,15 +4,22 @@ import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { formatMemberCurrency, getContributionUnitLabel, getMethodLabel, paymentMethods } from "../model/memberFund.js";
 
+// Dòng báo trống trên nền tối của trang thành viên.
+function FundEmpty({ children }) {
+  return <p style={{ margin: 0, padding: '1rem', textAlign: 'center', color: 'var(--color-cream-1)' }}>{children}</p>;
+}
+
 // Các đợt thu đang mở.
 export function MemberCampaigns({ t, campaigns, loading, loadError, loadData, openPayModal }) {
+  const openCampaigns = campaigns.filter(c => c.status === 'open');
   return (
     <section>
       <h2 className="section-title">{t("fund.member.sections.obligations")}</h2>
       {loading && <LoadingState variant="cards" count={2} />}
       {!loading && loadError && <ErrorState error={loadError} onRetry={loadData} />}
+      {!loading && !loadError && !openCampaigns.length && <FundEmpty>{t("fund.member.noOpenCampaign")}</FundEmpty>}
       <div className="member-campaign-grid">
-        {campaigns.filter(c => c.status === 'open').map(c => (
+        {openCampaigns.map(c => (
           <div key={c.id} className="glass-card campaign-member-v2">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <span className="year-pill">{c.year}</span>
@@ -85,6 +92,7 @@ export function MemberLedger({ t, mainLedgerTransactions, setSelectedTransaction
               </div>
             </div>
           ))}
+          {!mainLedgerTransactions.length && <FundEmpty>{t("fund.ledger.noTransaction")}</FundEmpty>}
         </div>
       </div>
     </section>

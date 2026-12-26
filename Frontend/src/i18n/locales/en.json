@@ -1274,7 +1274,8 @@
         "reportError": "Error sending report",
         "generalSuccess": "Your contribution has been recorded.",
         "thankYou": "Thank you!"
-      }
+      },
+      "noOpenCampaign": "No open campaigns"
     },
     "analytics": {
       "loading": "Loading analytics data...",

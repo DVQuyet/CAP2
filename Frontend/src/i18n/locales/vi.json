@@ -1274,7 +1274,8 @@
         "reportError": "Lỗi khi gửi báo cáo",
         "generalSuccess": "Đã ghi nhận đóng góp của bạn.",
         "thankYou": "Cảm ơn bạn!"
-      }
+      },
+      "noOpenCampaign": "Chưa có đợt thu nào đang mở"
     },
     "analytics": {
       "loading": "Đang tải phân tích dữ liệu...",
