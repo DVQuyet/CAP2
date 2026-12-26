@@ -36,8 +36,6 @@ test("chu trình không làm người đang xem thành tổ tiên của chính m
   assert.deepEqual(getAncestorPathIds(1, people, cycle, cyclicRows), new Set([2]));
 });
 
-test("thu nhánh có chu trình vẫn phải giữ thẻ gốc để mở lại", {
-  todo: "getDescendantIds thêm lại gốc vào danh sách ẩn khi gặp cạnh quay về",
-}, () => {
+test("thu nhánh có chu trình vẫn phải giữ thẻ gốc để mở lại", () => {
   assert.deepEqual(getHiddenDescendantIds([1], people, cycle, cyclicRows), new Set([2]));
 });

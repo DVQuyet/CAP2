@@ -75,7 +75,7 @@ export function getDescendantIds(personId, indexes, visited = new Set()) {
   const result = new Set();
   const children = indexes.childrenByParentId.get(id) || new Set();
   children.forEach((childId) => {
-    result.add(childId);
+    if (!visited.has(childId)) result.add(childId);
     getDescendantIds(childId, indexes, visited).forEach((descendantId) => result.add(descendantId));
   });
   return result;
