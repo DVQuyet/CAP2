@@ -4,7 +4,7 @@
 const HIDDEN = /Lê Thị Kín|đường Kín/;
 const HOME = 'Quê quán';
 const MISSING = 'Hồ sơ còn thiếu';
-const AGE = 'Cùng tuổi, cùng con giáp';
+const AGE = 'Tuổi, con giáp, đời';
 const ELEMENT = 'Mệnh theo năm sinh';
 
 const rows = [
@@ -47,6 +47,10 @@ const rows = [
     [MISSING, 'ai da mat ma chua ghi ngay gio', /Có 2 trong 3 người đã mất chưa có ngày giỗ/, 'không dấu'],
     [MISSING, 'Hồ sơ nào còn thiếu thông tin?', /Có 5 trong 8 hồ sơ trên cây còn thiếu thông tin: 2 người chưa có ngày sinh, 1 người chưa có quê quán, 2 người chưa có ngày giỗ, 5 người chưa có ảnh\. Gồm: Trần Văn Vô/],
     [MISSING, 'ho so nao con thieu thong tin', /Có 5 trong 8 hồ sơ/, 'không dấu'],
+
+    [AGE, 'Ai thọ nhất trong họ?', /đã mất, thọ nhất là Nguyễn Thị Sen \(1925\), 75 tuổi/, 'đủ năm sinh và năm mất mới tính'],
+    [AGE, 'Người thọ nhất dòng họ là ai?', /thọ nhất là Nguyễn Thị Sen/],
+    [AGE, 'Đời thứ 3 có những ai?', /đời thứ 3 có 3 người: Trần Thị Mai \(1984\), Trần Văn Khang \(1985\), Trần Văn Đạt \(1988\)/],
 ];
 
 // Câu hỏi đích danh người bị ẩn thì câu trả lời "không tìm thấy" được nhắc lại tên người hỏi đã gõ.
