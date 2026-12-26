@@ -12,6 +12,7 @@ import FamilyTreeEditor from "../../tree/components/FamilyTreeEditor.jsx";
 import { onSocketEvent } from "../../../services/socket";
 import "./GenealogyManagement.css";
 import { notify } from "../../../shared/utils/toast";
+import { normalizeSearchText } from "../../../shared/utils/searchText";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
@@ -126,11 +127,10 @@ export default function GenealogyManagement() {
     }, []);
 
     const filteredClans = useMemo(() => {
-        const keyword = searchTerm.trim().toLowerCase();
+        const keyword = normalizeSearchText(searchTerm);
         if (!keyword) return clans;
         return clans.filter(clan =>
-            String(clan.clan_name || "").toLowerCase().includes(keyword)
-            || String(clan.owner_name || "").toLowerCase().includes(keyword)
+            normalizeSearchText(clan.clan_name).includes(keyword) || normalizeSearchText(clan.owner_name).includes(keyword)
         );
     }, [clans, searchTerm]);
 

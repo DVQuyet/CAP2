@@ -1,4 +1,5 @@
 import { formatDateTimeVN, formatDateVN, isoToVietnamDate } from "../../../shared/utils/dateFormat.js";
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 
 export const STATUS_LABELS = {
   assigned: "eventsTasks.status.assigned",
@@ -64,15 +65,15 @@ export function summarizeTasks(tasks) {
 }
 
 export function filterMembers(members, search) {
-  const q = search.trim().toLowerCase();
+  const q = normalizeSearchText(search);
   if (!q) return members;
-  return members.filter((member) => `${fullName(member)} ${member.account_id}`.toLowerCase().includes(q));
+  return members.filter((member) => normalizeSearchText(`${fullName(member)} ${member.account_id}`).includes(q));
 }
 
 export function filterEvents(events, searchTerm) {
-  const q = searchTerm.trim().toLowerCase();
+  const q = normalizeSearchText(searchTerm);
   if (!q) return events;
-  return events.filter((event) => `${event.title || ""} ${event.description || ""} ${event.clan_name || ""}`.toLowerCase().includes(q));
+  return events.filter((event) => normalizeSearchText(`${event.title || ""} ${event.description || ""} ${event.clan_name || ""}`).includes(q));
 }
 
 export function tasksForEvent(tasks, selectedEventId) {
