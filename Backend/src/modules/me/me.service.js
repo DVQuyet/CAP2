@@ -3,7 +3,7 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
-const { isAdmin: isAdminRole } = require('../../config/permissions');
+const { can, isAdmin: isAdminRole } = require('../../config/permissions');
 const { beginCapacityTransaction, checkNewMember } = require("../invitations/invitationGate.service");
 const { withoutHiddenPeople } = require("../genealogy/hiddenPeople.service");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
@@ -193,6 +193,15 @@ async function updateMyProfile(connection, accountId, user, body) {
   if ((completing || "gender" in fields) && fields.gender === undefined) {
     await connection.rollback();
     return failure(400, "Vui long chon gioi tinh.");
+  }
+  // Hồ sơ đã hoàn thiện: tiểu sử và ảnh đại diện của thành viên phải qua duyệt, như khi gửi ở trang hồ sơ.
+  if (!completing && !can({ role_id: account.role_id }, "content.autoApprove")) {
+    if (fields.bio || fields.avatar_url) {
+      await connection.rollback();
+      return failure(403, "Tiểu sử và ảnh đại diện cần quản lý duyệt. Hãy gửi yêu cầu cập nhật ở trang hồ sơ.");
+    }
+    delete fields.bio;
+    delete fields.avatar_url;
   }
   const clanId = await resolveClanId(connection, accountId, user?.invite_clan_id);
   if (!clanId) {

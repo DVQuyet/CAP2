@@ -10,9 +10,9 @@ const account = {
     person_id: 22, account_person_id: 22, clan_id: 5, generation: 7, gender: 2, display_name: 'Đỗ Mai',
 };
 const user = { id: 31, role_id: 3, invite_generation: 2 };
-function fixture(existing = true) {
+function fixture(existing = true, completed = 1) {
     return createMockDb(sql => {
-        if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null }]];
+        if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null, profile_completed: completed }]];
         if (/FROM accounts a LEFT JOIN/.test(sql)) return [[account]];
         if (/FROM account_clans/.test(sql)) return [[{ clan_id: 5 }]];
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 5 }]];
@@ -109,4 +109,24 @@ test('sửa hồ sơ: email bị người khác giành ngay trước lúc ghi th
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /Email đã được/);
     assert.equal(base.find(/^COMMIT$/).length, 0);
+});
+
+test('thành viên đã hoàn thiện hồ sơ không tự đăng tiểu sử/ảnh qua /api/me/profile để né duyệt', async () => {
+    const direct = fixture(true, 1);
+    const res = mockRes();
+    await me.updateMyProfile({ user, body: { bio: 'chưa duyệt' } }, res);
+    assert.equal(res.statusCode, 403, JSON.stringify(res.body));
+    assert.equal(direct.find(/^UPDATE people/).length, 0);
+
+    const other = fixture(true, 1);
+    const ok = mockRes();
+    await me.updateMyProfile({ user, body: { phone: '123', bio: '' } }, ok);
+    assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
+    assert.deepEqual(other.find(/^UPDATE people/)[0].params, ['123', 22], 'ô để trống không xóa tiểu sử đã duyệt');
+
+    const first = fixture(true, 0);
+    const completing = mockRes();
+    await me.updateMyProfile({ user, body: { full_name: 'Đỗ Mai', gender: '2', bio: 'giới thiệu' } }, completing);
+    assert.equal(completing.statusCode, 200, 'lần hoàn thiện đầu tiên vẫn nhập được tiểu sử');
+    assert.ok(first.find(/^UPDATE people/)[0].params.includes('giới thiệu'));
 });
