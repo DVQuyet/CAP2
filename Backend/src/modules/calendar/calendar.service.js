@@ -8,9 +8,11 @@ const { buildManagerEventsForCalendar } = require('./managerCalendarEvents.servi
 const { buildYearlyPersonEvents } = require('./personAnniversary.service');
 const { remindOnCreate } = require('./calendarReminder.service');
 const {
-  readDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays, canManageClanCalendar, canManageCalendarEvent, mapEventRow,
+  readDate, normalizeText, normalizeEventType, normalizeVisibility, normalizeReminderDays, canManageCalendarEvent, mapEventRow,
 } = require('./calendarEvent.mapper');
 const repository = require('./calendar.repository');
+const { setApproval } = require('./calendarApproval.repository');
+const { PENDING, approvalStatusOf, requestedScopeOf, resolveScope } = require('./calendarApproval');
 const { visibleEvents } = require('./visibleEvents');
 
 // Lỗi nghiệp vụ kèm mã HTTP và câu báo cho người dùng; controller chuyển thành phản hồi.
@@ -102,7 +104,7 @@ const createEvent = async ({ user, requestedClanId, body }) => {
     event_time: normalizeText(body.time || body.event_time, 10) || null,
     type: normalizeEventType(body.type),
     note: normalizeText(body.note, 2000) || null,
-    visibility: canManageClanCalendar(user) ? normalizeVisibility(body.visibility || body.scope) : 'personal',
+    ...resolveScope(user, normalizeVisibility(body.visibility || body.scope)),
     reminder_days: normalizeReminderDays(body.reminder_days ?? body.reminderDays),
   };
   if (!event.title) throw new CalendarError(400, 'Tên lịch không được để trống.');
@@ -111,7 +113,10 @@ const createEvent = async ({ user, requestedClanId, body }) => {
   const withPersonLink = await hasPersonLinkColumns();
   Object.assign(event, await readPersonLink(body, clanId, withPersonLink));
 
-  const created = await repository.findEvent(await repository.insertEvent(event, withPersonLink));
+  const eventId = await repository.insertEvent(event, withPersonLink);
+  // Thành viên tạo sự kiện chung: dòng vừa ghi là lịch riêng, đánh dấu chờ trưởng họ duyệt.
+  if (event.approval_status === PENDING) await setApproval(eventId, PENDING);
+  const created = await repository.findEvent(eventId);
   const reminded = await remindOnCreate(created, { eventDate: event.event_date, reminderDays: event.reminder_days, repeatYearly: event.repeat_yearly });
   if (reminded) created.reminder_sent_at = new Date();
   return created;
@@ -143,7 +148,8 @@ const updateEvent = async ({ user, requestedClanId, eventId: idInput, body }) =>
     event_time: normalizeText(body.time ?? body.event_time ?? existing.event_time, 10) || null,
     type: normalizeEventType(body.type || existing.type),
     note: normalizeText(body.note ?? existing.note, 2000) || null,
-    visibility: canManageClanCalendar(user) ? normalizeVisibility(body.visibility || body.scope || existing.visibility) : 'personal',
+    // Thành viên sửa sự kiện chung của mình (kể cả bản đã duyệt): về lại chờ duyệt, bản cũ ẩn với người khác cho tới khi duyệt.
+    ...resolveScope(user, normalizeVisibility(body.visibility || body.scope || requestedScopeOf(existing))),
     reminder_days: normalizeReminderDays(body.reminder_days ?? body.reminderDays ?? existing.reminder_days),
   };
   if (!event.event_date) throw new CalendarError(400, INVALID_DATE);
@@ -152,6 +158,7 @@ const updateEvent = async ({ user, requestedClanId, eventId: idInput, body }) =>
   const withPersonLink = await hasPersonLinkColumns();
   Object.assign(event, await readPersonLink(body, clanId, withPersonLink, existing));
   await repository.updateEvent(eventId, event, { resetReminder, withPersonLink });
+  if (event.approval_status !== approvalStatusOf(existing)) await setApproval(eventId, event.approval_status);
   return repository.findEvent(eventId);
 };
 

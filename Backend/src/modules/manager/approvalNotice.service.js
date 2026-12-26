@@ -4,7 +4,7 @@ const { createNotification } = require('./common.service');
 const { getClanManagerAccounts } = require('./managerClan.service');
 const { tryDelivery } = require('./notification.service');
 
-const LINKS = { user: '/user/dashboard', post: '/user/submissions', memory: '/user/time-capsule', profile: '/user/profile' };
+const LINKS = { user: '/user/dashboard', post: '/user/submissions', memory: '/user/time-capsule', profile: '/user/profile', calendar: '/user/calendar' };
 
 // Tài khoản bị từ chối không vào được trang thông báo, nên màn đăng nhập đọc lại lý do từ dòng này (auth/loginBlock.service.js).
 const ACCOUNT_REJECTED = { type: 'approval_result', title: 'Tài khoản bị từ chối', defaultMessage: 'Tài khoản của bạn đã bị trưởng họ từ chối.' };
