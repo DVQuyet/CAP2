@@ -2,7 +2,7 @@
 //   { kind, question, options: [{ id, label, hint }] }   label luôn có dấu
 // và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
-const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
+const { normalizeAccented, tokenize, sameAt, hasVietnameseMarks } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { nearMatchAnswer } = require('./nearName');
 
@@ -94,11 +94,11 @@ function isFiller(token) {
     return FILLER.some((word) => sameAt(token, word));
 }
 
-// Số thứ tự ("2", "số 2", "người thứ hai", "thứ 2", "hai").
+// Chỉ so gần đúng số thứ tự khi gõ không dấu, tránh nhận tên "Hải" thành "hai".
 function pickByOrder(text, options) {
     const core = ORDER_PREFIX.match(text)?.groups.core ?? text; // mẫu có dấu: "nguoi thu hai" cũng bỏ được phần đệm
     if (/^\d{1,2}$/.test(core)) return options[Number(core) - 1] || null;
-    const ordinal = ORDINALS.find(([word]) => sameAt(core, word));
+    const ordinal = ORDINALS.find(([word]) => core === word || (!hasVietnameseMarks(core) && sameAt(core, word)));
     return ordinal ? options[ordinal[1] - 1] || null : null;
 }
 
