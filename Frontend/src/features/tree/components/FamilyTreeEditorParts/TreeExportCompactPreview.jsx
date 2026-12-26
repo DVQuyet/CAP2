@@ -14,7 +14,7 @@ function PagesMap({ print, options }) {
     <svg className="fte-exportPosterMap" viewBox={`-1 -1 ${map.width + 2} ${map.height + 2}`} role="img" aria-label={t("tree.export.compact.map", { count: print.count })}>
       {map.cells.map((cell) => <rect key={cell.number} x={cell.x} y={cell.y} width={cell.width} height={cell.height} fill={paper} stroke={palette.accent} />)}
       <path d={map.panels} fill={palette.surface} stroke={palette.border} strokeWidth="0.6" />
-      <path d={map.marks} fill={palette.gold} fillOpacity={print.list ? 0.6 : 0.8} />
+      <path d={map.marks} fill={palette.gold} fillOpacity={0.8} />
       {print.count > 1 ? map.cells.map((cell) => (
         <text key={cell.number} x={cell.x + cell.width - 4} y={cell.y + cell.height - 4} fontSize={cell.fontSize * 0.7} fontWeight="800" textAnchor="end" fill={palette.accent}>{cell.number}</text>
       )) : null}
@@ -23,11 +23,10 @@ function PagesMap({ print, options }) {
 }
 
 function summaryText({ print, options, t, language }) {
-  const { list, plan, count } = print;
+  const { plan, count } = print;
   const orientation = plan.page.widthMm > plan.page.heightMm ? "wide" : "tall";
   const paper = `${t(`tree.export.papers.${options.paper}`)} ${t(`tree.export.orientations.${orientation}`).toLocaleLowerCase()}`;
   const value = plan.namePt.toLocaleString(language);
-  if (list) return { title: t("tree.export.compact.summaryList", { count, paper }), size: t("tree.export.compact.sizeList", { value, columns: plan.columns }) };
   if (count === 1) return { title: t("tree.export.compact.summaryFoldOne", { paper }), size: t("tree.export.compact.sizeFoldOne", { value }) };
   return {
     title: t("tree.export.compact.summaryFold", { count, paper }),
@@ -35,7 +34,7 @@ function summaryText({ print, options, t, language }) {
   };
 }
 
-// Xem trước hai bố cục in gọn: từng tờ thu nhỏ, số tờ và cỡ chữ in ra.
+// Xem trước bố cục gập theo nhánh: từng tờ thu nhỏ, số tờ và cỡ chữ in ra.
 export default function TreeExportCompactPreview({ form }) {
   const { t, language } = useLanguage();
   const { print, options, scene } = form;
@@ -43,7 +42,7 @@ export default function TreeExportCompactPreview({ form }) {
   if (!print) return <p className="fte-exportPreview fte-exportHint fte-exportPending" role="status">{t("tree.export.compact.loading")}</p>;
   if (print.tooMany) return <p className="fte-exportError fte-exportPreview" role="alert">{t("tree.export.compact.tooMany", { count: print.count })}</p>;
   const { title, size } = summaryText({ print, options, t, language });
-  const small = !print.list && print.plan.namePt < options.namePt;
+  const small = print.plan.namePt < options.namePt;
   return (
     <section className="fte-exportPreview" aria-label={t("tree.export.preview")}>
       <PagesMap print={print} options={options} />

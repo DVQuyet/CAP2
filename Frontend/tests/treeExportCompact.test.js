@@ -1,9 +1,9 @@
-// Bố cục in gọn: gập theo nhánh và danh sách phả hệ. Không ai thiếu, không ai lặp, không gì tràn khỏi tờ giấy.
+// Bố cục gập theo nhánh. Không ai thiếu, không ai lặp, không gì tràn khỏi tờ giấy.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { childNodes, buildPrintTree, walkPrintTree } from "../src/features/tree/model/export/printTree.js";
 import { packRects } from "../src/features/tree/model/export/rectPack.js";
-import { wallGrid } from "../src/features/tree/model/export/printSheets.js";
+import { PRINT_LAYOUTS, isCompactLayout, wallGrid } from "../src/features/tree/model/export/printSheets.js";
 import { printMap } from "../src/features/tree/model/export/printMap.js";
 import { splitGenerations } from "../src/features/tree/model/export/foldPlan.js";
 import { composePrint } from "../src/features/tree/utils/tree-editor/treeExportPrint.js";
@@ -14,7 +14,11 @@ const NAMES = SAMPLE_NAMES.filter((name) => name !== "random2000");
 const person = (id, gender, generation, extra = {}) => ({ id, display_name: `Người ${id}`, gender, generation, ...extra });
 const idsOf = (people) => people.map(({ id }) => id).sort((a, b) => a - b);
 const mainIds = (plan) => plan.blocks.flatMap((block) => block.cards.filter((card) => card.kind === "main").flatMap((card) => card.rows.map((row) => row.person.id))).sort((a, b) => a - b);
-const listRows = (plan) => plan.pages.flatMap((page) => page.columns.flatMap((column) => column.rows));
+
+test("print layout offers the screen view and folding by branch", () => {
+  assert.deepEqual(PRINT_LAYOUTS, ["screen", "fold"]);
+  assert.deepEqual(PRINT_LAYOUTS.filter(isCompactLayout), ["fold"]);
+});
 
 test("fold: every person has exactly one full card, whatever the paper", () => {
   NAMES.forEach((name) => [["a4", 6], ["a3", 6], ["a4", 10]].forEach(([paper, namePt]) => {
@@ -85,8 +89,6 @@ test("children keep their order: across columns, then down each column", () => {
   const { plan } = composePrint(printInput(scene));
   const cards = plan.blocks[0].cards.filter((card) => card.person.generation === 2).sort((a, b) => a.x - b.x || a.y - b.y);
   assert.deepEqual(cards.map((card) => card.person.id), wanted);
-  const list = composePrint(printInput(scene, { layout: "list", paper: "a4" })).plan;
-  assert.deepEqual(listRows(list).slice(1).map((row) => row.people[0]), wanted);
 });
 
 test("spouses share the card in marriage order and children say which marriage", () => {
@@ -95,8 +97,6 @@ test("spouses share the card in marriage order and children say which marriage",
   assert.deepEqual(founder.rows.map((row) => row.person.id), [1, 2, 3, 4]);
   assert.deepEqual(founder.rows.slice(1).map((row) => row.metas[0].text), ["vợ 1", "vợ lẽ 2", "vợ 3, đã ly hôn"]);
   assert.equal(plan.blocks[0].labels.filter((label) => label.text.startsWith("Con với")).length, 3);
-  const rows = listRows(composePrint(printInput(sceneOf("manyWives"), { layout: "list", paper: "a4" })).plan);
-  assert.equal(rows.filter((row) => row.kind === "group").length, 3);
 });
 
 test("adopted, step children and daughters married inside the clan are pointed to, once each", () => {
@@ -117,8 +117,6 @@ test("circular data, people without relatives and a one-person tree do not hang 
   };
   [loop, { people: [person(7, 2, 1)], families: [], childRows: [] }, sceneOf("noFamilies")].forEach((scene) => {
     assert.deepEqual(mainIds(composePrint(printInput(scene)).plan), idsOf(scene.people));
-    const rows = listRows(composePrint(printInput(scene, { layout: "list" })).plan);
-    assert.deepEqual(rows.flatMap((row) => row.people).sort((a, b) => a - b), idsOf(scene.people));
   });
 });
 
@@ -129,27 +127,6 @@ test("one family too large for the paper shrinks the print instead of dropping p
   assert.ok(plan.namePt < 10);
   assert.deepEqual(mainIds(plan), idsOf(people));
   plan.blocks.forEach((block) => assert.ok((block.x + block.width) * plan.scale <= plan.area.width + 1 && (block.y + block.height) * plan.scale <= plan.area.height + 1));
-});
-
-test("list: everyone once, rows fit the column and the page, page references are right", () => {
-  NAMES.forEach((name) => [["a4", 10, "auto"], ["a3", 8, "wide"]].forEach(([paper, listPt, orientation]) => {
-    const scene = sceneOf(name);
-    const { plan } = composePrint(printInput(scene, { layout: "list", paper, listPt, orientation }));
-    const home = new Map(plan.pages.flatMap((page) => page.columns.flatMap((column) => column.rows.flatMap((row) => row.people.map((id) => [id, page.number])))));
-    assert.deepEqual([...home.keys()].sort((a, b) => a - b), idsOf(scene.people));
-    assert.equal(listRows(plan).flatMap((row) => row.people).length, scene.people.length);
-    plan.pages.forEach((page) => page.columns.forEach((column) => {
-      let bottom = 0;
-      column.rows.forEach((row) => {
-        assert.ok(row.y >= bottom - 0.01 && row.y + row.height <= plan.area.height + 0.01, `${name} trang ${page.number}`);
-        bottom = row.y + row.height;
-        row.lines.flat().filter((part) => part.ref).forEach((part) => assert.equal(part.text, `xem trang ${home.get(part.ref)}`));
-      });
-      // Dòng "Con với …" không nằm trơ ở cuối cột; đầu cột có nhắc các đời trên.
-      assert.notEqual(column.rows.at(-1).kind, "group");
-      assert.equal(Boolean(column.crumb), column.rows[0].depth > 0);
-    }));
-  }));
 });
 
 test("packing: no overlap, order kept within the look-back window", () => {
@@ -175,10 +152,8 @@ test("wall grid and preview map cover every sheet", () => {
     const grid = wallGrid(count, page);
     assert.ok(grid.columns * grid.rows >= count && grid.columns * (grid.rows - 1) < count);
   });
-  ["fold", "list"].forEach((layout) => {
-    const print = composePrint(printInput(sceneOf("random500"), { layout, paper: "a4" }));
-    const map = printMap(print, 640, 260);
-    assert.equal(map.cells.length, print.count);
-    assert.ok(map.width <= 640.5 && map.height <= 260.5 && map.marks.length > 100);
-  });
+  const print = composePrint(printInput(sceneOf("random500"), { paper: "a4" }));
+  const map = printMap(print, 640, 260);
+  assert.equal(map.cells.length, print.count);
+  assert.ok(map.width <= 640.5 && map.height <= 260.5 && map.marks.length > 100);
 });

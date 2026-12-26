@@ -92,12 +92,11 @@ chạy file `.sql` (**S**). Sửa bài chỉ có ảnh, cột `failed_attempts` 
 
 ## Lượt 26/12/2026 tối – bản in xếp gọn (nhánh `d2612c-in-gon`)
 
-Đã làm: hộp "Xuất cây gia phả" có mục **Bố cục in** với ba lựa chọn. Bố cục là hàm thuần ở `features/tree/model/export/` (`foldPlan.js`, `listPlan.js`, `rectPack.js`…), phần vẽ ở `utils/tree-editor/treeExportPrint.js`.
+Hộp "Xuất cây gia phả" còn hai lựa chọn trong **Bố cục in**. Bố cục là hàm thuần ở `features/tree/model/export/` (`foldPlan.js`, `rectPack.js`…), phần vẽ ở `utils/tree-editor/treeExportPrint.js`.
 
 - **Như trên cây**: giữ nguyên cách in ghép cũ. Tấm ghép quá dài thì hộp gợi ý chuyển sang "Gập theo nhánh".
 - **Gập theo nhánh**: mỗi nhánh là một khối có số, nằm trọn trong một tờ, không phải cắt dán; thẻ cụt ghi "→ khối N, tờ M". Từ hai tờ trở lên có thêm một tờ mục lục.
-- **Danh sách**: mỗi người một dòng, thụt theo đời, vợ hoặc chồng ghi cùng dòng.
-- PDF của hai bố cục mới là chữ thật, nét vẽ vector, không thêm thư viện. Tên có chữ ngoài bộ chữ nhúng (Hán, Nôm) thì PDF chuyển sang trang ảnh và có câu báo.
+- PDF gập theo nhánh có chữ thật, nét vẽ vector, không thêm thư viện. Tên có chữ ngoài bộ chữ nhúng (Hán, Nôm) thì PDF chuyển sang trang ảnh và có câu báo.
 
 Số đo (trang xem thử, Chromium, cây mẫu; số tờ chưa tính tờ mục lục; thời gian đo lúc máy đang nặng tải):
 
@@ -106,11 +105,9 @@ Số đo (trang xem thử, Chromium, cây mẫu; số tờ chưa tính tờ mụ
 | 400 người | Như trên cây, A3 | 26 | 846 × 19 | 6,4pt | 7,0 MB | 44,5 s |
 | 400 người | Gập, A3 | 3 | 89 × 42 | 6,6pt | 140 KB | 0,5 s |
 | 400 người | Gập, A2 | 2 | 59 × 84 | 6pt | 135 KB | 0,6 s |
-| 400 người | Danh sách, A4 | 7 | – | 10pt | 92 KB | 0,6 s |
 | 1.000 người | Như trên cây, A3 | 59 | 1.991 × 21 | – | – | – |
 | 1.000 người | Gập, A3 | 6 | 119 × 84 | 6pt | 240 KB | 0,9 s |
 | 1.000 người | Gập, A2 | 4 | 119 × 84 | 6pt | 228 KB | 0,7 s |
-| 1.000 người | Danh sách, A4 | 16 | – | 10pt | 122 KB | 1,4 s |
 
 Phông `assets/fonts/NotoSansPrint-{Regular,Bold}.ttf` (khoảng 50 KB mỗi tệp, giấy phép `OFL.txt`) cắt từ `Backend/assets/fonts`. Cần thêm ký tự thì chạy lại, `$w` là `Regular` rồi `Bold`:
 
@@ -124,9 +121,12 @@ python -m fontTools.subset Backend/assets/fonts/NotoSans-$w.ttf --unicodes="U+00
 | Khối gập còn nhiều chỗ trống và đường nối ngang dài khi một nhánh rộng treo ở thanh bên; tờ đầu khổ A2 thưa nhất. Nên xếp lại thứ tự con trong khối hoặc tách khối theo diện tích trống | M |
 | Khối của nhánh sau có thể nằm ở tờ trước (khối 9 ở tờ 2 tiếp từ khối 11). 1.000 người trên A3 có 34 khối nên phải lần số nhiều; nên ưu tiên đặt khối con cạnh khối cha | M |
 | Tên 6pt thì năm sinh, năm mất chỉ khoảng 5pt; người lớn tuổi khó đọc. Chọn 8pt thì 1.000 người thành 9 tờ A3 | S |
-| Hai bố cục mới không có ảnh chân dung | M |
-| Danh sách chưa có bảng tra tên ở cuối; PDF chưa có mục lục bấm được (bookmark) | S |
-| "Danh sách" gần với "Sổ gia phả" (`features/genealogy-book`, PDF từ máy chủ); cần chốt giữ cả hai hay gộp | cần người quyết |
+| Bố cục gập theo nhánh không có ảnh chân dung | M |
+| PDF chưa có mục lục bấm được (bookmark) | S |
+
+## Lượt 26/12/2026 tối – gộp Danh sách phả hệ vào Sổ gia phả
+
+Đã thay lựa chọn Danh sách bằng liên kết Sổ gia phả theo vai trò. Người dùng cần chọn lại nhánh trong Sổ vì trang chưa đọc nhánh từ URL. PDF máy chủ dùng khổ A4 cố định, không có tùy chọn cỡ chữ hay xuất PNG như trước.
 
 ## Lượt 26/12/2026 tối – sửa theo soát mã đợt 5 (nhánh `d2612c-sua-s5`)
 

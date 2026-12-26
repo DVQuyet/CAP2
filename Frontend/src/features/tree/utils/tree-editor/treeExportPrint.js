@@ -1,25 +1,21 @@
-// Hai bố cục in gọn (gập theo nhánh, danh sách phả hệ): từ phần cây đã chọn dựng các trang nét vẽ, rồi ra PDF chữ thật
+// Gập theo nhánh: từ phần cây đã chọn dựng các trang nét vẽ, rồi ra PDF chữ thật
 // hoặc SVG cho phần vẽ ảnh của treeExport.js.
 import { planFold } from "../../model/export/foldPlan.js";
-import { planList } from "../../model/export/listPlan.js";
-import { PT_PER_PX } from "../../model/export/paper.js";
 import { buildTextPdf } from "../../model/export/pdfTextWriter.js";
 import { opsToSvg } from "../../model/export/printOps.js";
-import { PRINT_LAYOUT, sheetArea } from "../../model/export/printSheets.js";
+import { sheetArea } from "../../model/export/printSheets.js";
 import { buildPrintTree } from "../../model/export/printTree.js";
 import { exportStats } from "../../model/export/scope.js";
 import { TREE_EXPORT_FORMAT } from "./treeExportConfig.js";
 import { throwIfAborted } from "./treeExportEncoder.js";
 import { foldPages } from "./treeExportFold.js";
 import { captionLines } from "./treeExportFrame.js";
-import { listPages } from "./treeExportList.js";
 import { drawPages, pdfBlob, zipBlob } from "./treeExportPages.js";
 import { loadPrintFonts } from "./treeExportPrintFonts.js";
 import { createPrintLabels, headerSize, printPalette } from "./treeExportPrintParts.js";
 import { exportError } from "./treeExportRaster.js";
 
 export const MAX_PRINT_SHEETS = 150;
-const LIST_HINT = 1.9; // dòng giải thích dưới tiêu đề của danh sách (em)
 
 export const treeForPrint = (scene) => buildPrintTree(scene);
 
@@ -27,28 +23,28 @@ export const treeForPrint = (scene) => buildPrintTree(scene);
 // scene: { people, families, childRows }; tree: từ treeForPrint (dùng lại khi chỉ đổi khổ giấy); fonts: từ loadPrintFonts.
 export function composePrint({ scene, tree = treeForPrint(scene), options, treeStyle = {}, clanName, personName, t, fonts, date }) {
   const { measure } = fonts;
-  const list = options.layout === PRINT_LAYOUT.LIST;
   const palette = printPalette(treeStyle.theme);
   const labels = createPrintLabels(t);
   const caption = captionLines({ t, clanName, personName, stats: exportStats(scene.people), scope: options.scope, date });
   const { area } = sheetArea(options.paper, options.orientation);
   const narrow = Math.min(area.width, sheetArea(options.paper).area.width);
   const header = headerSize(caption, options.paper, narrow, measure);
-  const hint = list && options.includeFooter ? (options.listPt / PT_PER_PX) * LIST_HINT : 0;
-  const titleHeight = (options.includeTitle ? header.height : 0) + hint;
-  const common = { tree, labels, measure, paper: options.paper, orientation: options.orientation, titleHeight };
-  const plan = list ? planList({ ...common, namePt: options.listPt }) : planFold({ ...common, namePt: options.namePt, splitGeneration: options.splitGeneration });
-  const count = list ? plan.pages.length : plan.sheets.length;
-  return { list, plan: { ...plan, titleHeight }, palette, labels, caption, header, count, people: scene.people, tooMany: count > MAX_PRINT_SHEETS };
+  const titleHeight = options.includeTitle ? header.height : 0;
+  const plan = planFold({
+    tree, labels, measure, paper: options.paper, orientation: options.orientation, titleHeight,
+    namePt: options.namePt, splitGeneration: options.splitGeneration,
+  });
+  const count = plan.sheets.length;
+  return { plan: { ...plan, titleHeight }, palette, labels, caption, header, count, people: scene.people, tooMany: count > MAX_PRINT_SHEETS };
 }
 
 // Các trang đã vẽ: [{ page, ops }].
 export function drawPrint(print, { options, t, fonts }) {
-  const { list, plan, palette, labels, caption, header, people } = print;
+  const { plan, palette, labels, caption, header, people } = print;
   const { measure } = fonts;
-  const lines = list ? [] : plan.blocks.flatMap((block) => block.lines);
+  const lines = plan.blocks.flatMap((block) => block.lines);
   const legend = { t, lines, people, palette, measure, credit: t("tree.export.caption.credit") };
-  return (list ? listPages : foldPages)(plan, { palette, t, labels, caption, measure, header, legend, options });
+  return foldPages(plan, { palette, t, labels, caption, measure, header, legend, options });
 }
 
 // PDF giữ được chữ thật khi phông tải được và có đủ mọi chữ trong trang (tên viết bằng chữ Hán, Nôm thì không).
@@ -72,10 +68,7 @@ async function printPdf(pages, { fonts, title, signal, pause, onPage }) {
   return new Blob(parts, { type: "application/pdf" });
 }
 
-const fileNames = {
-  [PRINT_LAYOUT.FOLD]: (index) => (index ? `to-${String(index).padStart(3, "0")}` : "to-000-muc-luc"),
-  [PRINT_LAYOUT.LIST]: (index) => `trang-${String(index + 1).padStart(3, "0")}`,
-};
+const fileNames = (index) => (index ? `to-${String(index).padStart(3, "0")}` : "to-000-muc-luc");
 
 // Xuất trọn vẹn một bố cục in gọn. PDF là chữ thật; phông thiếu chữ hoặc không tải được thì mỗi trang PDF là một ảnh.
 export async function exportPrint(input) {
@@ -100,6 +93,6 @@ export async function exportPrint(input) {
   onProgress?.("encode", 0.97);
   const scaleInfo = images.find(({ info }) => info.limited)?.info || images[0].info;
   if (pdf) return { ...result, scaleInfo, asImages: true, extension: "pdf", blob: pdfBlob(images, print.caption.title) };
-  if (images.length > 1) return { ...result, scaleInfo, extension: "zip", blob: zipBlob(images, fileNames[options.layout]) };
+  if (images.length > 1) return { ...result, scaleInfo, extension: "zip", blob: zipBlob(images, fileNames) };
   return { ...result, scaleInfo, extension: "png", blob: images[0].blob };
 }

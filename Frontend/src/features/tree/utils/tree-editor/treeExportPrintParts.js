@@ -1,4 +1,4 @@
-// Phần dùng chung của hai bố cục in gọn: chữ, màu, khối tiêu đề, chú thích, chân tờ. Vẽ bằng bút của model/export/printOps.js.
+// Thành phần của bản in gập theo nhánh: chữ, màu, khối tiêu đề, chú thích, chân tờ. Vẽ bằng bút của model/export/printOps.js.
 import { isKnownDeceased } from "../../model/livingStatus.js";
 import { wrapWords } from "../../model/export/foldCards.js";
 import { createPen } from "../../model/export/printOps.js";
@@ -18,7 +18,7 @@ export const WHITE = paletteFor(TREE_THEME.MODERN).surface;
 const fullName = (person, fallback) => person?.display_name || [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim() || fallback;
 const CHILD_NOTES = ["adopted", "heir", "step", "foster"];
 
-// Các câu chữ mà phần dàn trang cần (foldPlan.js, listPlan.js).
+// Các câu chữ mà phần dàn trang cần (foldPlan.js).
 export function createPrintLabels(t) {
   const name = (person) => fullName(person, t("tree.card.fallbackName"));
   const role = (person) => t(`tree.export.compact.${Number(person?.gender) === 2 ? "wife" : Number(person?.gender) === 1 ? "husband" : "spouse"}`);
@@ -29,7 +29,6 @@ export function createPrintLabels(t) {
   ].filter(Boolean).join(", ");
   return {
     name,
-    spouseTitle,
     // Trên thẻ, vợ chồng bình thường nằm chung một thẻ là đủ hiểu.
     spouseNote: (spouse) => (spouse.rank || spouse.of || spouse.ended || spouse.concubine ? spouseTitle(spouse) : ""),
     childNote: (type) => (CHILD_NOTES.includes(type) ? t(`tree.export.compact.child.${type}`) : ""),
@@ -41,8 +40,6 @@ export function createPrintLabels(t) {
       if (!others.length) return t("tree.export.compact.childrenAlone");
       return t(withAnchor ? "tree.export.compact.childrenWith" : "tree.export.compact.childrenOf", { name: others.map(name).join(", ") });
     },
-    seePage: (page) => t("tree.export.compact.seePage", { page }),
-    continued: (path) => t("tree.export.compact.continued", { path }),
   };
 }
 

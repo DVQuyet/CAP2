@@ -1,4 +1,4 @@
-// Cây gia phả dạng lồng nhau cho hai bố cục in gọn (gập theo nhánh, danh sách phả hệ). Hàm thuần.
+// Cây gia phả dạng lồng nhau cho bố cục gập theo nhánh. Hàm thuần.
 // Mỗi người có đúng một chỗ chính: người neo kèm vợ/chồng ở cùng một mục (node). Nơi khác nhắc tới họ
 // (con nuôi ở nhà cha mẹ đẻ, con gái lấy chồng trong họ…) là mục tham chiếu (ref).
 import { asArray } from "../geometry.js";

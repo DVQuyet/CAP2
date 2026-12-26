@@ -86,10 +86,9 @@ export const DEFAULT_TREE_EXPORT_OPTIONS = {
   fillPage: true,
   // "one": cả cây trên một tờ; "many": chia ra nhiều tờ để ghép, tên người không nhỏ hơn namePt.
   sheets: "one",
-  // Bố cục in (model/export/printSheets.js): "screen" như trên cây, "fold" gập theo nhánh, "list" danh sách phả hệ.
+  // Bố cục in (model/export/printSheets.js): "screen" như trên cây, "fold" gập theo nhánh.
   layout: "screen",
   splitGeneration: null,
-  listPt: 10,
   namePt: 6,
   includeBackground: true,
   includeTitle: true,

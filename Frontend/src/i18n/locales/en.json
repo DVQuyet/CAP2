@@ -3098,15 +3098,14 @@
       "printLayout": "Print layout",
       "printLayouts": {
         "screen": "As on screen",
-        "fold": "Folded by branch",
-        "list": "List"
+        "fold": "Folded by branch"
       },
       "printLayoutHints": {
         "screen": "Prints exactly what you see. A wide tree becomes a long strip of paper.",
-        "fold": "Each branch is a block that fits on one sheet, numbered so you can follow it to the next branch. No cutting or gluing.",
-        "list": "One person per line, indented by generation, spouses alongside. Reads page by page like a book."
+        "fold": "Each branch is a block that fits on one sheet, numbered so you can follow it to the next branch. No cutting or gluing."
       },
-      "textPt": "Text size",
+      "bookHint": "To print a list by generation, open the",
+      "bookLink": "Family Record Book",
       "splitFrom": "Split branches",
       "splitAuto": "Split automatically to fit the paper",
       "splitGeneration": "One block for each person of generation {{count}}",
@@ -3133,8 +3132,6 @@
         "childrenWith": "Children with {{name}}",
         "childrenOf": "Children of {{name}}",
         "childrenAlone": "Children, other parent not recorded",
-        "seePage": "see page {{page}}",
-        "continued": "Continued: {{path}}",
         "block": "block {{number}}",
         "blockSheet": "block {{number}}, sheet {{sheet}}",
         "from": "continued from {{place}}",
@@ -3142,8 +3139,6 @@
         "loose": "not linked to anyone yet",
         "sheet": "sheet {{number}}",
         "sheetOf": "Sheet {{number}}/{{total}}",
-        "pageOf": "Page {{number}}/{{total}}",
-        "listHint": "The number before a name is the generation. Spouses follow the dash.",
         "indexTitle": "Block index",
         "steps": {
           "read": "Each numbered frame is a block. A card with the arrow \"block 5, sheet 2\" means that person's descendants are drawn in block 5 on sheet 2.",
@@ -3151,10 +3146,8 @@
         },
         "summaryFold": "{{count}} {{paper}} sheets and one index sheet",
         "summaryFoldOne": "1 {{paper}} sheet",
-        "summaryList": "{{count}} {{paper}} pages",
         "sizeFold": "Side by side: {{width}} cm wide, {{height}} cm high. {{blocks}} blocks, names about {{value}}pt.",
         "sizeFoldOne": "The whole tree on one sheet. Names about {{value}}pt.",
-        "sizeList": "{{value}}pt text, {{columns}} columns. Read page by page, nothing to assemble.",
         "map": "Map of {{count}} sheets",
         "loading": "Counting sheets...",
         "smaller": "One branch is very large, so text is reduced to {{value}}pt to fit the paper. Choose larger paper.",

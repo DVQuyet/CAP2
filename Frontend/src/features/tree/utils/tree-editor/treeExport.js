@@ -109,7 +109,7 @@ function runExport(input) {
   return runScreenExport({ ...input, options });
 }
 
-// scene: { people, nodes, lines } của phần cây cần xuất, thêm { families, childRows } cho hai bố cục in gọn. signal: hủy giữa chừng, có tác dụng ngay dù đang chờ font, ảnh hay worker;
+// scene: { people, nodes, lines } của phần cây cần xuất, thêm { families, childRows } cho bố cục gập theo nhánh. signal: hủy giữa chừng, có tác dụng ngay dù đang chờ font, ảnh hay worker;
 // phần chạy dở tự dừng ở điểm kiểm tra kế tiếp và không tải tệp nào xuống.
 // Trả { blob, extension, scaleInfo, missingPhotos, sheets } với sheets là số tờ của tấm ghép (0 = một trang);
 // bố cục in gọn trả thêm pages (số trang) và asImages (PDF phải dùng ảnh vì phông thiếu chữ).
