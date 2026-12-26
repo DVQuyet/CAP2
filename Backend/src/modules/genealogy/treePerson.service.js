@@ -313,14 +313,17 @@ function assertCanArchiveAccount(account, user) {
 }
 
 async function archive(personId, user) {
-    const person = await repo.archivePerson(personId);
-    if (!person) reject(404, 'Không tìm thấy thành viên cần xóa');
-    const account = await repo.accountForPerson(personId);
-    assertCanArchiveAccount(account, user);
     const { ensureArchivedMembersTable } = require('../manager/archive.service');
     await ensureArchivedMembersTable();
-    await repo.saveArchive(person, personId, account, user.id);
-    return { clanId: person.clan_id || null, accountId: account?.id || null };
+    // Khóa hồ sơ và tài khoản: bản lưu trữ phải là bản mới nhất, và vai trò không đổi giữa lúc kiểm và lúc khóa tài khoản.
+    return withRelationTransaction(null, async conn => {
+        const person = await repo.archivePerson(conn, personId);
+        if (!person) reject(404, 'Không tìm thấy thành viên cần xóa');
+        const account = await repo.accountForPerson(personId, conn);
+        assertCanArchiveAccount(account, user);
+        await repo.saveArchive(conn, person, personId, account, user.id);
+        return { clanId: person.clan_id || null, accountId: account?.id || null };
+    });
 }
 
 module.exports = { create, update, archive };

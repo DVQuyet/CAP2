@@ -26,6 +26,19 @@ test('sửa ghi chú không xóa quê quán người khác vừa lưu', async ()
     assert.deepEqual(saved, { hometown: 'Đà Nẵng', phone: '0900000000', note: 'Trưởng chi' });
 });
 
+test('xóa khỏi cây: bản lưu trữ chứa thay đổi vừa lưu, người vừa thành quản lý thì không xóa được', async () => {
+    const remove = (state) => call(state, tree.deleteTreePerson, 20, { params: { id: '112' } });
+    const state = seedTwoClans(createSqliteDb());
+    otherSavesFirst(state, "UPDATE people SET hometown = 'Đà Nẵng' WHERE id = 112");
+    assert.equal((await remove(state)).statusCode, 200);
+    assert.equal(JSON.parse(state.all('SELECT person_json FROM archived_members')[0].person_json).hometown, 'Đà Nẵng');
+
+    const promoted = seedTwoClans(createSqliteDb());
+    otherSavesFirst(promoted, 'UPDATE accounts SET role_id = 2 WHERE id = 12');
+    assert.equal((await remove(promoted)).statusCode, 403);
+    assert.equal(promoted.all('SELECT id FROM archived_members').length, 0);
+});
+
 test('hồ sơ được đọc có khóa, sau khi khóa dòng họ', async () => {
     const state = seedTwoClans(createSqliteDb());
     const order = [];

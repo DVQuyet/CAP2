@@ -52,9 +52,9 @@ async function updatedPerson(personId) {
     return updatedRows[0] || null;
 }
 
-async function accountForPerson(personId, connection = db) {
+async function accountForPerson(personId, connection) {
     const [[account]] = await connection.query(
-        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
+        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1 FOR UPDATE', [personId]
     );
     return account;
 }
@@ -103,22 +103,22 @@ function updateEmail(connection, personId, email) {
 }
 
 // Giữ nguyên toàn bộ hồ sơ người để có thể phục hồi từ kho lưu trữ.
-async function archivePerson(personId) {
-    const [personRows] = await db.query(
-        'SELECT * FROM people WHERE id = ? LIMIT 1',
+async function archivePerson(connection, personId) {
+    const [personRows] = await connection.query(
+        'SELECT * FROM people WHERE id = ? LIMIT 1 FOR UPDATE',
         [personId]
     );
     return personRows[0];
 }
 
-async function saveArchive(person, personId, account, archivedBy) {
+async function saveArchive(connection, person, personId, account, archivedBy) {
     const clanId = person.clan_id || null;
     const targetAccountId = account ? account.id : -personId;
     // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts (phục hồi không cần tới).
     const accountJson = JSON.stringify(account ? { email: account.email } : {});
     const reason = 'Tự động lưu trữ khi xóa khỏi sơ đồ cây gia phả';
 
-    await db.query(
+    await connection.query(
         `INSERT INTO archived_members
          (account_id, archived_by_account_id, clan_id, archived_reason, account_json, person_json)
          VALUES (?, ?, ?, ?, ?, ?)

@@ -19,7 +19,8 @@ CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT,
   status TEXT DEFAULT 'pending', UNIQUE (account_id, clan_id));
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
   is_default INT DEFAULT 0, updated_at TEXT, UNIQUE (account_id, person_id));
-CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT, person_json TEXT);
+CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT UNIQUE, archived_by_account_id INT, clan_id INT, archived_reason TEXT,
+  account_json TEXT, person_json TEXT, archived_at TEXT);
 CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public',
   marriage_date TEXT, marriage_date_precision TEXT DEFAULT 'exact', relationship_status TEXT DEFAULT 'active', ended_at TEXT,
   ended_at_precision TEXT DEFAULT 'exact', relation_note TEXT, union_type TEXT DEFAULT 'marriage', wife_rank INT, husband_rank INT,
