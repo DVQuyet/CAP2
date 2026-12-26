@@ -64,11 +64,11 @@ const getAccountContext = async (accountId) => {
   return rows[0] || null;
 };
 
-// Admin được quản lý nội dung mọi dòng họ; manager chỉ trong dòng họ của mình.
+// Admin được quản lý nội dung mọi dòng họ. Tác giả và manager chỉ trong dòng họ hiện tại của mình: chuyển họ thì hết quyền ở họ cũ.
 const canModifyClanContent = async (user, authorId, contentClanId, context) => {
-  if (Number(user.id) > 0 && Number(user.id) === Number(authorId)) return true;
   if (isAdmin(user)) return true;
-  if (!isManager(user)) return false;
+  const isAuthor = Number(user.id) > 0 && Number(user.id) === Number(authorId);
+  if (!isAuthor && !isManager(user)) return false;
   context ??= await getAccountContext(user.id);
   return context?.clan_id != null && Number(context.clan_id) === Number(contentClanId);
 };
