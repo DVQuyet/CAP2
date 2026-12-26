@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getVoiceRecording, uploadVoiceRecording } from "../../../api/voiceService";
 import "./VoiceRecorder.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { acquireMediaStream, stopMediaStream } from "../../../shared/utils/mediaStream.js";
 
 const pickMimeType = () => {
   if (!window.MediaRecorder) return "";
@@ -22,11 +23,13 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
   const chunksRef = useRef([]);
   const startedAtRef = useRef(0);
   const timerRef = useRef(null);
+  const requestRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      requestRef.current += 1;
       clearInterval(timerRef.current);
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      stopMediaStream(streamRef.current);
     };
   }, []);
 
@@ -87,7 +90,10 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
       setSeconds(0);
       chunksRef.current = [];
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      requestRef.current += 1;
+      const requestId = requestRef.current;
+      const stream = await acquireMediaStream([{ audio: true }], () => requestRef.current === requestId);
+      if (!stream) return;
       streamRef.current = stream;
       const mimeType = pickMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -98,7 +104,7 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
 
       recorder.onstop = () => {
         stopTimer();
-        stream.getTracks().forEach((track) => track.stop());
+        stopMediaStream(stream);
         streamRef.current = null;
 
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
