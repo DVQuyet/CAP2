@@ -80,7 +80,7 @@ function updateEmail(connection, personId, email) {
     return connection.query('UPDATE people SET email = ? WHERE id = ?', [email, personId]);
 }
 
-// Giữ nguyên toàn bộ hồ sơ để có thể phục hồi từ kho lưu trữ.
+// Giữ nguyên toàn bộ hồ sơ người để có thể phục hồi từ kho lưu trữ.
 async function archivePerson(personId) {
     const [personRows] = await db.query(
         'SELECT * FROM people WHERE id = ? LIMIT 1',
@@ -92,13 +92,14 @@ async function archivePerson(personId) {
 async function saveArchive(person, personId, archivedBy) {
     const clanId = person.clan_id || null;
     const [accountRows] = await db.query(
-        'SELECT * FROM accounts WHERE person_id = ? LIMIT 1',
+        'SELECT id, email FROM accounts WHERE person_id = ? LIMIT 1',
         [personId]
     );
 
     const account = accountRows[0] || null;
     const targetAccountId = account ? account.id : -personId;
-    const accountJson = account ? JSON.stringify(account) : '{}';
+    // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts (phục hồi không cần tới).
+    const accountJson = JSON.stringify(account ? { email: account.email } : {});
     const reason = 'Tự động lưu trữ khi xóa khỏi sơ đồ cây gia phả';
 
     await db.query(

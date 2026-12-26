@@ -13,14 +13,14 @@ const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = nul
   }
 
   if (accountId) {
-    const [accountRows] = await connection.query("SELECT * FROM accounts WHERE id = ? LIMIT 1", [accountId]);
+    const [accountRows] = await connection.query("SELECT id, email, person_id FROM accounts WHERE id = ? LIMIT 1", [accountId]);
     account = accountRows[0] || null;
     if (!person && account?.person_id) {
       const [personRows] = await connection.query("SELECT * FROM people WHERE id = ? LIMIT 1", [account.person_id]);
       person = personRows[0] || null;
     }
   } else if (person?.id) {
-    const [accountRows] = await connection.query("SELECT * FROM accounts WHERE person_id = ? LIMIT 1", [person.id]);
+    const [accountRows] = await connection.query("SELECT id, email, person_id FROM accounts WHERE person_id = ? LIMIT 1", [person.id]);
     account = accountRows[0] || null;
   }
 
@@ -47,7 +47,8 @@ const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = nul
       archivedByAccountId,
       clanId,
       reason,
-      JSON.stringify(account || {}),
+      // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts.
+      JSON.stringify(account ? { email: account.email } : {}),
       person ? JSON.stringify(person) : null,
     ]
   );
