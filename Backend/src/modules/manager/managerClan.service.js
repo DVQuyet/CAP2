@@ -76,7 +76,7 @@ const getManagerClanId = async(accountId, connection = db) => {
         FROM accounts a
         LEFT JOIN people p ON a.person_id = p.id
         WHERE a.id = ?
-        LIMIT 1
+        LIMIT 1 ${connection === db ? '' : 'FOR UPDATE'}
         `, [accountId]
     );
 
@@ -92,7 +92,7 @@ const getManagerClanId = async(accountId, connection = db) => {
             WHERE account_id = ?
               AND status = 'active'
             ORDER BY id ASC
-            LIMIT 1
+            LIMIT 1 ${connection === db ? '' : 'FOR UPDATE'}
             `, [accountId]
         );
 

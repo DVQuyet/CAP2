@@ -1,3 +1,4 @@
+const { tryDelivery } = require('./notification.service');
 const { parseOptionalPositiveInt } = require('./common.service');
 const { ensureManagerEventScheduleColumns, normalizeManagerEventDates } = require('./event.service');
 const { ensureTaskTables } = require('./task.service');
@@ -61,18 +62,15 @@ async function createManagerEvent(user, body, enqueueNotification) {
     }
 
     const [result] = await events.insertEvent(clanId, { title, eventDate, startDate, endDate, description });
-    const notificationResult = enqueueNotification({
-        clanId,
-        eventId: result.insertId,
-        title,
-        description,
-        startDate,
+    const notificationResult = await tryDelivery('yêu cầu gửi thông báo sự kiện', () => enqueueNotification({
+        clanId, eventId: result.insertId, title, description, startDate,
         endDate: endDate || startDate,
-    });
+    })) || { queued: false };
 
     return success({
         success: true,
-        message: 'Đã tạo sự kiện. Hệ thống đang gửi thông báo và email cho thành viên dòng họ trong nền.',
+        message: notificationResult.queued ? 'Đã tạo sự kiện. Hệ thống đang gửi thông báo và email cho thành viên dòng họ trong nền.'
+            : 'Đã tạo sự kiện nhưng chưa thể gửi thông báo.',
         event_id: result.insertId,
         notifications: notificationResult,
     });

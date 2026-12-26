@@ -53,73 +53,28 @@ function listTasks(manager, clanId, eventId) {
 }
 
 function findTaskForUpdate(conn, taskId, clanId) {
-    let sql = `
-            SELECT
-                t.id,
-                t.manager_account_id,
-                t.clan_id,
-                t.event_id,
-                t.title AS old_title,
-                e.title AS event_title
-            FROM manager_tasks t
-            LEFT JOIN events e ON e.id = t.event_id
-            WHERE t.id = ?
-        `;
-    const params = [taskId];
-    if (clanId != null) {
-        sql += ' AND t.clan_id = ?';
-        params.push(clanId);
-    }
-    return conn.query(sql, params);
-}
-
-function findTaskForDelete(conn, taskId, clanId) {
-    let sql = `
-            SELECT
-                t.id,
-                t.clan_id,
-                t.event_id,
-                t.title,
-                e.title AS event_title
-            FROM manager_tasks t
-            LEFT JOIN events e ON e.id = t.event_id
-            WHERE t.id = ?
-        `;
-    const params = [taskId];
-    if (clanId != null) {
-        sql += ' AND t.clan_id = ?';
-        params.push(clanId);
-    }
-    return conn.query(sql, params);
+    const filter = clanId == null ? '' : ' AND t.clan_id = ?';
+    return conn.query(
+        'SELECT t.id, t.clan_id, t.event_id, t.title FROM manager_tasks t WHERE t.id = ?' + filter + ' FOR UPDATE',
+        clanId == null ? [taskId] : [taskId, clanId]
+    );
 }
 
 function listAssigneesForUpdate(conn, taskId) {
     return conn.query(
-        `
-            SELECT a.member_account_id, a.member_person_id
-            FROM manager_task_assignments a
-            WHERE a.task_id = ?
-            `,
-        [taskId]
+        'SELECT member_account_id FROM manager_task_assignments WHERE task_id = ? FOR UPDATE', [taskId]
     );
 }
 
-function listAssigneesForDelete(conn, taskId) {
+function updateTask(conn, task, { title, description, dueDate }) {
     return conn.query(
-        `SELECT member_account_id, member_person_id FROM manager_task_assignments WHERE task_id = ?`,
-        [taskId]
+        'UPDATE manager_tasks SET title = ?, description = ?, due_date = ? WHERE id = ? AND clan_id <=> ?',
+        [title, description || null, dueDate, task.id, task.clan_id]
     );
 }
 
-function updateTask(conn, taskId, title, description, dueDate) {
-    return conn.query(
-        `UPDATE manager_tasks SET title = ?, description = ?, due_date = ? WHERE id = ?`,
-        [title, description || null, dueDate, taskId]
-    );
-}
-
-function deleteTask(conn, taskId) {
-    return conn.query('DELETE FROM manager_tasks WHERE id = ?', [taskId]);
+function deleteTask(conn, task) {
+    return conn.query('DELETE FROM manager_tasks WHERE id = ? AND clan_id <=> ?', [task.id, task.clan_id]);
 }
 
 function findAssignment(assignmentId, manager, managerId) {
@@ -144,14 +99,4 @@ function completeAssignment(assignmentId) {
     );
 }
 
-module.exports = {
-    listTasks,
-    findTaskForUpdate,
-    findTaskForDelete,
-    listAssigneesForUpdate,
-    listAssigneesForDelete,
-    updateTask,
-    deleteTask,
-    findAssignment,
-    completeAssignment,
-};
+module.exports = { listTasks, findTaskForUpdate, listAssigneesForUpdate, updateTask, deleteTask, findAssignment, completeAssignment };

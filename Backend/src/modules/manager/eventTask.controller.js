@@ -57,12 +57,8 @@ const createTaskForEvent = async(req, res) => {
 };
 
 async function assignTask(req, res) {
-    return withManagerConnection(async conn => {
-        const result = await assignment.assignTask(conn, req.user, req.body, () => {
-            const io = req.app?.locals?.io;
-            if (!io) console.warn('⚠️ Không tìm thấy req.app.locals.io trong assignTask');
-            return io;
-        });
+    return withManagerConnection(async (conn, release) => {
+        const result = await assignment.assignTask(conn, req.user, req.body, () => req.app?.locals?.io, release);
         return send(res, result);
     }, error => {
         console.error('assignTask error:', error);
@@ -76,7 +72,7 @@ async function assignTask(req, res) {
 }
 
 async function bulkAssignTasks(req, res) {
-    return bulk.withBulkAssignmentConnection(async (conn, releaseOnce) => {
+    return withManagerConnection(async (conn, releaseOnce) => {
         const result = await bulk.bulkAssignTasks(conn, releaseOnce, req.user, req.body,
             () => req.app?.locals?.io, (id, payload) => emitNotificationToAccount(req, id, payload));
         return send(res, result);
@@ -103,9 +99,9 @@ async function getAssignedTasks(req, res) {
 }
 
 async function updateAssignedTask(req, res) {
-    return withManagerConnection(async conn => {
+    return withManagerConnection(async (conn, release) => {
         const result = await tasks.updateAssignedTask(conn, req.user, req.params, req.body, req.query,
-            () => req.app?.locals?.io);
+            () => req.app?.locals?.io, release);
         return send(res, result);
     }, error => {
         console.error('updateAssignedTask error:', error);
@@ -114,9 +110,9 @@ async function updateAssignedTask(req, res) {
 }
 
 async function deleteAssignedTask(req, res) {
-    return withManagerConnection(async conn => {
+    return withManagerConnection(async (conn, release) => {
         const result = await tasks.deleteAssignedTask(conn, req.user, req.params, req.body, req.query,
-            () => req.app?.locals?.io);
+            () => req.app?.locals?.io, release);
         return send(res, result);
     }, error => {
         console.error('deleteAssignedTask error:', error);

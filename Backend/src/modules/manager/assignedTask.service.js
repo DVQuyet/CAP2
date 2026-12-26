@@ -1,8 +1,9 @@
-const { createNotification, parseOptionalPositiveInt } = require('./common.service');
+const { parseOptionalPositiveInt } = require('./common.service');
 const { ensureTaskTables } = require('./task.service');
 const { getManagerClanId } = require('./managerClan.service');
 const { isManager } = require('../../config/permissions');
 const { success, failure } = require('./managerOperation.service');
+const { notifyTask } = require('./notification.service');
 const repository = require('./assignedTask.repository');
 
 async function getAssignedTasks(user, query) {
@@ -22,138 +23,57 @@ async function getAssignedTasks(user, query) {
     return success(results);
 }
 
-async function updateAssignedTask(conn, user, params, body, query, getIo) {
-    await ensureTaskTables();
-    const taskId = parseOptionalPositiveInt(params.id);
-    if (!taskId) return failure(400, 'ID công việc không hợp lệ');
-
+async function updateAssignedTask(conn, user, params, body, query, getIo, release) {
     const title = String(body.title || '').trim();
-    const description = body.description == null ? '' : String(body.description).trim();
-    const dueDate = body.due_date == null || String(body.due_date).trim() === '' ? null : String(body.due_date).slice(0, 10);
-    const clanIdFromBody = parseOptionalPositiveInt(body.clan_id || query.clan_id);
-
+    const description = String(body.description ?? '').trim();
+    const dueDate = String(body.due_date ?? '').trim().slice(0, 10) || null;
     if (!title) return failure(400, 'Tên công việc không được để trống');
-    let clanId = clanIdFromBody;
-    if (isManager(user)) {
-        clanId = await getManagerClanId(user.id);
-        if (clanId == null) return failure(404, 'Không xác định được clan của manager');
-    }
-    const [tasks] = await repository.findTaskForUpdate(conn, taskId, clanId);
-    const task = tasks[0];
-    if (!task) return failure(404, 'Không tìm thấy công việc trong phạm vi quản lý');
-
-    const [assignees] = await repository.listAssigneesForUpdate(conn, taskId);
-    await conn.beginTransaction();
-    await repository.updateTask(conn, taskId, title, description, dueDate);
-
-    for (const assignee of assignees) {
-        await createNotification({
-            accountId: assignee.member_account_id,
-            type: 'task_updated',
-            title: 'Công việc được cập nhật',
-            message: `Công việc "${title}" đã được chỉnh sửa.`,
-            data: {
-                task_id: taskId,
-                event_id: task.event_id,
-                link_url: `/user/tasks?taskId=${taskId}`,
-            },
-            connection: conn,
-        });
-    }
-
-    await conn.commit();
-    emitTaskUpdate(getIo(), assignees, task, taskId, { title, description, dueDate });
-    return success({ success: true, message: 'Đã cập nhật công việc', notified_count: assignees.length });
+    return changeTask(conn, user, params.id, body.clan_id || query.clan_id, getIo, release, { title, description, dueDate });
 }
 
-function emitTaskUpdate(io, assignees, task, taskId, { title, description, dueDate }) {
-    if (io) {
-        for (const assignee of assignees) {
-            const payload = {
-                id: `task-updated-${taskId}-${assignee.member_account_id}-${Date.now()}`,
-                type: 'task_updated',
-                title: 'Công việc được cập nhật',
-                message: `Công việc "${title}" đã được chỉnh sửa.`,
-                link_url: `/user/tasks?taskId=${taskId}`,
-                is_read: 0,
-                created_at: new Date().toISOString(),
-                task_id: taskId,
-                event_id: task.event_id,
-            };
-            io.to(`account_${assignee.member_account_id}`).emit('new_notification', payload);
-            io.to(`account_${assignee.member_account_id}`).emit('task_assigned', {
-                task_id: taskId,
-                event_id: task.event_id,
-                title,
-                description,
-                due_date: dueDate,
-                status: 'assigned',
-                action: 'updated',
-            });
-        }
-    }
+async function deleteAssignedTask(conn, user, params, body, query, getIo, release) {
+    return changeTask(conn, user, params.id, body?.clan_id || query.clan_id, getIo, release, null);
 }
 
-async function deleteAssignedTask(conn, user, params, body, query, getIo) {
+async function changeTask(conn, user, id, requestedClan, getIo, release, changes) {
     await ensureTaskTables();
-    const taskId = parseOptionalPositiveInt(params.id);
+    const taskId = parseOptionalPositiveInt(id);
     if (!taskId) return failure(400, 'ID công việc không hợp lệ');
 
-    let clanId = parseOptionalPositiveInt(body?.clan_id || query.clan_id);
-    if (isManager(user)) {
-        clanId = await getManagerClanId(user.id);
-        if (clanId == null) return failure(404, 'Không xác định được clan của manager');
-    }
-    const [tasks] = await repository.findTaskForDelete(conn, taskId, clanId);
-    const task = tasks[0];
-    if (!task) return failure(404, 'Không tìm thấy công việc trong phạm vi quản lý');
-
-    const [assignees] = await repository.listAssigneesForDelete(conn, taskId);
-
     await conn.beginTransaction();
-    for (const assignee of assignees) {
-        await createNotification({
-            accountId: assignee.member_account_id,
-            type: 'task_deleted',
-            title: 'Công việc đã bị xóa',
-            message: `Công việc "${task.title}" đã được xóa khỏi danh sách được giao.`,
-            data: {
-                task_id: taskId,
-                event_id: task.event_id,
-                link_url: '/user/tasks',
-            },
-            connection: conn,
-        });
+    const clanId = isManager(user) ? await getManagerClanId(user.id, conn) : parseOptionalPositiveInt(requestedClan);
+    if (isManager(user) && clanId == null) {
+        await conn.rollback();
+        return failure(404, 'Không xác định được dòng họ của người quản lý');
     }
-    await repository.deleteTask(conn, taskId);
+    const [[task]] = await repository.findTaskForUpdate(conn, taskId, clanId);
+    if (!task) {
+        await conn.rollback();
+        return failure(404, 'Không tìm thấy công việc trong phạm vi quản lý');
+    }
+    const [assignees] = await repository.listAssigneesForUpdate(conn, taskId);
+    if (changes) await repository.updateTask(conn, task, changes);
+    else await repository.deleteTask(conn, task);
     await conn.commit();
-    emitTaskDeletion(getIo(), assignees, task, taskId);
-    return success({ success: true, message: 'Đã xóa công việc', notified_count: assignees.length });
-}
+    release();
 
-function emitTaskDeletion(io, assignees, task, taskId) {
-    if (io) {
-        for (const assignee of assignees) {
-            const payload = {
-                id: `task-deleted-${taskId}-${assignee.member_account_id}-${Date.now()}`,
-                type: 'task_deleted',
-                title: 'Công việc đã bị xóa',
-                message: `Công việc "${task.title}" đã được xóa khỏi danh sách được giao.`,
-                link_url: '/user/tasks',
-                is_read: 0,
-                created_at: new Date().toISOString(),
-                task_id: taskId,
-                event_id: task.event_id,
-            };
-            io.to(`account_${assignee.member_account_id}`).emit('new_notification', payload);
-            io.to(`account_${assignee.member_account_id}`).emit('task_assigned', {
-                task_id: taskId,
-                event_id: task.event_id,
-                title: task.title,
-                action: 'deleted',
-            });
-        }
+    const notice = changes ? {
+        type: 'task_updated', title: 'Công việc được cập nhật',
+        message: `Công việc "${changes.title}" đã được chỉnh sửa.`,
+        linkUrl: `/user/tasks?taskId=${taskId}`,
+        task: { title: changes.title, description: changes.description, due_date: changes.dueDate,
+            status: 'assigned', action: 'updated' },
+    } : {
+        type: 'task_deleted', title: 'Công việc đã bị xóa',
+        message: `Công việc "${task.title}" đã được xóa khỏi danh sách được giao.`,
+        linkUrl: '/user/tasks', task: { title: task.title, action: 'deleted' },
+    };
+    let count = 0;
+    for (const { member_account_id: accountId } of assignees) {
+        if (await notifyTask({ ...notice, accountId, taskId, eventId: task.event_id, getIo })) count++;
     }
+    const message = changes ? 'Đã cập nhật công việc' : 'Đã xóa công việc';
+    return success({ success: true, message, notified_count: count });
 }
 
 async function completeTask(user, assignmentId) {
