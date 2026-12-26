@@ -100,7 +100,10 @@ async function updateCampaign(user, params, body) {
         return { status: 403, message: 'Unauthorized' };
     }
 
-    await repository.updateCampaign({ status, amount_per_member, name, deadline, id, clanId });
+    const [result] = await repository.updateCampaign({ status, amount_per_member, name, deadline, id, clanId });
+    if (!result.affectedRows) {
+        return { status: 404, message: 'Campaign not found' };
+    }
 
     return {
         success: true,

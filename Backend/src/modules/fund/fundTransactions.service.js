@@ -194,7 +194,10 @@ async function reportPayment(user, body, getIo) {
         clan_id, campaign_id, personId, amount, method, note, evidence_media_id
     });
 
-    await notifyPaymentReport(clan_id, display_name, getIo);
+    // Khoản nộp đã ghi xong: lỗi thông báo mà báo thất bại thì người nộp gửi lại thành hai khoản.
+    await notifyPaymentReport(clan_id, display_name, getIo).catch((error) => {
+        console.error('reportPayment notify error:', error);
+    });
 
     return {
         success: true,
@@ -222,7 +225,7 @@ async function approvePayment(user, body) {
     const [updateResult] = await repository.updatePaymentStatus(status, manager_note, transaction_id, clanId);
 
     if (!updateResult.affectedRows) {
-        return { status: 404, message: 'Không tìm thấy khoản đóng góp.' };
+        return { status: 404, message: 'Không tìm thấy khoản đóng góp đang chờ duyệt.' };
     }
 
     return {

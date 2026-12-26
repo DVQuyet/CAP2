@@ -11,8 +11,27 @@ async function cancelExpiredPendingPayments() {
   );
 }
 
-function findPendingPayments(clanId) {
-  return db.query(
+// Mỗi lúc chỉ một yêu cầu tạo đơn cho cùng dòng họ: khóa dòng clans vì khi chưa có đơn thì không có dòng payments để khóa.
+async function withClanLock(clanId, run) {
+  const connection = await db.getConnection();
+  try {
+    // TiDB đọc theo ảnh chụp lúc BEGIN; READ COMMITTED để sau khi chờ khóa thấy đơn vừa được tạo.
+    await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    await connection.beginTransaction();
+    await connection.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
+    const result = await run(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+function findPendingPayments(connection, clanId) {
+  return connection.query(
     `
   SELECT id, order_code, status, created_at
   FROM payments
@@ -26,8 +45,8 @@ function findPendingPayments(clanId) {
   );
 }
 
-function findPaymentPlans(planCode) {
-  return db.query(
+function findPaymentPlans(connection, planCode) {
+  return connection.query(
     `
       SELECT *
       FROM plans
@@ -40,8 +59,8 @@ function findPaymentPlans(planCode) {
   );
 }
 
-function insertPayment(clanId, plan, payerAccountId, orderCode, purchase) {
-  return db.query(
+function insertPayment(connection, clanId, plan, payerAccountId, orderCode, purchase) {
+  return connection.query(
     `
       INSERT INTO payments
       (
@@ -139,6 +158,7 @@ function updatePaidPayment(connection, payment, purchase, baseTime, source, rawP
 
 module.exports = {
   cancelExpiredPendingPayments,
+  withClanLock,
   findPendingPayments,
   findPaymentPlans,
   insertPayment,

@@ -53,6 +53,11 @@ function extractSepayAmount(payload = {}) {
   );
 }
 
+// SePay gửi 'in' (tiền vào) hoặc 'out' (tiền ra). Thiếu trường thì coi là tiền vào, như khi đối soát giao dịch.
+function getTransferType(payload = {}) {
+  return String(payload.transferType || payload.transfer_type || 'in').trim().toLowerCase();
+}
+
 function getWebhookSecret(headers, payload = {}) {
   const authorization = String(headers['authorization'] || '').trim();
 
@@ -71,6 +76,18 @@ function getWebhookSecret(headers, payload = {}) {
       payload.apiKey ||
       ''
   ).trim();
+}
+
+// Bỏ mọi trường mang tên khóa bí mật (kể cả lồng bên trong) trước khi lưu nội dung webhook để đối soát.
+const SECRET_FIELD = /secret|token|authorization|password|api[\s_-]*key/i;
+function removeSecretFields(value) {
+  if (Array.isArray(value)) return value.map(removeSecretFields);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([field]) => !SECRET_FIELD.test(field))
+      .map(([field, content]) => [field, removeSecretFields(content)])
+  );
 }
 
 function getSepayApiToken() {
@@ -181,7 +198,9 @@ module.exports = {
   getSepayQrUrl,
   extractSepayContent,
   extractSepayAmount,
+  getTransferType,
   getWebhookSecret,
+  removeSecretFields,
   normalizeTransactionContent,
   getTransactionAmountIn,
   fetchSepayTransactionForPayment,

@@ -69,7 +69,7 @@ Prefix: `/api/billing`
 | GET | `/api/billing/plans` | Đăng nhập | Lấy danh sách gói |
 | GET | `/api/billing/clans/:clanId` | admin, manager | Lấy thông tin billing của dòng họ |
 | GET | `/api/billing/clans/:clanId/payments` | admin, manager | Lịch sử thanh toán của dòng họ |
-| PATCH | `/api/billing/admin/clans/:clanId/manual-upgrade` | admin | Nâng cấp gói thủ công |
+| PATCH | `/api/billing/admin/clans/:clanId/manual-upgrade` | admin | Nâng cấp gói thủ công. Đã ghi xong mà đọc lại gói lỗi thì vẫn 200, `billing` là `null` |
 
 ## Payments
 
@@ -78,7 +78,7 @@ Prefix: `/api/payments`
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
 | POST | `/api/payments/sepay/create` | manager, admin | Tạo thanh toán SePay |
-| POST | `/api/payments/sepay/webhook` | Public/webhook | Nhận webhook SePay |
+| POST | `/api/payments/sepay/webhook` | Public/webhook | Nhận webhook SePay (cần khóa bí mật). Chỉ `transferType` = `in` được xác nhận; `out` trả 200 và bỏ qua, giá trị khác trả 400 |
 | GET | `/api/payments/status/:orderCode` | manager, admin | Kiểm tra trạng thái thanh toán |
 | PATCH | `/api/payments/:paymentId/cancel` | manager, admin | Hủy giao dịch đang chờ |
 
@@ -248,11 +248,11 @@ Prefix: `/api/manager`
 | GET | `/api/manager/fund/campaigns` | admin, manager | Danh sách chiến dịch quỹ |
 | POST | `/api/manager/fund/campaigns` | admin, manager | Tạo chiến dịch quỹ |
 | GET | `/api/manager/fund/campaigns/:id` | admin, manager | Chi tiết chiến dịch quỹ |
-| PATCH | `/api/manager/fund/campaigns/:id` | admin, manager | Cập nhật chiến dịch quỹ |
+| PATCH | `/api/manager/fund/campaigns/:id` | admin, manager | Cập nhật chiến dịch quỹ; không có trong dòng họ thì 404 |
 | GET | `/api/manager/fund/transactions` | admin, manager | Lịch sử giao dịch quỹ |
 | GET | `/api/manager/fund/export` | admin, manager | Export Excel quỹ |
 | POST | `/api/manager/fund/import` | admin, manager | Import Excel quỹ |
-| POST | `/api/manager/fund/approve` | admin, manager | Duyệt thanh toán/đóng góp quỹ |
+| POST | `/api/manager/fund/approve` | admin, manager | Duyệt hoặc từ chối khoản đóng góp đang chờ; khoản đã xử lý trả 404 |
 | GET | `/api/manager/fund/stats` | admin, manager | Thống kê quỹ |
 | POST | `/api/manager/fund/income` | admin, manager | Thêm khoản thu |
 | POST | `/api/manager/fund/expense` | admin, manager | Thêm khoản chi |

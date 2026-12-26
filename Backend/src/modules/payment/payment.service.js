@@ -10,7 +10,9 @@ const {
   getSepayQrUrl,
   extractSepayContent,
   extractSepayAmount,
+  getTransferType,
   getWebhookSecret,
+  removeSecretFields,
   fetchSepayTransactionForPayment,
 } = require('./sepay.service');
 
@@ -52,6 +54,10 @@ function acknowledgeLateTransfer() {
   return { body: { success: true, message: 'Đã ghi nhận giao dịch của đơn đã hủy để đối soát.' } };
 }
 
+function paymentNotFound() {
+  return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
+}
+
 async function createSepayPayment(user, input) {
   await ensurePaymentPurchaseColumns();
   await ordersRepo.cancelExpiredPendingPayments();
@@ -84,7 +90,11 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  const [pendingPayments] = await ordersRepo.findPendingPayments(clanId);
+  return ordersRepo.withClanLock(clanId, (connection) => createPendingOrder(connection, { user, body, clanId, planCode }));
+}
+
+async function createPendingOrder(connection, { user, body, clanId, planCode }) {
+  const [pendingPayments] = await ordersRepo.findPendingPayments(connection, clanId);
 
   if (pendingPayments.length) {
     return {
@@ -98,7 +108,7 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  const [plans] = await ordersRepo.findPaymentPlans(planCode);
+  const [plans] = await ordersRepo.findPaymentPlans(connection, planCode);
 
   if (!plans.length) {
     return {
@@ -114,7 +124,7 @@ async function createSepayPayment(user, input) {
   const purchase = buildPurchaseSummary(plan, normalizePurchaseQuantity(body, plan));
   const orderCode = buildOrderCode(clanId);
 
-  await ordersRepo.insertPayment(clanId, plan, user.id, orderCode, purchase);
+  await ordersRepo.insertPayment(connection, clanId, plan, user.id, orderCode, purchase);
 
   return createdPaymentResult(purchase, orderCode);
 }
@@ -147,11 +157,9 @@ function createdPaymentResult(purchase, orderCode) {
   };
 }
 
-async function handleSepayWebhook(headers, payload) {
-  await ensurePaymentPurchaseColumns();
-  await ordersRepo.cancelExpiredPendingPayments();
+async function handleSepayWebhook(headers, rawPayload) {
   const configuredSecret = process.env.SEPAY_WEBHOOK_SECRET;
-  const receivedSecret = getWebhookSecret(headers, payload);
+  const receivedSecret = getWebhookSecret(headers, rawPayload);
 
   // Bắt buộc có secret: thiếu cấu hình hoặc request không gửi secret đều bị từ chối.
   if (!isValidWebhookSecret(configuredSecret, receivedSecret)) {
@@ -164,6 +172,20 @@ async function handleSepayWebhook(headers, payload) {
     };
   }
 
+  // Từ đây chỉ dùng bản đã bỏ khóa bí mật: nội dung này được lưu vào raw_response.
+  const payload = removeSecretFields(rawPayload);
+
+  // Chỉ tiền vào mới xác nhận đơn. Tiền ra trả 200 để SePay không gửi lại.
+  const transferType = getTransferType(payload);
+  if (transferType === 'out') {
+    return { body: { success: true, message: 'Đã bỏ qua giao dịch tiền ra.' } };
+  }
+  if (transferType !== 'in') {
+    return { status: 400, body: { success: false, message: 'Loại giao dịch của webhook không hợp lệ.' } };
+  }
+
+  await ensurePaymentPurchaseColumns();
+  await ordersRepo.cancelExpiredPendingPayments();
   const content = extractSepayContent(payload);
   const amount = extractSepayAmount(payload);
 
@@ -189,9 +211,16 @@ async function handleSepayWebhook(headers, payload) {
   }
 
   const payment = await refreshExpiredPayment(payments[0]);
-  if (!payment) return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
+  if (!payment) return paymentNotFound();
+  return applyTransferToPayment(payment, payload, amount);
+}
+
+async function applyTransferToPayment(payment, payload, amount) {
   if (payment.status === 'paid') {
     return { body: { success: true, message: 'Payment đã được xác nhận trước đó.' } };
+  }
+  if (payment.status === 'refunded') {
+    return { body: { success: true, message: 'Payment đã hoàn tiền, không kích hoạt lại gói.' } };
   }
   if (payment.status === 'cancelled') {
     await recordLateTransfer(db, payment, payload);
@@ -213,6 +242,7 @@ async function handleSepayWebhook(headers, payload) {
   }
 
   const purchase = await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
+  if (purchase === undefined) return paymentNotFound();
   if (!purchase) return acknowledgeLateTransfer();
 
   return confirmedPaymentResult(purchase);
@@ -278,6 +308,7 @@ async function getPaymentStatus(user, params) {
 
     if (reconciliation.transaction) {
       const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
+      if (purchase === undefined) return paymentNotFound();
       payment.status = purchase ? 'paid' : 'cancelled';
       if (purchase) payment.paid_at = new Date();
       payment.reconciliation = {

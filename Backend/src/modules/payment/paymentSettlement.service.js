@@ -34,6 +34,12 @@ function getPaymentPlanSnapshot(payment = {}) {
   };
 }
 
+// null = không có hạn (gói trọn đời), cùng cách ghi với nâng cấp thủ công.
+function defaultPeriodMonths(billingCycle) {
+  if (billingCycle === 'lifetime') return null;
+  return billingCycle === 'yearly' ? 12 : 1;
+}
+
 function buildPurchaseFromPayment(payment = {}) {
   const billingCycle = payment.billing_cycle || payment.plan_billing_cycle || 'monthly';
   return {
@@ -43,7 +49,7 @@ function buildPurchaseFromPayment(payment = {}) {
     periodUnit: payment.period_unit || (billingCycle === 'yearly' ? 'year' : 'month'),
     periodMonths:
       payment.period_months === null || payment.period_months === undefined
-        ? (billingCycle === 'yearly' ? 12 : 1)
+        ? defaultPeriodMonths(billingCycle)
         : Number(payment.period_months),
     unitAmountVnd: Number(payment.unit_amount_vnd || payment.plan_price_vnd || payment.amount_vnd || 0),
     totalAmountVnd: Number(payment.amount_vnd || 0),
@@ -65,6 +71,8 @@ async function recordLateTransfer(connection, payment, payload) {
   await paymentsRepo.recordCancelledTransfer(connection, payment.id, String(key), transfer);
 }
 
+// Trả về thông tin mua khi đơn đã được ghi nhận; null khi đơn đã hủy (tiền được lưu để đối soát);
+// undefined khi đơn không còn hoặc đã hoàn tiền, không ghi nhận gì.
 async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_webhook_paid') {
   const purchase = buildPurchaseFromPayment(payment);
   const connection = await db.getConnection();
@@ -74,7 +82,11 @@ async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_
 
     // Khóa dòng thanh toán và chỉ ghi nhận một lần: webhook gửi trùng không được cộng hạn lần nữa.
     const [lockedRows] = await ordersRepo.lockPayment(connection, payment.id);
-    if (!lockedRows.length || lockedRows[0].status === 'paid') {
+    if (!lockedRows.length || lockedRows[0].status === 'refunded') {
+      await connection.rollback();
+      return undefined;
+    }
+    if (lockedRows[0].status === 'paid') {
       await connection.rollback();
       return purchase;
     }
