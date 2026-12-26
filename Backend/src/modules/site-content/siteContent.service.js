@@ -29,7 +29,7 @@ async function getPublicLanding(lang = 'vi') {
 
     let value = null;
     try {
-        const { sections, grouped } = await loadAll();
+        const { sections, grouped } = await loadAll({ forPublic: true });
         if (sections.length) {
             value = { sections: {}, order: [] };
             for (const row of sections) {

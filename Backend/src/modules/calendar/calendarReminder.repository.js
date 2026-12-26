@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const { insertRows } = require('../genealogy/relationBatch.repository');
 
 // Truy vấn cho nhắc lịch: sự kiện tới hạn, giành quyền gửi, người nhận.
 
@@ -60,6 +61,13 @@ async function markEmailSent(eventId) {
   await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [eventId]);
 }
 
+// Một câu INSERT cho cả nhóm: lỗi thì không dòng nào được ghi.
+async function insertReminderNotifications(notices) {
+  await insertRows(db,
+    'INSERT INTO notifications (receiver_account_id, receiver_person_id, type, title, message, link_url)',
+    notices.map((notice) => [notice.receiverAccountId, notice.receiverPersonId || null, notice.type, notice.title, notice.message, notice.linkUrl]));
+}
+
 // clanId = null: mọi dòng họ.
 async function listDueEvents({ clanId, today, earliest }) {
   const [events] = await db.query(
@@ -75,9 +83,11 @@ async function listDueEvents({ clanId, today, earliest }) {
 }
 
 // Sự kiện lặp hằng năm có ngày gốc trước `before`. eventId: chỉ xét một sự kiện.
+// Chỉ lấy các cột để tính lần lặp và so lại sau khi giành quyền: lượt quét 5 phút một lần đi qua mọi lịch lặp,
+// còn tiêu đề, ghi chú thì readClaimedEvent đọc lại cho đúng lịch sắp gửi.
 async function listRecurringEvents({ before, clanId, eventId }) {
   const [events] = await db.query(
-    `SELECT *, UNIX_TIMESTAMP(reminder_sent_at) AS sent_seconds
+    `SELECT id, clan_id, event_date, type, person_id, reminder_days, repeat_yearly, UNIX_TIMESTAMP(reminder_sent_at) AS sent_seconds
     FROM calendar_events
     WHERE repeat_yearly = 1
       AND event_date < ?${clanId == null ? '' : ' AND clan_id = ?'}${eventId == null ? '' : ' AND id = ?'}
@@ -88,6 +98,6 @@ async function listRecurringEvents({ before, clanId, eventId }) {
 }
 
 module.exports = {
-  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent,
+  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent, insertReminderNotifications,
   listDueEvents, listRecurringEvents,
 };

@@ -43,7 +43,7 @@ function mapItemPublic(row, lang) {
         link_url: row.link_url || '',
         icon: row.icon || '',
         // Bài tin có nội dung chi tiết (nội dung dài chỉ trả ở endpoint chi tiết).
-        has_content: Boolean(row.content_vi || row.content_en),
+        has_content: Boolean(row.has_content ?? (row.content_vi || row.content_en)),
     };
 }
 
