@@ -3,6 +3,7 @@
 // Lõi đếm ở rateLimitCore.js, khóa theo địa chỉ ở clientAddress.js.
 const { createRateLimit } = require('./rateLimitCore');
 const { clientKey } = require('./clientAddress');
+const { requirePlainEmail } = require('./plainEmail');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -67,6 +68,7 @@ const forgotPasswordRateLimit = [
         keyGenerator: byEmail,
         message: RESET_CAP_MESSAGE,
     }),
+    requirePlainEmail,
 ];
 
 // Đặt lại mật khẩu xong thì bỏ khóa đăng nhập của email đó (chủ tài khoản vào lại được ngay).
@@ -79,9 +81,9 @@ module.exports = {
     createAuthRateLimit,
     clearLoginFailures,
     loginRateLimit,
-    registerRateLimit: createRateLimit({ name: 'register', windowMs: HOUR, max: 10 }),
+    registerRateLimit: [createRateLimit({ name: 'register', windowMs: HOUR, max: 10 }), requirePlainEmail],
     forgotPasswordRateLimit,
-    resetPasswordRateLimit: createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }),
+    resetPasswordRateLimit: [createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }), requirePlainEmail],
     oauthExchangeRateLimit: createRateLimit({ name: 'oauth-exchange', windowMs: DEFAULT_WINDOW_MS, max: 30 }),
     // Chặn dò mật khẩu hiện tại bằng một token bị lộ.
     passwordChangeRateLimit: createRateLimit({
