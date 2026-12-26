@@ -370,9 +370,7 @@ test('hồ sơ thiếu giới tính vẫn xưng hô theo vai cha/mẹ, dữ li�
 
 // Nguồn: genealogy.kinshipNaming.test.js (giữ các khả năng), kinshipTermService.js labelAlternatives.
 for (const [a, b, key] of [[2, 3, 'anh trai'], [2, 5, 'chị gái']]) {
-    test(`chưa biết thứ tự vẫn tìm được khả năng ${key}`, {
-        todo: 'Khi tách dấu / chỉ phần cuối giữ hậu tố trai hoặc gái',
-    }, () => {
+    test(`chưa biết thứ tự vẫn tìm được khả năng ${key}`, () => {
         const rel = core.describeKinship(unclear, a, b);
         assert.equal(matchKinshipLabel(rel, key, unclear.person(b).gender)?.uncertain, true);
     });
@@ -384,9 +382,7 @@ for (const [region, id, key] of [
     ['central', 25, 'mợ'],
     ['south', 31, 'cha vợ'],
 ]) {
-    test(`${region} · tìm bằng từ chuẩn "${key}" phải nhận được nhãn địa phương`, {
-        todo: 'Bộ tra nguyên nhãn chưa nhận dạng địa phương do lõi trả về',
-    }, () => {
+    test(`${region} · tìm bằng từ chuẩn "${key}" phải nhận được nhãn địa phương`, () => {
         const rel = core.describeKinship(family, 1, id, { region });
         assert.ok(matchKinshipLabel(rel, key, family.person(id).gender), rel.label);
     });

@@ -69,10 +69,10 @@ function labelAlternatives(label) {
         .replace(/\s+(cùng cha khác mẹ|cùng mẹ khác cha)$/, '');
     if (!clean) return [];
     const parts = clean.split('/').map((part) => part.trim()).filter(Boolean);
-    // "bác/chú họ": hậu tố "họ" của phần cuối áp cho mọi phần.
+    // "bác/chú họ", "anh/em trai", "chị/em gái": hậu tố của phần cuối áp cho mọi phần.
     const last = parts[parts.length - 1] || '';
-    const suffix = last.match(/\s(họ)$/) ? ' họ' : '';
-    return parts.map((part, index) => (suffix && index < parts.length - 1 && !part.endsWith(' họ') ? `${part}${suffix}` : part));
+    const suffix = last.match(/\s(họ|trai|gái)$/)?.[0] || '';
+    return parts.map((part, index) => (suffix && index < parts.length - 1 && !part.endsWith(suffix) ? `${part}${suffix}` : part));
 }
 
 // So một kết quả describeKinship với một từ xưng hô. Trả null nếu không khớp,
