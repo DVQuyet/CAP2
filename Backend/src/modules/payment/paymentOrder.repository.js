@@ -18,8 +18,8 @@ async function withClanLock(clanId, run) {
     // TiDB đọc theo ảnh chụp lúc BEGIN; READ COMMITTED để sau khi chờ khóa thấy đơn vừa được tạo.
     await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await connection.beginTransaction();
-    await connection.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
-    const result = await run(connection);
+    const [clans] = await connection.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
+    const result = await run(connection, clans[0]);
     await connection.commit();
     return result;
   } catch (error) {

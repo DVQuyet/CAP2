@@ -90,7 +90,11 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  return ordersRepo.withClanLock(clanId, (connection) => createPendingOrder(connection, { user, body, clanId, planCode }));
+  return ordersRepo.withClanLock(clanId, (connection, clan) => (
+    clan
+      ? createPendingOrder(connection, { user, body, clanId, planCode })
+      : { status: 404, body: { success: false, message: 'Không tìm thấy dòng họ.' } }
+  ));
 }
 
 async function createPendingOrder(connection, { user, body, clanId, planCode }) {
