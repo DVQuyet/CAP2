@@ -84,7 +84,7 @@ function AccountRow({ t, member, openEdit }) {
       <td data-label={t("manager.accounts.form.placeholderGeneration") + " / " + t("manager.accounts.form.branch")}>
         <div className="member-pro-meta">
           <strong>{t("manager.accounts.form.placeholderGeneration")} {member.generation || "?"}</strong>
-          <span>{t("manager.accounts.form.branch")} {member.branch || "?"}</span>
+          <span>{t("manager.accounts.form.branch")} {member.branch || t("manager.accounts.form.noInfo")}</span>
         </div>
       </td>
 
@@ -107,7 +107,7 @@ function AccountRow({ t, member, openEdit }) {
 
       <td data-label={t("common.actions")}>
         <div className="member-pro-actions">
-          {member.account_id ? (
+          {member.account_id ? openEdit && (
             <button
               className="mgr-btnGhost"
               type="button"
@@ -124,7 +124,7 @@ function AccountRow({ t, member, openEdit }) {
   );
 }
 
-function AccountTable({ t, loading, filteredMembers, openEdit }) {
+function AccountTable({ t, loading, filteredMembers, editFor }) {
   return (
     <table className="member-pro-table ui-table-cards">
       <thead>
@@ -146,7 +146,7 @@ function AccountTable({ t, loading, filteredMembers, openEdit }) {
               key={member.account_id || `person-${member.person_id}`}
               t={t}
               member={member}
-              openEdit={openEdit}
+              openEdit={editFor(member)}
             />
           ))
         ) : (
@@ -157,7 +157,7 @@ function AccountTable({ t, loading, filteredMembers, openEdit }) {
   );
 }
 
-export default function AccountList({ t, members, filteredMembers, filters, loading, setRelationOpen, openEdit }) {
+export default function AccountList({ t, members, filteredMembers, filters, loading, setRelationOpen, editFor }) {
   return (
     <div className="member-pro-main-panel">
       <div className="member-pro-toolbar">
@@ -185,7 +185,7 @@ export default function AccountList({ t, members, filteredMembers, filters, load
       </div>
 
       <AccountFilters t={t} filters={filters} />
-      <AccountTable t={t} loading={loading} filteredMembers={filteredMembers} openEdit={openEdit} />
+      <AccountTable t={t} loading={loading} filteredMembers={filteredMembers} editFor={editFor} />
     </div>
   );
 }

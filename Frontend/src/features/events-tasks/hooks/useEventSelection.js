@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { filterEvents, findEvent, findLinkedTask, summarizeTasks, tasksForEvent } from "../model/taskView.js";
+import { useCallback, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { filterEvents, findEvent, summarizeTasks, tasksForEvent } from "../model/taskView.js";
 import useTaskPage from "./useTaskPage.js";
 
 function useEventFilters(events) {
@@ -27,22 +27,19 @@ function useEventFilters(events) {
   };
 }
 
-function useLinkedTask(isMember, tasks, setSelectedEventId) {
+function useLinkedTask(isMember, isManager) {
+  const { taskId } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [handledTaskLink, setHandledTaskLink] = useState(null);
-  // Mở từ liên kết ?taskId=: chọn sự kiện của nhiệm vụ lúc render, effect chỉ xoá tham số khỏi URL.
-  const linkedTaskId = isMember ? searchParams.get("taskId") : null;
-  const linkedTask = findLinkedTask(tasks, linkedTaskId);
-  const linkedEventReady = Boolean(linkedTask?.event_id);
-  if (linkedEventReady && handledTaskLink !== linkedTaskId) {
-    setHandledTaskLink(linkedTaskId);
-    setSelectedEventId(linkedTask.event_id);
-  }
-  useEffect(() => {
-    if (!linkedEventReady) return;
-    searchParams.delete("taskId");
-    setSearchParams(searchParams, { replace: true });
-  }, [linkedEventReady, searchParams, setSearchParams]);
+  // Mở trực tiếp việc từ thông báo, kể cả khi sự kiện đã bị xóa. Chỉ bỏ mã việc khi đóng.
+  const linkedTaskId = isMember ? searchParams.get("taskId") : isManager ? taskId : null;
+  const closeLinkedTask = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("taskId");
+    if (isManager) navigate({ pathname: "/manager/tasks", search: next.toString() }, { replace: true });
+    else setSearchParams(next, { replace: true });
+  };
+  return { linkedTaskId, closeLinkedTask };
 }
 
 export default function useEventSelection({ role, clanId, t, setError, setMessage, setAiTaskSuggestions }) {
@@ -74,7 +71,7 @@ export default function useEventSelection({ role, clanId, t, setError, setMessag
     navigate(eventListPath);
   }, [eventListPath, navigate, setError, setMessage, setAiTaskSuggestions]);
 
-  useLinkedTask(isMember, tasks, setSelectedEventId);
+  const linkedTask = useLinkedTask(isMember, isManager);
 
   // Sự kiện đang chọn không còn trong danh sách thì bỏ chọn (chỉnh state lúc render); đang tải lại thì chờ kết quả.
   if (canAssign && !refreshing && selectedEventId && !events.some((event) => String(event.id) === String(selectedEventId))) {
@@ -93,6 +90,6 @@ export default function useEventSelection({ role, clanId, t, setError, setMessag
     isAdmin, isMember, navigate, clans, clan, members, tasks, events, stats,
     loading, loadError, loadData, eventsNextBeforeId, loadingMoreEvents, loadMoreEvents,
     selectedEventId, setSelectedEventId, selectedEvent, selectedTasks,
-    eventListLabel, returnToEventList, openEvent, ...filters,
+    eventListLabel, returnToEventList, openEvent, ...filters, ...linkedTask,
   };
 }

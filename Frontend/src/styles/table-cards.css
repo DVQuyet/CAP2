@@ -1,6 +1,4 @@
-table.ui-table-cards {
-  width: 100%;
-}
+@import "./table-layout.css";
 
 .ui-table-cards :is(.author-avatar, .user-avatar-circle) {
   flex-shrink: 0;

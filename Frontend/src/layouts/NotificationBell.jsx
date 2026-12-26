@@ -9,17 +9,8 @@ import LoadingState from "../shared/components/LoadingState";
 import EmptyState from "../shared/components/EmptyState";
 import ErrorState from "../shared/components/ErrorState";
 import { normalizeLegacyTaskLink } from "../features/events-tasks/utils/taskLinks";
+import { notificationLink, translateNotification } from "../features/notifications/model/notificationView.js";
 import "./NotificationBell.css";
-
-function normalizeLink(linkUrl, role) {
-  if (!linkUrl) return role === "manager" ? "/manager/dashboard" : "/user/dashboard";
-  return normalizeLegacyTaskLink(linkUrl);
-}
-
-function formatTime(value) {
-  if (!value) return "";
-  return formatDateTimeVN(value);
-}
 
 function normalizeRealtimeNotification(notification, t) {
   return {
@@ -92,7 +83,10 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
   // Id đã thấy, để thông báo realtime gửi lặp không cộng huy hiệu hai lần.
   const knownIdsRef = useRef(new Set());
 
-  const visibleNotifications = useMemo(() => notifications.slice(0, visibleCount), [notifications, visibleCount]);
+  const visibleNotifications = useMemo(
+    () => notifications.slice(0, visibleCount).map((item) => translateNotification(item, t)),
+    [notifications, visibleCount, t]
+  );
   const hasHiddenLoaded = notifications.length > visibleCount;
 
   const loadNotifications = useCallback(async () => {
@@ -199,7 +193,7 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
     }
 
     setOpen(false);
-    navigate(normalizeLink(item.link_url, role));
+    navigate(normalizeLegacyTaskLink(notificationLink(item, role)));
   };
 
   return (
@@ -248,7 +242,7 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
                 <span className="notification-item-body">
                   <strong>{item.title || t("shared.notification.new")}</strong>
                   <span>{item.message || t("shared.notification.defaultMessage")}</span>
-                  <small>{formatTime(item.created_at)}</small>
+                  <small>{formatDateTimeVN(item.created_at)}</small>
                 </span>
               </button>
             ))}

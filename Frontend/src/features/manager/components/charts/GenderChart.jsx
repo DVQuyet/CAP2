@@ -1,4 +1,4 @@
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import { genderPercent } from "../../model/dashboardCharts.js";
 
 export default function GenderChart({ t, genderData, totalMembersWithGender, colors }) {
@@ -17,7 +17,7 @@ export default function GenderChart({ t, genderData, totalMembersWithGender, col
         <div className="chart-empty">{t("manager.dashboard.charts.emptyGender")}</div>
       ) : (
         <div className="gender-chart-layout">
-          <ResponsiveContainer width="100%" height={280}>
+          <ResponsiveContainer width="100%" height={205}>
             <PieChart>
               <Pie
                 data={genderData}
@@ -42,8 +42,6 @@ export default function GenderChart({ t, genderData, totalMembersWithGender, col
                   ];
                 }}
               />
-
-              <Legend formatter={(value) => genderLabel(value)} />
             </PieChart>
           </ResponsiveContainer>
 

@@ -35,10 +35,10 @@
     box-shadow: 0 4px 12px rgba(45, 17, 7, 0.04);
 }
 
-.breadcrumb-nav a {
+:where(.account-management-page) .breadcrumb-nav a {
     text-decoration: none;
     color: var(--traditional-text-muted);
-    font-weight: 700;
+    font: 700 var(--fs-base-minus)/44px var(--font-ui);
     transition: all 0.2s;
 }
 

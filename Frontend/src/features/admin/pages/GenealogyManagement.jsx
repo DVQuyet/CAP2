@@ -298,7 +298,7 @@ export default function GenealogyManagement() {
                         </button>
                         <h3>{modalMode === "edit" ? t("admin.genealogy.modal.editTitle") : t("admin.genealogy.modal.createTitle")}</h3>
                         <label>
-                            {t("admin.genealogy.modal.fields.clanName")} <b>*</b>
+                            <span>{t("admin.genealogy.modal.fields.clanName")} <b>*</b></span>
                             <input
                                 value={clanForm.clan_name}
                                 onChange={(event) => setClanForm(prev => ({ ...prev, clan_name: event.target.value }))}
@@ -333,7 +333,7 @@ export default function GenealogyManagement() {
                                     </div>
                                 </div>
                                 <label>
-                                    {t("admin.genealogy.modal.fields.managerSection.email")} <b>*</b>
+                                    <span>{t("admin.genealogy.modal.fields.managerSection.email")} <b>*</b></span>
                                     <input
                                         type="email"
                                         value={clanForm.manager_email}
@@ -342,7 +342,7 @@ export default function GenealogyManagement() {
                                     />
                                 </label>
                                 <label>
-                                    {t("admin.genealogy.modal.fields.managerSection.password")} <b>*</b>
+                                    <span>{t("admin.genealogy.modal.fields.managerSection.password")} <b>*</b></span>
                                     <input
                                         type="password"
                                         value={clanForm.manager_password}
@@ -353,7 +353,7 @@ export default function GenealogyManagement() {
                                 </label>
                                 <div className="manager-name-grid">
                                     <label>
-                                        {t("admin.genealogy.modal.fields.managerSection.surname")} <b>*</b>
+                                        <span>{t("admin.genealogy.modal.fields.managerSection.surname")} <b>*</b></span>
                                         <input
                                             value={clanForm.manager_surname}
                                             onChange={(event) => setClanForm(prev => ({ ...prev, manager_surname: event.target.value }))}
@@ -369,7 +369,7 @@ export default function GenealogyManagement() {
                                         />
                                     </label>
                                     <label>
-                                        {t("admin.genealogy.modal.fields.managerSection.firstName")} <b>*</b>
+                                        <span>{t("admin.genealogy.modal.fields.managerSection.firstName")} <b>*</b></span>
                                         <input
                                             value={clanForm.manager_first_name}
                                             onChange={(event) => setClanForm(prev => ({ ...prev, manager_first_name: event.target.value }))}

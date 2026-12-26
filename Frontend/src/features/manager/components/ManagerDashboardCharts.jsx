@@ -10,9 +10,9 @@ import FinanceQuarterChart from "./charts/FinanceQuarterChart";
 import DashboardTasks from "./charts/DashboardTasks";
 
 const GENDER_COLORS = {
-  male: "#8b0000",
-  female: "#ff69b4",
-  unknown: "#c99a2c",
+  male: "var(--color-state-self)",
+  female: "var(--color-state-path)",
+  unknown: "var(--color-slate-500)",
 };
 
 const FINANCE_COLORS = {
@@ -47,7 +47,7 @@ export default function ManagerDashboardCharts({
   );
 
   const financeQuarterData = useMemo(
-    () => buildQuarterFinanceData(fundTransactions),
+    () => buildQuarterFinanceData(fundTransactions.filter((tx) => tx.status === "approved")),
     [fundTransactions]
   );
 

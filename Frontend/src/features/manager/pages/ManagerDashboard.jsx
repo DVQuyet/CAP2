@@ -20,9 +20,7 @@ const ManagerDashboardCharts = lazy(() => import("../components/ManagerDashboard
 
 const EMPTY_DASHBOARD = {
   stats: { total_members: 0, total_managers: 0, total_pending: 0 },
-  pendingUsers: [],
-  pendingPosts: [],
-  pendingProfiles: [],
+  totalPending: 0,
   tasks: [],
   members: [],
   fundOverview: null,
@@ -42,9 +40,7 @@ async function fetchManagerDashboard() {
   const treeMembers = Array.isArray(treeData?.treeMembers) ? treeData.treeMembers : [];
   return {
     stats: data.stats || {},
-    pendingUsers: data.pendingUsers || [],
-    pendingPosts: data.pendingPosts || [],
-    pendingProfiles: data.pendingProfiles || [],
+    totalPending: data.totalPending,
     tasks: data.tasks || [],
     members: treeMembers.length > 0 ? treeMembers : loadedMembers,
     fundOverview: fundData?.overview || fundData || null,
@@ -59,7 +55,7 @@ export default function ManagerDashboard() {
   const { data: dashboard, loading, error, reload: loadDashboard } = useAsyncData(fetchManagerDashboard, {
     initialData: EMPTY_DASHBOARD,
   });
-  const { stats, pendingUsers, pendingPosts, pendingProfiles, tasks, members, fundOverview, fundTransactions, families } = dashboard;
+  const { stats, totalPending, tasks, members, fundOverview, fundTransactions, families } = dashboard;
 
   const formatMoney = (value) =>
     new Intl.NumberFormat("vi-VN", {
@@ -73,9 +69,10 @@ export default function ManagerDashboard() {
     [tasks]
   );
 
-  const totalPending = pendingUsers.length + pendingPosts.length + pendingProfiles.length;
-
   const billingUsage = stats?.billing_usage || null;
+  const planName = billingUsage?.plan_code?.toLowerCase() === "free"
+    ? t("billingPayment.admin.cycleFree")
+    : billingUsage?.plan_name || t("manager.dashboard.usage.noPlan");
   const formatLimit = (current, limit) => {
     const numericLimit = Number(limit || 0);
     return numericLimit > 0 ? `${Number(current || 0).toLocaleString("vi-VN")} / ${numericLimit.toLocaleString("vi-VN")}` : `${Number(current || 0).toLocaleString("vi-VN")} / ${t("manager.dashboard.usage.unlimited")}`;
@@ -219,9 +216,8 @@ export default function ManagerDashboard() {
       <section className={`section-card manager-usage-card ${isUsageWarning ? "is-warning" : ""}`}>
         <div className="manager-usage-head">
           <div>
-            <span className="manager-usage-kicker">{t("manager.dashboard.usage.plan", { name: billingUsage?.plan_name || t("manager.dashboard.usage.noPlan") })}</span>
+            <span className="manager-usage-kicker">{t("manager.dashboard.usage.plan", { name: planName })}</span>
             <h2>{t("manager.dashboard.usage.title")}</h2>
-            <p>{isUsageWarning ? t("manager.dashboard.usage.nearLimit") : t("manager.dashboard.usage.normal")}</p>
           </div>
           <span className={`manager-usage-badge ${isUsageWarning ? "is-warning" : ""}`}>
             <span className="material-symbols-outlined">monitoring</span>

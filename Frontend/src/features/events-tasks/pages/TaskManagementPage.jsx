@@ -12,6 +12,7 @@ import useAiTasks from "../hooks/useAiTasks.js";
 import { ClanFolders, MemberTasks } from "../components/TaskOverview";
 import EventList from "../components/EventList";
 import EventDetails from "../components/EventDetails";
+import TaskGroups from "../components/TaskGroups";
 import "./TaskManagementPage.css";
 
 export default function TaskManagementPage({ role = "member", VoiceRecorder }) {
@@ -32,18 +33,10 @@ export default function TaskManagementPage({ role = "member", VoiceRecorder }) {
   const taskActions = useTaskActions(options);
   const ai = useAiTasks(options);
 
-  if (loading) {
+  if (loading || loadError) {
     return (
       <section className="task-page">
-        <LoadingState variant="rows" />
-      </section>
-    );
-  }
-
-  if (loadError) {
-    return (
-      <section className="task-page">
-        <ErrorState error={loadError} onRetry={loadData} />
+        {loading ? <LoadingState variant="rows" /> : <ErrorState error={loadError} onRetry={loadData} />}
       </section>
     );
   }
@@ -69,5 +62,10 @@ export default function TaskManagementPage({ role = "member", VoiceRecorder }) {
     );
   }
 
-  return <div className="task-page-admin">{content}</div>;
+  return (
+    <div className="task-page-admin">
+      {content}
+      <TaskGroups selection={selection} actions={taskActions} feedback={feedback} />
+    </div>
+  );
 }

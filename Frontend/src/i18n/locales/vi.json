@@ -326,7 +326,7 @@
         "members": "Thành viên dòng họ",
         "pending": "Đang chờ duyệt",
         "fund": "Tổng tiền trong quỹ",
-        "tasks": "Nhiệm vụ active",
+        "tasks": "Việc chưa hoàn thành",
         "accounts": "Tài khoản dòng họ"
       },
       "messages": {
@@ -461,7 +461,7 @@
         }
       },
       "messages": {
-        "loadError": "Không thể tải thành viên từ database",
+        "loadError": "Không thể tải danh sách thành viên",
         "loadRelationError": "Không thể tải quan hệ thành viên",
         "createSuccess": "Đã tạo thành viên mới.",
         "createError": "Không thể tạo thành viên",
@@ -1895,7 +1895,7 @@
       "folders": {
         "title": "Chọn tệp để xem tài khoản",
         "subtitle": "Chọn “Tài khoản quản trị viên” hoặc một dòng họ để mở danh sách tài khoản bên trong.",
-        "searchPlaceholder": "Tìm kiếm dòng họ hoặc tài khoản quản trị viên...",
+        "searchPlaceholder": "Tìm dòng họ hoặc quản trị viên",
         "adminFolder": "Tài khoản quản trị viên",
         "adminSubtitle": "Tài khoản quản trị hệ thống",
         "allFolder": "Tất cả dòng họ",
@@ -1907,7 +1907,7 @@
         "folderTitle": "Tệp tài khoản: {{name}}",
         "adminNote": "Đang xem riêng các tài khoản quản trị viên của hệ thống.",
         "generalNote": "Đang xem tài khoản thuộc tệp đã chọn. Có thể tìm kiếm, thêm, sửa hoặc xóa tài khoản bên dưới.",
-        "searchPlaceholder": "Tìm theo tên, email hoặc dòng họ...",
+        "searchPlaceholder": "Tên, email hoặc dòng họ",
         "filterRoleAll": "Tất cả vai trò"
       },
       "table": {
@@ -3913,7 +3913,7 @@
     },
     "ai": {
       "title": "Trợ lý AI",
-      "text": "Hỏi quan hệ (\"Cha của Đinh Viết Lâm là ai?\"), ngày giỗ sắp tới, hoặc nhờ \"Nhắc tôi giỗ ông nội ngày 15/3 âm lịch\" rồi bấm \"Thêm vào lịch\"."
+      "text": "Hỏi quan hệ (\"Cha của … là ai?\"), ngày giỗ sắp tới, hoặc nhờ \"Nhắc tôi giỗ ông nội ngày 15/3 âm lịch\" rồi bấm \"Thêm vào lịch\"."
     },
     "shortcuts": {
       "title": "Phím tắt",
