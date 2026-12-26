@@ -5,6 +5,7 @@
 //   'all'       mọi lượt gọi đều tính (mặc định).
 //   'failures'  chỉ lượt bị từ chối (4xx) mới tính. Lượt gọi được giữ chỗ ngay khi vào và trả lại khi
 //               phản hồi không phải 4xx, nên gửi song song nhiều lượt cũng không vượt được hạn mức.
+//               failureStatuses: [401] thì chỉ các mã đó mới tính, lỗi 4xx khác được trả lại lượt.
 // resetOnSuccess: phản hồi 2xx xóa luôn bộ đếm của khóa đó (đăng nhập đúng thì quên các lần gõ sai).
 const { createCache } = require('../platform/cache');
 const { clientKey } = require('./clientAddress');
@@ -28,6 +29,7 @@ function rejectionBody(name, message, retryAfterSec) {
 
 function createRateLimit(options) {
     const { name, windowMs, max, keyGenerator = clientKey, count = 'all', resetOnSuccess = false } = options;
+    const isFailure = (status) => (options.failureStatuses ? options.failureStatuses.includes(status) : status >= 400 && status < 500);
     const message = options.message || DEFAULT_MESSAGE;
     const buckets = createCache(`rateLimit.${name}`, { max: MAX_BUCKETS });
 
@@ -62,7 +64,7 @@ function createRateLimit(options) {
             res.once('finish', () => {
                 const status = Number(res.statusCode) || 0;
                 if (resetOnSuccess && status >= 200 && status < 300) buckets.delete(key);
-                else if (count === 'failures' && !(status >= 400 && status < 500)) release(key);
+                else if (count === 'failures' && !isFailure(status)) release(key);
             });
         }
         return next();

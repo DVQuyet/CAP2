@@ -138,6 +138,9 @@ module.exports = {
         max: envNumber('CHAT_SEND_RATE_LIMIT_MAX', 120),
         keyGenerator: byAccount,
     }),
-    // Webhook thanh toán: chỉ tính lượt sai khóa bí mật, nên lượt hợp lệ của cổng thanh toán không bị chặn.
-    paymentWebhookRateLimit: createRateLimit({ name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures' }),
+    // Webhook thanh toán: chỉ tính lượt sai khóa bí mật (401). Giao dịch thật không khớp đơn trả 400/404, không được tính,
+    // nếu không cổng thanh toán sẽ bị chặn và đơn đã trả tiền không được ghi nhận.
+    paymentWebhookRateLimit: createRateLimit({
+        name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures', failureStatuses: [401],
+    }),
 };

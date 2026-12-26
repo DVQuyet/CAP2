@@ -139,6 +139,7 @@ test('thiếu email thì lớp theo email bỏ qua, lớp theo IP vẫn đếm',
 test('webhook thanh toán: chỉ lượt sai khóa mới tính', () => {
     const limiter = rateLimits.paymentWebhookRateLimit;
     for (let i = 0; i < 200; i += 1) assert.strictEqual(call(limiter, { ip: '10.9.0.1' }, 200).passed, true);
+    for (let i = 0; i < 100; i += 1) assert.strictEqual(call(limiter, { ip: '10.9.0.1' }, i % 2 ? 400 : 404).passed, true, 'đúng khóa nhưng không khớp đơn');
     for (let i = 0; i < 30; i += 1) call(limiter, { ip: '10.9.0.2' }, 401);
     assert.strictEqual(call(limiter, { ip: '10.9.0.2' }, 401).res.statusCode, 429);
 });
