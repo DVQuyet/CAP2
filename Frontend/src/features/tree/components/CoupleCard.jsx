@@ -183,7 +183,7 @@ function CoupleCard({
         onPath={orderedHalves[0].onPath}
         directLineage={orderedHalves[0].directLineage}
         hasChildren={orderedHalves[0].lineage?.hasDescendants}
-        descendantCount={orderedHalves[0].lineage?.descendantIds?.length}
+        descendantCount={orderedHalves[0].descendantsCollapsed ? orderedHalves[0].lineage?.descendantIds?.length : 0}
         hasAncestors={orderedHalves[0].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[0].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[0].ancestorsCollapsed}
@@ -203,7 +203,7 @@ function CoupleCard({
         onPath={orderedHalves[1].onPath}
         directLineage={orderedHalves[1].directLineage}
         hasChildren={orderedHalves[1].lineage?.hasDescendants}
-        descendantCount={orderedHalves[1].lineage?.descendantIds?.length}
+        descendantCount={orderedHalves[1].descendantsCollapsed ? orderedHalves[1].lineage?.descendantIds?.length : 0}
         hasAncestors={orderedHalves[1].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[1].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[1].ancestorsCollapsed}

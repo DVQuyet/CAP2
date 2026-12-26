@@ -1,5 +1,6 @@
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds } from "../utils/treeFilter.js";
 import { asArray, toInt } from "./geometry.js";
+import { createLineageLookup } from "./lineageLookup.js";
 
 // Hai danh sách chỉ khác vị trí thẻ (vừa kéo xong): quan hệ, đời, trực hệ không đổi nên không phải tính lại.
 export function sameLineage(before, after) {
@@ -63,21 +64,7 @@ export function directLineageIds(people, families, childRows) {
 }
 
 export function lineageControls(people, families, childRows) {
-  const indexes = buildFamilyIndexes(people, families, childRows);
-  const map = new Map();
-  people.forEach((person) => {
-    const id = Number(person.id);
-    if (!Number.isFinite(id)) return;
-    const ancestorIds = Array.from(getAncestorIds(id, indexes)).map(Number).filter(Number.isFinite);
-    const descendantIds = Array.from(getDescendantIds(id, indexes)).map(Number).filter(Number.isFinite);
-    map.set(id, {
-      ancestorIds,
-      descendantIds,
-      hasAncestors: ancestorIds.length > 0,
-      hasDescendants: descendantIds.length > 0,
-    });
-  });
-  return map;
+  return createLineageLookup(buildFamilyIndexes(people, families, childRows));
 }
 
 export function bloodLineIds(families, directLineagePersonIds, founderIds) {
