@@ -4,16 +4,18 @@ const success = body => ({ body });
 const created = body => ({ status: 201, body });
 const failure = (status, message) => ({ status, body: { success: false, message } });
 
-// Mỗi nghiệp vụ tự quyết định thời điểm bắt đầu và commit.
+// release() cho nghiệp vụ trả kết nối sớm (sau commit, trước khi gửi thông báo); đã trả thì không rollback nữa.
 async function withManagerConnection(run, onError) {
-    const connection = await db.getConnection();
+    let connection;
+    const release = () => { connection?.release(); connection = null; };
     try {
-        return await run(connection);
+        connection = await db.getConnection();
+        return await run(connection, release);
     } catch (error) {
-        try { await connection.rollback(); } catch (_) {}
+        if (connection) await connection.rollback().catch(err => console.error('manager rollback', err));
         return onError(error);
     } finally {
-        connection.release();
+        release();
     }
 }
 

@@ -25,6 +25,7 @@ async function updateMemberRelations(req, res) {
         const result = await relations.updateMemberRelations(req.user, req.params.id, req.body);
         return send(res, result);
     } catch (error) {
+        if (error instanceof RelationError) return send(res, relations.relationFailure(error.relationResult));
         console.error('updateMemberRelations error:', error);
         res.status(500).json({ success: false, message: 'Lỗi lưu quan hệ' });
     }
@@ -47,7 +48,7 @@ async function createTemporaryTreeEditKey(req, res) {
         return send(res, result);
     } catch (error) {
         console.error('createTemporaryTreeEditKey error:', error);
-        return res.status(500).json({ success: false, message: 'Loi tao temporary edit key' });
+        return res.status(500).json({ success: false, message: 'Lỗi tạo khóa chỉnh sửa tạm thời' });
     }
 }
 
@@ -57,7 +58,7 @@ async function getActiveTreeEditKeys(req, res) {
         return send(res, result);
     } catch (error) {
         console.error('getActiveTreeEditKeys error:', error);
-        return res.status(500).json({ success: false, message: 'Loi lay danh sach temporary edit key' });
+        return res.status(500).json({ success: false, message: 'Lỗi lấy danh sách khóa chỉnh sửa tạm thời' });
     }
 }
 
@@ -117,10 +118,9 @@ async function restoreArchivedMember(req, res) {
 
 async function createMember(req, res) {
     try {
-        const result = await members.createMember(req.user, req.body);
-        const response = send(res, result);
-        if (result.body.code !== 'WEAK_PASSWORD') return response;
+        return send(res, await members.createMember(req.user, req.body));
     } catch (error) {
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         console.error('createMember error:', error);
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({ success: false, message: 'Email đã tồn tại trong hệ thống' });

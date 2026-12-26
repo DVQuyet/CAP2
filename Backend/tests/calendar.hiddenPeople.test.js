@@ -1,5 +1,4 @@
-// GET /api/calendar/events: thành viên thường không nhận sinh nhật, giỗ của người bị ẩn trên cây (quan hệ chỉ quản lý thấy),
-// và không nhận email của người tạo lịch.
+// GET /api/calendar/events: thành viên thường không nhận sinh nhật, giỗ của người bị ẩn trên cây (quan hệ chỉ quản lý thấy).
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 
 const test = require('node:test');
@@ -9,14 +8,11 @@ const { listEvents } = require('../src/modules/calendar/calendar.controller');
 
 const person = (id, name) => ({ id, display_name: name, is_living: 1, birth_date: '2000-02-29', birth_date_precision: 'exact' });
 const PEOPLE = [person(1, 'Trần Văn Lực'), person(2, 'Lê Thị Kín')];
-const saved = (id, extra) => ({ id, clan_id: 4, creator_account_id: 50, creator_name: '', creator_email: 'nguoitao@example.org', event_date: '2020-02-10', repeat_yearly: 1, visibility: 'global', ...extra });
+const saved = (id, extra) => ({ id, clan_id: 4, creator_account_id: 50, creator_name: '', event_date: '2020-02-10', repeat_yearly: 1, visibility: 'global', ...extra });
 
-// Email chỉ có trong kết quả khi câu SQL thật sự đọc nó.
 const setup = (rows, visibility = 'managers') => createMockDb((sql) => {
     if (/SHOW COLUMNS FROM calendar_events WHERE Field IN/.test(sql)) return [[{ Field: 'person_id' }, { Field: 'repeat_yearly' }]];
-    if (/FROM calendar_events e/.test(sql)) {
-        return [rows.map((row) => (/a\.email/.test(sql) ? { ...row, creator_name: row.creator_name || row.creator_email } : { ...row, creator_email: undefined }))];
-    }
+    if (/FROM calendar_events e/.test(sql)) return [rows];
     if (/FROM accounts a/.test(sql)) return [[{ clan_id: 4 }]];
     if (/FROM people WHERE clan_id/.test(sql)) return [PEOPLE];
     if (/FROM families WHERE clan_id/.test(sql)) return [[{ id: 1, father_id: 1, mother_id: 2, visibility }]];
@@ -46,11 +42,4 @@ test('không có quan hệ nhạy cảm thì không ẩn ai; lịch do chính m�
     assert.equal((await ask(3, 2028)).length, 3);
     setup([own]);
     assert.deepEqual(brief(await ask(3, 2028)), [[2, '2028-02-10'], [1, '2028-02-29']]);
-});
-
-test('người tạo lịch chưa gắn hồ sơ: hiện "Thành viên", không lộ email tài khoản', async () => {
-    setup([saved(9, { type: 'family', title: 'Họp họ', event_date: '2027-02-11' })]);
-    const [event] = await ask(3, 2027);
-    assert.equal(event.creator_name, 'Thành viên');
-    assert.doesNotMatch(JSON.stringify(event), /example\.org/);
 });

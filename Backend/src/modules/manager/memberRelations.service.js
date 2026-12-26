@@ -1,4 +1,4 @@
-const { db, fetchPeopleLabelsMap, fmtSqlDate, parseNullableId } = require('./common.service');
+const { fetchPeopleLabelsMap, fmtSqlDate, parseNullableId } = require('./common.service');
 const { assertCanManageAccount } = require('./managerClan.service');
 const { success, failure } = require('./managerOperation.service');
 const {
@@ -7,7 +7,7 @@ const {
     getChildBloodline,
     getOwnedFamilyRelations,
 } = require('../genealogy/familyRelation.service');
-const { relationResultPayload, successExtras } = require('../genealogy/relationCommand.service');
+const { RelationError, withRelationTransaction, relationResultPayload, successExtras } = require('../genealogy/relationCommand.service');
 
 function relationFailure(result) {
     return { status: result?.requiresConfirmation ? 409 : 400, body: relationResultPayload(result) };
@@ -74,8 +74,8 @@ async function getMemberRelations(user, id) {
                 children: (family.children_ids || []).map((cid) => ({
                     person_id: cid,
                     id: cid,
-                    name: labelMap.get(cid) || `Ho so #${cid}`,
-                    display_name: labelMap.get(cid) || `Ho so #${cid}`,
+                    name: labelMap.get(cid) || `Hồ sơ #${cid}`,
+                    display_name: labelMap.get(cid) || `Hồ sơ #${cid}`,
                 })),
             })),
             is_married: Boolean(marriage.spouse_id),
@@ -86,27 +86,22 @@ async function getMemberRelations(user, id) {
 async function updateMemberRelations(user, id, body) {
     const targetAccountId = Number(id);
     const mode = String(body.mode || '').toLowerCase();
-    const gate = await assertCanManageAccount({ user }, targetAccountId);
-    if (!gate.ok) return failure(gate.status, gate.message);
-    const { context } = gate;
-
-    let relationResult = null;
-    if (mode === 'bloodline') {
-        const parentFatherId = parseNullableId(body.parent_father_id);
-        const parentMotherId = parseNullableId(body.parent_mother_id);
-        relationResult = await applyBloodlineForPerson(context.person_id, context.clan_id, parentFatherId, parentMotherId, db, {
-            ...body,
-            user,
-            permissionScope: 'all',
-        });
-        if (!relationResult.ok) return relationFailure(relationResult);
-    } else if (mode === 'marriage') {
-        relationResult = await applyMarriageRelationsForPerson({ ...context, user, permissionScope: 'all' }, body);
-        if (!relationResult.ok) return relationFailure(relationResult);
-    } else {
-        return failure(400, 'mode phải là bloodline hoặc marriage');
-    }
-
+    if (!['bloodline', 'marriage'].includes(mode)) return failure(400, 'mode phải là bloodline hoặc marriage');
+    const saved = await withRelationTransaction(null, async connection => {
+        const gate = await assertCanManageAccount({ user }, targetAccountId, connection);
+        if (!gate.ok) return failure(gate.status, gate.message);
+        const { context } = gate;
+        const options = { user, permissionScope: 'all' };
+        const relationResult = mode === 'bloodline'
+            ? await applyBloodlineForPerson(context.person_id, context.clan_id,
+                parseNullableId(body.parent_father_id), parseNullableId(body.parent_mother_id),
+                connection, { ...body, ...options })
+            : await applyMarriageRelationsForPerson({ ...context, ...options, connection }, body);
+        if (!relationResult.ok) throw new RelationError(relationResult);
+        return { context, relationResult };
+    });
+    if (saved.status) return saved;
+    const { context, relationResult } = saved;
     const bloodline = await getChildBloodline(context.person_id);
     const marriage = await getOwnedFamilyRelations(context.person_id);
     return success({

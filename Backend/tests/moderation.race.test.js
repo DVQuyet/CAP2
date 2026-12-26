@@ -11,7 +11,7 @@ const TARGET = {
 };
 
 // DB giả giữ trạng thái của mục: UPDATE có điều kiện 'pending' chỉ trúng khi mục còn chờ duyệt.
-function fixture(initial = 'pending') {
+function fixture(initial = 'pending', { failNotification = false } = {}) {
     const state = { status: initial };
     const mock = createMockDb((sql) => {
         if (/^UPDATE (accounts|posts|people|family_memories)/.test(sql)) {
@@ -19,7 +19,10 @@ function fixture(initial = 'pending') {
             state.status = 'done';
             return [{ affectedRows: 1 }];
         }
-        if (/^INSERT INTO notifications/.test(sql)) return [{ insertId: 1 }];
+        if (/^INSERT INTO notifications/.test(sql)) {
+            if (failNotification) throw new Error('lỗi ghi thông báo');
+            return [{ insertId: 1 }];
+        }
         if (/^SHOW COLUMNS/.test(sql)) return [[{ Field: 'visibility' }, { Field: 'scheduled_publish_at' }]];
         if (/^SELECT p.clan_id FROM accounts/.test(sql)) return [[{ clan_id: 7 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', account_limit: 10 }]];
@@ -66,5 +69,18 @@ for (const [label, approve, reject] of PAIRS) {
         const sent = [];
         assert.equal((await run(reject, sent)).statusCode, 409);
         assert.deepEqual(sent, []);
+    });
+}
+
+for (const handler of [moderation.approveProfileUpdate, moderation.rejectProfileUpdate]) {
+    test(`${handler.name}: đã ghi kết quả mà lỗi thông báo thì vẫn trả 200`, async (t) => {
+        const log = t.mock.method(console, 'error', () => {});
+        fixture('pending', { failNotification: true });
+        const sent = [];
+        const res = await run(handler, sent);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.success, true);
+        assert.deepEqual(sent, []);
+        assert.equal(log.mock.callCount(), 1);
     });
 }

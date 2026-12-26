@@ -77,7 +77,6 @@ const loadFreshCalendar = () => {
 };
 const reqFor = (body) => ({ user: { id: 9, role_name: 'member' }, body, query: {}, app: { locals: {} } });
 const mockCreateDb = ({ hasColumns, personInClan = true }) => createMockDb(async (sql) => {
-    if (/^SHOW COLUMNS FROM calendar_events LIKE/.test(sql)) return [hasColumns ? [{ Field: 'x' }] : []];
     if (/^SHOW COLUMNS FROM calendar_events WHERE/.test(sql)) return [hasColumns ? [{ Field: 'person_id' }, { Field: 'repeat_yearly' }] : []];
     if (/FROM accounts a/.test(sql)) return [[{ account_id: 9, clan_id: 13 }]];
     if (/^SELECT id FROM people WHERE id = \? AND clan_id = \?/.test(sql)) return [personInClan ? [{ id: 3 }] : []];

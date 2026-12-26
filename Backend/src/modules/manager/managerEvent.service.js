@@ -1,3 +1,4 @@
+const { tryDelivery } = require('./notification.service');
 const { parseOptionalPositiveInt } = require('./common.service');
 const { ensureManagerEventScheduleColumns, normalizeManagerEventDates } = require('./event.service');
 const { ensureTaskTables } = require('./task.service');
@@ -61,18 +62,15 @@ async function createManagerEvent(user, body, enqueueNotification) {
     }
 
     const [result] = await events.insertEvent(clanId, { title, eventDate, startDate, endDate, description });
-    const notificationResult = enqueueNotification({
-        clanId,
-        eventId: result.insertId,
-        title,
-        description,
-        startDate,
+    const notificationResult = await tryDelivery('yêu cầu gửi thông báo sự kiện', () => enqueueNotification({
+        clanId, eventId: result.insertId, title, description, startDate,
         endDate: endDate || startDate,
-    });
+    })) || { queued: false };
 
     return success({
         success: true,
-        message: 'Đã tạo sự kiện. Hệ thống đang gửi thông báo và email cho thành viên dòng họ trong nền.',
+        message: notificationResult.queued ? 'Đã tạo sự kiện. Hệ thống đang gửi thông báo và email cho thành viên dòng họ trong nền.'
+            : 'Đã tạo sự kiện nhưng chưa thể gửi thông báo.',
         event_id: result.insertId,
         notifications: notificationResult,
     });
@@ -109,18 +107,18 @@ async function deleteManagerEvent(conn, user, params, query, body) {
     const eventId = parseOptionalPositiveInt(params.id);
     if (!eventId) return failure(400, 'ID sự kiện không hợp lệ');
 
-    let clanFilter = null;
-    if (isManager(user)) {
-        clanFilter = await getManagerClanId(user.id);
-        if (clanFilter == null) return failure(404, 'Không xác định được clan của manager');
-    } else {
-        clanFilter = parseOptionalPositiveInt(query.clan_id || body?.clan_id);
-    }
-
-    const [rows] = await events.findEvent(conn, eventId, clanFilter);
-    if (!rows.length) return failure(404, 'Không tìm thấy sự kiện trong phạm vi quản lý');
-
     await conn.beginTransaction();
+    const clanFilter = isManager(user) ? await getManagerClanId(user.id, conn)
+        : parseOptionalPositiveInt(query.clan_id || body?.clan_id);
+    if (isManager(user) && clanFilter == null) {
+        await conn.rollback();
+        return failure(404, 'Không xác định được dòng họ của người quản lý');
+    }
+    const [rows] = await events.findEvent(conn, eventId, clanFilter);
+    if (!rows.length) {
+        await conn.rollback();
+        return failure(404, 'Không tìm thấy sự kiện trong phạm vi quản lý');
+    }
     await events.deleteEvent(conn, eventId);
     await conn.commit();
     return success({ success: true, message: 'Đã xóa sự kiện' });

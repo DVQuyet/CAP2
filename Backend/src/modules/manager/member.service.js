@@ -9,6 +9,7 @@ const {
     buildTreeEditMemberName,
     createTemporaryTreeEditKeyRecord,
     ensureCanAddAccount,
+    ensureCanAddPerson,
     ensureMemberTreeEditKeysTable,
     fmtSqlDate,
     normalizeTreeEditKeyMemberIds,
@@ -37,6 +38,7 @@ const {
     loadTreeEditKeyTargets,
     resolveManagedClanId,
 } = require('./managerClan.service');
+const { clanMoveError } = require('../genealogy/clanMove.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
 
@@ -70,7 +72,7 @@ async function getAllMembers(user) {
 async function createTemporaryTreeEditKey(user, body) {
     const memberAccountIds = normalizeTreeEditKeyMemberIds(body);
     if (!memberAccountIds.length) {
-        return failure(400, 'member_account_ids khong hop le');
+        return failure(400, 'Danh sách tài khoản thành viên không hợp lệ');
     }
 
     const targetResult = await loadTreeEditKeyTargets({ user }, memberAccountIds);
@@ -114,7 +116,7 @@ async function getActiveTreeEditKeys(user, params, query) {
     await ensureMemberTreeEditKeysTable();
     const clanId = await resolveManagedClanId({ user, params, query });
     if (clanId == null) {
-        return failure(404, 'Khong xac dinh duoc dong ho can quan ly');
+        return failure(404, 'Không xác định được dòng họ cần quản lý');
     }
     const [rows] = await members.listActiveTreeEditKeys(clanId);
     return success({
@@ -132,25 +134,14 @@ async function getActiveTreeEditKeys(user, params, query) {
     });
 }
 
-async function resolveNewMemberClan(user, bodyClanId) {
-    let clanId;
-    if (isManager(user)) {
-        clanId = await getManagerClanId(user.id);
-        if (clanId == null) {
-            return failure(404, 'Không xác định được clan của manager');
-        }
-    } else {
-        const cid = Number(bodyClanId);
-        if (!Number.isFinite(cid)) {
-            return failure(400, 'Admin cần gửi clan_id (mã dòng họ)');
-        }
-        const [crows] = await members.findClan(cid);
-        if (!crows.length) {
-            return failure(400, 'clan_id không tồn tại');
-        }
-        clanId = cid;
+// Khóa dòng họ trước khi đếm để hai lượt thêm cùng lúc không cùng lọt qua giới hạn của gói.
+async function lockClanCapacity(conn, clanId, checks) {
+    const [clans] = await members.findClan(conn, clanId);
+    if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
+    for (const check of checks) {
+        const { ok, status, code, message, billing } = await check(clanId, conn);
+        if (!ok) throw new MemberUpdateError(status, { code, message, billing });
     }
-    return { clanId };
 }
 
 async function createMember(user, body) {
@@ -171,24 +162,6 @@ async function createMember(user, body) {
         return failure(400, 'Cần ít nhất họ hoặc tên');
     }
 
-    const scope = await resolveNewMemberClan(user, bodyClanId);
-    if (scope.status) return scope;
-    const { clanId } = scope;
-
-    if (shouldCreateAccount) {
-        const [emailRows] = await members.findByEmail(emailTrim);
-        if (emailRows.length) {
-            return failure(400, 'Email da ton tai trong he thong');
-        }
-
-        const accountLimitCheck = await ensureCanAddAccount(clanId);
-
-        if (!accountLimitCheck.ok) {
-            const { status, code, message, billing } = accountLimitCheck;
-            return { status, body: { success: false, code, message, billing } };
-        }
-    }
-
     const genRaw = generation === undefined || generation === null || String(generation).trim() === '' ? 1 : Number(generation);
     const gen = Number.isFinite(genRaw) && genRaw > 0 ? genRaw : 1;
 
@@ -203,38 +176,35 @@ async function createMember(user, body) {
 
     const displayName = buildDisplayNameFromPartsMgr(sn, mid, fn) || emailTrim;
 
-    const [personResult] = await members.insertPerson({ clanId, displayName, fn, mid, sn, gVal, bd, ht, gen, emailTrim });
-    const personId = personResult.insertId;
-
-    let accountId = null;
-
-    if (shouldCreateAccount) {
-        const hashedPassword = await bcrypt.hash(pwd, 10);
-        const [accResult] = await members.insertAccount(emailTrim, hashedPassword, personId);
-        accountId = accResult.insertId;
-    }
-
-    return created({
-        success: true,
-        message: 'Đã tạo thành viên mới (đã kích hoạt)',
-        account_id: accountId,
-        person_id: personId,
+    const dates = validatePersonLifeDates(bd, null);
+    if (!dates.ok) return { status: 400, body: { success: false, code: dates.code, message: dates.message } };
+    const hash = shouldCreateAccount ? await bcrypt.hash(pwd, 10) : null;
+    return withRelationTransaction(null, async conn => {
+        const clanId = isManager(user) ? await getManagerClanId(user.id, conn) : Number(bodyClanId);
+        if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được dòng họ của người quản lý' });
+        if (!Number.isFinite(Number(clanId))) throw new MemberUpdateError(400, { message: 'Vui lòng chọn dòng họ' });
+        await lockClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
+        if (shouldCreateAccount) {
+            const [existing] = await members.findByEmail(conn, emailTrim);
+            if (existing.length) throw new MemberUpdateError(400, { message: 'Email đã tồn tại trong hệ thống' });
+        }
+        const [person] = await members.insertPerson(conn, { clanId, displayName, fn, mid, sn, gVal, bd, ht, gen, emailTrim });
+        const [account] = hash ? await members.insertAccount(conn, emailTrim, hash, person.insertId) : [];
+        return created({
+            success: true,
+            message: 'Đã tạo thành viên mới (đã kích hoạt)',
+            account_id: account?.insertId ?? null,
+            person_id: person.insertId,
+        });
     });
 }
 
 async function getMemberDetail(user, id) {
     const targetAccountId = Number(id);
-    if (!Number.isFinite(targetAccountId)) {
-        return failure(400, 'account_id không hợp lệ');
-    }
-    const gate = await assertCanManageAccount({ user }, targetAccountId);
+    if (!Number.isFinite(targetAccountId)) return failure(400, 'Mã tài khoản không hợp lệ');
+    const gate = await assertCanManageAccount({ user }, targetAccountId, undefined, getManagedMemberFullContext);
     if (!gate.ok) return failure(gate.status, gate.message);
-
-    const full = await getManagedMemberFullContext(targetAccountId);
-    if (!full) {
-        return failure(404, 'Không tìm thấy thành viên');
-    }
-
+    const full = gate.context;
     const marriage = await getOwnedFamilyRelations(full.person_id);
     const bloodline = await getChildBloodline(full.person_id);
 
@@ -269,11 +239,7 @@ async function prepareAccountUpdate(conn, user, full, body) {
             throw new MemberUpdateError(400, { message: 'Trạng thái tài khoản không hợp lệ' });
         }
         if (status === 'active' && full.status !== 'active') {
-            const limit = await ensureCanAddAccount(full.clan_id);
-            if (!limit.ok) {
-                const { code, message, billing } = limit;
-                throw new MemberUpdateError(limit.status, { code, message, billing });
-            }
+            await lockClanCapacity(conn, full.clan_id, [ensureCanAddAccount]);
         }
         if (status !== full.status) fields.status = status;
     }
@@ -321,8 +287,10 @@ async function preparePersonUpdate(conn, user, full, body) {
     if (!dates.ok) throw new RelationError(dates);
     if (isAdmin(user) && has('clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
-        const [clans] = await members.findClan(person.clan_id, conn);
-        if (!clans.length) throw new MemberUpdateError(400, { message: 'clan_id không tồn tại' });
+        const [clans] = await members.findClan(conn, person.clan_id);
+        if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
+        const message = await clanMoveError(full.person_id, full.clan_id, person.clan_id, conn);
+        if (message) throw new MemberUpdateError(400, { message });
     }
     return person;
 }
