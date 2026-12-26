@@ -7,7 +7,7 @@ const { getAccountContext, canModifyClanContent } = require("./memberAccount.hel
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
 const { createMemory, updateMemory } = require("./memberMemory.repository");
 const { listMemoryReaders } = require("./memberMemory.service");
-const { getQuotaUsage, quotaExceededBy, quotaResponse } = require("./privateMemoryQuota.service");
+const { getQuotaUsage, quotaResponse, PrivateQuotaError, quotaGuard, rejectCreateForQuota } = require("./privateMemoryQuota.service");
 const {
   ensureFamilyMemoriesSchema,
   inferMemoryMediaType,
@@ -136,11 +136,6 @@ exports.createFamilyMemory = async (req, res) => {
     }
 
     const isPrivate = visibility === 'private';
-    if (isPrivate) {
-      const exceeded = await quotaExceededBy(req.user.id, { mediaId, mediaUrl });
-      if (exceeded) return quotaResponse(res, exceeded);
-    }
-
     // Riêng tư không ai khác đọc nên không qua duyệt; mở ra cho người khác sau này thì updateFamilyMemory đưa về hàng chờ.
     const roleId = Number(req.user?.role_id || context.role_id);
     const status = isPrivate || can({ role_id: roleId }, 'content.autoApprove') ? 'approved' : 'pending';
@@ -150,7 +145,9 @@ exports.createFamilyMemory = async (req, res) => {
       media_id: mediaId, media_url: mediaUrl || null, media_type: mediaType, mime_type: mimeType,
       original_filename: originalFilename, visibility, scheduled_publish_at: scheduledPublishAt,
       status, approved_by_account_id: status === 'approved' ? req.user.id : null,
-    }, readers);
+    }, readers, isPrivate ? quotaGuard(req.user.id, { mediaId, mediaUrl }) : null).catch((error) => error);
+    if (memoryId instanceof PrivateQuotaError) return rejectCreateForQuota(res, memoryId, req.user.id, { mediaId, mediaUrl });
+    if (memoryId instanceof Error) throw memoryId;
 
     if (status === "pending") {
       await notifyManagersAboutPendingApproval(req, {
@@ -266,10 +263,8 @@ exports.updateFamilyMemory = async (req, res) => {
     }
 
     const becomesPrivate = visibility === 'private' && memory.visibility !== 'private';
-    if (becomesPrivate) {
-      const exceeded = await quotaExceededBy(memory.author_account_id, { mediaId: memory.media_id, mediaUrl: memory.media_url });
-      if (exceeded) return quotaResponse(res, exceeded);
-    }
+    const beforeWrite = becomesPrivate
+      ? quotaGuard(memory.author_account_id, { mediaId: memory.media_id, mediaUrl: memory.media_url }) : null;
 
     const backToPending = needsReview(req.user, memory, { title, content, visibility });
     const leavesQueue = becomesPrivate && memory.status !== 'approved';
@@ -279,7 +274,10 @@ exports.updateFamilyMemory = async (req, res) => {
       sets.push("status = 'approved'", 'rejection_reason = NULL', 'approved_at = CURRENT_TIMESTAMP');
     }
 
-    await updateMemory(memoryId, sets, values, { clearReaders: visibility !== undefined && visibility !== 'selected' });
+    const failed = await updateMemory(memoryId, sets, values, { clearReaders: visibility !== undefined && visibility !== 'selected', beforeWrite })
+      .catch((error) => error);
+    if (failed instanceof PrivateQuotaError) return quotaResponse(res, failed.quota);
+    if (failed) throw failed;
     if (backToPending && memory.status !== 'pending') await notifyMemoryEdited(req, memory);
     return res.json({
       success: true,

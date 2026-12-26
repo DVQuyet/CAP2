@@ -25,8 +25,10 @@ async function findClanReaders(clanId) {
 }
 
 // Kỷ niệm và danh sách người được đọc ghi cùng nhau: thiếu danh sách thì kỷ niệm "chọn người" không ai mở được.
-function createMemory(memory, readers) {
+// beforeWrite(connection): kiểm chạy trong cùng transaction với lệnh ghi (vd hạn mức riêng tư); ném lỗi thì không ghi gì.
+function createMemory(memory, readers, beforeWrite = null) {
   return withRelationTransaction(null, async (connection) => {
+    if (beforeWrite) await beforeWrite(connection);
     const columns = Object.keys(memory);
     const approvedAt = memory.status === "approved" ? "CURRENT_TIMESTAMP" : "NULL";
     const [created] = await connection.query(
@@ -46,8 +48,9 @@ function createMemory(memory, readers) {
 }
 
 // Rời chế độ "chọn người đọc" thì bỏ luôn danh sách cũ, để lần sau chọn lại không vô tình mở cho người đã bị rút quyền.
-function updateMemory(memoryId, sets, values, { clearReaders }) {
+function updateMemory(memoryId, sets, values, { clearReaders, beforeWrite = null }) {
   return withRelationTransaction(null, async (connection) => {
+    if (beforeWrite) await beforeWrite(connection);
     await connection.query(
       `UPDATE family_memories SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [...values, memoryId]
     );
@@ -60,8 +63,11 @@ const PRIVATE_ATTACHMENT_SQL = `FROM family_memories fm
      LEFT JOIN media_files mf ON mf.id = fm.media_id
      WHERE fm.visibility = 'private' AND (fm.media_id IS NOT NULL OR COALESCE(fm.media_url, '') <> '')`;
 
-async function privateAttachmentUsage(accountId) {
-  const [[row]] = await db.query(
+// Khóa dòng tài khoản tới hết transaction: các yêu cầu ghi kỷ niệm riêng tư của cùng một tài khoản xếp hàng.
+const lockAccount = (connection, accountId) => connection.query('SELECT id FROM accounts WHERE id = ? FOR UPDATE', [accountId]);
+
+async function privateAttachmentUsage(accountId, executor = db) {
+  const [[row]] = await executor.query(
     `SELECT COUNT(*) AS files, COALESCE(SUM(mf.file_size_bytes), 0) AS bytes ${PRIVATE_ATTACHMENT_SQL} AND fm.author_account_id = ?`,
     [accountId]
   );
@@ -81,12 +87,12 @@ async function privateAttachmentUsageByClan(clanId) {
   return rows;
 }
 
-async function mediaFileSize(mediaId) {
-  const [[row]] = await db.query('SELECT file_size_bytes FROM media_files WHERE id = ? LIMIT 1', [mediaId]);
+async function mediaFileSize(mediaId, executor = db) {
+  const [[row]] = await executor.query('SELECT file_size_bytes FROM media_files WHERE id = ? LIMIT 1', [mediaId]);
   return Number(row?.file_size_bytes || 0);
 }
 
 module.exports = {
   createMemory, updateMemory, findClanReaders,
-  privateAttachmentUsage, privateAttachmentUsageByClan, mediaFileSize,
+  privateAttachmentUsage, privateAttachmentUsageByClan, mediaFileSize, lockAccount,
 };
