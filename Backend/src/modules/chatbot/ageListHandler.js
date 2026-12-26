@@ -3,7 +3,7 @@
 const relationshipEngine = require('./relationshipEngine');
 const { dateParts, isoDate, ageOf, birthYearOf } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
-const { canChiOf } = require('./zodiacHandler');
+const { canChiOf, canChiName } = require('./zodiacHandler');
 
 const MAX_LISTED = 30;
 const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
@@ -23,13 +23,14 @@ function matcherOf(filter, { reference, now, toLunar }) {
     case 'under': return (person) => age(person) < filter.value;
     case 'turning': return (person) => now.getFullYear() - year(person) === filter.value;
     case 'zodiac': return (person) => (lunarYearOf(person, toLunar) + 8) % 12 === filter.branch;
+    case 'same_branch': return (person) => (lunarYearOf(person, toLunar) - lunarYearOf(reference, toLunar)) % 12 === 0;
     case 'same_year': return (person) => year(person) === year(reference);
     case 'older': return (person) => year(person) < year(reference);
     default: return (person) => year(person) > year(reference);
     }
 }
 
-function headingOf(filter, { reference, now, self }) {
+function headingOf(filter, { reference, now, self, toLunar }) {
     const who = self ? 'bạn' : reference && relationshipEngine.personName(reference);
     const from = reference ? ` (sinh ${birthYearOf(reference)})` : '';
     switch (filter.type) {
@@ -37,6 +38,7 @@ function headingOf(filter, { reference, now, self }) {
     case 'under': return `dưới ${filter.value} tuổi`;
     case 'turning': return `tròn ${filter.value} tuổi trong năm ${now.getFullYear()} (tính theo năm sinh)`;
     case 'zodiac': return `tuổi ${BRANCHES[filter.branch]}`;
+    case 'same_branch': return `cùng con giáp với ${who} (tuổi ${canChiName(lunarYearOf(reference, toLunar))})`;
     case 'same_year': return `cùng năm sinh với ${who}${from}`;
     case 'older': return `lớn tuổi hơn ${who}${from}`;
     default: return `nhỏ tuổi hơn ${who}${from}`;
@@ -54,10 +56,10 @@ function describeAgeList(allPeople, filter, { reference = null, self = false, no
     const people = dated.filter(matches).sort((a, b) => isoDate(a.birth_date).localeCompare(isoDate(b.birth_date)) || a.id - b.id);
     const missing = living.length - dated.length;
     const note = missing ? ` (${missing} người còn sống chưa ghi ngày sinh nên không tính được.)` : '';
-    const heading = headingOf(filter, { reference, now, self });
+    const heading = headingOf(filter, { reference, now, self, toLunar });
     if (!people.length) return { answer: `Theo gia phả, hiện không có người còn sống nào ${heading}.${note}`, people };
     const listed = people.slice(0, MAX_LISTED).map((person) => {
-        const zodiac = filter.type === 'zodiac' ? `, ${canChiOf(lunarYearOf(person, toLunar)).split(' (')[0]}` : '';
+        const zodiac = filter.type === 'zodiac' || filter.type === 'same_branch' ? `, ${canChiOf(lunarYearOf(person, toLunar)).split(' (')[0]}` : '';
         return `${relationshipEngine.personName(person)} (sinh ${birthYearOf(person)}${zodiac})`;
     });
     const rest = people.length - listed.length;

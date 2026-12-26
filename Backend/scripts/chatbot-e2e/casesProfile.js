@@ -3,6 +3,7 @@
 // Người hỏi là thành viên thường: không câu nào được kể Lê Thị Kín (quan hệ nhạy cảm) hay địa chỉ của ai.
 const HIDDEN = /Lê Thị Kín|đường Kín/;
 const HOME = 'Quê quán';
+const AGE = 'Cùng tuổi, cùng con giáp';
 const ELEMENT = 'Mệnh theo năm sinh';
 
 const rows = [
@@ -29,6 +30,11 @@ const rows = [
     [ELEMENT, 'Lê Thị Kín mệnh gì?', /chưa tìm thấy/, 'người bị ẩn: không cho biết năm sinh, mệnh', /mệnh (?:Thổ|Kim)|1960/],
     [ELEMENT, 'Tôi hợp tuổi gì?', /không xem bói, xem hợp tuổi/, 'không bói toán'],
     [ELEMENT, 'Hôm nay ngày tốt không?', /không xem bói, xem hợp tuổi hay chọn ngày giờ/],
+
+    [AGE, 'Ai cùng con giáp với tôi?', /1 người còn sống cùng con giáp với bạn \(tuổi Giáp Tý\): Trần Thị Mai \(sinh 1984, Giáp Tý\)/, 'tính theo năm âm lịch'],
+    [AGE, 'ai cung con giap voi toi', /cùng con giáp với bạn/, 'không dấu'],
+    [AGE, 'Có ai sinh năm 1984 không?', /Có 1 người sinh năm 1984 theo gia phả: Trần Thị Mai/, 'trước đây đi tìm người tên "Ai Sinh Năm 1984"'],
+    [AGE, 'Những ai sinh năm 1960?', /chưa ghi ai sinh năm 1960/, 'người bị ẩn sinh năm này không được kể'],
 ];
 
 // Câu hỏi đích danh người bị ẩn thì câu trả lời "không tìm thấy" được nhắc lại tên người hỏi đã gõ.
