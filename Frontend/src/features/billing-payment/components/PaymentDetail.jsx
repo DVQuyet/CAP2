@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { getExpiryText } from "../model/billingExpiry.js";
 import { formatMoney } from "../model/billingPlans.js";
@@ -141,8 +142,11 @@ export function PaymentDialog({
   t, paymentDialog, setPaymentDialog, getPlanNameText, getPeriodText, getStatusText,
   checkCurrentPaymentStatus, paymentChecking,
 }) {
+  // Khung mã QR nằm phía trên danh sách gói: không cuộn tới thì bấm mua xong không thấy gì đổi.
+  const sectionRef = useRef(null);
+  useEffect(() => { sectionRef.current?.scrollIntoView({ block: "center" }); }, [paymentDialog.orderCode]);
   return (
-    <section className="billing-card billing-payment-dialog">
+    <section ref={sectionRef} className="billing-card billing-payment-dialog">
       <div className="billing-card-head">
         <div>
           <span className="billing-kicker">{t("billingPayment.paymentDialog.title")}</span>
