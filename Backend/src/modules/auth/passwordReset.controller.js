@@ -8,9 +8,11 @@ const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
 const { normalizeEmail } = require('../invitations/invitation.service');
+const { dummyPasswordHash } = require('./dummyPasswordHash');
 const { RESET_MAX_FAILED_ATTEMPTS, clearResetToken, ensurePasswordResetTokensTable, issueResetCode } = require('./passwordReset.service');
 
 const GENERIC_FORGOT_MSG = 'Nếu email đã đăng ký, bạn sẽ nhận mã xác nhận trong vài phút.';
+const WRONG_CODE_MSG = `Mã không đúng hoặc đã hết hạn. Nhập sai ${RESET_MAX_FAILED_ATTEMPTS} lần thì cần yêu cầu mã mới.`;
 
 exports.requestPasswordReset = async (req, res) => {
     const email = normalizeEmail(req.body?.email);
@@ -56,26 +58,18 @@ exports.resetPasswordWithCode = async (req, res) => {
             [email]
         );
         const token = tokRows[0];
-        if (!token) return res.status(400).json({ success: false, message: 'Mã không hợp lệ hoặc đã hết hạn.' });
-
-        if (new Date(token.expires_at) < new Date()) {
-            await clearResetToken(token.account_id);
-            return res.status(400).json({ success: false, message: 'Mã đã hết hạn. Yêu cầu gửi mã mới.' });
-        }
+        const expired = Boolean(token) && new Date(token.expires_at) < new Date();
+        if (expired) await clearResetToken(token.account_id);
 
         // Mã 6 số dễ dò: trừ lượt trước khi so, bằng một lệnh có điều kiện, để nhiều yêu cầu gửi cùng lúc không vượt số lần thử.
-        const [taken] = await db.query('UPDATE password_reset_tokens SET failed_attempts = failed_attempts + 1 WHERE account_id = ? AND code_hash = ? AND failed_attempts < ?', [token.account_id, token.code_hash, RESET_MAX_FAILED_ATTEMPTS]);
-        const ok = taken.affectedRows > 0 && await bcrypt.compare(code, token.code_hash);
-        if (!ok) {
-            const attempts = Number(token.failed_attempts || 0) + 1;
-            if (!taken.affectedRows || attempts >= RESET_MAX_FAILED_ATTEMPTS) {
-                return res.status(400).json({ success: false, message: 'Nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.' });
-            }
-            return res.status(400).json({
-                success: false,
-                message: `Mã xác nhận không đúng. Bạn còn ${RESET_MAX_FAILED_ATTEMPTS - attempts} lần thử.`,
-            });
+        let codeHash = null;
+        if (token && !expired) {
+            const [taken] = await db.query('UPDATE password_reset_tokens SET failed_attempts = failed_attempts + 1 WHERE account_id = ? AND code_hash = ? AND failed_attempts < ?', [token.account_id, token.code_hash, RESET_MAX_FAILED_ATTEMPTS]);
+            if (taken.affectedRows > 0) codeHash = token.code_hash;
         }
+        // Mọi trường hợp không đặt lại được đều trả một câu và đều so một lần: không cho biết email nào có tài khoản.
+        const matches = await bcrypt.compare(code, codeHash || dummyPasswordHash());
+        if (!codeHash || !matches) return res.status(400).json({ success: false, message: WRONG_CODE_MSG });
 
         if (rejectWeakPassword(res, newPassword, { email: token.account_email })) return; // email của tài khoản gắn mã
         const hashed = await bcrypt.hash(newPassword, 10);

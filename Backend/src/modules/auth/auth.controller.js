@@ -1,9 +1,9 @@
-const crypto = require('crypto');
 const db = require('../../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getJwtSecret, signMediaToken } = require('../../config/jwt');
 const { getRoleName } = require('../../config/roles');
+const { dummyPasswordHash } = require('./dummyPasswordHash');
 const { loginBlock } = require('./loginBlock.service');
 const { consumeOAuthCode } = require('./oauthCodeStore');
 const { verifyMeToken } = require('../../middleware/authMiddleware');
@@ -14,10 +14,6 @@ const {
     getAuthenticatedUser,
     verifySocialRegistrationToken,
 } = require('./socialAuth.service');
-
-// Mã băm giả (cùng độ khó với mã băm thật) để lần đăng nhập với email không tồn tại cũng tốn đúng một lần bcrypt.
-let dummyHash = null;
-const dummyPasswordHash = () => (dummyHash ||= bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10));
 
 let hasEnsuredArchivedMembersTable = false;
 async function ensureArchivedMembersTable() {
