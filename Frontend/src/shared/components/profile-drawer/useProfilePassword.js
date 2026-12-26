@@ -5,13 +5,12 @@ import { ensureMediaToken } from "../../../services/mediaToken";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 import { passwordPolicyMessage } from "../../utils/passwordPolicy";
 
+const EMPTY_PASSWORD_FORM = { current_password: "", new_password: "", confirm_password: "" };
+
 export default function useProfilePassword(profile, currentUser, setMessage, t) {
   const [savingPassword, setSavingPassword] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({
-    current_password: "",
-    new_password: "",
-    confirm_password: "",
-  });
+  const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM);
+  const resetPasswordForm = useCallback(() => setPasswordForm(EMPTY_PASSWORD_FORM), []);
 
   const updatePasswordField = useCallback((event) => {
     const { name, value } = event.target;
@@ -43,11 +42,7 @@ export default function useProfilePassword(profile, currentUser, setMessage, t) 
         await ensureMediaToken();
       }
 
-      setPasswordForm({
-        current_password: "",
-        new_password: "",
-        confirm_password: "",
-      });
+      setPasswordForm(EMPTY_PASSWORD_FORM);
 
       setMessage(t("shared.profile.passwordChanged"));
     } catch (error) {
@@ -57,5 +52,5 @@ export default function useProfilePassword(profile, currentUser, setMessage, t) 
     }
   }, [passwordForm, profile?.email, currentUser?.email, setMessage, t]);
 
-  return { passwordForm, savingPassword, updatePasswordField, savePassword };
+  return { passwordForm, savingPassword, updatePasswordField, savePassword, resetPasswordForm };
 }

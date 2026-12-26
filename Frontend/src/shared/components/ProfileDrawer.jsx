@@ -54,13 +54,13 @@ export default function ProfileDrawer({
     displayName, avatarUrl, savedAvatar, shownMessage, loading, profile, avatar,
     basicForm, setBasicForm, savingBasic, saveBasicInfo,
     contentForm, updateContentField, savingContent, submitProfileContent,
-    passwordForm, updatePasswordField, savingPassword, savePassword,
+    passwordForm, updatePasswordField, savingPassword, savePassword, requestClose,
   } = useProfileDrawer({ open, onClose, currentUser, setCurrentUser, t });
 
   if (!open) return null;
 
   return (
-    <div className="profile-drawer-layer" role="presentation" onMouseDown={onClose} data-no-translate="true">
+    <div className="profile-drawer-layer" role="presentation" onMouseDown={requestClose} data-no-translate="true">
       <aside
         className="profile-drawer-panel" ref={drawerRef} onKeyDown={handleDrawerKeyDown}
         role="dialog"
@@ -75,7 +75,7 @@ export default function ProfileDrawer({
           drawerTitle={drawerTitle}
           loading={loading}
           displayName={displayName}
-          onClose={onClose}
+          onClose={requestClose}
         />
 
         {shownMessage && <div className="profile-drawer-message">{shownMessage}</div>}
