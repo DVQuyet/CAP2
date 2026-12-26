@@ -136,12 +136,6 @@
     background: transparent;
 }
 
-.fte2 .fte-loading {
-    min-height: 0;
-    height: 100%;
-    color: var(--t-muted);
-}
-
 /* ===== Thanh công cụ máy tính ===== */
 .fte2-toolbar {
     display: flex;
@@ -818,11 +812,6 @@
     overflow: auto;
 }
 
-.fte2-sheetSection {
-    padding-top: 12px;
-    border-top: 1px solid var(--t-border);
-}
-
 .fte2-sheet .fte2-toolItem {
     min-height: 46px;
     font-size: var(--fs-base-plus);
@@ -853,17 +842,6 @@
 .fte2 .fte-workspace:has(.fte2-speedDial.is-open) .fte2-zoom {
     opacity: 0;
     pointer-events: none;
-}
-
-/* Dải màu bên trái theo giới tính; dâu/rể nhạt hơn người trực hệ. */
-
-.fte2-srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
 }
 
 /* ===== Dải thế hệ ===== */
