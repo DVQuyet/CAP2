@@ -15,7 +15,6 @@ const memory = (id, title, extra = {}) => ({ id, clan_id: 3, author_account_id: 
 function setup(t, dbOffsetHours, now = '2026-12-26T03:00:00Z') {
     t.mock.timers.enable({ apis: ['Date'], now: new Date(now) });
     const state = seedTwoClans(createSqliteDb({ dbOffsetHours }));
-    state.sqlite.exec('ALTER TABLE people ADD COLUMN branch TEXT');
     // Đồ thị quan hệ không liên quan ở đây: dòng họ không ẩn quan hệ nào.
     t.mock.method(relationshipEngine, 'loadClanGraph', async () => ({ people: new Map(), families: new Map(), adjacency: new Map() }));
     state.insert('family_memories',
