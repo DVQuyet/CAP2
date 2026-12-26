@@ -1,6 +1,10 @@
 const db = require("../../config/db");
 
+let schemaReady = false;
+
 const ensureFamilyMemoriesSchema = async () => {
+  if (schemaReady) return;
+
   await db.query(`
     CREATE TABLE IF NOT EXISTS family_memories (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -56,6 +60,8 @@ const ensureFamilyMemoriesSchema = async () => {
       CONSTRAINT fk_family_memory_readers_memory FOREIGN KEY (memory_id) REFERENCES family_memories(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  schemaReady = true;
 };
 
 const inferMemoryMediaType = (mimeType) => {
