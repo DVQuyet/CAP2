@@ -28,7 +28,12 @@ async function createAndEmitNotification(realtime, accountId, payload) {
         message: payload.message || "Bạn có cập nhật mới trong hệ thống.",
         link_url: payload.link_url || payload.linkUrl || "/member/submissions",
     };
-    const [result] = await moderation.insertNotification(accountId, notification);
+    // Kết quả duyệt đã ghi: lỗi thông báo mà trả 500 thì người duyệt bấm lại sẽ nhận 409.
+    const [result] = await moderation.insertNotification(accountId, notification).catch((error) => {
+        console.error('Lỗi ghi thông báo kết quả duyệt:', error);
+        return [];
+    });
+    if (!result) return;
     realtime.emitToAccount(accountId, "new_notification", {
         id: result.insertId,
         ...notification,
