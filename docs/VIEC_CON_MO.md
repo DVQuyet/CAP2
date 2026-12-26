@@ -86,6 +86,7 @@ Việc phải làm khi đưa lên bản thật nằm ở `TRIEN_KHAI_2026_12.md`
 | Hai người cùng sửa một hồ sơ trên cây: người lưu sau xóa thay đổi của người trước. `treePerson.service.js:252,296` (dòng 62) | 1 | S |
 | Hồ sơ được sửa đúng lúc quản lý bấm duyệt: có thể duyệt nội dung chưa xem. `moderation.repository.js:116-132` (dòng 63) | 2 | S |
 | **[BM]** Ảnh đại diện của người bị ẩn: thành viên cùng họ đoán đúng số vẫn mở được (mới). `mediaAccess.js:46-54` | 2 | S |
+| **[BM]** Tên người bị ẩn vẫn lộ với thành viên ở sổ quỹ và danh sách người nhận ghi âm (mới). `fundTransactions.repository.js:20-60`, `voice/backend/backendRoutes.js:526` | 2 | S |
 | **[BM]** Thứ tự vợ bị hụt số có thể gợi ra người bị ẩn (dòng 74) | 3 | S |
 | Hạn của khóa sửa cây so theo giờ của DB: DB và Backend khác múi giờ thì hết hạn sai lúc. `treeEditPermissions.js:115`, `member.repository.js:51` (dòng 70, 1268). Hạn lời mời cũng vậy (mới; `invitation.service.js:78`) | 2 | S |
 | Nhận lời mời không ghi mốc đổi mật khẩu (dòng 66) | 2 | S |
@@ -101,7 +102,7 @@ Việc phải làm khi đưa lên bản thật nằm ở `TRIEN_KHAI_2026_12.md`
 | Trang hồ sơ: lưu một ô làm mất nội dung chưa lưu ở ô khác; phản hồi muộn ghi tên người cũ vào phiên mới (dòng 201, 202) | 2 | S |
 | Trang tổng quan: chữ gõ thêm lúc đang lưu nhắc việc bị xóa (dòng 203) | 3 | S |
 | **[BM]** Mã đăng nhập lưu trong bộ nhớ trình duyệt; mã đăng ký mạng xã hội nằm trên đường dẫn (dòng 1050, 1079) | 2 | L |
-| Một số câu báo lỗi còn thiếu dấu ở `treeAccount`, `treeLayout`, `treeRelations`, `me`, `auth` (dòng 1269, phần còn lại) | 3 | S |
+| Một số câu báo lỗi còn thiếu dấu ở `treeAccount`, `treeLayout`, `treeRelations`, `treeEditPermissions`, `invitations`, `me`, `auth`, ghi âm (dòng 1269, phần còn lại) | 3 | S |
 
 ### B2. Cây gia phả
 
