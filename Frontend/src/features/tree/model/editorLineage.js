@@ -1,6 +1,12 @@
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds } from "../utils/treeFilter.js";
 import { asArray, toInt } from "./geometry.js";
 
+// Hai danh sách chỉ khác vị trí thẻ (vừa kéo xong): quan hệ, đời, trực hệ không đổi nên không phải tính lại.
+export function sameLineage(before, after) {
+  return before === after || (before.length === after.length
+    && before.every((person, index) => person.id === after[index].id && person.generation === after[index].generation));
+}
+
 export function relatedPersonIds(people, families, childRows, pathHighlight, selectedId, selectedType, selectedCoupleNode) {
   // Đang tô sáng đường quan hệ và chưa chọn gì: chỉ giữ người trên đường đi, mờ phần còn lại.
   if (pathHighlight && selectedId == null && !selectedCoupleNode) return pathHighlight.nodeIds;

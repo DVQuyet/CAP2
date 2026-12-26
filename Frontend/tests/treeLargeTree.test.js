@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { layoutPositions } from "../src/features/tree/utils/tree-editor/treeEditorOps.js";
 import { createAutoFitGuard } from "../src/features/tree/utils/tree-editor/autoFitGuard.js";
 import { anchorShift, focusPoint, visibleViewport } from "../src/features/tree/model/viewportFocus.js";
-import { countChildren } from "../src/features/tree/model/editorLineage.js";
+import { countChildren, sameLineage } from "../src/features/tree/model/editorLineage.js";
 import { computeExpandForTarget } from "../src/features/tree/utils/tree-editor/treeCollapse.js";
 import { getHiddenDescendantIds } from "../src/features/tree/utils/treeFilter.js";
 import { initialRenderWindow } from "../src/features/tree/utils/tree-editor/treeViewport.js";
@@ -98,6 +98,13 @@ test("mở đúng nhánh chứa người cần tới, kể cả dâu rể của 
 test("lần vẽ đầu đã có cửa sổ vẽ, không dựng cả cây", () => {
   assert.deepEqual(initialRenderWindow(0.5, { innerWidth: 1000, innerHeight: 800 }), { left: -2000, top: -1600, right: 4000, bottom: 3200 });
   assert.equal(initialRenderWindow(0.5, {}), null);
+});
+
+test("kéo thẻ không làm tính lại quan hệ; đổi đời, thêm bớt người thì tính lại", () => {
+  const people = [{ id: 1, generation: 1, tree_x: 0 }, { id: 2, generation: 2, tree_x: 0 }];
+  assert.equal(sameLineage(people, people.map((person) => ({ ...person, tree_x: 50 }))), true);
+  assert.equal(sameLineage(people, [people[0], { ...people[1], generation: 3 }]), false);
+  assert.equal(sameLineage(people, people.slice(0, 1)), false);
 });
 
 test("đếm con theo cha và mẹ", () => {

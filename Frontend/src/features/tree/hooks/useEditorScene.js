@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTreeSearch } from "./useTreeSearch";
 import { useTreeViewMode } from "./useTreeViewMode";
 import { useTreeRealtime } from "./useTreeRealtime";
@@ -7,10 +7,13 @@ import { buildCollapseStorageKey, resolveSelfPersonId } from "../utils/tree-edit
 import { computePathHighlight } from "../utils/treePathHighlight";
 import { useTreeScene } from "./useTreeScene";
 import { buildGenerationLanes } from "../model/editorGeometry.js";
-import { relatedPersonIds, countChildren, directLineageIds, lineageControls, bloodLineIds } from "../model/editorLineage.js";
+import { relatedPersonIds, countChildren, directLineageIds, lineageControls, bloodLineIds, sameLineage } from "../model/editorLineage.js";
 
 function useLineage(editor, displayNodes) {
-  const { people, canonicalTree, selectedId, selectedType, selectedCoupleId, pathHighlightIds } = editor;
+  const { canonicalTree, selectedId, selectedType, selectedCoupleId, pathHighlightIds } = editor;
+  const [knownPeople, setKnownPeople] = useState(editor.people);
+  const people = sameLineage(knownPeople, editor.people) ? knownPeople : editor.people;
+  if (people !== knownPeople) setKnownPeople(people);
   const selectedCoupleNode = useMemo(
     () => displayNodes.find((node) => node.id === selectedCoupleId) || null,
     [displayNodes, selectedCoupleId],
