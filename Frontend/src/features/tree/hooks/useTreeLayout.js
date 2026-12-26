@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { saveTreeLayoutAPI } from "../api";
 import { asArray, snap } from "../utils/tree-editor/treePersonUtils.js";
 import { clearCardSizes, clearLineRoutes, normalizeCardSize, normalizeLayoutObject, normalizeLayoutSettings } from "../utils/tree-editor/treeStorage";
@@ -26,31 +26,26 @@ function useLayoutSettings(editor) {
     [clan?.tree_style, layoutSettings?.tree_style],
   );
 
-  const [treeTitleLabel, setTreeTitleLabel] = useState(() => normalizeTreeTitleLabel(null));
-
-  const [treeStyle, setTreeStyle] = useState(() => databaseTreeStyle);
-
-  const [lineRoutes, setLineRoutes] = useState(() => ({
-    ...normalizeLayoutSettings(layoutSettings).line_routes,
-  }));
-  const [cardSizes, setCardSizes] = useState(() => ({
-    ...normalizeLayoutSettings(layoutSettings).card_sizes,
-  }));
-
-  useEffect(() => {
-    const normalizedSettings = normalizeLayoutSettings(layoutSettings);
-    setLineRoutes({
-      ...normalizedSettings.line_routes,
-    });
-    setCardSizes({
-      ...normalizedSettings.card_sizes,
-    });
-  }, [clan?.id, layoutSettings]);
-
-  useEffect(() => {
-    setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel || databaseTreeStyle.title_label));
+  // Chỉ thay bản đang chỉnh khi nguồn tương ứng đổi (đổi kiểu không xóa đường nối).
+  const [styleSource, setStyleSource] = useState(databaseTreeStyle);
+  const [treeTitleLabel, setTreeTitleLabel] = useState(databaseTreeStyle.titleLabel);
+  const [treeStyle, setTreeStyle] = useState(databaseTreeStyle);
+  if (styleSource !== databaseTreeStyle) {
+    setStyleSource(databaseTreeStyle);
+    setTreeTitleLabel(databaseTreeStyle.titleLabel);
     setTreeStyle(databaseTreeStyle);
-  }, [databaseTreeStyle]);
+  }
+
+  const clanId = clan?.id;
+  const [source, setSource] = useState({ clanId, layoutSettings });
+  const [lineRoutes, setLineRoutes] = useState(() => normalizeLayoutSettings(layoutSettings).line_routes);
+  const [cardSizes, setCardSizes] = useState(() => normalizeLayoutSettings(layoutSettings).card_sizes);
+  if (source.clanId !== clanId || source.layoutSettings !== layoutSettings) {
+    const normalized = normalizeLayoutSettings(layoutSettings);
+    setSource({ clanId, layoutSettings });
+    setLineRoutes(normalized.line_routes);
+    setCardSizes(normalized.card_sizes);
+  }
 
   const updateTreeStyle = useCallback((patch) => {
     setTreeStyle((current) => normalizeTreeStyle({ ...current, ...patch }));
@@ -116,7 +111,7 @@ function useRemoteLayout(editor, settings) {
 function useLayoutReset(editor, settings, queue) {
   const { onReload, layoutSettings, t, setStatus } = editor;
   const { setTreeTitleLabel, databaseTreeStyle, setTreeStyle, setLineRoutes, setCardSizes } = settings;
-  const { pendingLayoutRef, layoutFlushTimerRef } = queue;
+  const { resetPendingLayout } = queue;
   const resetLocalLayout = useCallback(() => {
     const removedKeys = clearFamilyTreeLocalStorage();
     const normalizedSettings = normalizeLayoutSettings(layoutSettings);
@@ -129,20 +124,12 @@ function useLayoutReset(editor, settings, queue) {
 
   const resetLayoutFromDatabase = useCallback(async () => {
     clearFamilyTreeLocalStorage();
-    pendingLayoutRef.current = {
-      nodes: new Map(),
-      lineRoutes: new Map(),
-      cardSizes: new Map(),
-    };
-    if (layoutFlushTimerRef.current) {
-      window.clearTimeout(layoutFlushTimerRef.current);
-      layoutFlushTimerRef.current = null;
-    }
+    resetPendingLayout();
     setTreeStyle(databaseTreeStyle);
     setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel));
     setStatus(t("tree.layoutStatus.reloading"));
     await onReload?.();
-  }, [databaseTreeStyle, layoutFlushTimerRef, onReload, pendingLayoutRef, setStatus, setTreeStyle, setTreeTitleLabel, t]);
+  }, [databaseTreeStyle, onReload, resetPendingLayout, setStatus, setTreeStyle, setTreeTitleLabel, t]);
 
   return { resetLocalLayout, resetLayoutFromDatabase };
 }
@@ -203,7 +190,7 @@ export function useTreeLayout(editor, view) {
   const { clan, onReload, t, people, canEditAll, setStatus, setSaving } = editor;
   const settings = useLayoutSettings(editor);
   const queue = useTreeLayoutQueue(editor);
-  const { layoutClientIdRef, flushLayoutChanges, enqueueLayoutChanges } = queue;
+  const { clientId, flushLayoutChanges, enqueueLayoutChanges } = queue;
   const { lineRoutes, cardSizes, treeStyle, treeTitleLabel } = settings;
   const applyRemoteLayoutUpdate = useRemoteLayout(editor, settings);
   useLayoutListeners(editor, queue, applyRemoteLayoutUpdate);
@@ -215,14 +202,14 @@ export function useTreeLayout(editor, view) {
         lineRoutes: nextLineRoutes,
         cardSizes: nextCardSizes,
         treeStyle: normalizeTreeStyle({ ...treeStyle, titleLabel: treeTitleLabel }),
-        clientLayoutId: layoutClientIdRef.current,
+        clientLayoutId: clientId,
       });
       return true;
     } catch (error) {
       setStatus(friendlyErrorMessage(error, t));
       return false;
     }
-  }, [people, lineRoutes, cardSizes, canEditAll, clan?.id, treeStyle, treeTitleLabel, layoutClientIdRef, setStatus, t]);
+  }, [people, lineRoutes, cardSizes, canEditAll, clan, treeStyle, treeTitleLabel, clientId, setStatus, t]);
 
   const saveLayoutToDatabase = useCallback(async () => {
     if (!canEditAll) {

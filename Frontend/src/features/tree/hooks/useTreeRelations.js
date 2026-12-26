@@ -11,11 +11,12 @@ function useRelationPicker(editor, dialogs) {
     setStatus, setConstraintNotice,
   } = editor;
   const { relationDialog, setRelationDialog, treeRelationPicker, setTreeRelationPicker } = dialogs;
+  const previewRelation = relationDialog?.relation;
   const requestRelationPreview = useCallback((targetId, options) => {
-    if (!selectedPerson || !relationDialog?.relation) return Promise.resolve(null);
-    const payload = buildLinkPayload(relationDialog.relation, selectedPerson, targetId, options || {}, canonicalTree.families, canonicalTree.childRows);
+    if (!selectedPerson || !previewRelation) return Promise.resolve(null);
+    const payload = buildLinkPayload(previewRelation, selectedPerson, targetId, options || {}, canonicalTree.families, canonicalTree.childRows);
     return payload ? previewRelationsAPI(payload) : Promise.resolve(null);
-  }, [canonicalTree.childRows, canonicalTree.families, relationDialog?.relation, selectedPerson]);
+  }, [canonicalTree.childRows, canonicalTree.families, previewRelation, selectedPerson]);
 
   const submitTreeRelationPick = useCallback((targetPerson) => {
     if (!treeRelationPicker || !targetPerson) return;

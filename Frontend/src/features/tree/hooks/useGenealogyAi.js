@@ -115,7 +115,8 @@ function useAiVoice(editor, draft) {
 }
 
 function useAiExtract(editor, draft) {
-  const { clan, t } = editor;
+  const { t } = editor;
+  const clanId = editor.clan?.id;
   const {
     genealogyAiPrompt, setGenealogyAiResult, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
     setGenealogyAiError, setGenealogyAiLoading,
@@ -134,10 +135,8 @@ function useAiExtract(editor, draft) {
       const result = await extractGenealogyAI({
         input_source: "text",
         prompt,
-        clan_id: clan?.id || null,
-        context: {
-          screen: "family_tree_editor",
-        },
+        clan_id: clanId || null,
+        context: { screen: "family_tree_editor" },
       });
       setGenealogyAiResult({
         members: Array.isArray(result?.members) ? result.members : [],
@@ -159,7 +158,7 @@ function useAiExtract(editor, draft) {
       setGenealogyAiLoading(false);
     }
   }, [
-    clan?.id, genealogyAiPrompt, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
+    clanId, genealogyAiPrompt, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
     setGenealogyAiError, setGenealogyAiLoading, setGenealogyAiResult, t,
   ]);
 }

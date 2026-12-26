@@ -16,7 +16,10 @@ function useMobilePanel() {
     if (typeof window === "undefined") return undefined;
 
     const mediaQuery = window.matchMedia(TREE_MOBILE_QUERY);
-    const syncMobileState = (event) => setIsTreeMobile(event.matches);
+    const syncMobileState = (event) => {
+      setIsTreeMobile(event.matches);
+      if (!event.matches) setMobileTreePanel(null);
+    };
 
     syncMobileState(mediaQuery);
     mediaQuery.addEventListener?.("change", syncMobileState);
@@ -25,12 +28,6 @@ function useMobilePanel() {
       mediaQuery.removeEventListener?.("change", syncMobileState);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isTreeMobile && mobileTreePanel) {
-      setMobileTreePanel(null);
-    }
-  }, [isTreeMobile, mobileTreePanel]);
 
   return { isTreeMobile, mobileTreePanel, setMobileTreePanel };
 }

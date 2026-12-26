@@ -37,7 +37,7 @@ export default function FamilyTreeEditor(props) {
   const ai = useGenealogyAi(editor, view);
   useCloseMobilePanel(editor, view, dialogs, ai);
 
-  const person = useTreePersonActions(editor, scene, audit);
+  const person = useTreePersonActions(editor, scene);
   const creation = useTreeCreatePerson(editor, view, dialogs);
   const relations = useTreeRelations(editor, dialogs);
   const exporting = useTreeExport(editor, view, layout, scene);
