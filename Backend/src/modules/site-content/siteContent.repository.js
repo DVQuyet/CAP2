@@ -1,5 +1,5 @@
 const db = require('../../config/db');
-const { SECTION_KEYS, CONTENT_COLUMNS } = require('./siteContent.fields');
+const { SECTION_KEYS, CONTENT_COLUMNS, itemTextColumns } = require('./siteContent.fields');
 
 const isMissingTable = (error) => error && (error.code === 'ER_NO_SUCH_TABLE' || /doesn't exist/i.test(error.message || ''));
 const isMissingColumn = (error) => error && (error.code === 'ER_BAD_FIELD_ERROR' || /unknown column/i.test(error.message || ''));
@@ -62,10 +62,31 @@ function groupBySection(items) {
     return map;
 }
 
-async function loadAll() {
+const listItems = async (columns) => {
+    const [items] = await db.query(`SELECT ${columns} FROM landing_items ORDER BY section_id ASC, sort_order ASC, id ASC`);
+    return items;
+};
+
+// Trang chủ chỉ cần biết bài tin có nội dung chi tiết hay không, không tải cả bài (MEDIUMTEXT) về rồi bỏ.
+const PUBLIC_ITEM_COLUMNS = [
+    'id', 'section_id', 'sort_order', 'is_visible', 'image_url', 'link_url', 'icon',
+    ...itemTextColumns.filter((column) => !CONTENT_COLUMNS.includes(column)),
+    `(${CONTENT_COLUMNS.map((column) => `COALESCE(LENGTH(${column}), 0) > 0`).join(' OR ')}) AS has_content`,
+].join(', ');
+
+async function listPublicItems() {
+    try {
+        return await listItems(PUBLIC_ITEM_COLUMNS);
+    } catch (error) {
+        // DB chưa chạy migration thêm cột content_*.
+        if (!isMissingColumn(error)) throw error;
+        return listItems('*');
+    }
+}
+
+async function loadAll({ forPublic = false } = {}) {
     const [sections] = await db.query('SELECT * FROM landing_sections ORDER BY sort_order ASC, id ASC');
-    const [items] = await db.query('SELECT * FROM landing_items ORDER BY section_id ASC, sort_order ASC, id ASC');
-    return { sections, grouped: groupBySection(items) };
+    return { sections, grouped: groupBySection(await (forPublic ? listPublicItems() : listItems('*'))) };
 }
 
 function findItem(id) {
