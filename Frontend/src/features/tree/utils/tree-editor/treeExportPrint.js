@@ -55,9 +55,19 @@ async function deflate(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function printPdf(pages, { fonts, title, signal, pause, onPage }) {
+// Mục lục bấm được của PDF: mỗi khối một mục theo số khối, chữ như dòng của khối đó ở tờ mục lục.
+// Bản nhiều tờ có tờ mục lục đứng đầu nên trang của khối lùi một; bản một tờ thì không.
+export function printOutline({ plan, labels }, t) {
+  const shift = plan.sheets.length > 1 ? 1 : 0;
+  return [...plan.blocks].sort((a, b) => a.number - b.number).map((block) => {
+    const name = block.person ? `${labels.name(block.person)} (${labels.years({ generation: block.person.generation }, true)})` : t("tree.export.compact.loose");
+    return { title: `${block.number}. ${name}`, page: block.page + shift };
+  });
+}
+
+async function printPdf(pages, { fonts, title, outline, signal, pause, onPage }) {
   const { parts } = await buildTextPdf(pages, {
-    fonts, title, deflate: typeof CompressionStream === "function" ? deflate : null,
+    fonts, title, outline, deflate: typeof CompressionStream === "function" ? deflate : null,
     onPage: async (index) => {
       throwIfAborted(signal);
       onPage?.(index);
@@ -84,7 +94,7 @@ export async function exportPrint(input) {
   const result = { missingPhotos: 0, sheets: 0, pages: print.count, scaleInfo: null, asImages: false };
   const pdf = options.format === TREE_EXPORT_FORMAT.PDF;
   if (pdf && canWriteText(pages, fonts)) {
-    const blob = await printPdf(pages, { fonts, title: print.caption.title, signal, pause, onPage: (index) => onProgress?.("sheet", 0.4 + (index / pages.length) * 0.55, { number: index + 1, total: pages.length }) });
+    const blob = await printPdf(pages, { fonts, title: print.caption.title, outline: printOutline(print, t), signal, pause, onPage: (index) => onProgress?.("sheet", 0.4 + (index / pages.length) * 0.55, { number: index + 1, total: pages.length }) });
     return { ...result, extension: "pdf", blob };
   }
   const builders = pages.map(({ page, ops }) => async () => ({ page, body: opsToSvg(ops, fonts.family) }));

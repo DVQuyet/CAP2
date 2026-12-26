@@ -5,7 +5,8 @@ import { deflateSync, inflateSync } from "node:zlib";
 import { buildTextPdf } from "../src/features/tree/model/export/pdfTextWriter.js";
 import { createPen, mixColor, opsToPdf, opsToSvg } from "../src/features/tree/model/export/printOps.js";
 import { printableText } from "../src/features/tree/model/export/ttfFont.js";
-import { canWriteText, composePrint, drawPrint } from "../src/features/tree/utils/tree-editor/treeExportPrint.js";
+import { pdfText } from "../src/features/tree/model/export/pdfWriter.js";
+import { canWriteText, composePrint, drawPrint, printOutline } from "../src/features/tree/utils/tree-editor/treeExportPrint.js";
 import { fonts, printInput, sceneOf } from "./fixtures/printHelpers.js";
 
 const pagesOf = (scene, options) => {
@@ -97,4 +98,103 @@ test("options: title, legend and background can be switched off, dark theme prin
   assert.ok(!bare.texts.includes("HỌ NGUYỄN") && !bare.texts.includes("Nam"));
   assert.equal(bare.paper, "#ffffff");
   assert.equal(texts({ paper: "a2" }, { treeStyle: { theme: "dark" } }).paper, "#f5f7fa");
+});
+
+// Đọc tệp như một trình đọc khó tính: bảng xref phải trỏ đúng byte đầu của từng đối tượng.
+const objectsOf = (bytes) => {
+  const text = bytes.toString("latin1");
+  const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(text)[1]);
+  const [head, count] = /^xref\n0 (\d+)\n/.exec(text.slice(start));
+  const table = text.slice(start + head.length, start + head.length + Number(count) * 20);
+  assert.equal(table.slice(0, 20), "0000000000 65535 f \n");
+  const objects = new Map();
+  for (let id = 1; id < Number(count); id += 1) {
+    const row = table.slice(id * 20, id * 20 + 20);
+    assert.match(row, /^\d{10} 00000 n \n$/, `dòng xref ${id}`);
+    const offset = Number(row.slice(0, 10));
+    assert.ok(text.startsWith(`${id} 0 obj\n<< `, offset), `đối tượng ${id} không nằm ở byte ${offset}`);
+    objects.set(id, text.slice(offset, text.indexOf("endobj\n", offset)));
+  }
+  assert.match(text, new RegExp(`trailer\n<< /Size ${count} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${start}\n%%EOF\n$`));
+  assert.equal([...text.matchAll(/^\d+ 0 obj$/gm)].length, Number(count) - 1);
+  return { text, objects };
+};
+const ref = (body, key) => Number(new RegExp(`/${key} (\\d+) 0 R`).exec(body)?.[1] ?? NaN);
+const twoPages = () => {
+  const [sheet] = pagesOf(sceneOf("manyWives"), { paper: "a4" });
+  return [sheet, sheet];
+};
+const fixed = { fonts, title: "Họ Nguyễn", date: new Date("2026-12-26T10:00:00Z") };
+
+test("pdf outline: none given, empty or all out of range leaves the file byte for byte the same", async () => {
+  const pages = twoPages();
+  const plain = joined(await buildTextPdf(pages, fixed));
+  assert.ok(!plain.toString("latin1").includes("/Outlines") && !plain.toString("latin1").includes("/PageMode"));
+  for (const outline of [[], null, undefined, [{ title: "Lạc", page: 2 }, { title: "Lạc", page: -1 }, { title: "Lạc", page: 0.5 }, { title: "Lạc" }]]) {
+    assert.ok(plain.equals(joined(await buildTextPdf(pages, { ...fixed, outline }))));
+  }
+  // Thêm mục lục chỉ đổi Catalog và nối đối tượng vào cuối: các trang, phông giữ nguyên từng byte.
+  const marked = joined(await buildTextPdf(pages, { ...fixed, outline: [{ title: "Khối 1", page: 1 }] }));
+  const [before, after] = [objectsOf(plain), objectsOf(marked)];
+  assert.equal(after.objects.size, before.objects.size + 2);
+  before.objects.forEach((body, id) => { if (id > 1) assert.equal(after.objects.get(id), body, `đối tượng ${id}`); });
+});
+
+test("pdf outline: /Outlines links every entry to a real page, xref matches the real byte offsets", async () => {
+  const titles = ["1. Nguyễn Văn Tổ (đời 1)", "2. Đặng Thị Ánh Nguyệt (đời 2)", "3. chưa nối với ai trên cây"];
+  const outline = [{ title: titles[0], page: 0 }, { title: "ngoài khoảng", page: 2 }, { title: titles[1], page: 1 }, { title: "số âm", page: -1 }, { title: titles[2], page: 1 }];
+  const { text, objects } = objectsOf(joined(await buildTextPdf(twoPages(), { ...fixed, outline })));
+  const kids = [.../\/Kids \[([^\]]+)\]/.exec(objects.get(2))[1].matchAll(/(\d+) 0 R/g)].map(([, id]) => Number(id));
+  assert.equal(kids.length, 2);
+  kids.forEach((id) => assert.match(objects.get(id), /\/Type \/Page /));
+  assert.equal([...text.matchAll(/\/Type \/Outlines/g)].length, 1);
+  assert.match(objects.get(1), /\/PageMode \/UseOutlines/);
+  const rootId = ref(objects.get(1), "Outlines");
+  const root = objects.get(rootId);
+  assert.match(root, /\/Type \/Outlines /);
+  assert.match(root, /\/Count 3 /);
+  // Đi theo /First rồi /Next tới /Last: đủ 3 mục, đúng thứ tự, mục ngoài khoảng đã bị bỏ.
+  const chain = [];
+  for (let id = ref(root, "First"); !Number.isNaN(id); id = ref(objects.get(id), "Next")) {
+    assert.ok(objects.has(id) && !chain.includes(id), `mục ${id}`);
+    chain.push(id);
+  }
+  assert.equal(chain.length, 3);
+  assert.equal(chain.at(-1), ref(root, "Last"));
+  assert.equal(objects.size, 3 + 10 + 2 * 2 + 1 + 3);
+  chain.forEach((id, index) => {
+    const body = objects.get(id);
+    assert.equal(ref(body, "Parent"), rootId);
+    assert.equal(ref(body, "Prev"), index ? chain[index - 1] : NaN);
+    assert.equal(/\/Title (<[0-9A-F]+>)/.exec(body)[1], pdfText(titles[index]));
+    assert.equal(Number(/\/Dest \[(\d+) 0 R \/Fit\]/.exec(body)[1]), kids[[0, 1, 1][index]]);
+  });
+  // Tiêu đề có dấu: UTF-16BE có BOM, đọc lại ra đúng chữ.
+  const hex = /\/Title <([0-9A-F]+)>/.exec(objects.get(chain[1]))[1];
+  assert.ok(hex.startsWith("FEFF"));
+  assert.equal(new TextDecoder("utf-16be").decode(Buffer.from(hex.slice(4), "hex")), titles[1]);
+  assert.ok(!text.includes("ngoài khoảng") && !text.includes(pdfText("ngoài khoảng")) && !text.includes(pdfText("số âm")));
+});
+
+test("pdf outline: one entry per block in block order, each on the page that shows it", async () => {
+  const input = printInput(sceneOf("random500"), { paper: "a3" });
+  const print = composePrint(input);
+  const pages = drawPrint(print, input);
+  const outline = printOutline(print, input.t);
+  assert.ok(pages.length === print.count + 1 && print.count > 1);
+  assert.deepEqual(outline.map((item) => Number(item.title.split(".")[0])), print.plan.blocks.map((_, index) => index + 1));
+  outline.forEach((item, index) => {
+    const block = print.plan.blocks.find((one) => one.number === index + 1);
+    assert.equal(item.page, block.page + 1);
+    // Trang được trỏ tới thật sự vẽ thẻ của người đứng đầu khối.
+    if (block.person) {
+      assert.ok(item.title.includes(block.person.display_name) && item.title.includes(`đời ${block.person.generation}`), item.title);
+      assert.ok(pages[item.page].ops.some((op) => op.type === "text" && op.text === block.person.display_name));
+    }
+  });
+  const { objects } = objectsOf(joined(await buildTextPdf(pages, { ...fixed, outline })));
+  assert.match(objects.get(ref(objects.get(1), "Outlines")), new RegExp(`/Count ${print.plan.blocks.length} `));
+  // Bản một tờ không có tờ mục lục: khối nằm ngay trang đầu.
+  const single = composePrint(printInput(sceneOf("manyWives"), { paper: "a4" }));
+  assert.deepEqual(printOutline(single, input.t).map((item) => item.page), single.plan.blocks.map(() => 0));
 });

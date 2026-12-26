@@ -157,3 +157,52 @@ test("wall grid and preview map cover every sheet", () => {
   assert.equal(map.cells.length, print.count);
   assert.ok(map.width <= 640.5 && map.height <= 260.5 && map.marks.length > 100);
 });
+
+test("fold: a continued block never sits on a sheet before the block that points to it", () => {
+  const cases = [...NAMES.flatMap((name) => [["a4", 6], ["a4", 8], ["a4", 10], ["a3", 6]].map((paper) => [name, ...paper])), ["random2000", "a3", 6], ["random2000", "a2", 6]];
+  let continued = 0;
+  cases.forEach(([name, paper, namePt]) => {
+    const scene = sceneOf(name);
+    const { plan } = composePrint(printInput(scene, { paper, namePt }));
+    plan.blocks.filter((block) => block.from).forEach((block) => {
+      continued += 1;
+      assert.ok(block.page + 1 >= block.from.sheet, `${name} ${paper} ${namePt}pt: khối ${block.number} (tờ ${block.page + 1}) đứng trước khối ${block.from.number} (tờ ${block.from.sheet})`);
+    });
+    // Giữ thứ tự tờ không được làm mất hay lặp người nào.
+    assert.deepEqual(mainIds(plan), idsOf(scene.people), `${name} ${paper} ${namePt}pt`);
+  });
+  assert.ok(continued > 100, `${continued} khối tách`);
+});
+
+test("fold: keeping continued blocks after their source still fits 500 people in a handful of sheets", () => {
+  assert.ok(composePrint(printInput(sceneOf("random500"), { paper: "a3", namePt: 6 })).count <= 6);
+  // Số tờ trước khi có ràng buộc thứ tự (đo ngày 26/12): không được tốn hơn một tờ so với lúc đó.
+  [["a4", 6, 5], ["a4", 8, 7], ["a4", 10, 12], ["a3", 6, 3], ["a3", 10, 6]].forEach(([paper, namePt, before]) => {
+    const { count } = composePrint(printInput(sceneOf("random500"), { paper, namePt }));
+    assert.ok(count <= before + 1, `${paper} ${namePt}pt: ${count} tờ, trước ${before}`);
+  });
+});
+
+test("packing: an item told to follow another never lands on an earlier sheet than it", () => {
+  const items = Array.from({ length: 40 }, (_, index) => ({ width: 100 + ((index * 37) % 180), height: 80 + ((index * 53) % 240) }));
+  const after = items.map((_, index) => (index % 3 ? Math.floor(index / 2) : -1));
+  const paper = { width: 500, height: 600, gap: 10, firstTop: 100 };
+  const free = packRects(items, paper);
+  assert.ok(free.spots.some((spot, index) => after[index] >= 0 && spot.page < free.spots[after[index]].page), "mẫu thử phải có ca lùi tờ khi chưa ràng buộc");
+  [1, Infinity].forEach((lookBack) => {
+    const { pages, spots } = packRects(items, { ...paper, lookBack, after });
+    assert.equal(spots.length, items.length);
+    spots.forEach((spot, index) => {
+      if (after[index] >= 0) assert.ok(spot.page >= spots[after[index]].page, `hình ${index}`);
+      assert.ok(spot.x + items[index].width <= 500.1 && spot.y + items[index].height <= 600.1 && (spot.page || spot.y >= 100));
+      spots.slice(index + 1).forEach((other, offset) => {
+        const next = items[index + 1 + offset];
+        if (other.page !== spot.page) return;
+        assert.ok(spot.x + items[index].width + 10 <= other.x + 0.1 || other.x + next.width + 10 <= spot.x + 0.1 || spot.y + items[index].height + 10 <= other.y + 0.1 || other.y + next.height + 10 <= spot.y + 0.1);
+      });
+    });
+    assert.equal(pages, Math.max(...spots.map((spot) => spot.page)) + 1);
+  });
+  // Không truyền after thì kết quả như cũ.
+  assert.deepEqual(packRects(items, { ...paper, after: null }), free);
+});
