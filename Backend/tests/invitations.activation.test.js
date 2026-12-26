@@ -223,13 +223,13 @@ for (const mode of ['mật khẩu', 'Google']) {
     });
 }
 
-for (const mode of ['mật khẩu', 'Google']) {
-    test(`${mode}: link trùng không đặt lại mật khẩu khi tài khoản đang chờ hoàn thiện hồ sơ`, async t => {
+function checkDuplicate(mode, clanId) {
+    test(`${mode}: link trùng (họ ${clanId ?? 'chưa xác định'}) không đặt lại mật khẩu khi tài khoản đang chờ hoàn thiện hồ sơ`, async t => {
         const state = fixture(t);
         withoutPerson(state);
-        state.sqlite.exec("UPDATE invitations SET email = ' TK12@example.test '");
+        state.sqlite.prepare("UPDATE invitations SET email = ' TK12@example.test ', clan_id = ?").run(clanId);
         const current = 'b'.repeat(40);
-        const pending = { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' };
+        const pending = { email, clan_id: clanId, status: 'pending', expires_at: '2099-01-01 00:00:00' };
         state.insert('invitations',
             { ...pending, clan_id: 7 },
             { ...pending, email: 'khac@example.test' },
@@ -254,6 +254,11 @@ for (const mode of ['mật khẩu', 'Google']) {
         assert.deepEqual(snapshot(), before);
         assert.deepEqual(events, []);
     });
+}
+
+for (const mode of ['mật khẩu', 'Google']) {
+    checkDuplicate(mode, 3);
+    checkDuplicate(mode, null);
 }
 
 test('thu hồi lời mời trùng lỗi thì hoàn tác cả kích hoạt, lần thử lại chỉ báo cây một lần', async t => {

@@ -76,8 +76,9 @@ async function revokePendingInvitations(connection, email, clanId) {
   await connection.query(
     `UPDATE invitations
      SET status = 'revoked'
-     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending' AND accepted_at IS NULL`,
-    [normalizeEmail(email), clanId]
+     WHERE LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
+       AND status = 'pending' AND accepted_at IS NULL`,
+    [normalizeEmail(email), clanId, clanId]
   );
 }
 
@@ -88,7 +89,7 @@ async function recordAcceptance(connection, invitation) {
     "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
     [invitation.id]
   );
-  if (invitation.clan_id) await revokePendingInvitations(connection, invitation.email, invitation.clan_id);
+  await revokePendingInvitations(connection, invitation.email, invitation.clan_id);
 }
 
 async function markExpiredInvitations() {
