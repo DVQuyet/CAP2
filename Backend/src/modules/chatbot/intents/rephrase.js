@@ -11,6 +11,8 @@ const ASK_WHO = '(?: là ai| tên gì| tên là gì| gồm ai| gồm những ai|
 const ROLE = '(?:anh|chị|em|chú|bác|cô|dì|cậu|mợ|thím|dượng|ông|bà|cháu|con)(?: trai| gái| ruột| họ)?';
 // "Ngày giỗ ông nội với bà nội là gì": hỏi thông tin, không phải hỏi hai người là gì của nhau.
 const NOT_A_PERSON = words('\\b(?:ngày|giỗ|tên|quê|nghề|sinh|mất|năm sinh|tuổi|mệnh|khác|nghĩa|ai|gì|nào)\\b');
+// "Vợ tôi và con tôi gọi X là gì": hỏi cách gọi của hai người (assumedKin), không phải hai người là gì của nhau.
+const CALLS_SOMEONE = words('\\b(?:gọi|kêu|xưng hô)\\b(?! nhau)');
 const mother = words('^ngoại$');
 
 const CALL = '(?:gọi|kêu|xưng hô(?: với)?)';
@@ -32,7 +34,7 @@ const RULES = [
     [words('^(?<x>.+?) là (?:ai|người nào|họ hàng gì|bà con gì|người thân gì) (?:của|với) (?<y>.+)$'), ({ x, y }) => `${x} là gì của ${y}`],
     [words(`^(?<x>.+?) là (?<left>${ROLE}) hay(?: là)? (?<right>${ROLE}) (?:của|với) (?<y>.+)$`), rolePair],
     [words('^{self} là gì (?:của|với) (?<y>.+)$'), ({ y }) => (isSelf(y) ? null : `tôi và ${y} là gì của nhau`)],
-    [words('^(?<x>.+?) (?:với|và|đối với) (?<y>.+?) là gì$'), ({ x, y }) => (NOT_A_PERSON.test(`${x} ${y}`) ? null : `${x} và ${y} là gì của nhau`)],
+    [words('^(?<x>.+?) (?:với|và|đối với) (?<y>.+?) là gì$'), ({ x, y }) => (NOT_A_PERSON.test(`${x} ${y}`) || CALLS_SOMEONE.test(y) ? null : `${x} và ${y} là gì của nhau`)],
     [words('^(?<x>.+?) là con thứ (?:mấy|bao nhiêu) (?:của|trong số (?:các )?con của) (?<y>.+)$'), ({ x }) => `${x} là con thứ mấy`],
     [words(`^(?:tổ tiên|các cụ|ông bà tổ tiên) (?:bên |đằng |phía |họ )?(?<side>nội|ngoại)(?: của)? {self}${ASK_WHO}?$`),
         ({ side }) => `tổ tiên của ${mother.test(side) ? 'mẹ' : 'bố'} tôi gồm những ai`],
