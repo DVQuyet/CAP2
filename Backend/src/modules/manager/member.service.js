@@ -10,7 +10,6 @@ const {
     createTemporaryTreeEditKeyRecord,
     ensureCanAddAccount,
     ensureCanAddPerson,
-    ensureMemberTreeEditKeysTable,
     fmtSqlDate,
     normalizeTreeEditKeyMemberIds,
     parseNullableId,
@@ -82,8 +81,6 @@ async function createTemporaryTreeEditKey(user, body) {
         return failure(targetResult.status, targetResult.message);
     }
 
-    // Lệnh tạo bảng (nếu cần) phải chạy trước transaction. Lỗi giữa chừng thì không ai mất khóa đang dùng.
-    await ensureMemberTreeEditKeysTable();
     const keys = await withRelationTransaction(null, async connection => {
         const issued = [];
         for (const target of targetResult.targets) {
@@ -120,12 +117,15 @@ async function createTemporaryTreeEditKey(user, body) {
 }
 
 async function getActiveTreeEditKeys(user, params, query) {
-    await ensureMemberTreeEditKeysTable();
     const clanId = await resolveManagedClanId({ user, params, query });
     if (clanId == null) {
         return failure(404, 'Không xác định được dòng họ cần quản lý');
     }
-    const [rows] = await members.listActiveTreeEditKeys(clanId);
+    // DB chưa chạy migrate (chưa có bảng khóa) thì chưa ai được cấp khóa: trả danh sách trống. Lỗi khác vẫn ném lên.
+    const [rows] = await members.listActiveTreeEditKeys(clanId).catch((error) => {
+        if (error?.code === 'ER_NO_SUCH_TABLE') return [[]];
+        throw error;
+    });
     return success({
         success: true,
         keys: rows.map((row) => ({

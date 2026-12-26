@@ -20,7 +20,6 @@ const STEPS = [
     ['fund', '../../modules/fund/fund.controller', ['ensureEventCostRecipientColumns']],
     ['notifications', '../utils/notifications', ['ensureNotificationSchema']],
     ['media', '../utils/media', ['ensureMediaAccessKeyColumn']],
-    ['tree edit keys', '../utils/treeEditPermissions', ['ensureMemberTreeEditKeysTable']],
     ['tree layout', '../utils/treeLayoutSettings', ['ensureTreeLayoutSettingsTable', 'ensureClanTreeStyleColumn']],
     ['account people', '../../modules/me/me.controller', ['ensureAccountPeopleTable']],
     ['people layout', '../../modules/genealogy/familyRelation.service', ['ensurePeopleTreeLayoutColumns', 'ensureFamilyRelationshipColumns']],

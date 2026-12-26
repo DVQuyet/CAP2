@@ -7,8 +7,6 @@ const { applyFamilyVisibility } = require('../../modules/genealogy/treeVisibilit
 const TREE_EDIT_KEY_HEADER = "x-tree-edit-key";
 const TEMP_EDIT_TTL_MS = 60 * 60 * 1000;
 
-let hasEnsuredMemberTreeEditKeysTable = false;
-
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
 const uniqueNumericIds = (values) =>
@@ -17,50 +15,11 @@ const uniqueNumericIds = (values) =>
 const hashTreeEditKey = (rawKey) =>
   crypto.createHash("sha256").update(String(rawKey || "").trim(), "utf8").digest("hex");
 
-async function ensureMemberTreeEditKeysTable() {
-  if (hasEnsuredMemberTreeEditKeysTable) return;
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS member_tree_edit_keys (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      member_account_id INT NOT NULL,
-      member_person_id INT NOT NULL,
-      clan_id INT NOT NULL,
-      raw_key VARCHAR(80) NULL,
-      key_hash CHAR(64) NOT NULL,
-      expires_at DATETIME NOT NULL,
-      created_by_account_id INT NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE KEY uk_member_tree_edit_key_member (member_account_id),
-      KEY idx_member_tree_edit_key_person (member_person_id),
-      KEY idx_member_tree_edit_key_expires (expires_at),
-      CONSTRAINT fk_member_tree_edit_key_account FOREIGN KEY (member_account_id) REFERENCES accounts(id) ON DELETE CASCADE,
-      CONSTRAINT fk_member_tree_edit_key_person FOREIGN KEY (member_person_id) REFERENCES people(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `);
-
-  const [columns] = await db.query(
-    `
-      SELECT COLUMN_NAME
-      FROM INFORMATION_SCHEMA.COLUMNS
-      WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_NAME = 'member_tree_edit_keys'
-        AND COLUMN_NAME = 'raw_key'
-    `,
-  );
-  if (!columns.length) {
-    await db.query("ALTER TABLE member_tree_edit_keys ADD COLUMN raw_key VARCHAR(80) NULL AFTER clan_id");
-  }
-
-  hasEnsuredMemberTreeEditKeysTable = true;
-}
-
 function generateRawTreeEditKey() {
   return `GPEK-${crypto.randomBytes(18).toString("hex").toUpperCase()}`;
 }
 
 async function createTemporaryTreeEditKey({ memberAccountId, memberPersonId, clanId, createdByAccountId, connection = db }) {
-  await ensureMemberTreeEditKeysTable();
-
   const rawKey = generateRawTreeEditKey();
   const expiresAt = new Date(Date.now() + TEMP_EDIT_TTL_MS);
 
@@ -96,9 +55,9 @@ function readTreeEditKeyFromRequest(req) {
 
 // keyHash bỏ trống: khóa còn hạn của tài khoản, bất kể khóa nào (mỗi tài khoản chỉ có một).
 async function findValidTreeEditGrant(accountId, keyHash) {
-  await ensureMemberTreeEditKeysTable();
-
   // expires_at do Node ghi nên so với giờ của Node; created_at do DB tự ghi nên so với NOW() của DB.
+  // Bảng do database/schema/03_modules.sql và migration 2026_12_27_member_tree_edit_keys.sql tạo. DB chưa migrate thì
+  // chưa ai được cấp khóa: coi như không có khóa thay vì báo lỗi máy chủ. Lỗi khác vẫn ném lên.
   const [rows] = await db.query(
     `
       SELECT
@@ -118,7 +77,10 @@ async function findValidTreeEditGrant(accountId, keyHash) {
       LIMIT 1
     `,
     keyHash ? [accountId, keyHash, new Date()] : [accountId, new Date()],
-  );
+  ).catch((error) => {
+    if (error?.code === 'ER_NO_SUCH_TABLE') return [[]];
+    throw error;
+  });
 
   return rows[0] || null;
 }
@@ -279,7 +241,6 @@ async function assertTreeMutationPermission(req, { action, affectedPersonIds = [
 module.exports = {
   TREE_EDIT_KEY_HEADER,
   TEMP_EDIT_TTL_MS,
-  ensureMemberTreeEditKeysTable,
   createTemporaryTreeEditKey,
   readTreeEditKeyFromRequest,
   getTreeEditSessionForAccount,
