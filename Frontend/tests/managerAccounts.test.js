@@ -112,3 +112,18 @@ test("kiểm tra điều kiện lưu và giữ nhánh cập nhật khi xóa dữ
   const bloodline = validate("1", { parent_father_id: "8" });
   assert.ok(bloodline.hasBloodline && !bloodline.shouldSaveMarriage);
 });
+
+test("tìm cả tên hiển thị và họ tên có dấu tách rời, khoảng trắng thừa", () => {
+  const member = { display_name: "Bác  Ba", surname: "Đặng ", middle_name: "Văn", first_name: "Đỗ".normalize("NFD"), gender: 1 };
+  for (const search of ["bac ba", "  ĐẶNG\u00a0  VAN do ", "văn đỗ".normalize("NFD")]) {
+    assert.deepEqual(filterMembers([member], { search }), [member]);
+  }
+  assert.deepEqual(filterMembers([member], { search: "dang van do", genderFilter: "2" }), []);
+  assert.deepEqual(filterMembers([member], { search: "ba dang" }), []);
+});
+
+test("nhập tên tiếng Việt dạng NFD không mất dấu khi lọc ký tự", () => {
+  for (const field of ["surname", "middle_name", "first_name"]) {
+    assert.equal(accountFieldValue(field, "Đỗ Quyên12".normalize("NFD")), "Đỗ Quyên");
+  }
+});
