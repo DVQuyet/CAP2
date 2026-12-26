@@ -43,3 +43,25 @@ test('“bà vừa rồi” khớp hai người thì hỏi lại và dùng lựa
     assert.match(await answer('Còn chồng bà vừa rồi?', session), /2 người hợp với “bà vừa rồi”: Trần Thị Lan, Lê Thị Cúc/);
     assert.match(await answer('2', session), /chồng của Lê Thị Cúc là: Đinh Văn Hòa/);
 });
+
+for (const [session, first, next, options, chosen] of [
+    ['recent-neutral', 'Vợ của Đinh Văn Hòa là ai?', 'Còn chồng người vừa rồi?', /Trần Thị Lan, Lê Thị Cúc/, /chồng của Lê Thị Cúc là: Đinh Văn Hòa/],
+    ['recent-sons', 'Đinh Văn Bình có mấy con?', 'Còn mẹ anh vừa nhắc?', /Đinh Văn Lâm, Đinh Văn Phúc/, /mẹ của Đinh Văn Phúc/],
+]) {
+    test(`“${next}” hỏi lại giữa các đáp án thay vì chọn người được hỏi lúc đầu`, async () => {
+        assert.match(await answer(first, session), options);
+        const clarification = await answer(next, session);
+        assert.match(clarification, /2 người hợp với/);
+        assert.match(clarification, options);
+        assert.match(await answer('2', session), chosen);
+    });
+}
+
+test('người được hỏi cũng có trong danh sách chỉ được tính một lần khi hỏi lại', () => {
+    const { rewritePronoun } = require('../src/modules/chatbot/conversationPronouns');
+    const subject = { id: 1, name: 'Vũ Minh' };
+    const memory = { lastSubject: subject, lastAnswerPeople: [subject, { id: 2, name: 'Vũ An' }, subject] };
+    const result = rewritePronoun('Mẹ người vừa rồi là ai?', memory);
+    assert.deepEqual(result.clarify.clarification.options.map(({ id }) => id), [1, 2]);
+    assert.equal(rewritePronoun('Mẹ người đó là ai?', memory).person.id, 1);
+});

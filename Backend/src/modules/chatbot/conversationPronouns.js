@@ -85,10 +85,9 @@ function fits(profile, readings, self) {
 }
 
 function rememberedPeople(memory, recent = false) {
-    const list = [];
-    if (recent && memory?.lastAnswerPeople?.length === 1 && memory.lastAnswerPeople[0]?.id) list.push(memory.lastAnswerPeople[0]);
-    if (memory?.lastSubject?.id) list.push(memory.lastSubject);
-    for (const person of memory?.lastAnswerPeople || []) if (person?.id) list.push(person);
+    const answers = memory?.lastAnswerPeople || [];
+    const subject = memory?.lastSubject;
+    const list = (recent ? [...answers, subject] : [subject, ...answers]).filter((person) => person?.id);
     for (const person of memory?.earlierPeople || []) if (person?.id) list.push(person); // lượt cũ hơn: chỉ khi lượt gần nhất không ai hợp
     return list;
 }
@@ -160,11 +159,12 @@ function askWhich(text, pronoun, choices, kind, question) {
 }
 
 // Lượt trước trả về nhiều người cùng hợp đại từ ("Vợ tôi là ai?" ra hai người, rồi "cô ấy") mà người được hỏi tới
-// không hợp: trả các người đó để hỏi lại, không tự chọn người đứng đầu. Chỉ một người hợp thì trả [].
+// không hợp hoặc câu chỉ rõ “vừa nhắc”: hỏi lại giữa các đáp án, không tự chọn người đứng đầu.
 function tiedAnswers(memory, person, readings, lookup, self) {
     const answers = uniqueById((memory?.lastAnswerPeople || []).filter((item) => item?.id));
     const same = (item) => Number(item?.id) === Number(person.id);
-    if (same(memory?.lastSubject) || !answers.some(same)) return [];
+    if (!answers.some(same)) return [];
+    if (same(memory?.lastSubject) && !readings.some((reading) => reading.recent)) return [];
     const fitting = answers.filter((item) => fits(lookup(item.id) || item, readings, self));
     return fitting.length > 1 ? fitting : [];
 }
