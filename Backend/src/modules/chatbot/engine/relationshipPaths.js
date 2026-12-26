@@ -50,6 +50,69 @@ function buildRelationshipResult(graph, sourceId, targetId, path, edges, pathNod
     };
 }
 
+// Đi thêm một bước từ frontier; gặp phía kia thì ghi điểm gặp. Đủ candidateLimit điểm gặp thì dừng ngay.
+function expandFrontier(graph, { frontier, ownVisited, otherVisited }, { maxDepth, candidateLimit }) {
+    const nextFrontier = [];
+    const met = [];
+    for (const currentId of frontier) {
+        const state = ownVisited.get(currentId);
+        if (!state || state.path.length >= maxDepth) continue;
+        for (const edge of graph.adjacency.get(currentId) || []) {
+            if (ownVisited.has(edge.to)) continue;
+            ownVisited.set(edge.to, {
+                id: edge.to,
+                path: [...state.path, edge.type],
+                edges: [...state.edges, edge],
+                nodes: [...state.nodes, edge.to],
+            });
+            if (otherVisited.has(edge.to)) {
+                met.push(edge.to);
+                if (met.length >= candidateLimit) return { nextFrontier, met };
+            }
+            nextFrontier.push(edge.to);
+        }
+    }
+    return { nextFrontier, met };
+}
+
+// Tìm từ hai đầu, trả các đường ứng viên nối sourceId với targetId (rỗng khi không nối được trong maxDepth bước).
+function collectCandidatePaths(graph, sourceId, targetId, { maxDepth, candidateLimit }) {
+    const forward = new Map([[sourceId, { id: sourceId, path: [], edges: [], nodes: [sourceId] }]]);
+    const backward = new Map([[targetId, { id: targetId, path: [], edges: [], nodes: [targetId] }]]);
+    let forwardFrontier = [sourceId];
+    let backwardFrontier = [targetId];
+    const candidates = [];
+
+    const buildCandidate = (metAt) => {
+        const fromSource = forward.get(metAt);
+        const fromTarget = backward.get(metAt);
+        if (!fromSource || !fromTarget) return null;
+        const reversedBackwardPath = reversePath(fromTarget.path, graph, sourceId, targetId, fromTarget.edges);
+        return {
+            path: [...fromSource.path, ...reversedBackwardPath],
+            edges: [...fromSource.edges, ...[...fromTarget.edges].reverse()],
+            pathNodes: [...fromSource.nodes, ...[...fromTarget.nodes].reverse().slice(1)],
+        };
+    };
+
+    for (let depth = 0; depth < maxDepth && (forwardFrontier.length || backwardFrontier.length); depth += 1) {
+        const expandForward = forwardFrontier.length <= backwardFrontier.length;
+        const result = expandFrontier(graph, expandForward
+            ? { frontier: forwardFrontier, ownVisited: forward, otherVisited: backward }
+            : { frontier: backwardFrontier, ownVisited: backward, otherVisited: forward }, { maxDepth, candidateLimit });
+
+        for (const metAt of result.met) {
+            const candidate = buildCandidate(metAt);
+            if (candidate) candidates.push(candidate);
+            if (candidates.length >= candidateLimit) return candidates;
+        }
+
+        if (expandForward) forwardFrontier = result.nextFrontier;
+        else backwardFrontier = result.nextFrontier;
+    }
+    return candidates;
+}
+
 async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
     const clanId = toPositiveId(options.clanId);
     const sourceId = toPositiveId(sourcePersonId);
@@ -70,108 +133,32 @@ async function findRelationship(sourcePersonId, targetPersonId, options = {}) {
         return { found: false, reason: 'PERSON_NOT_IN_CLAN' };
     }
 
-    if (sourceId === targetId) {
-        const result = {
-            found: true,
-            ...buildRelationshipResult(graph, sourceId, targetId, [], [], [sourceId]),
-        };
+    const remember = (result) => {
         pathCache.set(cacheKey, result);
         return result;
+    };
+    if (sourceId === targetId) {
+        return remember({ found: true, ...buildRelationshipResult(graph, sourceId, targetId, [], [], [sourceId]) });
     }
 
-    const forward = new Map([[sourceId, { id: sourceId, path: [], edges: [], nodes: [sourceId] }]]);
-    const backward = new Map([[targetId, { id: targetId, path: [], edges: [], nodes: [targetId] }]]);
-    let forwardFrontier = [sourceId];
-    let backwardFrontier = [targetId];
-    const candidates = [];
-
-    const expand = (frontier, ownVisited, otherVisited, direction) => {
-        const nextFrontier = [];
-        const met = [];
-        for (const currentId of frontier) {
-            const state = ownVisited.get(currentId);
-            if (!state || state.path.length >= maxDepth) continue;
-            for (const edge of graph.adjacency.get(currentId) || []) {
-                if (ownVisited.has(edge.to)) continue;
-                const nextState = {
-                    id: edge.to,
-                    path: [...state.path, edge.type],
-                    edges: [...state.edges, edge],
-                    nodes: [...state.nodes, edge.to],
-                };
-                ownVisited.set(edge.to, nextState);
-                if (otherVisited.has(edge.to)) {
-                    met.push({ metAt: edge.to, direction, state: nextState, other: otherVisited.get(edge.to) });
-                    if (met.length >= candidateLimit) return { nextFrontier, met };
-                }
-                nextFrontier.push(edge.to);
-            }
-        }
-        return { nextFrontier, met };
-    };
-
-    const buildCandidate = (metAt) => {
-        const fromSource = forward.get(metAt);
-        const fromTarget = backward.get(metAt);
-        if (!fromSource || !fromTarget) return null;
-        const reversedBackwardPath = reversePath(fromTarget.path, graph, sourceId, targetId, fromTarget.edges);
-        return {
-            path: [...fromSource.path, ...reversedBackwardPath],
-            edges: [...fromSource.edges, ...[...fromTarget.edges].reverse()],
-            pathNodes: [...fromSource.nodes, ...[...fromTarget.nodes].reverse().slice(1)],
-        };
-    };
-
-    for (let depth = 0; depth < maxDepth && (forwardFrontier.length || backwardFrontier.length); depth += 1) {
-        const expandForward = forwardFrontier.length <= backwardFrontier.length;
-        const result = expandForward
-            ? expand(forwardFrontier, forward, backward, 'forward')
-            : expand(backwardFrontier, backward, forward, 'backward');
-
-        for (const match of result.met || []) {
-            const candidate = buildCandidate(match.metAt);
-            if (candidate) candidates.push(candidate);
-            if (candidates.length >= candidateLimit) break;
-        }
-
-        if (candidates.length >= candidateLimit || (candidates.length && depth >= maxDepth - 1)) {
-            const bestCandidate = pickBestRelationshipPath(candidates);
-            const built = buildRelationshipResult(graph, sourceId, targetId, bestCandidate.path, bestCandidate.edges, bestCandidate.pathNodes);
-            const finalResult = {
-                found: true,
-                ...built,
-                candidateCount: candidates.length,
-            };
-            pathCache.set(cacheKey, finalResult);
-            return finalResult;
-        }
-
-        if (expandForward) forwardFrontier = result.nextFrontier || [];
-        else backwardFrontier = result.nextFrontier || [];
-    }
-
+    const candidates = collectCandidatePaths(graph, sourceId, targetId, { maxDepth, candidateLimit });
     if (candidates.length) {
-        const bestCandidate = pickBestRelationshipPath(candidates);
-        const built = buildRelationshipResult(graph, sourceId, targetId, bestCandidate.path, bestCandidate.edges, bestCandidate.pathNodes);
-        const finalResult = {
+        const best = pickBestRelationshipPath(candidates);
+        return remember({
             found: true,
-            ...built,
+            ...buildRelationshipResult(graph, sourceId, targetId, best.path, best.edges, best.pathNodes),
             candidateCount: candidates.length,
-        };
-        pathCache.set(cacheKey, finalResult);
-        return finalResult;
+        });
     }
 
-    const result = {
+    return remember({
         found: false,
         reason: 'NO_PATH',
         sourcePerson: graph.people.get(sourceId),
         targetPerson: graph.people.get(targetId),
         sourceName: personName(graph.people.get(sourceId)),
         targetName: personName(graph.people.get(targetId)),
-    };
-    pathCache.set(cacheKey, result);
-    return result;
+    });
 }
 
 module.exports = { DEFAULT_MAX_DEPTH, buildRelationshipResult, findRelationship };
