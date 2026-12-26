@@ -4,7 +4,7 @@ const { ADMIN, isRoleId } = require("../../config/permissions");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
 
 const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = null, archivedByAccountId, reason, connection }) => {
-  await ensureArchivedMembersTable();
+  await ensureArchivedMembersTable(connection);
 
   // Khóa tài khoản rồi tới người (cùng thứ tự với sửa tài khoản): vai trò, dòng họ không đổi được giữa lúc xét và lúc lưu trữ.
   const [accountRows] = await connection.query(

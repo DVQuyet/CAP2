@@ -109,7 +109,7 @@ async function checkArchiveAccess(user, rows, connection) {
 }
 
 async function deleteArchivedMemberPermanently(connection, user, params) {
-    await ensureArchivedMembersTable();
+    await ensureArchivedMembersTable(connection);
     const archiveId = Number(params.id);
     if (!Number.isFinite(archiveId)) return failure(400, 'Mã lưu trữ không hợp lệ');
 
@@ -133,7 +133,7 @@ async function deleteArchivedMemberPermanently(connection, user, params) {
 }
 
 async function deleteAllArchivedMembersPermanently(connection, user) {
-    await ensureArchivedMembersTable();
+    await ensureArchivedMembersTable(connection);
     let managerClanId = null;
     if (isManager(user)) {
         managerClanId = await getManagerClanId(user.id, connection);

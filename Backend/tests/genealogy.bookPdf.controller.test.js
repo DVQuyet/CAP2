@@ -149,10 +149,13 @@ test('quyền: route manager chỉ admin/manager (member 403); route member cho 
     }
     const managerLayer = gate(require('../src/modules/manager/manager.routes'), 'get', '/tree/genealogy-book.pdf');
     assert.ok(managerLayer, 'thiếu route /tree/genealogy-book.pdf');
-    assert.strictEqual(managerLayer.route.stack.length, 3); // verifyToken, checkRole, handler
+    assert.strictEqual(managerLayer.route.stack.length, 4); // verifyToken, checkRole, bookPdfRateLimit, handler
     const memberLayer = gate(require('../src/modules/member/member.routes'), 'get', '/genealogy-book.pdf');
     assert.ok(memberLayer, 'thiếu route /genealogy-book.pdf');
-    assert.strictEqual(memberLayer.route.stack.length, 3);
+    assert.strictEqual(memberLayer.route.stack.length, 4);
     assert.strictEqual(memberLayer.route.stack[0].handle, verifyToken);
     assert.strictEqual(managerLayer.route.stack[0].handle, verifyToken);
+    const { bookPdfRateLimit } = require('../src/middleware/actionRateLimit');
+    assert.strictEqual(memberLayer.route.stack[2].handle, bookPdfRateLimit);
+    assert.strictEqual(managerLayer.route.stack[2].handle, bookPdfRateLimit);
 });

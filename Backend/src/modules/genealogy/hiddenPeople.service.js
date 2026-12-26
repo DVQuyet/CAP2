@@ -3,12 +3,12 @@ const { MEMBER } = require('../../config/permissions');
 const { applyFamilyVisibility, canSeeSensitiveRelations } = require('./treeVisibility');
 const { findFamilies, findChildLinks } = require('./clanStats.repository');
 
-// personOf trả id người của dòng, hoặc null nếu dòng không cần xét.
-async function withoutHiddenPeople(clanId, user, rows, personOf) {
+// personOf trả id người của dòng, hoặc null nếu dòng không cần xét. held: kết nối người gọi đang giữ, đọc luôn trên đó.
+async function withoutHiddenPeople(clanId, user, rows, personOf, held = undefined) {
     if (canSeeSensitiveRelations(user) || !rows.some(personOf)) return rows;
-    const families = await findFamilies(clanId);
+    const families = await findFamilies(clanId, held);
     if (!families.some((family) => family.visibility === 'managers')) return rows;
-    const children = await findChildLinks(clanId);
+    const children = await findChildLinks(clanId, held);
     const people = rows.map((row) => ({ id: personOf(row), row }));
     return applyFamilyVisibility({ people, families, children }, user).people.map(({ row }) => row);
 }

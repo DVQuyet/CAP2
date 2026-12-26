@@ -244,3 +244,21 @@ test('thành viên khác không sửa, không xóa được sự kiện chung c�
         assert.equal(store[0].title, 'Họp họ');
     }
 });
+
+test('quản trị duyệt theo ID; đã nêu clan_id mà sự kiện thuộc họ khác thì 404, không duyệt nhầm', async () => {
+    const { store } = setupDb();
+    await createGlobal();
+    for (const handler of [approval.approveEvent, approval.rejectEvent]) {
+        const wrong = await call(handler, { role: 'admin', userId: 1, params: { id: '1' }, query: { clan_id: '8' }, body: { reason: 'x' } });
+        assert.equal(wrong.status, 404, JSON.stringify(wrong.body));
+        assert.equal(store[0].approval_status, 'pending');
+    }
+    const right = await call(approval.approveEvent, { role: 'admin', userId: 1, params: { id: '1' }, query: { clan_id: String(CLAN) } });
+    assert.equal(right.status, 200, JSON.stringify(right.body));
+    assert.equal(store[0].approval_status, 'approved');
+
+    const second = setupDb();
+    await createGlobal();
+    assert.equal((await call(approval.approveEvent, { role: 'admin', userId: 1, params: { id: '1' } })).status, 200);
+    assert.equal(second.store[0].approval_status, 'approved');
+});

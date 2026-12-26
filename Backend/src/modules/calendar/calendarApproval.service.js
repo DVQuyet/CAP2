@@ -44,10 +44,10 @@ const listPendingEvents = async ({ user, requestedClanId }) => {
   return { events: rows.map((row) => ({ ...mapEventRow(row, user), can_review: true })), clan_id: clanId };
 };
 
-// Quản lý chỉ duyệt sự kiện của dòng họ mình; quản trị tìm theo ID.
+// Quản lý chỉ duyệt sự kiện của dòng họ mình. Quản trị tìm theo ID; đã nêu clan_id thì sự kiện phải thuộc đúng họ đó.
 const findPendingEvent = async (user, requestedClanId, eventId) => {
   if (!Number.isInteger(eventId) || eventId <= 0) throw new CalendarError(400, 'ID lịch không hợp lệ.');
-  const existing = isAdmin(user)
+  const existing = isAdmin(user) && !(Number(requestedClanId) > 0)
     ? await calendarRepository.findEvent(eventId)
     : await calendarRepository.findEventInClan(eventId, await resolveClanIdFor(user, requestedClanId));
   if (!existing || !isPendingApproval(existing)) throw new CalendarError(404, NOT_PENDING);

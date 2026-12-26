@@ -97,7 +97,7 @@ module.exports = {
     forgotPasswordRateLimit,
     resetPasswordRateLimit: [createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }), requirePlainEmail],
     oauthExchangeRateLimit: createRateLimit({ name: 'oauth-exchange', windowMs: DEFAULT_WINDOW_MS, max: 30 }),
-    passwordChangeRateLimit, emailChangeRateLimit,
+    passwordChangeRateLimit, emailChangeRateLimit, byAccount,
     // Upload ảnh/video/ghi âm đều vào MySQL LONGBLOB nên cần chặn spam làm phình DB.
     uploadRateLimit: createRateLimit({
         name: 'upload',
