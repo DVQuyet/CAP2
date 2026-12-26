@@ -1,6 +1,6 @@
 import { resolveImageUrl } from "../../../shared/utils/media";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
-import { formatCurrency, formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
+import { amountInputValue, formatCurrency, formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
 import { approvalForTransaction } from "../model/clanFund.js";
 import FundModalClose from "./FundModalClose";
 
@@ -30,7 +30,7 @@ function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
             <input aria-label={t("fund.modal.form.currentContributionRate")}
               type="text"
               inputMode="numeric"
-              defaultValue={formatMoneyInput(selectedCampaign.campaign.amount_per_member)}
+              defaultValue={formatMoneyInput(amountInputValue(selectedCampaign.campaign.amount_per_member))}
               onBlur={(e) =>
                 handleUpdateCampaign(selectedCampaign.campaign.id, {
                   amount_per_member: moneyToNumber(e.target.value)
