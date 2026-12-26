@@ -87,6 +87,17 @@ test('đọc lại gói lỗi sau khi đã commit không biến nâng cấp thà
     assert.equal(log.mock.callCount(), 1);
 });
 
+test('đọc lại gói sau khi ghi không xin thêm kết nối của pool', async (t) => {
+    const { mock } = setup(t);
+    const poolQueries = [];
+    const query = db.query;
+    db.query = (sql, params) => { poolQueries.push(sql); return query(sql, params); };
+    const res = await upgrade();
+    assert.equal(res.statusCode, 200);
+    assert.equal(mock.find(/FROM subscriptions/).length, 1);
+    assert.deepEqual(poolQueries, []);
+});
+
 test('đọc lại gói vừa thêm bị lỗi vẫn báo thêm thành công', async (t) => {
     t.mock.method(console, 'error', () => {});
     createMockDb((sql) => {
