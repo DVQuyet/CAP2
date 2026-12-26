@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { completenessRows, missingListPath } from "../model/statsView.js";
+import { clanTreePath, completenessRows, missingListPath } from "../model/statsView.js";
 import useNumber from "./useNumber.js";
 import ChartCard from "./ChartCard";
 
@@ -28,7 +28,7 @@ export default function CompletenessCard({ completeness, treePath, listPath, cla
         ))}
       </ul>
       {treePath ? (
-        <Link className="ui-btn ui-btn--secondary cst-fill" to={treePath}>
+        <Link className="ui-btn ui-btn--secondary cst-fill" to={clanTreePath(treePath, clanId)}>
           <span className="material-symbols-outlined" aria-hidden="true">edit</span>
           {t("clanStats.completeness.fill")}
         </Link>

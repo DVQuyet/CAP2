@@ -9,6 +9,7 @@ import LoadingState from "../../../shared/components/LoadingState";
 import { Select } from "../../../shared/components/ui";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import { fetchClanStats } from "../api";
+import { clanTreePath } from "../model/statsView.js";
 import AgePyramid from "../components/AgePyramid";
 import CompletenessCard from "../components/CompletenessCard";
 import GenerationChart from "../components/GenerationChart";
@@ -70,6 +71,7 @@ export default function ClanStatsPage({ role = "member" }) {
   const { data, loading, error, reload } = useAsyncData(load);
 
   const treePath = data ? editPath(role, data.can_edit) : null;
+  const clanId = role === "admin" ? data?.clan?.id : null;
   const isEmpty = data?.stats?.summary.total === 0;
   return (
     <div className="cst-page">
@@ -88,11 +90,11 @@ export default function ClanStatsPage({ role = "member" }) {
           title={t("clanStats.emptyTitle")}
           hint={t("clanStats.emptyHint")}
           actionLabel={treePath ? t("clanStats.openTree") : undefined}
-          onAction={treePath ? () => navigate(treePath) : undefined}
+          onAction={treePath ? () => navigate(clanTreePath(treePath, clanId)) : undefined}
         />
       ) : null}
       {data && !error && !isEmpty ? (
-        <StatsBody stats={data.stats} treePath={treePath} listPath={treePath || TREE_PATHS[role]} clanId={role === "admin" ? data.clan?.id : null} busy={loading} />
+        <StatsBody stats={data.stats} treePath={treePath} listPath={treePath || TREE_PATHS[role]} clanId={clanId} busy={loading} />
       ) : null}
     </div>
   );
