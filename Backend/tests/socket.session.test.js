@@ -10,11 +10,14 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test('tới hạn token thì máy chủ ngắt kết nối và không gửi sự kiện của dòng họ nữa', async (t) => {
     const { app, io, connect, close } = await startSocketServer();
     t.after(close);
-    const client = await connect(sign({}, { expiresIn: 1 }));
+    const client = await connect(sign({}, { expiresIn: '1h' }));
     const received = [];
     client.on('tree_updated', (data) => received.push(data));
-    assert.equal(client.connected, true);
-    await until(() => !client.connected, 3000);
+    await pause(100);
+    assert.equal(client.connected, true, 'chưa tới hạn thì còn kết nối');
+    // Vặn đồng hồ qua hạn sau khi đã kết nối: không phụ thuộc máy bắt tay nhanh hay chậm.
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 3601 * 1000 });
+    await until(() => !client.connected);
     io.to('clan_3').emit('tree_updated', { clan_id: 3 });
     await pause(50);
     assert.deepEqual(received, []);

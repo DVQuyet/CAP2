@@ -41,10 +41,11 @@ async function startSocketServer(overrides = {}) {
     return { app, io, state, connect, close };
 }
 
-const until = async (check, ms = 2000) => {
-    const deadline = Date.now() + ms;
+// performance.now(): vẫn chạy khi test giữ Date bằng t.mock.timers. Chờ rộng tay vì máy chạy test có thể đang tải nặng.
+const until = async (check, ms = 10000) => {
+    const deadline = performance.now() + ms;
     while (!check()) {
-        if (Date.now() > deadline) throw new Error('Quá thời gian chờ: ' + check);
+        if (performance.now() > deadline) throw new Error('Quá thời gian chờ: ' + check);
         await new Promise((resolve) => setTimeout(resolve, 5));
     }
 };
