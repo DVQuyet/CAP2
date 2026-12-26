@@ -15,6 +15,7 @@ const {
 } = require('../../middleware/authRateLimit');
 const { createOAuthCode } = require('./oauthCodeStore');
 const { verifyToken } = require('../../middleware/authMiddleware');
+const { disconnectAccountSockets } = require('../../shared/utils/realtime');
 const {
     buildOAuthRedirectUrl,
     handleSocialLogin, isProviderEmailVerified,
@@ -34,13 +35,8 @@ function getCallbackUrl(provider) {
     return process.env[envKey] || `${getBackendUrl()}/api/auth/${provider}/callback`;
 }
 
-function getProfileEmail(profile) {
-    return profile?.emails?.[0]?.value || '';
-}
-
-function getProfileAvatar(profile) {
-    return profile?.photos?.[0]?.value || '';
-}
+const getProfileEmail = (profile) => profile?.emails?.[0]?.value || '';
+const getProfileAvatar = (profile) => profile?.photos?.[0]?.value || '';
 
 function parseScopeList(value) {
     return String(value || '')
@@ -158,6 +154,8 @@ function oauthCallback(provider) {
                 }
                 return res.redirect(buildOAuthRedirectUrl({ error: 'oauth_failed', message: 'Đăng nhập mạng xã hội thất bại.' }));
             }
+            // Lần đầu gắn vào tài khoản có sẵn: token cũ đã bị thu hồi, ngắt luôn các kết nối realtime đang mở bằng token đó.
+            if (result.passwordVoided) disconnectAccountSockets(req, result.user.id);
             return res.redirect(buildOAuthRedirectUrl({ code: createOAuthCode(result.token) }));
         })(req, res, next);
     };
