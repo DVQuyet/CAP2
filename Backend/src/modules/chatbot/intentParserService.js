@@ -24,10 +24,13 @@ const ACCENT_GROUPS = [
     require('./intents/scopedStats'),
     require('./intents/ageCompare'),
     require('./intents/zodiac'),
+    require('./intents/birthElement'),
     require('./intents/household'),
     require('./intents/ageList'),
     require('./intents/marriageDate'),
     require('./intents/lunarDate'),
+    require('./intents/hometown'),
+    require('./intents/missingInfo'),
     require('./intents/memberList'),
     require('./intents/personExtra'),
     require('./intents/siblingRank'),
@@ -40,7 +43,10 @@ const ORDER = [
     'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats
     'parseClanInfo',
     'parseLunarDate', // đổi ngày âm/dương: trước câu giỗ và sự kiện "hôm nay"
+    'parseHometownList', // "ai cùng quê với tôi", "bao nhiêu người quê X": trước câu đếm và câu tra tên người
+    'parseMissingInfo', // "ai chưa có ngày sinh/ảnh/ngày giỗ": trước câu giỗ, câu đếm và câu tra tên người
     'parseMemberList', // quê quán, con nuôi, thọ nhất, chưa có vợ/chồng: trước câu tra tên người
+    'parseBirthElement', // "X mệnh gì", "sinh năm 1984 tuổi gì", từ chối bói toán: trước câu tra tên người và câu hỏi tuổi
     'parsePersonExtra', // sinh nhật còn bao lâu, mất bao lâu, nghề nghiệp, anh em khác mẹ
     'parseMarriageDate', // "X cưới năm nào": trước câu hỏi cha mẹ, vợ chồng
     'parseFirstAnniversary', // "giỗ đầu của X": đứng trước parsePersonAnniversary (bản đó đọc nhầm tên "đầu của X")
