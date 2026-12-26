@@ -1480,8 +1480,8 @@
       },
       "placeholders": {
         "campaignName": "e.g. Ancestor memorial fund 2026",
-        "targetGoal": "e.g. 50,000,000",
-        "amountPerMember": "e.g. 200,000"
+        "targetGoal": "e.g. 50.000.000",
+        "amountPerMember": "e.g. 200.000"
       }
     }
   },

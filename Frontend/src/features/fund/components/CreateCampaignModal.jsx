@@ -1,5 +1,5 @@
 import DateInput from "../../../shared/components/DateInput";
-import { formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
+import { formatMoneyInput } from "../model/fundLogic.js";
 import FundModalClose from "./FundModalClose";
 
 function CampaignFields({ t, formData, setFormData }) {
@@ -37,8 +37,8 @@ function CampaignFields({ t, formData, setFormData }) {
             aria-describedby="fund-target-help"
             type="text"
             placeholder={t("fund.modal.placeholders.targetGoal")}
-            value={formatMoneyInput(formData.target_goal)}
-            onChange={(e) => setFormData({ ...formData, target_goal: moneyToNumber(e.target.value) })}
+            value={formData.target_goal}
+            onChange={(e) => setFormData({ ...formData, target_goal: formatMoneyInput(e.target.value) })}
           />
           <small id="fund-target-help">{t("fund.modal.createCampaign.goalHelp")}</small>
         </div>
@@ -185,7 +185,7 @@ export default function CreateCampaignModal({
             {t("common.cancel")}
           </button>
           <button type="submit" form="fund-create-campaign" className="btn-premium btn-green" disabled={submitting || uploading}>
-            {t("fund.actions.newCampaign")}
+            {t("fund.actions.createRound")}
           </button>
         </div>
       </div>
