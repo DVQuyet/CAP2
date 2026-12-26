@@ -62,3 +62,16 @@ test('“cậu bé đó” không chọn bố hay người ở lượt cũ khi c
     assert.equal(result.clarify?.clarification.kind, 'pronoun_mismatch');
     assert.deepEqual(result.clarify.clarification.options.map(({ id }) => id), [2, 3]);
 });
+
+for (const [i, [reference, expected]] of [
+    ['con trai ấy', /mẹ của Đinh Văn Quyết là: Vũ Thị Thu/],
+    ['con gái kia', /mẹ của Đinh Thị Linh là: Vũ Thị Thu/],
+    ['đứa con gái đó', /mẹ của Đinh Thị Linh là: Vũ Thị Thu/],
+    ['đứa con trai này', /mẹ của Đinh Văn Quyết là: Vũ Thị Thu/],
+    ['cháu trai đó', /mẹ của Đinh Văn Quyết là: Vũ Thị Thu/],
+    ['cháu gái ấy', /mẹ của Đinh Thị Linh là: Vũ Thị Thu/],
+].entries()) {
+    test(`“${reference}” giữ trọn cụm chỉ người con khi đổi sang hỏi mẹ`, async () => {
+        assert.match(await askAboutChildren(`child-kin-${i}`, `Còn mẹ ${reference}?`), expected);
+    });
+}

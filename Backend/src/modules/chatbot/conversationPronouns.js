@@ -23,7 +23,7 @@ const CONTRACTED = [
     { gender: 'male', label: 'ông', matcher: exactWord('ổng') },
     { gender: 'female', label: 'bà', matcher: exactWord(`bả${PREDICATE}`) },
 ];
-// { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
+const CHILD_NOUN = '(?:bé|(?:đứa )?con|cháu)';
 const PRONOUNS = [
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
     { source: `anh ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
@@ -36,8 +36,8 @@ const PRONOUNS = [
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
     { source: `(?:đứa|đứa bé|đứa con|cháu) ${DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
-    { source: `(?:thằng(?: bé)?|cậu bé|bé trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, child: true, label: 'nam' },
-    { source: `(?:con bé|cô bé|bé gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, child: true, label: 'nữ' },
+    { source: `(?:thằng(?: bé)?|cậu bé|${CHILD_NOUN} trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, child: true, label: 'nam' },
+    { source: `(?:con bé|cô bé|${CHILD_NOUN} gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, child: true, label: 'nữ' },
     // "Nó sinh năm nào?", "Vợ nó tên gì?": chỉ đầu câu hoặc ngay sau một cách gọi họ hàng.
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
