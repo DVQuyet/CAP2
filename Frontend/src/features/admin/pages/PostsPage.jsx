@@ -123,7 +123,7 @@ export default function PostsPage() {
                         </div>
                     ))}
                 </div>
-            ) : (
+            ) : postsQuery.error ? null : ( // tải lỗi: data còn là bài của họ xem trước đó
                 <div className="posts-list-container premium-dark-glass">
                     {posts.length === 0 ? (
                         <div className="empty-state">

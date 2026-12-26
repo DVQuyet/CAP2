@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createContext } from "react";
-import { find, mount, settle, stubModule } from "./helpers.reactHarness.js";
+import { find, findAll, mount, settle, stubModule } from "./helpers.reactHarness.js";
 
 const pending = [];
 const params = {};
@@ -21,8 +21,24 @@ stubModule("api/adminService.js", {
 stubModule("services/api.js", { apiRequest: reply, API_BASE_URL: "", buildApiUrl: String });
 stubModule("services/treeEditSession.js", { readTreeEditSession: () => null });
 stubModule("shared/components/ui/toastContext.js", { useToast: () => ({ success() {}, error() {} }), ToastContext: createContext(null) });
+const { default: PostsPage } = await import("../src/features/admin/pages/PostsPage.jsx");
 const { default: ClanStatsPage } = await import("../src/features/stats/pages/ClanStatsPage.jsx");
 const named = (view, name) => find(view.result, (node) => typeof node.type === "function" && node.type.name === name);
+
+test("quản trị bài viết: tải bài của họ mới lỗi thì chỉ báo lỗi, không liệt kê bài của họ cũ", async () => {
+  params.clanId = "3";
+  const page = mount(() => PostsPage());
+  const rows = () => findAll(page.result, (node) => node.type === "tr" && node.key).map((node) => node.key);
+  await settle();
+  await answer("posts/3", { posts: [{ id: 31, content: "Bài họ Ba", status: "pending" }] });
+  assert.deepEqual(rows(), ["31"]);
+  params.clanId = "7";
+  page.rerender();
+  await settle();
+  await answer("posts/7", Object.assign(new Error("x"), { status: 500 }));
+  assert.ok(named(page, "ErrorState"));
+  assert.deepEqual(rows(), []);
+});
 
 test("thống kê dòng họ: đang tải họ mới thì hiện trạng thái tải, không hiện số liệu họ cũ", async () => {
   const stats = (id, name) => ({ clan: { id, name }, stats: { summary: { total: 5 } } });
