@@ -1,3 +1,4 @@
+import { withMediaAccess } from "../utils/media";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../services/api";
@@ -11,7 +12,6 @@ import { passwordPolicyMessage } from "../utils/passwordPolicy";
 import { buildDrawerForms } from "../utils/profileDrawerForms.js";
 import useAsyncData from "../hooks/useAsyncData.js";
 import useDialogFocus from "../hooks/useDialogFocus.js";
-
 const buildName = (profile) =>
   profile?.display_name ||
   [profile?.surname, profile?.middle_name, profile?.first_name].filter(Boolean).join(" ").trim() ||
@@ -79,12 +79,7 @@ export default function ProfileDrawer({
     [profile, currentUser, t],
   );
 
-  const avatarUrl =
-    avatarPreview ||
-    contentForm.avatar_url ||
-    profile.avatar_url ||
-    currentUser?.avatar_url ||
-    "";
+  const avatarUrl = avatarPreview || withMediaAccess(contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url || "");
 
   const handleAvatarFileChange = (event) => {
     const file = event.target.files?.[0];
@@ -723,7 +718,7 @@ export default function ProfileDrawer({
                     className="avatar-preview-bg"
                     style={{
                       backgroundImage: `url(${
-                        contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url
+                        avatarUrl
                       })`,
                     }}
                     aria-label={t("shared.profile.avatar")}
@@ -857,7 +852,7 @@ export default function ProfileDrawer({
                       />
                     ) : contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url ? (
                       <img
-                        src={contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url}
+                        src={avatarUrl}
                         alt={t("shared.profile.avatar")}
                       />
                     ) : (

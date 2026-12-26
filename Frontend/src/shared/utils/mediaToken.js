@@ -1,11 +1,11 @@
-// Logic thuần (không phụ thuộc trình duyệt) để gắn token media vào URL ảnh/ghi âm.
-// Chỉ nhận token media (scope 'media'); không bao giờ đưa JWT đăng nhập lên URL.
-const MEDIA_PATH = "/api/media/";
-
-export function appendMediaToken(url, mediaToken, { requirePath = MEDIA_PATH } = {}) {
-  if (typeof url !== "string" || (requirePath && !url.includes(requirePath))) return url;
-  // URL đã có khóa truy cập riêng của file (?k=) hoặc đã có token thì giữ nguyên.
-  if (/[?&](k|token)=/.test(url)) return url;
-  if (!mediaToken) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(mediaToken)}`;
+// Chỉ gắn token khi hiển thị, không lưu token vào URL gửi lên máy chủ.
+export function appendMediaToken(url, mediaToken, { api, requirePath = "/api/media/" } = {}) {
+  if (typeof url !== "string" || !mediaToken || !url) return url;
+  try {
+    const target = new URL(url, api);
+    if (api && target.origin !== new URL(api).origin) return url;
+    if (requirePath && !/^\/(?:api\/media\/\d+\/?$|uploads\/)/.test(target.pathname)) return url;
+    target.searchParams.set("token", mediaToken);
+    return target.href.replace(target.search, target.search.replace(/\+/g, "%20"));
+  } catch { return url; }
 }

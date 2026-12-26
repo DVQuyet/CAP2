@@ -8,10 +8,8 @@ export function normalizeMediaId(value) {
   return Number.isInteger(number) && number > 0 ? number : null;
 }
 
-// Media mới chỉ tải được khi URL có khóa truy cập (?k=, backend trả về lúc upload) hoặc token media của người xem.
-// URL dựng từ id không có khóa nên gắn token media (không phải JWT đăng nhập) của người đang xem.
 export function withMediaAccess(url) {
-  return appendMediaToken(url, getMediaToken());
+  return appendMediaToken(url, getMediaToken(), { api: API_BASE_URL });
 }
 
 export function mediaUrlFromId(mediaId) {

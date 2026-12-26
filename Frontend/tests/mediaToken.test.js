@@ -19,10 +19,10 @@ test("không có token media thì giữ nguyên URL (không bao giờ tự lấy
   assert.equal(appendMediaToken(URL_NO_KEY, undefined), URL_NO_KEY);
 });
 
-test("URL đã có khóa ?k= hoặc token thì giữ nguyên", () => {
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?k=abc`, "tok"), `${URL_NO_KEY}?k=abc`);
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?x=1&k=abc`, "tok"), `${URL_NO_KEY}?x=1&k=abc`);
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?token=old`, "tok"), `${URL_NO_KEY}?token=old`);
+test("URL có khóa vẫn cần token người xem, thay token cũ", () => {
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?k=abc`, "tok"), `${URL_NO_KEY}?k=abc&token=tok`);
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?x=1&k=abc`, "tok"), `${URL_NO_KEY}?x=1&k=abc&token=tok`);
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?token=old`, "tok"), `${URL_NO_KEY}?token=tok`);
 });
 
 test("URL không phải media hoặc không phải chuỗi thì giữ nguyên", () => {

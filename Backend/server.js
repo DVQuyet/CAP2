@@ -5,8 +5,7 @@ require('./src/config/environmentCheck').warnIfLocalUsesProductionConfig();
 require("dns").setDefaultResultOrder("ipv4first");
 
 const express = require('express');
-const path = require('path');
-const multer = require('multer');
+const { receiveMedia } = require('./src/middleware/upload');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -43,7 +42,7 @@ app.use(securityHeaders);
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(passport.initialize());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', require('./src/middleware/serveUpload')(__dirname));
 
 // 2. Khởi tạo HTTP server + Socket.IO
 const server = http.createServer(app);
@@ -95,10 +94,7 @@ const { startCalendarReminderScheduler } = require('./src/modules/calendar/calen
 const treeAliasRoutes = require('./src/modules/genealogy/tree.routes');
 
 const {
-    MAX_IMAGE_SIZE_BYTES,
     MAX_POST_MEDIA_SIZE_BYTES,
-    isAllowedImageMimeType,
-    isAllowedPostMediaMimeType,
     getMediaUrl,
     createMediaFile,
     getUploadContext,
@@ -106,20 +102,6 @@ const {
 
 const { verifyToken, getAccountAccess, isTokenRevoked } = require('./src/middleware/authMiddleware');
 const { uploadRateLimit } = require('./src/middleware/authRateLimit');
-
-// 4. Cấu hình upload media: ảnh/video bài đăng được lưu trực tiếp vào MySQL LONGBLOB
-const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_POST_MEDIA_SIZE_BYTES || MAX_IMAGE_SIZE_BYTES },
-    fileFilter: (req, file, cb) => {
-        const mime = String(file.mimetype || '').toLowerCase();
-        // Cho phép ảnh, video và audio (ghi âm từ time capsule)
-        if (isAllowedPostMediaMimeType(file.mimetype) || mime.startsWith('audio/')) {
-            return cb(null, true);
-        }
-        return cb(new Error('Chỉ cho phép upload ảnh, video hoặc ghi âm'));
-    }
-});
 
 // 4.1. Đăng ký route thanh toán SePay (chuyển khoản QR)
 const paymentRoutes = require('./src/modules/payment/payment.routes');
@@ -268,122 +250,37 @@ app.get('/api/health', (req, res) => {
 });
 
 // 7. Upload API
-app.post('/api/upload', verifyToken, uploadRateLimit, (req, res) => {
-    upload.single('image')(req, res, async (uploadError) => {
-        if (uploadError) {
-            const isMulterLimit = uploadError?.code === 'LIMIT_FILE_SIZE';
+const memoryLimit = Number(process.env.MAX_MEMORY_MEDIA_UPLOAD_BYTES || 50 * 1024 * 1024);
 
-            return res.status(isMulterLimit ? 413 : 400).json({
-                success: false,
-                message: isMulterLimit
-                    ? 'Tệp vượt quá dung lượng cho phép'
-                    : uploadError.message || 'File media không hợp lệ'
-            });
-        }
+app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', MAX_POST_MEDIA_SIZE_BYTES), saveUpload);
+app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', memoryLimit), saveUpload);
 
-        try {
-            if (!req.file) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Không có file được chọn!'
-                });
-            }
-
-            const accountId = req.user?.id || req.user?.account_id || null;
-            const context = await getUploadContext(accountId);
-            const usageType = req.body?.usage_type || req.body?.usageType || 'other';
-
-            const { mediaId, accessKey } = await createMediaFile({
-                ownerAccountId: accountId,
-                ownerPersonId: context.owner_person_id || context.ownerPersonId || req.user?.person_id || null,
-                clanId: context.clan_id || context.clanId || null,
-                usageType,
-                originalFilename: req.file.originalname,
-                mimeType: req.file.mimetype,
-                fileSizeBytes: req.file.size,
-                imageBuffer: req.file.buffer,
-            });
-
-            const imageUrl = getMediaUrl(req, mediaId, accessKey);
-
-            return res.json({
-                success: true,
-                mediaId,
-                media_id: mediaId,
-                imageUrl,
-                url: imageUrl,
-                mimeType: req.file.mimetype,
-                mime_type: req.file.mimetype
-            });
-        } catch (error) {
-            console.error('Upload media to database error:', error);
-
-            return res.status(500).json({
-                success: false,
-                message: 'Không thể lưu media vào database'
-            });
-        }
-    });
-});
-
-
-
-// 7.1 Upload API for family memories: image, video, audio are stored in MySQL media_files
-const memoryMediaUpload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: Number(process.env.MAX_MEMORY_MEDIA_UPLOAD_BYTES || 50 * 1024 * 1024) },
-    fileFilter: (req, file, cb) => {
-        const mime = String(file.mimetype || '').toLowerCase();
-        if (mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/')) {
-            return cb(null, true);
-        }
-        return cb(new Error('Chỉ cho phép tải ảnh, video hoặc ghi âm'));
+async function saveUpload(req, res) {
+    try {
+        const accountId = req.user.id;
+        const context = await getUploadContext(accountId);
+        const file = req.file;
+        const memory = file.fieldname === 'file';
+        const { mediaId, accessKey } = await createMediaFile({
+            ownerAccountId: accountId,
+            ownerPersonId: context.owner_person_id || context.ownerPersonId || req.user.person_id || null,
+            clanId: context.clan_id || context.clanId || null,
+            usageType: memory ? 'other' : req.body?.usage_type || req.body?.usageType || 'other',
+            originalFilename: file.originalname,
+            mimeType: file.mimetype,
+            fileSizeBytes: file.size,
+            imageBuffer: file.buffer,
+        });
+        const url = getMediaUrl(req, mediaId, accessKey);
+        const result = { success: true, mediaId, media_id: mediaId, url, mimeType: file.mimetype };
+        return res.json(memory
+            ? { ...result, mediaUrl: url, originalFilename: file.originalname }
+            : { ...result, imageUrl: url, mime_type: file.mimetype });
+    } catch (error) {
+        console.error('Upload media error:', error);
+        return res.status(500).json({ success: false, message: 'Không thể lưu tệp vào database' });
     }
-});
-
-app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, (req, res) => {
-    memoryMediaUpload.single('file')(req, res, async (uploadError) => {
-        if (uploadError) {
-            const isMulterLimit = uploadError?.code === 'LIMIT_FILE_SIZE';
-            return res.status(isMulterLimit ? 413 : 400).json({
-                success: false,
-                message: isMulterLimit ? 'Tệp vượt quá dung lượng cho phép' : uploadError.message || 'Tệp không hợp lệ'
-            });
-        }
-
-        try {
-            if (!req.file) {
-                return res.status(400).json({ success: false, message: 'Không có tệp được chọn' });
-            }
-
-            const accountId = req.user?.id || req.user?.account_id || null;
-            const context = await getUploadContext(accountId);
-            const { mediaId, accessKey } = await createMediaFile({
-                ownerAccountId: accountId,
-                ownerPersonId: context.owner_person_id || context.ownerPersonId || req.user?.person_id || null,
-                clanId: context.clan_id || context.clanId || null,
-                usageType: 'other',
-                originalFilename: req.file.originalname,
-                mimeType: req.file.mimetype,
-                fileSizeBytes: req.file.size,
-                imageBuffer: req.file.buffer,
-            });
-            const url = getMediaUrl(req, mediaId, accessKey);
-            return res.json({
-                success: true,
-                mediaId,
-                media_id: mediaId,
-                url,
-                mediaUrl: url,
-                mimeType: req.file.mimetype,
-                originalFilename: req.file.originalname,
-            });
-        } catch (error) {
-            console.error('Upload memory media error:', error);
-            return res.status(500).json({ success: false, message: 'Không thể lưu tệp vào database' });
-        }
-    });
-});
+}
 
 // 8. Main API routes
 app.use('/api/media', mediaRoutes);
