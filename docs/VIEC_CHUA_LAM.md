@@ -55,6 +55,26 @@ ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `tree
 | Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
 | Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
 
+## Lượt 26/12/2026 tách module lịch (nhánh `d2612-lich-tach`)
+
+Đã làm: `calendar.controller.js` 991 dòng tách thành controller / service / repository; bỏ ALTER/CREATE lúc chạy; sửa các lỗi
+ghi ở `git log 1a0debd..d2612-lich-tach -- Backend/src/modules/calendar`.
+
+**Triển khai:** sao lưu DB, chạy `npm run migrate` (file mới `2026_12_26_calendar_runtime_schema.sql`) TRƯỚC khi đưa mã mới lên.
+Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc `events.start_date/end_date` thì mở lịch báo lỗi 500; thiếu
+`person_id/repeat_yearly` thì lịch vẫn chạy nhưng không gắn người, không lặp hằng năm. DB đang chạy bản cũ và đã từng mở lịch
+(không bật `DISABLE_RUNTIME_DDL`) thì đã có đủ cột. Giờ bắt đầu gửi nhắc: `REMINDER_START_HOUR` (mặc định 7).
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| **Cần chốt:** sinh nhật 29/02 ở năm thường, lịch và .ics ghi 28/02, trợ lý trả lời 01/03. Đề xuất theo lịch (28/02): vẫn trong tháng sinh, file .ics đã dựa vào "ngày cuối tháng 2"; chỉ phải sửa phía trợ lý | S |
+| Đề xuất: đổi `person_id`, loại hoặc bật/tắt lặp của lịch đã nhắc không đặt lại `reminder_sent_at` (chỉ đổi ngày hoặc số ngày nhắc mới đặt lại) – cần chốt có muốn nhắc lại không | S |
+| Lịch vẫn gọi `ensureGenealogySchema`, `ensureArchivedMembersTable` (module khác, còn ALTER lúc chạy) trước khi tính giỗ, sinh nhật | S |
+| Nhắc lịch chung chỉ gửi cho tài khoản gắn người trong dòng họ (`people.clan_id`); tài khoản chỉ vào họ qua `account_clans` xem được lịch nhưng không nhận nhắc | S |
+| Dự án chưa có logger chung: module lịch vẫn ghi lỗi bằng `console.error` như các module khác | M |
+| Các module khác còn `require('../calendar/calendar.controller')` để lấy hàm đổi lịch, tính giỗ; nên trỏ thẳng `lunarConversion.js`, `personAnniversary.service.js` rồi bỏ re-export | S |
+| Chưa chạy thử `npm run migrate` và `tests-integration` với file migration mới trên DB thật kiểu cũ (mới kiểm bằng DB giả, và PREPARE không EXECUTE trên `cap2_test`) | S |
+
 ## Lượt 26/12/2026 backend cây và quản trị (nhánh `d2612-be-b`)
 
 Đã sửa 16 nhóm lỗi, xem `git log 1a7c3ed..d2612-be-b`. Việc còn mở, tìm thấy khi đọc mã nhưng chưa sửa:
@@ -65,7 +85,7 @@ ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `tree
 | Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
 | `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
 | Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
-| `manager/event.service.js` và `calendar.controller.js` còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy; hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
+| `manager/event.service.js` (`ensureManagerEventScheduleColumns`) còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy (phần của lịch đã bỏ 26/12; migration `2026_12_26_calendar_runtime_schema.sql` đã phủ đúng các cột đó nên xóa được); hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
 
 | Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
@@ -976,8 +996,8 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
   - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
   - Sửa sự kiện của quản lý: câu UPDATE còn `CURDATE()` khi lưu cột `status` (`manager/eventTask.controller.js`, sau khi tách là `event.repository.js`); chỗ hiển thị đã tính lại nên không sai. **S**
   - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
-- **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
-- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
+- ~~Nhắc lịch gửi ngay sau 0h giờ Việt Nam~~ Xong ở `c2e446f`: tác vụ nền chỉ gửi từ 7h sáng giờ Việt Nam, đổi giờ bằng biến `REMINDER_START_HOUR` (0–23).
+- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03. Đề xuất ở mục "Tách module lịch".
 - **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
 
 ## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)

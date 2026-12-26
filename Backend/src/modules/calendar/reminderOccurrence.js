@@ -1,6 +1,6 @@
 // Lần nhắc kế tiếp của sự kiện lặp hằng năm. Hàm thuần, không đụng DB.
 // Không cần cột mới: "đã nhắc lần này" nghĩa là reminder_sent_at nằm trong khoảng nhắc của lần lặp đang xét.
-const { sameDayInYear } = require('./calendarRecurrence');
+const { isSameOccurrence, sameDayInYear } = require('./calendarRecurrence');
 const { toIsoDate } = require('./lunarConversion');
 
 // Hai ngày giỗ âm liền nhau cách ít nhất 354 ngày; nhắc sớm hơn mức này thì khoảng nhắc hai năm chồng lên nhau.
@@ -12,7 +12,7 @@ const { addDays } = require('../../shared/utils/isoCalendar');
 function nextOccurrence(event, today, autoDates = []) {
     const base = toIsoDate(event.event_date);
     const earliest = addDays(today, -1);
-    const auto = autoDates.filter((date) => date >= earliest && date.slice(0, 4) > base.slice(0, 4)).sort()[0];
+    const auto = autoDates.filter((date) => date >= earliest && date > base && !isSameOccurrence(date, base)).sort()[0];
     if (auto) return auto;
     const year = Number(earliest.slice(0, 4));
     const date = sameDayInYear(base, year);
