@@ -1,3 +1,4 @@
+import { isKnownDeceased, livingFlag } from "../../../shared/utils/livingStatus.js";
 import { isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat.js";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy.js";
 import { compactPayload } from "../utils/managerData.js";
@@ -38,20 +39,8 @@ export const emptyEditForm = {
   new_password: "",
 };
 
-export const isDeceasedMember = (member) => {
-  const value = member?.is_living;
-  const normalized = String(value ?? "").trim().toLowerCase();
-
-  return (
-    value === 0 ||
-    value === false ||
-    normalized === "0" ||
-    normalized === "false" ||
-    normalized === "dead" ||
-    normalized === "deceased" ||
-    Boolean(member?.death_date)
-  );
-};
+// Chưa rõ thì không coi là đã mất (shared/utils/livingStatus.js).
+export const isDeceasedMember = (member) => isKnownDeceased({ is_living: livingFlag(member?.is_living), death_date: member?.death_date });
 
 export const toEditForm = (member) => ({
   ...emptyEditForm,

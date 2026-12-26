@@ -1,3 +1,4 @@
+import { LIVING_STATUS, livingFlag, livingStatus } from "../../../../shared/utils/livingStatus.js";
 import { asArray, fullName } from "./treePersonUtils.js";
 
 const AI_RELATION_TYPES = ["parent_child", "spouse"];
@@ -35,18 +36,14 @@ const normalizeAiYear = (value) => {
 
 const normalizeAiDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || "").trim()) ? String(value).trim() : "");
 
+// "1" còn sống, "0" đã mất, "" chưa rõ. AI nói rõ còn sống thì tin câu đó (ngày mất kèm theo bị bỏ);
+// không nói mà có ngày/năm mất là đã mất; không có gì thì CHƯA RÕ, không suy ra đã mất.
 const normalizeAiLivingStatus = (member = {}) => {
-  const raw = member?.is_living ?? member?.living_status ?? member?.life_status ?? member?.status;
-  const text = String(raw ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-
-  if (["1", "true", "living", "alive", "con song", "song"].includes(text)) return "1";
-  if (["0", "false", "deceased", "dead", "da mat", "mat", "passed", "passed away"].includes(text)) return "0";
-
-  return "0";
+  const flag = livingFlag(member?.is_living ?? member?.living_status ?? member?.life_status ?? member?.status);
+  const death = flag === 1 ? "" : normalizeAiDate(member?.death_date) || normalizeAiYear(member?.death_year);
+  const status = livingStatus({ is_living: flag, death_date: death });
+  if (status === LIVING_STATUS.UNKNOWN) return "";
+  return status === LIVING_STATUS.DECEASED ? "0" : "1";
 };
 
 export const normalizeAiNameKey = (value) =>

@@ -18,7 +18,7 @@ function validatedMembers(editor, draft) {
     .map((member) => ({
       ...member,
       full_name: String(member.full_name || "").trim(),
-      is_living: member.is_living === "1" ? "1" : "0",
+      is_living: ["1", "0"].includes(member.is_living) ? member.is_living : "",
       account_email: String(member.account_email || "").trim(),
       account_password: String(member.account_password || ""),
     }))
@@ -83,6 +83,9 @@ function validatedMembers(editor, draft) {
   return draftMembers;
 }
 
+// 1 còn sống, 0 đã mất, null chưa rõ. Khi gửi lên, máy chủ nhận "unknown" là chưa rõ (treePerson.service parseLivingValue).
+const livingValue = (member) => (member.is_living === "1" ? 1 : member.is_living === "0" ? 0 : null);
+
 async function createDraftMember(member, index, baseX, generationByTemporaryId, clan, t) {
   const isLiving = member.is_living === "1";
   const shouldCreateAccount = isLiving && Boolean(member.account_email && !passwordPolicyIssue(member.account_password, { email: member.account_email }));
@@ -100,7 +103,7 @@ async function createDraftMember(member, index, baseX, generationByTemporaryId, 
     clan_id: clan?.id,
     display_name: member.full_name,
     gender: aiGenderToPersonGender(member.gender),
-    is_living: isLiving ? 1 : 0,
+    is_living: livingValue(member) ?? "unknown",
     generation: memberGeneration,
     birth_date: member.birth_date || null,
     death_date: isLiving ? null : member.death_date || null,
@@ -131,7 +134,7 @@ async function createDraftMember(member, index, baseX, generationByTemporaryId, 
     role_id: shouldCreateAccount ? 3 : null,
     display_name: member.full_name,
     gender: aiGenderToPersonGender(member.gender),
-    is_living: isLiving ? 1 : 0,
+    is_living: livingValue(member),
     birth_date: member.birth_date || null,
     death_date: isLiving ? null : member.death_date || null,
     phone: member.phone || null,
