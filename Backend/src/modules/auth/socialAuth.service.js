@@ -1,7 +1,6 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const { getJwtSecret } = require("../../config/jwt");
+const { verifyJwt } = require("../../config/jwt");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
@@ -28,8 +27,7 @@ function getFrontendUrl() {
 }
 
 function verifySocialRegistrationToken(token) {
-  const secret = getJwtSecret();
-  const decoded = jwt.verify(String(token || ""), secret);
+  const decoded = verifyJwt(String(token || ""));
   if (decoded?.type !== "social_registration") {
     const error = new Error("Token đăng ký mạng xã hội không hợp lệ.");
     error.code = "INVALID_SOCIAL_REGISTRATION_TOKEN";
