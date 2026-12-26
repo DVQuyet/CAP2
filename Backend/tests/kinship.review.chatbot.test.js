@@ -133,9 +133,7 @@ test('con nuôi gọi cha nuôi, đường giải thích phải giữ quan hệ 
 });
 
 // Nguồn: relationshipEngine.js ADOPTIVE_TYPES gồm foster và vietnameseKinshipRules.js edgeToVietnamese.
-test('con nuôi dưỡng gọi cha nuôi', {
-    todo: 'foster mất loại quan hệ khi đảo cạnh, lõi không có nhãn để bù',
-}, async () => {
+test('con nuôi dưỡng gọi cha nuôi', async () => {
     const rel = await childRelation(9505, 'foster', 17, 5);
     assert.equal(rel.relationshipLabel, 'cha nuôi');
 });

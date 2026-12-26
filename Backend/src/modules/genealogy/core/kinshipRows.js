@@ -8,6 +8,10 @@ const BLOOD_CHILD_TYPES = new Set(['biological', 'unknown']);
 // Con nuôi, con thừa tự: quan hệ pháp lý/nghi lễ như cha mẹ - con.
 const ADOPTIVE_CHILD_TYPES = new Set(['adopted', 'heir']);
 
+// Con nuôi dưỡng: xưng hô như con nuôi (relationshipEngine, unions.js cũng vậy) nhưng không nối dòng, nên không nằm trong
+// ADOPTIVE_CHILD_TYPES. Loại liên kết 'raised' của đồ thị gồm con ruột, con nuôi, con thừa tự và con nuôi dưỡng.
+const FOSTER_CHILD_TYPE = 'foster';
+
 const UNION_TYPES = ['marriage', 'concubine', 'cohabitation', 'unknown'];
 const RELATIONSHIP_STATUSES = ['active', 'divorced', 'widowed', 'separated', 'annulled', 'unknown'];
 
@@ -78,6 +82,16 @@ const normalizeChildRow = (row) => ({
 
 const isBloodLink = (link) => BLOOD_CHILD_TYPES.has(link.childType);
 const isAdoptiveLink = (link) => ADOPTIVE_CHILD_TYPES.has(link.childType);
+const isFosterLink = (link) => link.childType === FOSTER_CHILD_TYPE;
+
+const LINK_KINDS = {
+    blood: isBloodLink,
+    adoptive: isAdoptiveLink,
+    kin: (link) => isBloodLink(link) || isAdoptiveLink(link),
+    raised: (link) => isBloodLink(link) || isAdoptiveLink(link) || isFosterLink(link),
+};
+// Liên kết có thuộc nhóm `kind` không; kind lạ ('any') nhận mọi liên kết.
+const linkIsOfKind = (link, kind) => (LINK_KINDS[kind] ? LINK_KINDS[kind](link) : true);
 
 module.exports = {
     MALE,
@@ -98,4 +112,6 @@ module.exports = {
     normalizeChildRow,
     isBloodLink,
     isAdoptiveLink,
+    isFosterLink,
+    linkIsOfKind,
 };

@@ -28,12 +28,13 @@ const pathDown = (graph, startId, ancestorId, kind) => {
     return path;
 };
 
+// Huyết thống trước, rồi con nuôi/thừa tự, sau cùng mới tính cả con nuôi dưỡng.
 const commonAncestry = (graph, sourceId, targetId) => {
-    for (const kind of ['blood', 'kin']) {
+    for (const kind of graph.hasFosterLinks ? ['blood', 'kin', 'raised'] : ['blood', 'kin']) {
         const matches = graph.nearestCommonAncestors(sourceId, targetId, { kind, maxDepth: 12 });
         if (!matches.length) continue;
         const best = matches.find((match) => match.branchA && match.branchB) || matches[0];
-        return { ...best, kind, adoptive: kind === 'kin' };
+        return { ...best, kind, adoptive: kind !== 'blood' };
     }
     return null;
 };
@@ -46,7 +47,7 @@ const describeDescendant = (graph, { sourceId, targetId, target, pathB, dB, nuoi
         const type = link?.childType;
         const label = type === 'heir'
             ? 'con thừa tự'
-            : type === 'adopted' ? 'con nuôi' : pick(target, 'con trai', 'con gái', 'con');
+            : ['adopted', 'foster'].includes(type) ? 'con nuôi' : pick(target, 'con trai', 'con gái', 'con');
         return { ...base, category: 'descendant', label, genealogyLabel: label };
     }
     const term = descendantTerm(dB);
