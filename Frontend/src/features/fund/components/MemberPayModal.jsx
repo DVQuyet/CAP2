@@ -33,9 +33,10 @@ function PayInstructions({ t, formData, selectedCampaign }) {
 }
 
 function PayForm({ t, formData, setFormData, submitting, uploading, handleUploadBill, handleSubmit }) {
+  const missingBill = formData.method === paymentMethods.transfer && !formData.evidence_media_id;
   return (
     <form onSubmit={handleSubmit} className="premium-form">
-      <h4>{t("fund.member.form.reportTitle")}</h4>
+      <h4 style={{ marginBottom: '0.75rem' }}>{t("fund.member.form.reportTitle")}</h4>
       <div className="form-group"><label>{t("fund.member.form.contributionAmount")}</label><input aria-label={t("fund.member.form.contributionAmount")} type="number" required value={formData.amount} onChange={e => setFormData({ ...formData, amount: e.target.value })} /></div>
 
       {formData.method === paymentMethods.transfer && (
@@ -51,11 +52,12 @@ function PayForm({ t, formData, setFormData, submitting, uploading, handleUpload
         </div>
       )}
 
-      <div className="form-group"><label>{t("fund.modal.approval.note")}</label><textarea aria-label={t("fund.modal.approval.note")} value={formData.note} onChange={e => setFormData({ ...formData, note: e.target.value })} placeholder={t("fund.member.form.notePlaceholder")}></textarea></div>
+      <div className="form-group"><label>{t("fund.member.form.note")}</label><textarea aria-label={t("fund.member.form.note")} value={formData.note} onChange={e => setFormData({ ...formData, note: e.target.value })} placeholder={t("fund.member.form.notePlaceholder")}></textarea></div>
 
-      <button type="submit" className="btn-premium btn-green" style={{ width: '100%', marginTop: '1rem' }} disabled={submitting || uploading || (formData.method === paymentMethods.transfer && !formData.evidence_media_id)}>
+      <button type="submit" className="btn-premium btn-green" style={{ width: '100%', marginTop: '1rem' }} aria-describedby={missingBill ? "bill-required" : undefined} disabled={submitting || uploading || missingBill}>
         {t("fund.member.actions.sendReport")}
       </button>
+      {missingBill && <small id="bill-required" style={{ display: 'block', marginTop: '0.5rem', textAlign: 'center' }}>{t("fund.member.form.billRequired")}</small>}
     </form>
   );
 }

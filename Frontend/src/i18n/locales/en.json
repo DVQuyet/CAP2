@@ -1265,7 +1265,9 @@
         "billAttached": "Image attached",
         "uploadBill": "Upload proof image",
         "notePlaceholder": "Enter a note if needed...",
-        "contributionNote": "Contribution for"
+        "contributionNote": "Contribution for",
+        "note": "Your note",
+        "billRequired": "Upload the transfer receipt to send your report."
       },
       "messages": {
         "loadCampaignDetailError": "Could not load campaign details",

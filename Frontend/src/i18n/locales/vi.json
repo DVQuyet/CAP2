@@ -1265,7 +1265,9 @@
         "billAttached": "Đã đính kèm ảnh",
         "uploadBill": "Tải ảnh bill",
         "notePlaceholder": "Nhập ghi chú nếu có...",
-        "contributionNote": "Đóng góp"
+        "contributionNote": "Đóng góp",
+        "note": "Ghi chú của bạn",
+        "billRequired": "Tải ảnh bill chuyển khoản lên để gửi được báo cáo."
       },
       "messages": {
         "loadCampaignDetailError": "Không thể tải chi tiết đợt thu",
