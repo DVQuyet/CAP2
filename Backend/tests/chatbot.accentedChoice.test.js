@@ -4,6 +4,8 @@ const { ask } = require('../scripts/chatbot-e2e-check');
 const { DATASETS } = require('../scripts/chatbot-e2e/datasets');
 const { chooseOption } = require('../src/modules/chatbot/clarificationService');
 
+const { clearClanCache } = require('../src/modules/chatbot/relationshipEngine');
+
 const options = ['Đinh Văn Hải', 'Đinh Văn Hài', 'Đinh Văn Nam'].map((label, id) => ({ label, id }));
 
 test('tên có dấu khác số thứ tự, kể cả dấu tách rời và lời chọn có từ đệm', () => {
@@ -16,16 +18,23 @@ test('tên có dấu khác số thứ tự, kể cả dấu tách rời và lờ
     assert.equal(chooseOption('Hải', options.slice(2)).status, 'none');
 });
 
-test('hỏi không dấu, chọn Hải rồi hỏi vợ ông ấy vẫn theo đúng người cha', async (t) => {
+function familyWithNames(t, key, father, uncle) {
     const family = structuredClone(DATASETS.dinh);
-    for (const [id, name] of [[10, 'Hải'], [12, 'Hài']]) {
+    for (const [id, name] of [[10, father], [12, uncle]]) {
         const person = family.people.find((item) => item.id === id);
         person.first_name = name;
         person.display_name = `Đinh Văn ${name}`;
     }
-    DATASETS.hai = family;
-    t.after(() => { delete DATASETS.hai; });
-    const reply = async (question, session = 'accented-hai') => (await ask(question, session, 'hai')).body;
+    DATASETS[key] = family;
+    t.after(() => {
+        clearClanCache(family.clanId);
+        delete DATASETS[key];
+    });
+    return async (question, session = key) => (await ask(question, session, key)).body;
+}
+
+test('hỏi không dấu, chọn Hải rồi hỏi vợ ông ấy vẫn theo đúng người cha', async (t) => {
+    const reply = familyWithNames(t, 'accented-hai', 'Hải', 'Hài');
     const initial = await reply('Dinh Van Hai la gi cua toi');
     assert.deepEqual(initial.clarification.options.map((item) => item.id), [10, 12]);
     const retry = await reply('hai');
@@ -59,4 +68,26 @@ test('thiếu dấu họ và đệm vẫn phân biệt tên chính có dấu khi
     assert.equal(chooseOption('Dinh Van Hãi', options).status, 'ambiguous');
     const duplicate = { id: 3, label: 'Đinh Văn Hải' };
     assert.deepEqual(chooseOption('Dinh Van Hải', [...options, duplicate]).options?.map((item) => item.id), [0, 3]);
+});
+
+test('không bỏ tên chính trùng từ đệm hay cách xưng hô khi chọn người', () => {
+    for (const pair of [['Anh', 'Ánh'], ['Nam', 'Năm'], ['Đời', 'Đợi']]) {
+        const people = pair.map((name, id) => ({ id, label: `Đinh Văn ${name}` }));
+        assert.equal(chooseOption(`chọn ${pair[0]}`, people).option?.id, 0, pair[0]);
+        assert.equal(chooseOption(people[1].label, people).option?.id, 1, pair[1]);
+    }
+    const terms = ['Bà cô', 'Ông cô'].map((label, id) => ({ id, label }));
+    assert.equal(chooseOption('bà cô', terms).option?.id, 0);
+});
+
+test('chọn Anh hoặc Ánh rồi hỏi người thân của đúng người vừa chọn', async (t) => {
+    const reply = familyWithNames(t, 'accented-anh', 'Anh', 'Ánh');
+    const question = 'Dinh Van Anh la gi cua toi';
+    assert.equal((await reply(question)).needsClarification, true);
+    assert.match((await reply('chọn Anh')).answer, /^Đinh Văn Anh là cha của bạn/);
+    assert.match((await reply('Vợ ông ấy là ai?')).answer, /vợ của Đinh Văn Anh là: Vũ Thị Thu/);
+
+    assert.equal((await reply(question, 'uncle-anh')).needsClarification, true);
+    assert.match((await reply('Đinh Văn Ánh', 'uncle-anh')).answer, /^Đinh Văn Ánh là chú của bạn/);
+    assert.match((await reply('Mẹ ông ấy là ai?', 'uncle-anh')).answer, /mẹ của Đinh Văn Ánh là: Lê Thị Cúc/);
 });

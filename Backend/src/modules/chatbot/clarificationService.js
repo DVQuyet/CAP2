@@ -81,16 +81,19 @@ function buildClarification({ kind, question, options = [] }) {
 
 // Mức khớp (1 tốt nhất) của một chữ với tập chữ; 0 nếu không khớp.
 function bestLevel(word, words) {
-    let best = 0;
-    for (const other of words) {
-        const level = sameAt(word, other);
-        if (level && (!best || level < best)) best = level;
-    }
-    return best;
+    if (words.includes(word)) return 1;
+    const levels = words.map((other) => sameAt(word, other)).filter(Boolean);
+    return levels.length ? Math.min(...levels) : 0;
 }
 
-function isFiller(token) {
-    return FILLER.some((word) => sameAt(token, word));
+// Giữ cụm xưng hô ("bà cô") và tên chính trùng từ đệm ("chọn Anh", "Đinh Văn Ánh").
+function choiceTokens(text, list) {
+    const words = tokenize(text).map((item) => item.lower).filter((token) => token.length > 1);
+    const core = words.filter((token) => !FILLER.some((word) => sameAt(token, word)));
+    if (!core.length) return words.slice(words.findIndex((token) => sameAt(token, 'chọn')) + 1);
+    const last = words.at(-1);
+    if (last && core.at(-1) !== last && list.some((item) => tokenize(item.label).at(-1)?.lower === last)) core.push(last);
+    return core;
 }
 
 // Câu trả lời của người dùng -> một lựa chọn. status: 'chosen' | 'ambiguous' (nhiều lựa chọn khớp như nhau) | 'none'.
@@ -109,9 +112,7 @@ function chooseOption(message, options = []) {
         if (byYear.length > 1) return { status: 'ambiguous', options: byYear, reason: 'ambiguous_birth_year' };
     }
 
-    const words = tokenize(text).map((item) => item.lower).filter((token) => token.length > 1);
-    // Bỏ từ đệm ("chọn", "người"...); câu chỉ toàn xưng hô ("bà cô") thì giữ nguyên vì chính nó là lựa chọn.
-    const tokens = words.filter((token) => !isFiller(token)).length ? words.filter((token) => !isFiller(token)) : words;
+    const tokens = choiceTokens(text, list);
     if (!tokens.length) return { status: 'none' };
     const scored = list.map((item) => {
         const words = tokenize(`${item.label} ${item.detail || ''}`).map((word) => word.lower);
