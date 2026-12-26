@@ -19,7 +19,8 @@ CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id I
 CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT, person_json TEXT);
 CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public');
 CREATE TABLE children (id INTEGER PRIMARY KEY, family_id INT, person_id INT, sort_order INT DEFAULT 0);
-CREATE TABLE posts (id INTEGER PRIMARY KEY, clan_id INT, author_id INT, description TEXT, content TEXT, status TEXT, rejection_reason TEXT);
+CREATE TABLE posts (id INTEGER PRIMARY KEY, clan_id INT, author_id INT, description TEXT, content TEXT, image_url TEXT,
+  image_media_id INT, status TEXT, rejection_reason TEXT);
 CREATE TABLE family_memories (id INTEGER PRIMARY KEY, clan_id INT, author_account_id INT, author_person_id INT, title TEXT, content TEXT,
   media_id INT, media_url TEXT, media_type TEXT, mime_type TEXT, original_filename TEXT, visibility TEXT DEFAULT 'clan',
   scheduled_publish_at TEXT, status TEXT DEFAULT 'approved', rejection_reason TEXT, approved_by_account_id INT, approved_at TEXT,
