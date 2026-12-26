@@ -120,6 +120,9 @@ const updateGenealogyPolicy = validate({
     body: { clan_id: nullableId('dòng họ'), policy: v.object({}, { label: 'cài đặt gia phả' }) },
 });
 
+// Trường chữ đi kèm file GEDCOM (sau multer); giữ dạng chuỗi vì controller kiểm clan_id theo chuỗi.
+const gedcomPreview = validate({ body: { clan_id: text('mã dòng họ', 20) } });
+
 // ---- Quỹ ----
 const createCampaign = validate({
     body: {
@@ -157,6 +160,6 @@ module.exports = {
     createManagedMember, updateManagedMember, updateManagedRelations, createTreeEditKeys, archivedMemberId,
     approveItem, rejectItem, rejectWithLongReason,
     createManagerEvent, updateManagerEvent, deleteManagerEvent,
-    saveTreeLayoutBatch, recomputeGenerations, updateGenealogyPolicy,
+    saveTreeLayoutBatch, recomputeGenerations, updateGenealogyPolicy, gedcomPreview,
     createCampaign, updateCampaign, approveContribution,
 };

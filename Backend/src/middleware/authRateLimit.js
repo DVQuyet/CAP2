@@ -114,6 +114,25 @@ module.exports = {
     }),
     // Tạo đơn thanh toán sinh bản ghi chờ: giới hạn theo tài khoản.
     paymentCreateRateLimit: createRateLimit({ name: 'payment-create', windowMs: 10 * MINUTE, max: 10, keyGenerator: byAccount }),
+    // Tạo nội dung: chặn một tài khoản đăng dồn dập làm đầy bảng tin và thông báo của cả họ. Bài viết và kỷ niệm chung hạn mức.
+    contentCreateRateLimit: createRateLimit({
+        name: 'content-create',
+        windowMs: 10 * MINUTE,
+        max: envNumber('CONTENT_CREATE_RATE_LIMIT_MAX', 30),
+        keyGenerator: byAccount,
+    }),
+    commentCreateRateLimit: createRateLimit({
+        name: 'comment-create',
+        windowMs: 5 * MINUTE,
+        max: envNumber('COMMENT_CREATE_RATE_LIMIT_MAX', 60),
+        keyGenerator: byAccount,
+    }),
+    chatSendRateLimit: createRateLimit({
+        name: 'chat-send',
+        windowMs: 5 * MINUTE,
+        max: envNumber('CHAT_SEND_RATE_LIMIT_MAX', 120),
+        keyGenerator: byAccount,
+    }),
     // Webhook thanh toán: chỉ tính lượt sai khóa bí mật, nên lượt hợp lệ của cổng thanh toán không bị chặn.
     paymentWebhookRateLimit: createRateLimit({ name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures' }),
 };

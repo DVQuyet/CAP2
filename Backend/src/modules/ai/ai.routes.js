@@ -19,6 +19,7 @@ router.post(
     verifyToken,
     checkRole(['admin', 'manager']),
     aiRateLimit,
+    schemas.generateEventForm,
     aiController.generateEventFormAI
 );
 
@@ -27,6 +28,7 @@ router.post(
     verifyToken,
     checkRole(['admin', 'manager', 'member']),
     aiRateLimit,
+    schemas.extractGenealogy,
     aiController.extractGenealogyAI
 );
 

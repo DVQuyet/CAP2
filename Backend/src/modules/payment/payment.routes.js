@@ -18,6 +18,7 @@ router.post(
 router.post(
   '/sepay/webhook',
   paymentWebhookRateLimit,
+  schemas.sepayWebhook,
   paymentController.handleSepayWebhook
 );
 
