@@ -53,6 +53,12 @@ const createAndEmitNotification = async (req, accountId, payload) => {
     });
 };
 
+// Hai người cùng bấm duyệt/từ chối: chỉ người đổi được trạng thái 'pending' mới gửi thông báo, người sau nhận 409.
+const alreadyHandled = (res, subject) => res.status(409).json({
+    success: false,
+    message: `${subject} không còn chờ duyệt, có thể người khác vừa xử lý. Vui lòng tải lại danh sách.`,
+});
+
 const getPendingUsers = async(req, res) => {
     try {
         let sql = `
@@ -114,10 +120,10 @@ const approveUser = async(req, res) => {
         }
 
         const [result] = await db.query(
-            "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ?",
+            "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
             [accountId, target.role_id]
         );
-        if (!result.affectedRows) return res.status(409).json({ success: false, message: 'Vai trò tài khoản đã thay đổi.' });
+        if (!result.affectedRows) return alreadyHandled(res, 'Tài khoản');
         invalidateAccountCache(accountId);
 
         emitToClan(req, target.clan_id, "pending_approval_changed", {
@@ -159,9 +165,9 @@ const rejectUser = async(req, res) => {
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
         const target = gate.context;
         const [result] = await db.query(
-            "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ?", [accountId, target.role_id]
+            "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ? AND status = 'pending'", [accountId, target.role_id]
         );
-        if (!result.affectedRows) return res.status(409).json({ success: false, message: 'Vai trò tài khoản đã thay đổi.' });
+        if (!result.affectedRows) return alreadyHandled(res, 'Tài khoản');
         invalidateAccountCache(accountId);
         disconnectAccountSockets(req, accountId);
 
@@ -268,8 +274,8 @@ const approvePost = async(req, res) => {
             }
         }
 
-        const sql = "UPDATE posts SET status = 'approved' WHERE id = ?";
-        await db.query(sql, [postId]);
+        const [result] = await db.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
+        if (!result.affectedRows) return alreadyHandled(res, 'Bài viết');
 
         emitToClan(req, post.clan_id, "pending_approval_changed", {
             type: "post",
@@ -350,8 +356,9 @@ const rejectPost = async(req, res) => {
 
         const rejectReason = reason || 'Không có lý do';
 
-        const sql = "UPDATE posts SET status = 'rejected', rejection_reason = ? WHERE id = ?";
-        await db.query(sql, [rejectReason, postId]);
+        const sql = "UPDATE posts SET status = 'rejected', rejection_reason = ? WHERE id = ? AND status = 'pending'";
+        const [result] = await db.query(sql, [rejectReason, postId]);
+        if (!result.affectedRows) return alreadyHandled(res, 'Bài viết');
 
         emitToClan(req, post.clan_id, "pending_approval_changed", {
             type: "post",
@@ -454,7 +461,7 @@ const approveProfileUpdate = async (req, res) => {
             }
         }
 
-        await db.query(`
+        const [result] = await db.query(`
             UPDATE people 
             SET 
                 bio = COALESCE(pending_bio, bio), 
@@ -465,9 +472,10 @@ const approveProfileUpdate = async (req, res) => {
                 pending_avatar_media_id = NULL,
                 moderation_status = 'none',
                 moderation_reason = NULL
-            WHERE id = ?`, 
+            WHERE id = ? AND moderation_status = 'pending'`,
             [personId]
         );
+        if (!result.affectedRows) return alreadyHandled(res, 'Yêu cầu cập nhật hồ sơ');
 
         emitToClan(req, person.clan_id, "pending_approval_changed", {
             type: "profile",
@@ -547,14 +555,15 @@ const rejectProfileUpdate = async (req, res) => {
 
         const rejectReason = reason || 'Không có lý do';
 
-        await db.query(`
+        const [result] = await db.query(`
             UPDATE people 
             SET 
                 moderation_status = 'rejected',
                 moderation_reason = ?
-            WHERE id = ?`, 
+            WHERE id = ? AND moderation_status = 'pending'`,
             [rejectReason, personId]
         );
+        if (!result.affectedRows) return alreadyHandled(res, 'Yêu cầu cập nhật hồ sơ');
 
         emitToClan(req, person.clan_id, "pending_approval_changed", {
             type: "profile",
@@ -658,16 +667,11 @@ const approveMemory = async (req, res) => {
         }
 
         const [result] = await db.query(
-            `UPDATE family_memories SET status = 'approved', rejection_reason = NULL, approved_by_account_id = ?, approved_at = CURRENT_TIMESTAMP WHERE ${where}`,
+            `UPDATE family_memories SET status = 'approved', rejection_reason = NULL, approved_by_account_id = ?, approved_at = CURRENT_TIMESTAMP WHERE ${where} AND status = 'pending'`,
             [req.user.id, ...values]
         );
 
-        if (!result.affectedRows) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy kỉ niệm chờ duyệt',
-            });
-        }
+        if (!result.affectedRows) return alreadyHandled(res, 'Kỷ niệm');
 
         emitToClan(req, memory.clan_id, "pending_approval_changed", {
             type: "memory",
@@ -735,16 +739,11 @@ const rejectMemory = async (req, res) => {
         }
 
         const [result] = await db.query(
-            `UPDATE family_memories SET status = 'rejected', rejection_reason = ? WHERE ${where}`,
+            `UPDATE family_memories SET status = 'rejected', rejection_reason = ? WHERE ${where} AND status = 'pending'`,
             [reason, ...values]
         );
 
-        if (!result.affectedRows) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy kỉ niệm chờ duyệt',
-            });
-        }
+        if (!result.affectedRows) return alreadyHandled(res, 'Kỷ niệm');
 
         emitToClan(req, memory.clan_id, "pending_approval_changed", {
             type: "memory",
