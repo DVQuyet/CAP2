@@ -6,6 +6,7 @@ import { mount, settle, stubModule } from "./helpers.reactHarness.js";
 process.env.TZ = "America/Los_Angeles";
 const sent = [];
 stubModule("services/api.js", { apiRequest: async (path, options) => { sent.push(JSON.parse(options.body)); return { message: "Đã gửi, chờ duyệt" }; } });
+stubModule("api/mediaUpload.js", { uploadImage: async () => ({}), loadUploadLimits: async () => null });
 stubModule("api/memberService.js", { uploadImage: async () => ({}) });
 stubModule("shared/utils/toast.js", { notify() {} });
 const { default: useMemoryForm } = await import("../src/features/time-capsule/hooks/useMemoryForm.js");
