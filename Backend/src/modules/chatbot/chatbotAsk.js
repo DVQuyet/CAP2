@@ -10,7 +10,7 @@ const { toPositiveId } = require('./chatbotUtils');
 const { clarifyChild } = require('./childQuestions');
 const { resolvePendingClarification, rememberedPersonFor, persistPendingFromPayload } = require('./clarificationFlow');
 const { viewKey, visibleMemory } = require('./currentVisibility');
-const { correctQuestion } = require('./conversationCorrection');
+const { correctQuestion, isSelectionRequest } = require('./conversationCorrection');
 const { rewriteEllipsis, findPronoun, rewritePronoun } = require('./conversationFlowService');
 const { buildConversationSessionId, getConversationMemory } = require('./conversationMemoryService');
 const { buildEventCommandPayload } = require('./handlers/eventCommands');
@@ -104,6 +104,10 @@ async function resolveQuestion(context, message, memory) {
         turn, message, memory, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
     });
     if (resolution.clarification) return { response: await narrowedResponse(res, resolution) };
+    if (!resolution.pending && isSelectionRequest(message)) {
+        const prompt = 'Tôi chưa có danh sách để bạn chọn. Bạn hãy gửi lại câu hỏi kèm tên người hoặc quan hệ cần tra nhé.';
+        return { response: await answerShortcut(context, message, prompt) };
+    }
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
     if (resolution.restarted) message = resolution.message;
     memory = await visibleMemory(memory, { clanId, currentMemberId });
@@ -134,14 +138,15 @@ async function resolveQuestion(context, message, memory) {
     return { message, memory };
 }
 
-async function answerShortcut(context, message) {
+async function answerShortcut(context, message, prompt) {
     const { req, res, chatbotContext, conversationId, clanId, accountId, currentMemberId, rawMessage } = context;
     const suggestedQuestions = buildSuggestedQuestions(chatbotContext.userProfile, chatbotContext.clanInfo);
+    const reply = prompt || buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo);
     let responsePayload = {
         success: true,
         intent: 'general_chat',
-        answer: buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo),
-        reply: buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo),
+        answer: reply,
+        reply,
         suggestedQuestions,
         suggestions: suggestedQuestions.map((text) => ({ type: 'quick_question', text })),
         confidence: 1,

@@ -66,3 +66,24 @@ for (const [i, choice] of ['1965', 'sinh 1965', 'người số 2', 'Mình chọn
         assert.match((await reply(session, 'Còn mẹ?')).answer, cuc);
     });
 }
+
+for (const [i, text] of ['2', 'người thứ 2', 'Ý tôi là số 1', 'Mình chọn lại số 2', 'Tôi chọn nhầm'].entries()) {
+    test('Không có danh sách để chọn: ' + text, async () => {
+        const session = 'numeric-missing-' + i;
+        const other = 'numeric-other-' + i;
+        await reply(other, father);
+        const body = await reply(session, text);
+        assert.match(body.answer, /chưa có danh sách.*gửi lại câu hỏi/i);
+        assert.doesNotMatch(body.answer, /Hùng|Hòa/);
+        assert.equal(body.clarification, undefined);
+        assert.match((await reply(other, '2')).answer, /Đinh Văn Hòa/);
+    });
+}
+
+test('Số rời sau đáp án không tự đổi người hoặc làm mất chủ thể câu hỏi', async () => {
+    const session = 'numeric-completed';
+    await reply(session, father);
+    await reply(session, '1');
+    assert.match((await reply(session, '2')).answer, /chưa có danh sách/i);
+    assert.match((await reply(session, 'Còn mẹ?')).answer, lan);
+});

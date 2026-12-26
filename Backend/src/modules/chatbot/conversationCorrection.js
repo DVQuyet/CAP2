@@ -76,9 +76,14 @@ function numericChoice(message) {
     return /^\d+$/.test(value) ? Number(value) : 0;
 }
 
+const RETRY_ONLY = pattern('^(?:cho )?(?:(?:tôi|mình) )?chọn (?:nhầm(?: rồi)?|lại)[?!.]*$');
+function isSelectionRequest(message) {
+    return numericChoice(correction(message)?.next || message) !== null || Boolean(RETRY_ONLY.match(message));
+}
+
 // Chỉ mở lại danh sách khi người dùng sửa lựa chọn ngay sau câu trả lời, không dùng cho số rời.
 function isChoiceCorrection(change) {
     return Boolean(change && (!change.next || CHOICE.match(change.next) || numericChoice(change.next) !== null || /^\d{4}$/.test(change.next)));
 }
 
-module.exports = { correction, correctQuestion, correctPending, isChoiceCorrection, numericChoice };
+module.exports = { correction, correctQuestion, correctPending, isChoiceCorrection, numericChoice, isSelectionRequest };
