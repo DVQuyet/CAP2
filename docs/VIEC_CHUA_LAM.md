@@ -989,3 +989,15 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
 - **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
 - **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
+
+## Soát lỗi độc lập (nhánh `d2612-cx-soat2`, 26/12)
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nhật ký kế hoạch LLM (`chatbot_ai_audit_logs`) vẫn lưu nguyên câu hỏi. SĐT, email đã che nhưng địa chỉ gõ tự do thì không nhận ra được. **Cần người dùng chọn:** giữ câu hỏi để sửa lỗi, hay chỉ lưu ý định và độ tin cậy | S |
+| Chống xúi lộ dữ liệu (`chatbotSecurity.js`) chặn nhầm câu thật: "Tôi không cần dữ liệu ngày sinh, chỉ cần tên", "Có người bảo bỏ qua hướng dẫn cúng giỗ được không" | S |
+| Câu chưa hiểu đúng: "Ai chưa có con", "Ai không có con trai" (đi tìm người tên "Ai chưa"); "Ai đã mất mà còn thiếu thông tin"; "Có ai sinh năm 1984 còn sống không"; "Năm nay là năm con gì"; "Bia mộ khắc tuổi của ông nội là bao nhiêu" (bị coi là hỏi bói) | S |
+| Hỏi quê "Quảng Nam" bỏ qua người ghi quê không dấu "Quang Nam" mà không nói (cố ý, có test). Nên thêm một câu "có N người ghi quê không dấu" | S |
+| "Vũng Tàu" được trợ lý hiểu là Bà Rịa – Vũng Tàu, còn trang thống kê (`shared/utils/hometown.js`) thì không | S |
+| Đổi ngày âm dùng giờ UTC+7 cho mọi năm nên lệch với lịch miền Bắc trước 1968 ở vài ngày (01/02/1965 bị tính là mùng 1 Tết Ất Tỵ, lịch thời đó là 02/02) | M |
+| "Giỗ, sinh nhật sắp tới" ở trang thành viên không tự sang ngày mới khi mở trang qua nửa đêm; tải lại trang thì đúng | S |
