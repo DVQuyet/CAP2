@@ -1,44 +1,65 @@
-// Dựng SVG (vector) cho cây gia phả từ dữ liệu bố cục, giống thẻ và đường nối trên màn hình.
+// Dựng SVG (vector) cho cả trang ảnh xuất: nền, khung, tiêu đề, cây, chân ảnh.
 // PNG cũng được rasterize từ chính SVG này nên nét như nhau ở mọi tỉ lệ.
-import { widenBoundsToFit } from "../../model/export/exportMath.js";
+import { computeContentBounds } from "../../model/export/exportMath.js";
+import { exportNameSize, planExportPage } from "../../model/export/paper.js";
+import { exportStats } from "../../model/export/scope.js";
 import { AVATAR_GRAY_FILTER } from "./treeExportAvatars.js";
 import { createCardContext, lineSvg, nodeSvg } from "./treeExportCards.js";
-import { escapeXml, textEl } from "./treeExportPrimitives.js";
+import { captionLines, footerSvg, frameSvg, headerSvg, legendItems, measureFooter, measureHeader } from "./treeExportFrame.js";
+import { escapeXml, num } from "./treeExportPrimitives.js";
 import { paletteFor } from "./treeExportTheme.js";
 
-function frameSvg(bounds, palette) {
-  const { x, y, width, height } = bounds;
-  const outer = 18;
-  const inner = 30;
-  let out = `<rect x="${x + outer}" y="${y + outer}" width="${width - outer * 2}" height="${height - outer * 2}" rx="18" fill="none" stroke="${palette.accent}" stroke-width="3"/>`;
-  out += `<rect x="${x + inner}" y="${y + inner}" width="${width - inner * 2}" height="${height - inner * 2}" rx="12" fill="none" stroke="${palette.gold}" stroke-width="1.2"/>`;
-  [[x + inner, y + inner, 1, 1], [x + width - inner, y + inner, -1, 1], [x + inner, y + height - inner, 1, -1], [x + width - inner, y + height - inner, -1, -1]].forEach(([cx, cy, dx, dy]) => {
-    out += `<g transform="translate(${cx} ${cy}) scale(${dx} ${dy})"><path d="M22 0A22 22 0 0 1 0 22M12 0A12 12 0 0 1 0 12" fill="none" stroke="${palette.gold}" stroke-width="1.6"/><path d="M30 0L36 6L30 12L24 6ZM0 30L6 36L12 30L6 24Z" fill="${palette.accent}"/></g>`;
-  });
-  return out;
+// Bóng mờ (filter) của từng thẻ rất chậm khi có hàng trăm thẻ; từ ngưỡng này dùng bóng phẳng.
+const MAX_SOFT_SHADOWS = 150;
+// Số thẻ vẽ liền một mạch trước khi nhường cho giao diện.
+const NODES_PER_SLICE = 120;
+
+// Bố cục trang của một lần xuất, dùng chung cho xem trước và cho ảnh thật.
+// scene: { people, nodes, lines }; measure(font, text) -> px.
+export function composeExportPage({ scene, options, treeStyle = {}, clanName, personName, t, date, measure }) {
+  const palette = paletteFor(treeStyle.theme);
+  const nodes = scene.nodes.filter((node) => node?.type);
+  const lines = scene.lines.filter((line) => line?.d && line.type !== "route-control");
+  const bounds = computeContentBounds(nodes, lines.map((line) => line.d), 4);
+  const caption = captionLines({ t, clanName, personName, stats: exportStats(scene.people), scope: options.scope, date });
+  const header = options.includeTitle ? measureHeader(caption, palette, measure) : null;
+  const footer = options.includeFooter
+    ? measureFooter(legendItems({ t, lines, people: scene.people, palette }), t("tree.export.caption.credit"), measure)
+    : null;
+  const request = { content: bounds, paper: options.paper, orientation: options.orientation, header, footer, frame: Boolean(options.includeFrame) };
+  return {
+    palette, nodes, lines, bounds, caption, footer, request,
+    plan: planExportPage(request),
+    nameSize: exportNameSize(treeStyle.fontSize),
+    background: treeStyle.backgroundColor || palette.canvas,
+  };
 }
 
-export function buildTreeSvg({ nodes = [], lines = [], bounds, treeStyle = {}, options = {}, clan, overview = false, directIds = new Set(), t, fontCss = "", measureCtx, avatars = new Map() }) {
-  const palette = paletteFor(treeStyle.theme);
-  const background = treeStyle.backgroundColor || palette.canvas;
-  const nameSize = Math.round((Number(treeStyle.fontSize) || 17) * 0.88);
-  const ctx = createCardContext({ palette, nameSize, overview, directIds, avatars, t, measureCtx });
+// Phần ruột SVG của trang. pause() được gọi giữa các đợt thẻ để giao diện không đứng với cây lớn.
+export async function buildPageSvg(layout, { options, overview = false, directIds = new Set(), avatars = new Map(), t, measureCtx, pause = async () => {} }) {
+  const { palette, nodes, lines, bounds, plan, caption, footer, nameSize, background } = layout;
+  const ctx = createCardContext({ palette, nameSize, overview, directIds, avatars, t, measureCtx, softShadow: nodes.length <= MAX_SOFT_SHADOWS });
+  const { width, height } = plan.page;
+  const parts = [];
+  if (options.includeBackground !== false) parts.push(`<rect width="${width}" height="${height}" fill="${escapeXml(background)}"/>`);
+  if (options.includeFrame) parts.push(frameSvg(plan.page, plan, palette));
+  if (plan.header) parts.push(headerSvg(caption, plan.header, palette));
+  const { x, y, scale } = plan.tree;
+  parts.push(`<g transform="translate(${num(x)} ${num(y)}) scale(${scale}) translate(${-bounds.x} ${-bounds.y})">`);
   const lineWidth = overview ? 2 : 2.4;
-  const body = lines.map((line) => lineSvg(line, palette, lineWidth)).join("") + nodes.map((node) => nodeSvg(node, ctx)).join("");
+  lines.forEach((line) => parts.push(lineSvg(line, palette, lineWidth)));
+  for (let index = 0; index < nodes.length; index += 1) {
+    if (index && index % NODES_PER_SLICE === 0) await pause();
+    parts.push(nodeSvg(nodes[index], ctx));
+  }
+  parts.push("</g>");
+  if (plan.footer) parts.push(footerSvg(footer, plan.footer, palette));
+  return parts.join("");
+}
 
-  const inset = options.includeFrame ? 30 : 0;
-  const clanTitle = String(clan?.clan_name || "Dòng họ").toLocaleUpperCase("vi-VN");
-  const frame = options.includeTitle ? widenBoundsToFit(bounds, ctx.width(`800 36px ${palette.titleFont}`, clanTitle), inset + 42) : bounds;
-  const { x, y, width, height } = frame;
-  const titleX = options.includeFrame ? x + width / 2 : x + inset + 42;
-  const titleAnchor = options.includeFrame ? "middle" : "start";
-  const title = options.includeTitle
-    ? textEl(titleX, y + inset + 54, ctx.tr("tree.title", undefined, "Gia phả").toLocaleUpperCase("vi-VN"), { size: 15, weight: 700, fill: palette.muted, anchor: titleAnchor, family: palette.titleFont, baseline: "alphabetic" })
-      + textEl(titleX, y + inset + 96, clanTitle, { size: 36, weight: 800, fill: palette.accent, anchor: titleAnchor, family: palette.titleFont, baseline: "alphabetic" })
-    : "";
-  const backgroundRect = options.includeBackground === false ? "" : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeXml(background)}"/>`;
+// Bọc phần ruột thành file SVG. size: cỡ hiển thị (điểm ảnh khi rasterize, mm khi in), page: hệ tọa độ của trang.
+export function svgDocument(body, { page, size, fontCss = "" }) {
   const style = fontCss ? `<style><![CDATA[${fontCss}]]></style>` : "";
-  const defs = `<defs>${style}${avatars.size ? AVATAR_GRAY_FILTER : ""}<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.12"/></filter></defs>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">${defs}${backgroundRect}${options.includeFrame ? frameSvg(frame, palette) : ""}${title}${body}</svg>`;
-  return { svg, width, height };
+  const defs = `<defs>${style}${AVATAR_GRAY_FILTER}<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="black" flood-opacity="0.12"/></filter></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${size.width}" height="${size.height}" viewBox="0 0 ${page.width} ${page.height}" preserveAspectRatio="none" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">${defs}${body}</svg>`;
 }

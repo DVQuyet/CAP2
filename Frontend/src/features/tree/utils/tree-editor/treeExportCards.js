@@ -14,10 +14,10 @@ const fullName = (person, fallback) => person?.display_name
   || [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim()
   || fallback;
 
-export function createCardContext({ palette, nameSize, overview, directIds, avatars, t, measureCtx }) {
+export function createCardContext({ palette, nameSize, overview, directIds, avatars, t, measureCtx, softShadow = true }) {
   let uid = 0;
   return {
-    palette, nameSize, overview, directIds, avatars,
+    palette, nameSize, overview, directIds, avatars, softShadow,
     tr: (key, params, fallback) => (t ? t(key, params) : fallback),
     nextId: (prefix) => `${prefix}${uid++}`,
     width: (font, text) => {
@@ -35,12 +35,18 @@ export function createCardContext({ palette, nameSize, overview, directIds, avat
   };
 }
 
-const shell = (node, { palette }) => `<rect x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" rx="${CARD_RADIUS}" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1.2" filter="url(#sh)"/>`;
+// Nền thẻ và bóng. Bóng phẳng là một hình lệch xuống 3px, thay cho filter khi có quá nhiều thẻ.
+function shell({ x, y, width, height }, { palette, softShadow }) {
+  const area = `x="${x}" width="${width}" height="${height}" rx="${CARD_RADIUS}"`;
+  const flat = softShadow ? "" : `<rect ${area} y="${y + 3}" fill="black" fill-opacity="0.08"/>`;
+  return `${flat}<rect ${area} y="${y}" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1.2"${softShadow ? ' filter="url(#sh)"' : ""}/>`;
+}
 
+// Cắt theo viền của cả thẻ (box.card) nên nửa trong của thẻ vợ chồng không bị bo góc.
 function halfBackground(person, box, deceased, color, ctx) {
-  const { x, y, width, height } = box;
+  const { x, y, width, height, card } = box;
   const clipId = ctx.nextId("c");
-  let out = `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${CARD_RADIUS}"/></clipPath>`;
+  let out = `<clipPath id="${clipId}"><rect x="${card.x}" y="${card.y}" width="${card.width}" height="${card.height}" rx="${CARD_RADIUS}"/></clipPath>`;
   out += `<g clip-path="url(#${clipId})">`;
   if (deceased) out += `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${hexToRgba(ctx.palette.surface2, 0.6)}"/>`;
   return `${out}<rect x="${x}" y="${y}" width="5" height="${height}" fill="${color}" opacity="${ctx.directIds.has(Number(person?.id)) ? 1 : 0.38}"/></g>`;
@@ -66,7 +72,7 @@ function deceasedTag({ x, y, width }, ctx) {
     + textEl(tagX + tagWidth / 2, y + 14.5, label, { size: 10, weight: 700, fill: ctx.palette.muted, anchor: "middle" });
 }
 
-// Một người trong khung `box`: cả thẻ đơn hoặc nửa thẻ vợ chồng.
+// Một người trong khung box: cả thẻ đơn hoặc nửa thẻ vợ chồng.
 function personContent(person, box, ctx) {
   const { x, y, width, height } = box;
   const { palette, nameSize, overview } = ctx;
@@ -125,7 +131,7 @@ function coupleCard(node, ctx) {
   [node.husband, node.wife].forEach((person, index) => {
     const x = vertical ? node.x : node.x + index * halfW;
     const y = vertical ? node.y + index * halfH : node.y;
-    out += personContent(person, { x, y, width: halfW, height: halfH }, ctx);
+    out += personContent(person, { x, y, width: halfW, height: halfH, card: node }, ctx);
   });
   const knotX = vertical ? node.x + node.width / 2 : node.x + halfW;
   const knotY = vertical ? node.y + halfH : node.y + node.height / 2;
@@ -141,7 +147,7 @@ function coupleCard(node, ctx) {
 export function nodeSvg(node, ctx) {
   if (node.type === "couple") return coupleCard(node, ctx);
   if (node.type === "reference") return referenceCard(node, ctx);
-  return node.person ? shell(node, ctx) + personContent(node.person, node, ctx) : "";
+  return node.person ? shell(node, ctx) + personContent(node.person, { x: node.x, y: node.y, width: node.width, height: node.height, card: node }, ctx) : "";
 }
 
 function lineDash(line) {
