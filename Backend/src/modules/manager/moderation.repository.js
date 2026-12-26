@@ -24,8 +24,8 @@ function approveUser(conn, accountId, roleId) {
     );
 }
 
-function rejectUser(accountId, roleId) {
-    return db.query(
+function rejectUser(conn, accountId, roleId) {
+    return conn.query(
         "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ? AND status = 'pending'", [accountId, roleId]
     );
 }
@@ -122,7 +122,8 @@ function findProfile(personId) {
     );
 }
 
-function approveProfileUpdate(conn, personId) {
+// Điều kiện dòng họ: hồ sơ vừa bị chuyển sang họ khác thì quản lý họ cũ không còn quyết định được.
+function approveProfileUpdate(conn, personId, clanId) {
     return conn.query(`
         UPDATE people
         SET
@@ -135,19 +136,19 @@ function approveProfileUpdate(conn, personId) {
             pending_avatar_media_id = NULL,
             moderation_status = 'none',
             moderation_reason = NULL
-        WHERE id = ? AND moderation_status = 'pending'`,
-        [personId]
+        WHERE id = ? AND COALESCE(clan_id, 0) = ? AND moderation_status = 'pending'`,
+        [personId, clanId || 0]
     );
 }
 
-function rejectProfileUpdate(personId, rejectReason) {
+function rejectProfileUpdate(personId, clanId, rejectReason) {
     return db.query(`
         UPDATE people
         SET
             moderation_status = 'rejected',
             moderation_reason = ?
-        WHERE id = ? AND moderation_status = 'pending'`,
-        [rejectReason, personId]
+        WHERE id = ? AND COALESCE(clan_id, 0) = ? AND moderation_status = 'pending'`,
+        [rejectReason, personId, clanId || 0]
     );
 }
 

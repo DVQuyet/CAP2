@@ -88,11 +88,14 @@ async function approveUser(user, accountId, realtime) {
 }
 
 async function rejectUser(user, accountId, reason, realtime) {
-    const gate = await assertCanManageAccount({ user }, accountId);
-    if (!gate.ok) return failure(gate.status, gate.message);
-    const target = gate.context;
-    const [result] = await moderation.rejectUser(accountId, target.role_id);
-    if (!result.affectedRows) return alreadyHandled('Tài khoản');
+    // Xét quyền và ghi trong cùng transaction: tài khoản không đổi họ, đổi vai trò được ở giữa.
+    const { target, response } = await withRelationTransaction(null, async (conn) => {
+        const gate = await assertCanManageAccount({ user }, accountId, conn);
+        if (!gate.ok) return { response: failure(gate.status, gate.message) };
+        const [result] = await moderation.rejectUser(conn, accountId, gate.context.role_id);
+        return result.affectedRows ? { target: gate.context } : { response: alreadyHandled('Tài khoản') };
+    });
+    if (response) return response;
     invalidateAccountCache(accountId);
     realtime.disconnectAccount(accountId);
 
@@ -158,7 +161,7 @@ async function approveProfileUpdate(user, personId, seenVersion, realtime) {
     if (denied) return denied;
 
     const refused = await approveReviewed('people', personId, 'Yêu cầu cập nhật hồ sơ', seenVersion,
-        conn => moderation.approveProfileUpdate(conn, personId));
+        conn => moderation.approveProfileUpdate(conn, personId, person.clan_id));
     if (refused) return refused;
 
     await emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
@@ -182,7 +185,7 @@ async function rejectProfileUpdate(user, personId, reason, realtime) {
     if (denied) return denied;
 
     const rejectReason = reason || 'Không có lý do';
-    const [result] = await moderation.rejectProfileUpdate(personId, rejectReason);
+    const [result] = await moderation.rejectProfileUpdate(personId, person.clan_id, rejectReason);
     if (!result.affectedRows) return alreadyHandled('Yêu cầu cập nhật hồ sơ');
 
     await emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
