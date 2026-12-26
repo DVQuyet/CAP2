@@ -95,7 +95,7 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
         accountId: account.id, clanId: invitation.clan_id, personId: account.person_id || null,
       });
     } catch (error) {
-      if (error?.code !== "ER_BAD_NULL_ERROR" && error?.code !== "ER_NO_SUCH_TABLE") throw error;
+      if (error?.code !== "ER_NO_SUCH_TABLE" && (account.person_id || error?.code !== "ER_BAD_NULL_ERROR")) throw error;
     }
   }
 

@@ -44,7 +44,7 @@ async function linkClan(connection, accountId, clanId, personId) {
   try {
     await linkAccountClan(connection, { accountId, clanId, personId });
   } catch (membershipError) {
-    if (membershipError?.code !== "ER_BAD_NULL_ERROR") throw membershipError;
+    if (personId || membershipError?.code !== "ER_BAD_NULL_ERROR") throw membershipError;
   }
 }
 

@@ -111,3 +111,85 @@ test('lỗi commit giữa ba lượt kích hoạt: thử lại nối đúng phi�
     for (const token of [third, second, first, duplicate]) assert.equal((await accept(token)).statusCode, 409);
     assert.deepEqual(snapshot(), after);
 });
+
+function interruptMembership(state) {
+    state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 12');
+    state.before = sql => {
+        if (/^INSERT INTO account_clans/.test(sql)) {
+            throw Object.assign(new Error('fixture'), { code: 'ER_BAD_NULL_ERROR' });
+        }
+    };
+}
+
+test('đã có hồ sơ: lỗi ghi liên kết phải giữ lời mời, nhận lại chỉ gắn đúng họ', async t => {
+    t.mock.method(console, 'error', () => {});
+    const { state, invite, accept, events, snapshot } = fixture(t);
+    const elsewhere = 'e'.repeat(40);
+    invite(elsewhere, 12, 7);
+    interruptMembership(state);
+    const before = snapshot();
+    const failed = await accept(first);
+    assert.equal(failed.statusCode, 500);
+    assert.equal(failed.body.token, undefined);
+    assert.deepEqual(snapshot(), before);
+
+    state.before = null;
+    assert.equal((await accept(elsewhere)).statusCode, 409);
+    assert.deepEqual(snapshot(), before);
+    assert.equal((await accept(duplicate)).statusCode, 200);
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['revoked', 'accepted', 'pending']);
+    assert.deepEqual(saved.links.filter(l => l.account_id === 12).map(l => [l.clan_id, l.person_id]), [[3, 112]]);
+    assert.deepEqual(events.map(e => e.room), ['clan_3']);
+    assert.equal((await accept(elsewhere)).statusCode, 409);
+    assert.deepEqual(snapshot(), saved);
+});
+
+function googleLogin(state) {
+    const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
+    state.sqlite.exec(`CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT,
+        provider_email TEXT, avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id))`);
+    return () => handleSocialLogin({
+        provider: 'google', providerId: '123', email: 'tk12@example.test', emailVerified: true,
+    });
+}
+
+test('Google: ghi liên kết hồ sơ lỗi thì thử lại được, chưa gắn nhà cung cấp', async t => {
+    const { state, snapshot, accept } = fixture(t);
+    const social = googleLogin(state);
+    interruptMembership(state);
+    const before = snapshot();
+    await assert.rejects(social(), { code: 'ER_BAD_NULL_ERROR' });
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+
+    state.before = null;
+    const retry = await social();
+    assert.equal(retry.treeClanId, 3);
+    assert.equal(retry.user.id, 12);
+    assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), [{ user_id: 12 }]);
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['revoked', 'accepted']);
+    assert.deepEqual(saved.links.filter(l => l.account_id === 12).map(l => [l.clan_id, l.person_id]), [[3, 112]]);
+    assert.equal((await accept(first)).statusCode, 409);
+    assert.equal((await accept(duplicate)).statusCode, 409);
+    assert.deepEqual(snapshot(), saved);
+});
+
+for (const method of ['Google', 'mật khẩu']) {
+    test(`${method}: bảng liên kết cũ yêu cầu person_id vẫn cho nhận khi chưa có hồ sơ`, async t => {
+        const { state, accept, snapshot } = fixture(t);
+        state.sqlite.exec('UPDATE accounts SET person_id = NULL WHERE id = 12');
+        interruptMembership(state);
+        const before = revisions();
+        const result = method === 'Google' ? await googleLogin(state)() : (await accept(first)).body;
+        assert.equal(result.user.id, 12);
+        assert.equal(result.user.profile_completed, 0);
+        assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).invite_clan_id, 3);
+        const saved = snapshot();
+        assert.deepEqual(saved.revisions, before);
+        assert.deepEqual(saved.events, []);
+        assert.deepEqual(saved.links.filter(l => l.account_id === 12), []);
+        assert.deepEqual(saved.invitations.map(i => i.status).sort(), ['accepted', 'revoked']);
+    });
+}
