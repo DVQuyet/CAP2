@@ -200,17 +200,10 @@ async function createMember(user, body) {
 
 async function getMemberDetail(user, id) {
     const targetAccountId = Number(id);
-    if (!Number.isFinite(targetAccountId)) {
-        return failure(400, 'account_id không hợp lệ');
-    }
-    const gate = await assertCanManageAccount({ user }, targetAccountId);
+    if (!Number.isFinite(targetAccountId)) return failure(400, 'Mã tài khoản không hợp lệ');
+    const gate = await assertCanManageAccount({ user }, targetAccountId, undefined, getManagedMemberFullContext);
     if (!gate.ok) return failure(gate.status, gate.message);
-
-    const full = await getManagedMemberFullContext(targetAccountId);
-    if (!full) {
-        return failure(404, 'Không tìm thấy thành viên');
-    }
-
+    const full = gate.context;
     const marriage = await getOwnedFamilyRelations(full.person_id);
     const bloodline = await getChildBloodline(full.person_id);
 

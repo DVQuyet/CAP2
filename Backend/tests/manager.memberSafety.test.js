@@ -94,6 +94,14 @@ test('email trùng có thông báo tiếng Việt có dấu', async t => {
     assert.equal(res.body.message, 'Email đã tồn tại trong hệ thống');
 });
 
+test('kiểm quyền trên đúng hồ sơ chi tiết trả về khi tài khoản đã đổi họ', async t => {
+    fixture(t);
+    const res = mockRes();
+    await members.getMemberDetail(req, res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.body.member, undefined);
+});
+
 test('ngày sinh tương lai bị chặn trước khi ghi hồ sơ mới', async t => {
     const f = fixture(t);
     const res = mockRes();
@@ -113,6 +121,19 @@ test('khóa dòng họ trước khi kiểm số tài khoản và rollback nếu 
     const [lock] = f.find(/FROM clans WHERE id .*FOR UPDATE/);
     assert.ok(lock && f.calls.indexOf(lock) < f.calls.indexOf(f.find(/AS current_accounts/)[0]));
 });
+
+for (const handler of [members.deleteArchivedMemberPermanently, members.deleteAllArchivedMembersPermanently,
+    members.restoreArchivedMember]) {
+    test(handler.name + ' chặn hồ sơ đã chuyển họ và không còn tài khoản', async t => {
+        const f = fixture(t);
+        const res = mockRes();
+        await handler(req, res);
+        assert.equal(res.statusCode, 403);
+        assert.equal(f.find(/^DELETE/).length, 0);
+        assert.equal(f.find(/FROM people WHERE id .*FOR UPDATE/).length, 1);
+        assert.deepEqual(f.find(/ROLLBACK|RELEASE/).map(c => c.sql), ['ROLLBACK', 'RELEASE']);
+    });
+}
 
 for (const mode of ['marriage', 'bloodline']) {
     test('kiểm tra quyền và ghi quan hệ ' + mode + ' trong cùng giao dịch', async t => {
