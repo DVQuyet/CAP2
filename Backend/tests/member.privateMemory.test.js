@@ -184,7 +184,8 @@ test('AI viết tiểu sử và ngữ cảnh trợ lý không đọc kỷ niệm
     const { memoryRows } = await loadMemoriesAndEvents(112, 3);
     assert.deepEqual(memoryRows.map((row) => row.title), ['Chung']);
 
-    const source = require('node:fs').readFileSync(require.resolve('../src/modules/chatbot/chatbotContext.js'), 'utf8');
-    const [recentMemories] = source.match(/FROM family_memories[\s\S]*?LIMIT 5/) || [];
-    assert.match(recentMemories || '', /visibility = 'clan'/, 'trợ lý chỉ lấy kỷ niệm cả họ');
+    const source = require('node:fs').readFileSync(require.resolve('../src/modules/chatbot/openMemories.js'), 'utf8');
+    const [openSql] = source.match(/const OPEN_SQL = `[^`]*`/) || [];
+    assert.match(openSql || '', /COALESCE\(visibility, 'clan'\) = 'clan'/, 'trợ lý chỉ lấy kỷ niệm cả họ');
+    assert.match(source, /FROM family_memories\s+WHERE \$\{OPEN_SQL\}/, 'câu lấy kỷ niệm phải dùng điều kiện đó');
 });
