@@ -44,9 +44,8 @@ test("chỉ gợi ý tạo tài khoản cho người chắc chắn còn sống",
 
 test("không nơi nào ở phần cây tự so sánh is_living với 0", () => {
   const root = new URL("../src/features/tree/", import.meta.url);
-  // treeExportCards.js (xuất ảnh) đã tự xét trường hợp bỏ trống trước khi so sánh.
   const files = readdirSync(root, { recursive: true }).map((name) => name.replaceAll("\\", "/"))
-    .filter((name) => /\.jsx?$/.test(name) && !name.endsWith("treeExportCards.js"));
+    .filter((name) => /\.jsx?$/.test(name));
   const own = files.filter((name) => /Number\([^)]*is_living\)\s*[!=]==?\s*[01]/.test(readFileSync(new URL(name, root), "utf8")));
   assert.deepEqual(own, []);
 });
