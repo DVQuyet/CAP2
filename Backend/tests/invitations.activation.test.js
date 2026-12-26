@@ -187,3 +187,34 @@ test('Google gắn tài khoản đã hoạt động không dùng lời mời và
     assert.deepEqual(snapshot(), before);
     assert.deepEqual(events, []);
 });
+
+for (const mode of ['mật khẩu', 'Google']) {
+    test(`${mode}: hết hạn lúc chờ khóa dòng họ không kích hoạt tài khoản cũ`, async t => {
+        const state = fixture(t);
+        const deadline = new Date('2030-01-01T12:00:00');
+        t.mock.timers.enable({ apis: ['Date'], now: deadline.getTime() - 1000 });
+        state.sqlite.exec("UPDATE invitations SET expires_at = '2030-01-01 12:00:00'");
+        state.before = sql => {
+            if (/FROM clans WHERE id =/.test(sql)) t.mock.timers.setTime(deadline.getTime());
+        };
+        const before = snapshot();
+        const events = [];
+        if (mode === 'Google') {
+            const result = await social();
+            assert.equal(result.token, undefined);
+            assert.equal(result.accountDisabled, true);
+            assert.equal(result.treeClanId, undefined);
+        } else {
+            const res = await call(state, acceptInvitation, null, { body, events });
+            assert.equal(res.statusCode, 410);
+            assert.equal(res.body.token, undefined);
+        }
+        assert.equal(Date.now(), deadline.getTime());
+        assert.deepEqual(state.all('SELECT status, password FROM accounts WHERE id = 12'),
+            [{ status: 'rejected', password: null }]);
+        assert.deepEqual(state.all('SELECT accepted_at FROM invitations'), [{ accepted_at: null }]);
+        assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+        assert.deepEqual(snapshot(), before);
+        assert.deepEqual(events, []);
+    });
+}

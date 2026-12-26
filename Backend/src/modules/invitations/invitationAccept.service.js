@@ -7,7 +7,7 @@ const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
   hashInviteToken, markExpiredInvitations, normalizeEmail, roleToId,
 } = require("./invitation.service");
-const { beginCapacityTransaction, checkInvitedAccount } = require("./invitationGate.service");
+const { beginCapacityTransaction, checkExpiry, checkInvitedAccount } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
 
 const refuse = (status, message, code) => ({ status, body: { success: false, message, ...(code ? { code } : {}) } });
@@ -16,10 +16,7 @@ function checkInvitation(invitation) {
   if (!invitation) return refuse(404, "Lời mời không hợp lệ.", "INVITATION_INVALID");
   if (invitation.status === "accepted" || invitation.accepted_at) return { ...refuse(409, "Lời mời đã được sử dụng."), used: true };
   if (invitation.status === "revoked") return refuse(409, "Lời mời đã bị thu hồi.");
-  if (new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired") {
-    return refuse(410, "Lời mời đã hết hạn.");
-  }
-  return null;
+  return checkExpiry(invitation);
 }
 
 // Trả về tài khoản sau khi ghi: { accountId, personId }.

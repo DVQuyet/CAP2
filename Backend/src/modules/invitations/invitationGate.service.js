@@ -17,8 +17,20 @@ async function checkCapacity(connection, clanId, checks) {
 // Hồ sơ mới của người được mời: thêm một người và một tài khoản vào dòng họ.
 const checkNewMember = (connection, clanId) => checkCapacity(connection, clanId, [ensureCanAddPerson, ensureCanAddAccount]);
 
-// account: tài khoản đã có với email được mời (null nếu chưa có). Trả null nếu được, hoặc { status, body } nêu lý do.
+function checkExpiry(invitation) {
+  if (invitation.status === "expired" || new Date(invitation.expires_at).getTime() <= Date.now()) {
+    return { status: 410, body: { success: false, message: "Lời mời đã hết hạn." } };
+  }
+  return null;
+}
+
+// Kiểm tra lại sau khi chờ khóa tài khoản và dòng họ, ngay trước khi kích hoạt bằng mật khẩu hoặc OAuth.
 async function checkInvitedAccount(connection, invitation, account) {
+  const refused = await checkAccountAndCapacity(connection, invitation, account);
+  return checkExpiry(invitation) || refused;
+}
+
+async function checkAccountAndCapacity(connection, invitation, account) {
   // Tài khoản đã dùng được thì lời mời cũ không được đổi vai trò (ví dụ vừa được duyệt làm quản lý mà còn lời mời thành viên).
   if (String(account?.status) === "active" && Number(account.profile_completed) === 1) {
     return { status: 409, body: { success: false, message: "Email này đã có tài khoản. Vui lòng đăng nhập." } };
@@ -46,4 +58,4 @@ async function checkPersonClan(connection, invitation, account) {
   };
 }
 
-module.exports = { beginCapacityTransaction, checkInvitedAccount, checkNewMember };
+module.exports = { beginCapacityTransaction, checkExpiry, checkInvitedAccount, checkNewMember };
