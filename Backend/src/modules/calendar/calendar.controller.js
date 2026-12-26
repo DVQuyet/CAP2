@@ -684,7 +684,6 @@ exports.listEvents = async (req, res) => {
   try {
     await ensureCalendarSchema();
     await ensureManagerEventsForCalendarSchema();
-    await processDueReminders().catch((error) => console.error('calendar reminder background error:', error));
 
     const clanId = await resolveClanId(req);
     if (!clanId) {
