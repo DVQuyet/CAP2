@@ -87,9 +87,6 @@ async function acceptLocked(connection, token, password) {
     [email]
   );
   const existing = accountRows[0] || null;
-  if (String(existing?.status) === "active" && Number(existing.profile_completed) === 1) {
-    return { refused: refuse(409, "Email này đã có tài khoản. Vui lòng đăng nhập.") };
-  }
   const refused = await checkInvitedAccount(connection, invitation, existing);
   if (refused) return { refused };
 

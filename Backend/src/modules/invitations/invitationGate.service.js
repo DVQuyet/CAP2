@@ -19,6 +19,10 @@ const checkNewMember = (connection, clanId) => checkCapacity(connection, clanId,
 
 // account: tài khoản đã có với email được mời (null nếu chưa có). Trả null nếu được, hoặc { status, body } nêu lý do.
 async function checkInvitedAccount(connection, invitation, account) {
+  // Tài khoản đã dùng được thì lời mời cũ không được đổi vai trò (ví dụ vừa được duyệt làm quản lý mà còn lời mời thành viên).
+  if (String(account?.status) === "active" && Number(account.profile_completed) === 1) {
+    return { status: 409, body: { success: false, message: "Email này đã có tài khoản. Vui lòng đăng nhập." } };
+  }
   if (!invitation.clan_id) return null;
   if (!account?.person_id) return checkNewMember(connection, invitation.clan_id);
   const refused = await checkPersonClan(connection, invitation, account);
