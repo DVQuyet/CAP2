@@ -108,11 +108,13 @@ async function resolveQuestion(context, message, memory) {
     if (resolution.restarted) message = resolution.message;
     memory = await visibleMemory(memory, { clanId, currentMemberId });
     const corrected = !resolution.option && !resolution.restarted && correctQuestion(message, memory);
-    const remembered = resolution.option || resolution.restarted || corrected ? null : rememberedPersonFor(memorySessionId, message);
+    const followUp = !resolution.option && memory && (corrected || rewriteEllipsis(message, memory));
+    // “Còn mẹ?” chỉ có tên người vừa chọn sau khi đã khôi phục câu hỏi đầy đủ.
+    const lookup = followUp?.kind === 'relation' ? followUp.message : message;
+    const remembered = resolution.option || resolution.restarted || corrected ? null : rememberedPersonFor(memorySessionId, lookup);
     if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
     else if (memory) {
-        const followUp = corrected || rewriteEllipsis(message, memory);
         message = followUp?.message || message;
         if (followUp?.subject) turn.forced = { personId: followUp.subject.id, subject: followUp.subject.name };
         if (findPronoun(message)) {
