@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const { verifyJwt } = require('../config/jwt');
 const { resourceOf } = require('../shared/utils/mediaReferences');
+const { isSafeMediaUrl } = require('../shared/utils/urlScheme');
 const { resolveLocalUploadPath } = require('../shared/utils/uploadPaths');
 const { viewer, canRead, findMediaFile } = require('../shared/utils/mediaAccess');
 
@@ -14,6 +15,8 @@ const MAX_REFERENCES = 50;
 // Token xem ảnh của người gửi không được lưu vào dữ liệu người khác đọc.
 const withoutToken = (url) => url.replace(/([?&])token=[^&#]*(&?)/g, (_, lead, more) => (more ? lead : '')).replace(/\?(?=#|$)/, '');
 
+class UnsafeUrlError extends Error {}
+
 function collect(body, found = new Map(), depth = 0) {
     if (!body || typeof body !== 'object' || depth > MAX_DEPTH) return found;
     for (const [key, value] of Object.entries(body)) {
@@ -23,6 +26,7 @@ function collect(body, found = new Map(), depth = 0) {
             if (Number.isSafeInteger(mediaId) && mediaId > 0) found.set(`media:${mediaId}`, { mediaId });
         } else if (URL_FIELD.test(key)) {
             const url = String(value ?? '').trim();
+            if (!isSafeMediaUrl(url)) throw new UnsafeUrlError();
             const resource = resourceOf(url);
             if (!resource) continue;
             body[key] = withoutToken(url);
@@ -61,6 +65,9 @@ module.exports = async function mediaReferenceGuard(req, res, next) {
         }
         return next();
     } catch (error) {
+        if (error instanceof UnsafeUrlError) {
+            return res.status(400).json({ success: false, code: 'MEDIA_URL_INVALID', message: 'Địa chỉ ảnh hoặc tệp không hợp lệ.' });
+        }
         return next(error);
     }
 };
