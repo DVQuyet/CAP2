@@ -228,7 +228,7 @@ async function findMembershipClan(connection, accountId) {
 async function findInviteClan(connection, accountId) {
   const [inviteRows] = await connection.query(
     `SELECT clan_id FROM invitations
-     WHERE email = (SELECT email FROM accounts WHERE id = ? LIMIT 1)
+     WHERE LOWER(TRIM(email)) = (SELECT LOWER(TRIM(email)) FROM accounts WHERE id = ? LIMIT 1)
        AND status = 'accepted'
        AND clan_id IS NOT NULL
      ORDER BY accepted_at DESC, id DESC
@@ -245,7 +245,7 @@ async function findInviteClan(connection, accountId) {
 async function findInviteGeneration(connection, accountId, clanId) {
   const [inviteRows] = await connection.query(
     `SELECT generation FROM invitations
-     WHERE email = (SELECT email FROM accounts WHERE id = ? LIMIT 1)
+     WHERE LOWER(TRIM(email)) = (SELECT LOWER(TRIM(email)) FROM accounts WHERE id = ? LIMIT 1)
        AND status = 'accepted'
        AND clan_id = ?
      ORDER BY accepted_at DESC, id DESC
