@@ -139,7 +139,7 @@ function updatePaidPayment(connection, payment, purchase, baseTime, source, rawP
             WHEN ? IS NULL THEN NULL
             ELSE DATE_ADD(?, INTERVAL ? MONTH)
           END,
-          raw_response = ?
+          raw_response = JSON_MERGE_PATCH(COALESCE(raw_response, JSON_OBJECT()), ?)
       WHERE id = ?
       `,
     [

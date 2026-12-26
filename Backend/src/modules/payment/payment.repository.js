@@ -14,10 +14,12 @@ async function latestStatus(id) {
   return rows[0];
 }
 
-async function recordMismatch(id, payload) {
+async function recordMismatch(id, key, payload) {
+  // Gộp theo mã giao dịch: khách chuyển thiếu nhiều lần thì giữ đủ các lần để hoàn tiền.
   const [result] = await db.query(
-    "UPDATE payments SET raw_response = ? WHERE id = ? AND status = 'pending'",
-    [JSON.stringify(payload), id]
+    `UPDATE payments SET raw_response = JSON_MERGE_PATCH(COALESCE(raw_response, JSON_OBJECT()), ?)
+     WHERE id = ? AND status = 'pending'`,
+    [JSON.stringify({ mismatched_transfers: { [key]: payload } }), id]
   );
   return result.affectedRows === 1;
 }

@@ -56,6 +56,16 @@ function buildPurchaseFromPayment(payment = {}) {
   };
 }
 
+// SePay gửi lại cùng một giao dịch thì khóa không đổi nên không ghi thành hai lần chuyển.
+function transferKey(id, reference, content) {
+  return String(id || reference || crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex'));
+}
+
+function recordMismatchedTransfer(payment, payload) {
+  const reference = payload.referenceCode || payload.reference_number || payload.reference;
+  return paymentsRepo.recordMismatch(payment.id, transferKey(payload.id, reference, payload), payload);
+}
+
 async function recordLateTransfer(connection, payment, payload) {
   const transfer = {
     id: payload.id,
@@ -66,9 +76,8 @@ async function recordLateTransfer(connection, payment, payload) {
     transferType: payload.transferType || payload.transfer_type,
     gateway: payload.gateway,
   };
-  const key = transfer.id || transfer.reference ||
-    crypto.createHash('sha256').update(JSON.stringify(transfer)).digest('hex');
-  await paymentsRepo.recordCancelledTransfer(connection, payment.id, String(key), transfer);
+  const key = transferKey(transfer.id, transfer.reference, transfer);
+  await paymentsRepo.recordCancelledTransfer(connection, payment.id, key, transfer);
 }
 
 // Trả về thông tin mua khi đơn đã được ghi nhận; null khi đơn đã hủy (tiền được lưu để đối soát);
@@ -125,6 +134,7 @@ async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_
 }
 
 module.exports = {
+  recordMismatchedTransfer,
   recordLateTransfer,
   markPaymentAsPaid,
 };

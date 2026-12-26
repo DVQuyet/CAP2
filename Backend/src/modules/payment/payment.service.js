@@ -4,7 +4,7 @@ const { getManagerClanId } = require('../manager/managerClan.service');
 const { isAdmin, isManager } = require('../../config/permissions');
 const paymentsRepo = require('./payment.repository');
 const ordersRepo = require('./paymentOrder.repository');
-const { markPaymentAsPaid, recordLateTransfer } = require('./paymentSettlement.service');
+const { markPaymentAsPaid, recordLateTransfer, recordMismatchedTransfer } = require('./paymentSettlement.service');
 const {
   isValidWebhookSecret,
   getSepayQrUrl,
@@ -227,7 +227,7 @@ async function applyTransferToPayment(payment, payload, amount) {
     return acknowledgeLateTransfer();
   }
   if (Number(payment.amount_vnd) !== Number(amount)) {
-    const saved = await paymentsRepo.recordMismatch(payment.id, payload);
+    const saved = await recordMismatchedTransfer(payment, payload);
     if (!saved && (await paymentsRepo.latestStatus(payment.id))?.status === 'cancelled') {
       await recordLateTransfer(db, payment, payload);
       return acknowledgeLateTransfer();
