@@ -37,6 +37,14 @@
     box-shadow: var(--t-card-shadow);
 }
 
+/* Sơ đồ ghép giữ tỉ lệ thật của các tờ nên cao thấp tùy cây. */
+.fte-exportPosterMap {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+}
+
 .fte-exportNotice {
     display: flex;
     flex-wrap: wrap;

@@ -39,7 +39,12 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 ### Nợ kỹ thuật lớn còn lại
 
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
+<<<<<<< HEAD
 - Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
+=======
+- Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
+- Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
+>>>>>>> d2612c-xuat-2
 
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
@@ -1198,12 +1203,15 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 ## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
 
 - **Đã xong:** khổ A4/A3/A2 và vừa cây, tiêu đề và chân ảnh, xuất theo nhánh, xem trước bố cục, cảnh báo chữ quá nhỏ, tự lùi độ nét theo giới hạn canvas, nén PNG trong worker. Phần tính ở `features/tree/model/export/`, phần vẽ ở `features/tree/utils/tree-editor/treeExport*.js`.
-- **In cây lớn ra giấy:** cây 400 người xếp ngang rộng khoảng 57.000 px, in lên A2 tên chỉ còn 0,4pt. Hiện chỉ gợi ý xuất theo nhánh. Cần chia một cây ra nhiều tờ (có mép dán) hoặc kiểu xếp gọn riêng cho bản in. **M**
-- **Xuất PDF thật:** đã bỏ nút "PDF (sắp có)". PNG có ghi dpi và SVG có cỡ mm nên in đúng khổ, nhưng chưa có file PDF. **S**
-- **Nút "Xuất ảnh nhánh này" ngay trên thẻ hoặc trong bảng thông tin người:** hiện phải đóng bảng rồi bấm Xuất ảnh, hộp thoại tự chọn người vừa bấm. **S**
-- **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
+- **Đợt 2 (nhánh `d2612c-xuat-2`):** in ghép nhiều tờ, PDF tự viết, cây ít người phóng đầy trang, chiều giấy tự chọn, nút "Xuất nhánh này" trong bảng thông tin người, hủy được khi đang xuất, CSP cho font.
+  - Chia tờ (`posterCuts.js`, `posterPlan.js`): hàng giấy cắt giữa hai đời; mỗi hàng tự chọn đường cắt dọc bằng quy hoạch động, ưu tiên ít thẻ bị cắt, rồi ít tờ. Mỗi tờ dùng ít nhất 55% bề rộng, nên thẻ nằm quá sát nhau vẫn có thể bị cắt (có đếm và báo). Các hàng cắt lệch nhau: dán xong từng hàng rồi mới dán hàng với hàng. Tối đa 150 tờ.
+  - PDF (`pdfWriter.js`): mỗi trang là một ảnh. Có CompressionStream thì ảnh không mất nét (FlateDecode), không có hoặc worker hỏng thì dùng JPEG 0,92.
+  - Worker nén ảnh có thời hạn chờ (15 giây cộng 1,5 giây mỗi triệu điểm ảnh); hỏng thì vẽ lại và nén trên trang.
+- **Cây rất rộng vẫn tốn nhiều giấy:** 400 người trên A3 là 26 tờ (dài 8,5 m), 1.000 người là 59 tờ (gần 20 m) vì cách xếp hiện tại trải ngang. Cần kiểu xếp gọn riêng cho bản in (con xếp dọc, hoặc tách mỗi chi một phần). **M**
+- **Chữ trong PDF là ảnh** nên không tìm hay chép được. Muốn có chữ thật phải nhúng font TTF vào PDF. **M**
+- **Bảng cặp vợ chồng và hộp "Chọn thao tác"** chưa có nút "Xuất nhánh này"; phải mở "Thông tin" của một người. **S**
 - **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
-- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
+- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy và ghép thật, mở PDF bằng Acrobat, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
 
 ## Soát lỗi độc lập (nhánh `d2612-cx-soat2`, 26/12)
 

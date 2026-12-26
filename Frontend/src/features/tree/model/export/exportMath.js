@@ -1,4 +1,6 @@
 // Phần thuần nhỏ của xuất ảnh cây: khung bao, tên file, ngày theo giờ Việt Nam, mật độ điểm ảnh PNG.
+import { crc32 } from "./crc32.js";
+
 const VIETNAM_OFFSET_MS = 7 * 3600 * 1000;
 
 export function pathNumbers(pathText) {
@@ -57,15 +59,6 @@ export function vietnamDateTime(date = new Date()) {
 export function exportFileName(familyName, extension = "png", { date = new Date(), parts = [] } = {}) {
   const extra = parts.filter(Boolean).map((part) => `-${exportSlug(part)}`).join("");
   return `gia-pha-${exportSlug(familyName)}${extra}-${vietnamDateTime(date).compact}.${String(extension || "png").replace(/^\./, "")}`;
-}
-
-function crc32(bytes) {
-  let crc = 0xffffffff;
-  bytes.forEach((byte) => {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-  });
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 // Vị trí chèn khối pHYs: ngay sau khối IHDR (8 byte chữ ký + 25 byte IHDR).

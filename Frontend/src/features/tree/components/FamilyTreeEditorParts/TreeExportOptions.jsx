@@ -2,12 +2,15 @@ import { useMemo } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { EXPORT_SCALES } from "../../model/export/canvasLimits.js";
 import { ORIENTATION, PAPERS, isPaper } from "../../model/export/paper.js";
+import { POSTER_NAME_PT } from "../../model/export/posterPlan.js";
 import { EXPORT_SCOPES, exportStats, scopeNeedsPerson } from "../../model/export/scope.js";
 import { TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "../../utils/tree-editor/treeExportConfig";
 import { lifeYears } from "../../utils/tree-editor/treeCardInfo.js";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
 
-const FORMATS = [TREE_EXPORT_FORMAT.PNG, TREE_EXPORT_FORMAT.SVG];
+const FORMATS = [TREE_EXPORT_FORMAT.PNG, TREE_EXPORT_FORMAT.PDF, TREE_EXPORT_FORMAT.SVG];
+const POSTER_FORMATS = [TREE_EXPORT_FORMAT.PDF, TREE_EXPORT_FORMAT.PNG];
+const SHEET_MODES = ["one", "many"];
 const MODES = [TREE_EXPORT_MODE.DETAIL, TREE_EXPORT_MODE.OVERVIEW];
 const PRINT_SCALE = EXPORT_SCALES[EXPORT_SCALES.length - 1];
 
@@ -49,7 +52,36 @@ function ScopeSection({ form, people, disabled }) {
   );
 }
 
-function PaperSection({ options, update, disabled }) {
+function CheckRow({ label, checked, onChange, disabled }) {
+  return (
+    <label className="fte-checkRow">
+      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} disabled={disabled} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+// Một tờ hay ghép nhiều tờ; chỉ hiện khi đã chọn khổ giấy.
+function SheetChoice({ options, update, isPoster, disabled }) {
+  const { t } = useLanguage();
+  return (
+    <>
+      <Segmented label={t("tree.export.sheets")} value={options.sheets} onChange={(sheets) => update(sheets === "many" ? { sheets, format: TREE_EXPORT_FORMAT.PDF } : { sheets })} disabled={disabled}
+        items={SHEET_MODES.map((value) => ({ value, label: t(`tree.export.sheetModes.${value}`) }))} />
+      {isPoster ? (
+        <>
+          <small className="fte-exportHint">{t("tree.export.namePt")}</small>
+          <Segmented label={t("tree.export.namePt")} value={options.namePt} onChange={(namePt) => update({ namePt })} disabled={disabled}
+            items={POSTER_NAME_PT.map((value) => ({ value, label: `${value}pt` }))} />
+        </>
+      ) : (
+        <CheckRow label={t("tree.export.fillPage")} checked={options.fillPage} onChange={(fillPage) => update({ fillPage })} disabled={disabled} />
+      )}
+    </>
+  );
+}
+
+function PaperSection({ options, update, isPoster, disabled }) {
   const { t } = useLanguage();
   return (
     <section>
@@ -57,38 +89,48 @@ function PaperSection({ options, update, disabled }) {
       <Segmented label={t("tree.export.paper")} value={options.paper} onChange={(paper) => update({ paper })} disabled={disabled}
         items={PAPERS.map((value) => ({ value, label: t(`tree.export.papers.${value}`) }))} />
       {isPaper(options.paper) ? (
-        <Segmented label={t("tree.export.orientation")} value={options.orientation} onChange={(orientation) => update({ orientation })} disabled={disabled}
-          items={Object.values(ORIENTATION).map((value) => ({ value, label: t(`tree.export.orientations.${value}`) }))} />
+        <>
+          <Segmented label={t("tree.export.orientation")} value={options.orientation} onChange={(orientation) => update({ orientation })} disabled={disabled}
+            items={Object.values(ORIENTATION).map((value) => ({ value, label: t(`tree.export.orientations.${value}`) }))} />
+          <SheetChoice options={options} update={update} isPoster={isPoster} disabled={disabled} />
+        </>
       ) : null}
     </section>
   );
 }
 
-function FormatSection({ options, update, disabled }) {
+function formatHint({ format, paper }, isPoster) {
+  if (format === TREE_EXPORT_FORMAT.SVG) return "tree.export.svgHint";
+  if (format === TREE_EXPORT_FORMAT.PDF) return isPaper(paper) ? "tree.export.pdfHint" : "tree.export.pdfFitHint";
+  return isPoster ? "tree.export.zipHint" : "tree.export.pngHint";
+}
+
+function FormatSection({ options, update, isPoster, disabled }) {
   const { t } = useLanguage();
   const vector = options.format === TREE_EXPORT_FORMAT.SVG;
   return (
     <section>
       <h4>{t("tree.export.quality")}</h4>
       <Segmented label={t("tree.export.format")} value={options.format} onChange={(format) => update({ format })} disabled={disabled}
-        items={FORMATS.map((value) => ({ value, label: value.toUpperCase() }))} />
+        items={(isPoster ? POSTER_FORMATS : FORMATS).map((value) => ({ value, label: value.toUpperCase() }))} />
       {vector ? null : (
         <Segmented label={t("tree.export.quality")} value={options.quality} onChange={(quality) => update({ quality })} disabled={disabled}
           items={EXPORT_SCALES.map((value) => ({ value, label: value === PRINT_SCALE ? t("tree.export.print") : `${value}x` }))} />
       )}
-      <small className="fte-exportHint">{t(vector ? "tree.export.svgHint" : "tree.export.pngHint")}</small>
+      <small className="fte-exportHint">{t(formatHint(options, isPoster))}</small>
     </section>
   );
 }
 
-function ContentSection({ options, update, disabled }) {
+// Chú thích của bản ghép nằm ở tờ hướng dẫn, khung trang trí không có nghĩa khi cắt ghép.
+function ContentSection({ options, update, isPoster, disabled }) {
   const { t } = useLanguage();
   const overview = options.mode === TREE_EXPORT_MODE.OVERVIEW;
   const checks = [
     { key: "includeTitle", label: t("tree.export.includeTitle") },
-    { key: "includeFooter", label: t("tree.export.includeFooter") },
+    { key: "includeFooter", label: t("tree.export.includeFooter"), disabled: isPoster },
     { key: "includeAvatars", label: t("tree.export.avatars"), disabled: overview },
-    { key: "includeFrame", label: t("tree.export.frame") },
+    { key: "includeFrame", label: t("tree.export.frame"), disabled: isPoster },
     { key: "includeBackground", label: t("tree.export.background") },
   ];
   return (
@@ -97,23 +139,20 @@ function ContentSection({ options, update, disabled }) {
       <Segmented label={t("tree.export.mode")} value={options.mode} onChange={(mode) => update({ mode })} disabled={disabled}
         items={MODES.map((value) => ({ value, label: t(`tree.toolbar.${value}`) }))} />
       {checks.map((item) => (
-        <label key={item.key} className="fte-checkRow">
-          <input type="checkbox" checked={Boolean(options[item.key])} onChange={(event) => update({ [item.key]: event.target.checked })} disabled={disabled || item.disabled} />
-          <span>{item.label}</span>
-        </label>
+        <CheckRow key={item.key} label={item.label} checked={options[item.key] && !item.disabled} onChange={(checked) => update({ [item.key]: checked })} disabled={disabled || item.disabled} />
       ))}
     </section>
   );
 }
 
 export default function TreeExportOptions({ form, people, disabled }) {
-  const { options, update } = form;
+  const { options, update, isPoster } = form;
   return (
     <>
       <ScopeSection form={form} people={people} disabled={disabled} />
-      <PaperSection options={options} update={update} disabled={disabled} />
-      <FormatSection options={options} update={update} disabled={disabled} />
-      <ContentSection options={options} update={update} disabled={disabled} />
+      <PaperSection options={options} update={update} isPoster={isPoster} disabled={disabled} />
+      <FormatSection options={options} update={update} isPoster={isPoster} disabled={disabled} />
+      <ContentSection options={options} update={update} isPoster={isPoster} disabled={disabled} />
     </>
   );
 }
