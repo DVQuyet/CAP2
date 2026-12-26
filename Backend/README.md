@@ -355,7 +355,7 @@ npm run migrate          # chạy một lần khi deploy (idempotent)
 ```
 
 Sau khi migrate, đặt `DISABLE_RUNTIME_DDL=true` trong `.env` để server không tự `ALTER/CREATE` lúc xử lý request.
-`RUN_MIGRATIONS_ON_START=true` chỉ tự chạy các hàm `ensure*()` khi khởi động, **không chạy file `.sql`**: vẫn phải `npm run migrate` khi deploy.
+`RUN_MIGRATIONS_ON_START=true` chạy lúc khởi động đúng thứ tự của `npm run migrate`: file `database/schema/*.sql`, file mới trong `database/migrations/`, rồi các hàm `ensure*()`. File `.sql` lỗi thì máy chủ báo lỗi và dừng. Máy chủ nhận request ngay trong lúc migrate đang chạy, nên khi deploy vẫn nên chạy `npm run migrate` trước; không đặt biến này thì khởi động không migrate gì.
 Các bước đưa bản tháng 12/2026 lên: `docs/TRIEN_KHAI_2026_12.md`.
 
 ## Phân trang
