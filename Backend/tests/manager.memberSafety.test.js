@@ -114,6 +114,22 @@ test('khóa dòng họ trước khi kiểm số tài khoản và rollback nếu 
     assert.ok(lock && f.calls.indexOf(lock) < f.calls.indexOf(f.find(/AS current_accounts/)[0]));
 });
 
+for (const mode of ['marriage', 'bloodline']) {
+    test('kiểm tra quyền và ghi quan hệ ' + mode + ' trong cùng giao dịch', async t => {
+        const f = fixture(t);
+        t.mock.method(RelationDraft, 'load', async () => ({
+            setParents() {},
+            evaluate: () => ({ ok: false, requiresConfirmation: true, message: 'Xác nhận' }),
+        }));
+        const res = mockRes();
+        await members.updateMemberRelations({ ...req, body: { mode } }, res);
+        assert.equal(res.statusCode, 409);
+        const order = [/^SET TRANSACTION ISOLATION LEVEL READ COMMITTED/, /^BEGIN/, /FROM accounts .*FOR UPDATE/];
+        order.forEach((step, index) => assert.match(f.calls[index].sql, step));
+        assert.deepEqual(f.find(/^(BEGIN|COMMIT|ROLLBACK|RELEASE)\b/).map(c => c.sql), ['BEGIN', 'ROLLBACK', 'RELEASE']);
+    });
+}
+
 test('kích hoạt tài khoản phải kiểm giới hạn trên kết nối đã khóa họ', async t => {
     const f = fixture(t, { sameClan: true, accountsFull: true });
     const res = mockRes();

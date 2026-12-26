@@ -25,6 +25,7 @@ async function updateMemberRelations(req, res) {
         const result = await relations.updateMemberRelations(req.user, req.params.id, req.body);
         return send(res, result);
     } catch (error) {
+        if (error instanceof RelationError) return send(res, relations.relationFailure(error.relationResult));
         console.error('updateMemberRelations error:', error);
         res.status(500).json({ success: false, message: 'Lỗi lưu quan hệ' });
     }
