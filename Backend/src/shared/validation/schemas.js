@@ -268,7 +268,7 @@ const updateMyProfile = validate({
         full_name: name('họ và tên', 150),
         display_name: name('họ và tên', 150),
         gender: v.string({ max: 20, label: 'giới tính' }),
-        birth_date: v.string({ max: 32, label: 'ngày sinh' }),
+        birth_date: v.date({ label: 'ngày sinh' }),
         phone: name('số điện thoại', 30),
         address: name('địa chỉ', 255),
         hometown: name('quê quán', 255),
