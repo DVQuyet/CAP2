@@ -1,4 +1,4 @@
-const { createNotification } = require('./common.service');
+const { notifyAssignment } = require('./notification.service');
 const { can, isManager } = require('../../config/permissions');
 const { getManagerClanId } = require('./managerClan.service');
 const { created, failure } = require('./managerOperation.service');
@@ -61,7 +61,11 @@ function parseAssignment(user, body) {
 
 async function loadAssignmentTargets(connection, user, { managerAccountId, normalizedEventId, assigneeIds }) {
     let eventRow = null;
-    let clanId = user?.clan_id || null;
+    let clanId = isManager(user) ? await getManagerClanId(managerAccountId, connection) : user?.clan_id;
+    if (isManager(user) && clanId == null) {
+        await connection.rollback();
+        return failure(404, 'Không xác định được dòng họ của người quản lý');
+    }
 
     if (normalizedEventId) {
         const [eventRows] = await assignments.findEvent(connection, normalizedEventId);
@@ -74,8 +78,7 @@ async function loadAssignmentTargets(connection, user, { managerAccountId, norma
 
         // Manager chỉ được giao việc cho sự kiện của dòng họ mình.
         if (isManager(user)) {
-            const ownClanId = await getManagerClanId(managerAccountId);
-            if (ownClanId == null || Number(eventRow.clan_id) !== Number(ownClanId)) {
+            if (Number(eventRow.clan_id) !== Number(clanId)) {
                 await connection.rollback();
                 return failure(403, 'Bạn không có quyền giao việc cho sự kiện của dòng họ khác');
             }
@@ -97,46 +100,16 @@ async function loadAssignmentTargets(connection, user, { managerAccountId, norma
     const [memberRows] = await assignments.findAssignees(connection, assigneeIds);
     if (memberRows.length !== assigneeIds.length) {
         await connection.rollback();
-        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa active hoặc đã mất');
+        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa kích hoạt hoặc đã mất');
     }
 
-    const invalidMember = memberRows.find((member) => member.clan_id && member.clan_id !== clanId);
+    const invalidMember = memberRows.find((member) => Number(member.clan_id) !== Number(clanId));
 
     if (invalidMember) {
         await connection.rollback();
         return failure(403, 'Không thể giao việc cho thành viên ngoài dòng họ');
     }
     return { clanId, eventRow, memberRows };
-}
-
-function emitAssignments(io, memberRows, taskId, { trimmedTitle, trimmedDescription, normalizedEventId, due_date }) {
-    if (io) {
-        for (const member of memberRows) {
-            const notificationPayload = {
-                id: `task-assigned-${taskId}-${member.account_id}`,
-                type: 'task_assigned',
-                title: 'Bạn có công việc mới',
-                message: `Bạn được phân công công việc: ${trimmedTitle}`,
-                link_url: `/user/tasks?taskId=${taskId}`,
-                is_read: 0,
-                created_at: new Date().toISOString(),
-                task_id: taskId,
-                event_id: normalizedEventId,
-            };
-
-            io.to(`account_${member.account_id}`).emit('new_notification', notificationPayload);
-
-            io.to(`account_${member.account_id}`).emit('task_assigned', {
-                task_id: taskId,
-                event_id: normalizedEventId,
-                title: trimmedTitle,
-                description: trimmedDescription,
-                due_date: due_date || null,
-                status: 'assigned',
-                assigned_at: new Date().toISOString(),
-            });
-        }
-    }
 }
 
 async function emailAssignees(memberRows, taskId, eventRow, { trimmedTitle, trimmedDescription, due_date }) {
@@ -174,7 +147,7 @@ async function emailAssignees(memberRows, taskId, eventRow, { trimmedTitle, trim
     return emailSummary;
 }
 
-async function assignTask(connection, user, body, getIo) {
+async function assignTask(connection, user, body, getIo, release) {
     const task = parseAssignment(user, body);
     if (task.status) return task;
 
@@ -188,22 +161,14 @@ async function assignTask(connection, user, body, getIo) {
 
     for (const member of memberRows) {
         await assignments.insertAssignment(connection, taskId, member);
-        await createNotification({
-            accountId: member.account_id,
-            type: 'task_assigned',
-            title: 'Bạn có công việc mới',
-            message: `Bạn được phân công công việc: ${trimmedTitle}`,
-            data: {
-                task_id: taskId,
-                event_id: normalizedEventId,
-                link_url: `/user/tasks?taskId=${taskId}`,
-            },
-            connection,
-        });
     }
-
     await connection.commit();
-    emitAssignments(getIo(), memberRows, taskId, task);
+    release();
+    for (const member of memberRows) {
+        await notifyAssignment(member, taskId, normalizedEventId, {
+            title: trimmedTitle, description: task.trimmedDescription, dueDate: task.due_date,
+        }, getIo);
+    }
     const emailSummary = await emailAssignees(memberRows, taskId, eventRow, task);
 
     return created({

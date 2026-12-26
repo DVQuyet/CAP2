@@ -1,7 +1,8 @@
-const { db, createNotification, parseOptionalPositiveInt } = require('./common.service');
+const { parseOptionalPositiveInt } = require('./common.service');
 const { can, isManager } = require('../../config/permissions');
 const { getManagerClanId } = require('./managerClan.service');
 const { created, failure } = require('./managerOperation.service');
+const { notifyAssignment } = require('./notification.service');
 const assignments = require('./taskAssignment.repository');
 const { ensureTaskTables, sendTaskAssignmentEmail } = require('./task.service');
 
@@ -73,6 +74,11 @@ function normalizeTask(task, index) {
 async function resolveBulkClan(connection, user, { body, managerAccountId, eventId }) {
     let eventRow = null;
     let clanId = null;
+    // Khóa quản lý trước, sự kiện sau: cùng thứ tự với giao việc đơn để hai luồng không khóa chéo nhau.
+    const managerClanId = isManager(user) ? await getManagerClanId(managerAccountId, connection) : null;
+    if (isManager(user) && managerClanId == null) {
+        return failure(404, 'Không xác định được dòng họ của người quản lý');
+    }
 
     if (eventId) {
         const [eventRows] = await assignments.findBulkEvent(connection, eventId);
@@ -86,13 +92,7 @@ async function resolveBulkClan(connection, user, { body, managerAccountId, event
     }
 
     if (isManager(user)) {
-        const managerClanId = await getManagerClanId(managerAccountId);
-
-        if (managerClanId == null) {
-            return failure(404, 'Không xác định được dòng họ của manager');
-        }
-
-        if (clanId != null && Number(clanId) !== Number(managerClanId)) {
+        if (eventRow && Number(clanId) !== Number(managerClanId)) {
             return failure(403, 'Manager chỉ được giao việc trong sự kiện thuộc dòng họ của mình');
         }
 
@@ -124,9 +124,9 @@ async function loadBulkAssignees(connection, normalizedTasks, clanId) {
             normalizedTasks.flatMap((task) => task.assigneeIds)
         ),
     ];
-    const [memberRows] = await assignments.findBulkAssignees(connection, allAssigneeIds);
+    const [memberRows] = await assignments.findAssignees(connection, allAssigneeIds);
     if (memberRows.length !== allAssigneeIds.length) {
-        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa active, chưa liên kết hồ sơ hoặc đã mất');
+        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa kích hoạt, chưa liên kết hồ sơ hoặc đã mất');
     }
 
     const memberByAccountId = new Map(
@@ -176,42 +176,6 @@ async function insertBulkTasks(connection, { normalizedTasks, managerAccountId, 
     return { createdTasks, notificationJobs };
 }
 
-async function notifyAssignees(notificationJobs, eventId, io, emitNotification) {
-    for (const job of notificationJobs) {
-        // Việc đã ghi: lỗi thông báo chỉ ghi log, không trả 500 khiến người dùng giao lại lần nữa.
-        await createNotification({
-            accountId: job.member.account_id,
-            type: 'task_assigned',
-            title: 'Bạn có công việc mới',
-            message: `Bạn được phân công công việc: ${job.title}`,
-            data: { link_url: `/user/tasks?taskId=${job.taskId}` },
-        }).catch((error) => console.error('bulkAssignTasks notification error:', error));
-
-        await emitNotification(job.member.account_id, {
-            type: 'task_assigned',
-            title: 'Bạn có công việc mới',
-            message: `Bạn được phân công công việc: ${job.title}`,
-            link_url: `/user/tasks?taskId=${job.taskId}`,
-            is_read: 0,
-            created_at: new Date().toISOString(),
-            task_id: job.taskId,
-            event_id: eventId || null,
-        });
-
-        if (io) {
-            io.to(`account_${job.member.account_id}`).emit('task_assigned', {
-                task_id: job.taskId,
-                event_id: eventId || null,
-                title: job.title,
-                description: job.description,
-                due_date: job.dueDate || null,
-                status: 'assigned',
-                assigned_at: new Date().toISOString(),
-            });
-        }
-    }
-}
-
 async function emailAssignees(notificationJobs, eventRow) {
     const emailSummary = {
         sent: 0,
@@ -252,19 +216,27 @@ async function bulkAssignTasks(connection, releaseOnce, user, body, getIo, emitN
     const input = parseBulkAssignment(user, body);
     if (input.status) return input;
 
+    await connection.beginTransaction();
     const scope = await resolveBulkClan(connection, user, input);
-    if (scope.status) return scope;
+    if (scope.status) {
+        await connection.rollback();
+        return scope;
+    }
     const { eventRow, clanId } = scope;
     const { normalizedTasks, eventId } = input;
     const targets = await loadBulkAssignees(connection, normalizedTasks, clanId);
-    if (targets.status) return targets;
+    if (targets.status) {
+        await connection.rollback();
+        return targets;
+    }
 
-    await connection.beginTransaction();
     const { createdTasks, notificationJobs } = await insertBulkTasks(connection, input, clanId, targets.memberByAccountId);
     await connection.commit();
     releaseOnce(); // Gửi mail có thể lâu, không giữ kết nối.
 
-    await notifyAssignees(notificationJobs, eventId, getIo(), emitNotification);
+    for (const job of notificationJobs) {
+        await notifyAssignment(job.member, job.taskId, eventId, job, getIo, emitNotification);
+    }
     const emailSummary = await emailAssignees(notificationJobs, eventRow);
 
     return created({
@@ -278,23 +250,4 @@ async function bulkAssignTasks(connection, releaseOnce, user, body, getIo, emitN
     });
 }
 
-// Giao hàng loạt trả kết nối trước khi gửi thông báo, không rollback sau khi đã trả.
-async function withBulkAssignmentConnection(run, onError) {
-    const connection = await db.getConnection();
-    let released = false;
-    const releaseOnce = () => {
-        if (!released) connection.release();
-        released = true;
-    };
-
-    try {
-        return await run(connection, releaseOnce);
-    } catch (error) {
-        if (!released) await connection.rollback().catch(() => {});
-        return onError(error);
-    } finally {
-        releaseOnce();
-    }
-}
-
-module.exports = { bulkAssignTasks, withBulkAssignmentConnection };
+module.exports = { bulkAssignTasks };

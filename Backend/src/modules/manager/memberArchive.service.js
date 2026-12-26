@@ -18,7 +18,7 @@ const extractArchivedPersonId = (archived) => {
     }
 };
 
-const purgeArchivedMemberRows = async({ rows, connection }) => {
+const purgeArchivedMemberRows = async({ rows, connection, people }) => {
     let deletedArchives = 0;
     const deletedAccountIds = [];
     const deletedPersonIds = [];
@@ -28,12 +28,9 @@ const purgeArchivedMemberRows = async({ rows, connection }) => {
         const accountId = Number(row.account_id);
         const personId = extractArchivedPersonId(row);
 
-        if (Number.isFinite(personId) && personId > 0) {
-            const [exists] = await archives.findPerson(connection, personId);
-            if (exists.length) {
-                await deletePersonCompletely(personId, { deleteAccounts: true, connection });
-                deletedPersonIds.push(personId);
-            }
+        if (people.delete(personId)) {
+            await deletePersonCompletely(personId, { deleteAccounts: true, connection });
+            deletedPersonIds.push(personId);
         }
 
         if (Number.isFinite(accountId) && accountId > 0) {
@@ -94,26 +91,27 @@ async function archiveMember(user, params, body, disconnect) {
 
 // Kho cũ có thể chứa tài khoản đã đổi vai trò hoặc người được cấp tài khoản sau lúc lưu.
 async function checkArchiveAccess(user, rows, connection) {
-    if (isAdmin(user)) return;
+    const personIds = rows.map(extractArchivedPersonId).filter(id => id > 0);
+    const [people] = personIds.length ? await archives.lockPeople(connection, personIds) : [[]];
+    const ids = new Set(people.map(person => Number(person.id)));
+    if (isAdmin(user)) return ids;
     const clanId = await getManagerClanId(user.id, connection);
     if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được clan của manager' });
-    if (rows.some(row => Number(row.clan_id) !== Number(clanId))) {
+    if ([...rows, ...people].some(row => Number(row.clan_id) !== Number(clanId))) {
         throw new MemberUpdateError(403, { message: 'Chỉ được quản lý kho lưu trữ cùng dòng họ' });
     }
     const accountIds = rows.map(row => Number(row.account_id)).filter(id => id > 0);
-    const personIds = rows.map(extractArchivedPersonId).filter(id => id > 0);
     const [targets] = await archives.lockTargets(connection, accountIds, personIds);
     if (targets.some(target => !canManageTarget(user, target) || Number(target.clan_id) !== Number(clanId))) {
         throw new MemberUpdateError(403, { message: 'Manager chỉ được quản lý tài khoản thành viên cùng dòng họ.' });
     }
+    return ids;
 }
 
 async function deleteArchivedMemberPermanently(connection, user, params) {
     await ensureArchivedMembersTable();
     const archiveId = Number(params.id);
-    if (!Number.isFinite(archiveId)) {
-        return failure(400, 'archive_id không hợp lệ');
-    }
+    if (!Number.isFinite(archiveId)) return failure(400, 'Mã lưu trữ không hợp lệ');
 
     await connection.beginTransaction();
 
@@ -123,8 +121,8 @@ async function deleteArchivedMemberPermanently(connection, user, params) {
         return failure(404, 'Không tìm thấy bản ghi lưu trữ');
     }
 
-    await checkArchiveAccess(user, archivedRows, connection);
-    const result = await purgeArchivedMemberRows({ rows: archivedRows, connection });
+    const people = await checkArchiveAccess(user, archivedRows, connection);
+    const result = await purgeArchivedMemberRows({ people, rows: archivedRows, connection });
     await connection.commit();
 
     return success({
@@ -151,8 +149,8 @@ async function deleteAllArchivedMembersPermanently(connection, user) {
         return success({ success: true, message: 'Kho lưu trữ đã trống.', deleted: { deletedArchives: 0, deletedAccountIds: [], deletedPersonIds: [] } });
     }
 
-    await checkArchiveAccess(user, rows, connection);
-    const result = await purgeArchivedMemberRows({ rows, connection });
+    const people = await checkArchiveAccess(user, rows, connection);
+    const result = await purgeArchivedMemberRows({ people, rows, connection });
     await connection.commit();
 
     return success({
@@ -165,9 +163,7 @@ async function deleteAllArchivedMembersPermanently(connection, user) {
 async function restoreArchivedMember(user, params) {
     await ensureArchivedMembersTable();
     const archiveId = Number(params.id);
-    if (!Number.isFinite(archiveId)) {
-        return failure(400, 'archive_id không hợp lệ');
-    }
+    if (!Number.isFinite(archiveId)) return failure(400, 'Mã lưu trữ không hợp lệ');
 
     const accountId = await withRelationTransaction(null, async conn => {
         const [rows] = await archives.lockForRestore(conn, archiveId);

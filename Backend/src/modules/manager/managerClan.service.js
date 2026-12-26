@@ -76,7 +76,7 @@ const getManagerClanId = async(accountId, connection = db) => {
         FROM accounts a
         LEFT JOIN people p ON a.person_id = p.id
         WHERE a.id = ?
-        LIMIT 1
+        LIMIT 1 ${connection === db ? '' : 'FOR UPDATE'}
         `, [accountId]
     );
 
@@ -92,7 +92,7 @@ const getManagerClanId = async(accountId, connection = db) => {
             WHERE account_id = ?
               AND status = 'active'
             ORDER BY id ASC
-            LIMIT 1
+            LIMIT 1 ${connection === db ? '' : 'FOR UPDATE'}
             `, [accountId]
         );
 
@@ -134,21 +134,21 @@ const resolveManagedClanId = async(req, source = {}) => {
 const assertCanManagePersonId = async(req, personId) => {
     const pid = Number(personId);
     if (!Number.isFinite(pid) || pid <= 0) {
-        return { ok: false, status: 400, message: 'person_id khong hop le' };
+        return { ok: false, status: 400, message: 'Mã hồ sơ không hợp lệ' };
     }
 
     const [rows] = await db.query('SELECT id, clan_id, gender FROM people WHERE id = ? LIMIT 1', [pid]);
     if (!rows.length) {
-        return { ok: false, status: 404, message: 'Khong tim thay nguoi trong gia pha' };
+        return { ok: false, status: 404, message: 'Không tìm thấy người trong gia phả' };
     }
 
     if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
-            return { ok: false, status: 404, message: 'Khong xac dinh duoc dong ho cua manager' };
+            return { ok: false, status: 404, message: 'Không xác định được dòng họ của người quản lý' };
         }
         if (Number(rows[0].clan_id) !== Number(managerClanId)) {
-            return { ok: false, status: 403, message: 'Chi duoc thao tac voi nguoi trong cung dong ho' };
+            return { ok: false, status: 403, message: 'Chỉ được thao tác với người trong cùng dòng họ' };
         }
     }
 
@@ -180,25 +180,25 @@ const loadTreeEditKeyTargets = async(req, memberAccountIds) => {
     const targets = memberAccountIds.map((id) => byAccountId.get(Number(id))).filter(Boolean);
 
     if (targets.length !== memberAccountIds.length) {
-        return { ok: false, status: 404, message: 'Khong tim thay mot hoac nhieu member duoc cap key' };
+        return { ok: false, status: 404, message: 'Không tìm thấy một hoặc nhiều thành viên được cấp khóa' };
     }
     if (targets.some((target) => !isRoleId(target.role_id, MEMBER))) {
-        return { ok: false, status: 400, message: 'Chi co the cap temporary edit key cho member' };
+        return { ok: false, status: 400, message: 'Chỉ có thể cấp khóa chỉnh sửa tạm thời cho thành viên' };
     }
     if (targets.some((target) => String(target.status) !== 'active')) {
-        return { ok: false, status: 400, message: 'Mot hoac nhieu tai khoan member chua active' };
+        return { ok: false, status: 400, message: 'Một hoặc nhiều tài khoản thành viên chưa được kích hoạt' };
     }
     if (targets.some((target) => !Number(target.person_id) || !Number(target.clan_id))) {
-        return { ok: false, status: 400, message: 'Mot hoac nhieu member chua lien ket day du voi ho so dong ho' };
+        return { ok: false, status: 400, message: 'Một hoặc nhiều thành viên chưa liên kết đầy đủ với hồ sơ dòng họ' };
     }
 
     if (isManager(req.user)) {
         const managerClanId = await getManagerClanId(req.user.id);
         if (managerClanId == null) {
-            return { ok: false, status: 404, message: 'Khong xac dinh duoc dong ho cua manager' };
+            return { ok: false, status: 404, message: 'Không xác định được dòng họ của người quản lý' };
         }
         if (targets.some((target) => Number(managerClanId) !== Number(target.clan_id))) {
-            return { ok: false, status: 403, message: 'Chi duoc cap key cho member trong cung dong ho' };
+            return { ok: false, status: 403, message: 'Chỉ được cấp khóa cho thành viên trong cùng dòng họ' };
         }
     }
 

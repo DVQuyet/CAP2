@@ -15,7 +15,6 @@ const setupBulk = ({ failOn = null } = {}) => {
     let pending = [];
     let nextId = 100;
     const mock = createMockDb((sql) => {
-        if (/SELECT p\.clan_id FROM accounts a/.test(sql)) return [[{ clan_id: 1 }]];
         if (/^INSERT INTO notifications/.test(sql)) {
             log.push('NOTIFY');
             if (failOn === 'notifications') throw new Error('lỗi ghi thông báo');
@@ -29,6 +28,7 @@ const setupBulk = ({ failOn = null } = {}) => {
             if (/FROM accounts a INNER JOIN people p/.test(text)) {
                 return [[{ account_id: 5, person_id: 50, email: 'a@b.c', status: 'active', clan_id: 1 }]];
             }
+            if (/SELECT p\.clan_id FROM accounts a/.test(text)) return [[{ clan_id: 1 }]];
             const table = text.match(/^INSERT INTO (\w+)/)?.[1];
             if (table) {
                 if (failOn === table) throw new Error('lỗi ghi');

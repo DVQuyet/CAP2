@@ -994,7 +994,6 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Đã xong:** "hôm nay", tuổi, nhắc lịch, trạng thái sự kiện, thống kê quỹ tính theo giờ Việt Nam. Mã mới lấy ngày từ `shared/utils/vietnamDate.js`, cộng trừ ngày bằng `shared/utils/isoCalendar.js`; không dùng `CURDATE()` hay `new Date().getDate()` để lấy hôm nay. Cột DATE đã là ngày trên lịch, không đổi múi giờ lần nữa.
 - **Còn dùng giờ máy chủ hoặc giờ DB** (sai từ 0h đến 7h sáng khi máy chạy UTC):
   - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
-  - Sửa sự kiện của quản lý: câu UPDATE còn `CURDATE()` khi lưu cột `status` (`manager/eventTask.controller.js`, sau khi tách là `event.repository.js`); chỗ hiển thị đã tính lại nên không sai. **S**
   - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
 - ~~Nhắc lịch gửi ngay sau 0h giờ Việt Nam~~ Xong ở `c2e446f`: tác vụ nền chỉ gửi từ 7h sáng giờ Việt Nam, đổi giờ bằng biến `REMINDER_START_HOUR` (0–23).
 - **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03. Đề xuất ở mục "Tách module lịch".
@@ -1009,3 +1008,16 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
 - **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
 - **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
+
+## Module quản lý: việc còn mở sau đợt sửa 26/12 (nhánh `d2612-cx-mgrbug`)
+
+Đã sửa: thông báo gửi sau commit, tạo thành viên trong một transaction, phạm vi dòng họ khi giao/hoàn thành việc và ở kho lưu trữ, ngày Việt Nam cho sự kiện, `READ COMMITTED` cho transaction quan hệ (TiDB đọc theo ảnh chụp lúc BEGIN nên khóa dòng họ trước đây không có tác dụng). Test SQL thật: `tests-integration/manager-safety.test.js`.
+
+- **Duyệt tài khoản (`moderation.approveUser`) kiểm giới hạn gói ngoài khóa:** hai quản lý duyệt cùng lúc khi còn một chỗ thì cả hai đều lọt. Làm như `lockClanCapacity` ở `member.service.js`. **S**
+- **`treePerson.service.js` `create`/`newAccount` cũng kiểm giới hạn trước khi mở transaction:** cùng lỗi vượt gói khi thêm người từ cây. **S**
+- **Admin sửa thông tin dòng họ (`PUT /api/manager/clan-info`) không gửi `clan_id` trên query thì sửa dòng họ có id nhỏ nhất** (`resolveManagedClanId`). Giao diện hiện chỉ quản lý dùng. **S**
+- **Admin chuyển thành viên sang dòng họ khác** (`updateMemberByManager`, `treePerson.update`) không kiểm giới hạn gói của họ đích. **S**
+- **Khóa sửa cây tạm thời:** cấp cho nhiều người không chung transaction (lỗi giữa chừng thì người đứng trước mất khóa cũ mà client không nhận khóa mới); danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
+- **Quản lý chỉ xác nhận hoàn thành được việc do chính mình giao**, nhưng sửa/xóa được mọi việc trong họ. Giữ nguyên hành vi cũ, cần chốt. **S**
+- **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
+- **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**
