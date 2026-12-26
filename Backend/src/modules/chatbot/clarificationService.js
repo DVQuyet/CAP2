@@ -100,7 +100,7 @@ function chooseOption(message, options = []) {
     if (!list.length || !text || text.split(' ').length > 10) return { status: 'none' };
     if (list.length === 1 && YES.match(text)) return { status: 'chosen', option: list[0], reason: 'confirmed' };
     const byOrder = pickByOrder(text, list);
-    if (byOrder) return { status: 'chosen', option: byOrder, reason: 'selected_by_index' };
+    if (byOrder) return byOrder;
 
     const year = text.match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
     if (year) {
