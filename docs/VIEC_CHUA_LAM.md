@@ -1463,3 +1463,13 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Tài khoản không có hồ sơ chính mà nối với hai họ thì chỉ hỏi được họ của liên kết đầu tiên, giống các trang thành viên khác | M |
 
 **Chưa kiểm:** hỏi trên trình duyệt và trên DB thật; câu đi qua Groq (bộ đo tắt Groq).
+
+## Lượt 26/12/2026 tối – chạy bộ Playwright (nhánh `d2612c-e2e-chay`)
+
+Đã sửa: phiên hết hạn mở trang trong ở bản dev bị đưa về `/` thay vì `/login?redirect=…` (`ProtectedRoute` xóa phiên ngay lúc render, StrictMode render lần hai thấy đã mất phiên). Thêm chín file `e2e/tests/*.d3.spec.mjs`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây, 1280x800: chọn một kết quả tìm kiếm thì thẻ được đánh dấu nhưng nằm dưới mép cửa sổ, trang không tự cuộn tới. Bài `tree.d3.spec.mjs` "chọn kết quả tìm kiếm…" đang để `test.fixme`; cần chốt là lỗi mã hay bài test đòi quá | S |
+| Cây: Playwright không bấm được nút "Thu gọn nhánh con" trên thanh công cụ của thẻ (nút không đứng yên rồi bị gỡ khỏi DOM). Bài "thu nhánh của Quản…" đang để `test.fixme`; chưa rõ nguyên nhân | S |
+| `cd e2e && npm test` dừng ngay nếu cổng 4010 đã có máy chủ LLM giả chạy sẵn (`reuseExistingServer: false`) | S |
