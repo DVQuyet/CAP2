@@ -59,6 +59,8 @@ const birthdaysOf = (person, { fromYear, toYear }) => {
       else continue;
     }
 
+    if (eventDate < birthDate) continue;
+
     const lunarText = formatLunarDisplay(solarIsoToLunar(eventDate));
     found.push({
       person,
@@ -71,6 +73,12 @@ const birthdaysOf = (person, { fromYear, toYear }) => {
     });
   }
   return found;
+};
+
+// Giỗ đầu là một năm âm sau ngày mất: không có ngày giỗ trước hoặc đúng ngày mất. Chỉ biết năm mất (lưu 01-01) thì bỏ các năm trước đó.
+const isBeforeFirstAnniversary = (person, deathDate, iso) => {
+  if (!deathDate) return false;
+  return person.death_date_precision === 'exact' ? iso <= deathDate : iso < deathDate;
 };
 
 // Ngày giỗ lặp theo ngày âm: lấy ngày âm gốc (ghi sẵn hoặc đổi từ ngày mất), mỗi năm âm đổi lại sang dương.
@@ -90,7 +98,7 @@ const deathAnniversariesOf = (person, { fromYear, toYear }) => {
   const found = [];
   for (let lunarYear = fromYear - 1; lunarYear <= toYear + 1; lunarYear += 1) {
     const anniversary = anniversaryInLunarYear(deathLunar, lunarYear, { toSolar: convertLunar2SolarDate, toLunar: solarIsoToLunar });
-    if (!anniversary) continue;
+    if (!anniversary || isBeforeFirstAnniversary(person, deathDate, anniversary.iso)) continue;
     const shifted = [deathLunar.leap ? 'Mất vào tháng nhuận nên giỗ tính theo tháng thường.' : '', shiftNote(anniversary)].filter(Boolean).join(' ');
     const yearText = formatLunarDisplay(solarIsoToLunar(anniversary.iso));
     const source = recordedAnniversary
