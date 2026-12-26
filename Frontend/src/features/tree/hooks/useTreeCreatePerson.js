@@ -1,6 +1,7 @@
 import { createPersonAPI } from "../api";
 import { isBirthDateInFuture, personFormError } from "../utils/tree-editor/personFormRules";
 import { extractCreatedPersonId, normalizePerson } from "../utils/tree-editor/treePersonUtils.js";
+import { newPersonPosition } from "../model/layout/newPersonPosition.js";
 import { applyCreatedPerson, buildCreatePersonBody } from "../utils/tree-editor/treeEditorOps.js";
 import { blankCreateForm } from "../utils/tree-editor/blankCreateForm.js";
 import { relationLinkedIds } from "../utils/tree-editor/relationCandidates.js";
@@ -148,7 +149,7 @@ function showCreateError(editor, error) {
 }
 
 async function submitCreateDialog(editor, dialogs) {
-  const { clan, onReload, t, people, setPeople, canonicalTree, canEditAll, setStatus, setConstraintNotice } = editor;
+  const { clan, onReload, t, people, setPeople, canonicalTree, autoLayout, canEditAll, setStatus, setConstraintNotice } = editor;
   const { dialog, setDialog, setDialogSaving } = dialogs;
   if (!canEditAll || !dialog) return;
 
@@ -172,6 +173,9 @@ async function submitCreateDialog(editor, dialogs) {
     const createBody = buildCreatePersonBody({
       form, historicalPayload: historical.payload, clanId: clan?.id, accountEmail, accountPassword, shouldCreateAccount,
     });
+    Object.assign(createBody, newPersonPosition({
+      wanted: form, sourceId: sourcePersonId, savedPeople: canonicalTree.people, people, autoPeople: autoLayout.people,
+    }));
     const relationSource = sourcePersonId ? people.find((person) => Number(person.id) === Number(sourcePersonId)) : null;
     if (relationSource && relation !== "person") {
       Object.assign(createBody, buildCreateRelationFields(
@@ -186,7 +190,8 @@ async function submitCreateDialog(editor, dialogs) {
 
     const newPersonId = extractCreatedPersonId(createdResponse);
     if (createdResponse?.person?.id) {
-      const createdPerson = normalizePerson(createdResponse.person);
+      // Chờ cây tải lại thì vẽ tạm cạnh người nguồn, không để thẻ nháy ở góc (0, 0).
+      const createdPerson = normalizePerson({ ...createdResponse.person, tree_x: createBody.tree_x || form.tree_x, tree_y: createBody.tree_y || form.tree_y });
       setPeople((current) => applyCreatedPerson(current, createdPerson));
     }
 
