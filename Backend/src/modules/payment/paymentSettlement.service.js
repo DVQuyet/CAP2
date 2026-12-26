@@ -1,0 +1,118 @@
+const crypto = require('crypto');
+const db = require('../../config/db');
+const paymentsRepo = require('./payment.repository');
+const ordersRepo = require('./paymentOrder.repository');
+const {
+  extractSepayAmount,
+  extractSepayContent,
+  getTransactionAmountIn,
+  normalizeTransactionContent,
+} = require('./sepay.service');
+
+function getPaymentPlanSnapshot(payment = {}) {
+  if (payment.plan_snapshot_json && typeof payment.plan_snapshot_json === 'object') {
+    return payment.plan_snapshot_json;
+  }
+
+  if (typeof payment.plan_snapshot_json === 'string') {
+    try {
+      return JSON.parse(payment.plan_snapshot_json);
+    } catch (_) {
+      // Fall through to the current plan columns.
+    }
+  }
+
+  return {
+    id: payment.plan_id,
+    code: payment.plan_code,
+    name: payment.plan_name,
+    description: payment.plan_description || null,
+    price_vnd: Number(payment.plan_price_vnd || payment.unit_amount_vnd || payment.amount_vnd || 0),
+    billing_cycle: payment.plan_billing_cycle || payment.billing_cycle || 'monthly',
+    person_limit: Number(payment.plan_person_limit || 0),
+    account_limit: Number(payment.plan_account_limit || 0),
+  };
+}
+
+function buildPurchaseFromPayment(payment = {}) {
+  const billingCycle = payment.billing_cycle || payment.plan_billing_cycle || 'monthly';
+  return {
+    planSnapshot: getPaymentPlanSnapshot(payment),
+    billingCycle,
+    periodQuantity: Number(payment.period_quantity || 1),
+    periodUnit: payment.period_unit || (billingCycle === 'yearly' ? 'year' : 'month'),
+    periodMonths:
+      payment.period_months === null || payment.period_months === undefined
+        ? (billingCycle === 'yearly' ? 12 : 1)
+        : Number(payment.period_months),
+    unitAmountVnd: Number(payment.unit_amount_vnd || payment.plan_price_vnd || payment.amount_vnd || 0),
+    totalAmountVnd: Number(payment.amount_vnd || 0),
+  };
+}
+
+async function recordLateTransfer(connection, payment, payload) {
+  const transfer = {
+    id: payload.id,
+    reference: payload.referenceCode || payload.reference_number || payload.reference,
+    amount: extractSepayAmount(payload) || getTransactionAmountIn(payload),
+    content: extractSepayContent(payload) || normalizeTransactionContent(payload),
+    transactionDate: payload.transactionDate || payload.transaction_date,
+    transferType: payload.transferType || payload.transfer_type,
+    gateway: payload.gateway,
+  };
+  const key = transfer.id || transfer.reference ||
+    crypto.createHash('sha256').update(JSON.stringify(transfer)).digest('hex');
+  await paymentsRepo.recordCancelledTransfer(connection, payment.id, String(key), transfer);
+}
+
+async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_webhook_paid') {
+  const purchase = buildPurchaseFromPayment(payment);
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Khóa dòng thanh toán và chỉ ghi nhận một lần: webhook gửi trùng không được cộng hạn lần nữa.
+    const [lockedRows] = await ordersRepo.lockPayment(connection, payment.id);
+    if (!lockedRows.length || lockedRows[0].status === 'paid') {
+      await connection.rollback();
+      return purchase;
+    }
+
+    if (lockedRows[0].status === 'cancelled') {
+      await recordLateTransfer(connection, payment, rawPayload);
+      await connection.commit();
+      return null;
+    }
+
+    // Mua tiếp cùng gói khi gói còn hạn thì cộng dồn vào hạn hiện tại thay vì tính lại từ bây giờ.
+    const [subRows] = await ordersRepo.lockSubscription(connection, payment.clan_id);
+    const currentSub = subRows[0];
+    const currentExpiry = currentSub?.expires_at ? new Date(currentSub.expires_at) : null;
+    const canExtend =
+      purchase.periodMonths != null &&
+      currentSub &&
+      currentSub.status === 'active' &&
+      Number(currentSub.plan_id) === Number(payment.plan_id) &&
+      currentExpiry &&
+      currentExpiry.getTime() > Date.now();
+    const baseTime = canExtend ? currentExpiry : new Date();
+
+    await ordersRepo.updatePaidPayment(connection, payment, purchase, baseTime, source, rawPayload);
+
+    await paymentsRepo.saveSubscription(connection, payment, purchase, baseTime, canExtend);
+
+    await connection.commit();
+    return purchase;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+module.exports = {
+  recordLateTransfer,
+  markPaymentAsPaid,
+};
