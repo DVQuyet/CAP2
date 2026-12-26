@@ -59,7 +59,7 @@ export default function GenealogyManagement() {
         if (clansError) notify(friendlyErrorMessage(clansError, t));
     }, [clansError, t]);
 
-    const { treeData, treeLoading, treeError, fetchTree, scheduleReloadTree } = useAdminTree(selectedClanId);
+    const { treeData, treeLoading, treeError, fetchTree, scheduleReloadTree, watchRevision } = useAdminTree(selectedClanId);
     // Lỗi mà chưa có cây của clan đang chọn thì hiện ErrorState; tải lại nền lỗi thì giữ cây đang xem và báo.
     const hasTree = treeData.clanId === selectedClanId;
 
@@ -216,7 +216,10 @@ export default function GenealogyManagement() {
                         <ErrorState error={treeError} onRetry={fetchTree} />
                     ) : selectedClan ? (
                         <FamilyTreeEditor
+                            key={selectedClanId}
                             clan={treeData.clan}
+                            revision={treeData.revision}
+                            watchRevision={watchRevision}
                             people={treeData.people}
                             families={treeData.families}
                             children={treeData.children}
