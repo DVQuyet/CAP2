@@ -143,7 +143,7 @@ async function saveProfile(connection, account, personPayload) {
   return personId;
 }
 
-async function insertManager(person, email, hashedPassword, connection = db) {
+async function insertManager(person, email, hashedPassword, connection) {
   const clanId = person[0];
   let personId;
   if (person.length === 5) {

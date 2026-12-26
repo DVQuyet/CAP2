@@ -78,7 +78,9 @@ async function createManagerAccount(data) {
 
   const displayName = buildDisplayNameFromParts(sn, mid, fn) || emailTrim;
   const hashedPassword = await bcrypt.hash(pwd, 10);
-  return repo.insertManager([cid, displayName, fn, mid, sn, gVal, bd, ht, gen], emailTrim, hashedPassword);
+  // Email trùng làm lệnh thứ hai lỗi: không để lại hồ sơ người mồ côi trên cây.
+  return transaction(connection =>
+    repo.insertManager([cid, displayName, fn, mid, sn, gVal, bd, ht, gen], emailTrim, hashedPassword, connection));
 }
 
 async function createAccount(body) {
