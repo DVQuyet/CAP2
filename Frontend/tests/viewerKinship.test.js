@@ -53,7 +53,24 @@ test("mỗi người chỉ hỏi máy chủ một lần, 404 cũng được nh�
   assert.equal(lookup.peek(1).label, "cha");
 });
 
-test("429 thì ẩn và nghỉ một phút; lỗi mạng thì ẩn nhưng cho thử lại", async () => {
+test("429 có retryAfterSec thì nghỉ đúng số giây máy chủ báo", async () => {
+  let clock = 0;
+  let calls = 0;
+  const lookup = createKinshipLookup(async () => {
+    calls += 1;
+    if (calls === 1) throw Object.assign(failure(429), { data: { retryAfterSec: 7 } });
+    return answer("cha", ["father"]);
+  }, () => clock);
+  assert.equal((await lookup.fetch(1)).status, "hidden");
+  clock = 6999;
+  assert.equal((await lookup.fetch(1)).status, "hidden");
+  assert.equal(calls, 1);
+  clock = 7000;
+  assert.equal((await lookup.fetch(1)).status, "found");
+  assert.equal(calls, 2);
+});
+
+test("429 không báo số giây thì ẩn và nghỉ một phút; lỗi mạng thì ẩn nhưng cho thử lại", async () => {
   let clock = 0;
   let calls = 0;
   let status = 429;
