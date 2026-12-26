@@ -55,6 +55,16 @@ Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành m
 - Member đã hoàn thiện hồ sơ đổi tiểu sử, ảnh đại diện phải qua duyệt, kể cả khi gọi `/api/me/profile`.
 - Thêm người, duyệt, nhận lời mời, chuyển họ và nhập GEDCOM đều đếm giới hạn gói của họ nhận sau khi khóa dòng họ (`manager/clanCapacity.service.js`), kể cả với admin.
 
+### Nội dung và việc được giao của thành viên
+
+- Quyền tính theo **dòng họ hiện tại** của tài khoản. Tác giả đã chuyển họ không sửa, xóa được bài viết và kỷ niệm ở họ cũ; quản lý cũng chỉ thao tác trong họ mình đang quản lý. Admin không giới hạn dòng họ (`member/memberAccount.helpers.js`).
+- Việc được giao chỉ hiện và cập nhật được khi việc thuộc họ hiện tại. Tên người giao không lùi về email (`member/memberTask.repository.js`).
+- Tin "chờ duyệt" chỉ gửi cho quản lý đang ở họ đó (`member/memberRealtime.helpers.js`).
+- Góc nhìn đã chọn (`account_people`) chỉ dùng khi người đó còn trong họ hiện tại, trừ admin. Member không chọn được người bị ẩn hoặc đã lưu trữ, kể cả khi gửi thẳng id (`me/me.service.js`).
+- Hồ sơ và trang tổng quan của member không trả vợ/chồng, con của gia đình bị ẩn.
+- Kỷ niệm đã duyệt: tác giả luôn xem được. Người trong danh sách đọc chỉ xem được khi phạm vi là `selected`; rời phạm vi này thì danh sách bị xóa. Kỷ niệm hẹn giờ mở theo giờ Việt Nam (`shared/utils/vietnamDateTime.js`), trước giờ đó chỉ tác giả thấy.
+- Hiện trạng chưa chốt: quản lý (trong họ mình) và admin xem được kỷ niệm **riêng tư** đã duyệt của thành viên. Chờ người quyết, xem `VIEC_CHUA_LAM.md`.
+
 ### Trợ lý gia phả
 
 - Căn cứ dữ liệu trong database của đúng dòng họ và quyền người hỏi. Nêu thiếu dữ liệu khi không có căn cứ. Backend kiểm quyền theo dòng họ, và áp dụng quyền xem quan hệ theo người hỏi. Q-1 ghi nhận bộ kiểm về liên hệ trong phản hồi, metadata và prompt. [chatbotController.js](../Backend/src/modules/chatbot/chatbotController.js#L182) · [quyền người xem](../Backend/src/modules/chatbot/chatbotController.js#L2002) · [nhật ký Q-1/Q-2](VIEC_CHUA_LAM.md#đợt-25112026--q-1--q-2-trợ-lý-không-lộ-liên-hệ-chỉ-hỏi-với-tư-cách-chính-tài-khoản-nhánh-gộp-q12)
