@@ -34,3 +34,13 @@ test("hai vercel.json có cùng chính sách CSP", () => {
   const pick = (relative) => readJson(relative).headers.find((item) => item.source === "/(.*)").headers[0].value;
   assert.equal(pick("../vercel.json"), pick("../../vercel.json"));
 });
+
+test("hai vercel.json đang thực thi các header chống nhúng khung, đoán kiểu tệp và lộ URL", () => {
+  const all = ["../vercel.json", "../../vercel.json"].map((relative) => Object.fromEntries(
+    readJson(relative).headers.find((item) => item.source === "/(.*)").headers.map((header) => [header.key, header.value])));
+  assert.deepEqual(all[0], all[1]);
+  assert.equal(all[0]["X-Frame-Options"], "DENY");
+  assert.equal(all[0]["X-Content-Type-Options"], "nosniff");
+  assert.equal(all[0]["Referrer-Policy"], "strict-origin-when-cross-origin"); // link mời và link đăng ký mang mã trên URL
+  assert.match(all[0]["Permissions-Policy"], /camera=\(self\), microphone=\(self\)/); // chụp ảnh và ghi âm vẫn dùng được
+});

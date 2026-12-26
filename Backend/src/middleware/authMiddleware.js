@@ -1,6 +1,5 @@
-const jwt = require('jsonwebtoken');
 const db = require('../config/db');
-const { getJwtSecret } = require('../config/jwt');
+const { verifyJwt } = require('../config/jwt');
 const { getRoleName } = require('../config/roles');
 const { createCache } = require('../platform/cache');
 
@@ -102,7 +101,7 @@ exports.checkLoginToken = async (token, { allowPending = false } = {}) => {
 
     let decoded;
     try {
-        decoded = jwt.verify(token, getJwtSecret());
+        decoded = verifyJwt(token);
     } catch (_) {
         return reject(403, 'TOKEN_INVALID', 'Token không hợp lệ hoặc đã hết hạn!');
     }
@@ -140,7 +139,7 @@ exports.checkLoginToken = async (token, { allowPending = false } = {}) => {
 exports.authenticateMediaToken = async (req, token) => {
     let decoded;
     try {
-        decoded = jwt.verify(token, getJwtSecret());
+        decoded = verifyJwt(token);
     } catch (_) {
         return false;
     }

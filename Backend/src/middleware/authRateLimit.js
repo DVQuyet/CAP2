@@ -3,6 +3,7 @@
 // Lõi đếm ở rateLimitCore.js, khóa theo địa chỉ ở clientAddress.js.
 const { createRateLimit } = require('./rateLimitCore');
 const { clientKey } = require('./clientAddress');
+const { requirePlainEmail } = require('./plainEmail');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -23,11 +24,14 @@ function createAuthRateLimit({ name, windowMs = DEFAULT_WINDOW_MS, max = DEFAULT
 const byAccount = (req) => (req.user?.id || req.user?.account_id ? `u${req.user.id || req.user.account_id}` : clientKey(req));
 
 // Theo email gửi lên, kể cả email không có tài khoản: phản hồi giống nhau nên không lộ email nào tồn tại.
-const emailOf = (req) => String(req.body?.email ?? '').trim().toLowerCase();
-const byEmail = (req) => {
-    const email = emailOf(req);
-    return email ? `e:${email}` : null;
+// Gập giống cách DB so email (utf8mb4_unicode_ci bỏ qua dấu và ký tự ẩn) để các biến thể của một email chung một bộ đếm.
+// Còn ký tự ngoài ASCII sau khi gập (vd ß) thì dồn chung một khóa: không đoán được DB coi nó bằng email nào.
+const emailKey = (value) => {
+    const email = String(value ?? '').normalize('NFKD').replace(/[\p{M}\p{C}\p{Z}]/gu, '').toLowerCase();
+    if (!email) return null;
+    return /^[\x21-\x7e]+$/.test(email) ? `e:${email}` : 'e:*';
 };
+const byEmail = (req) => emailKey(req.body?.email);
 
 const LOCKED_MESSAGE = 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {minutes} phút hoặc dùng "Quên mật khẩu".';
 const RESET_CAP_MESSAGE = 'Bạn đã yêu cầu mã quá nhiều lần cho email này. Vui lòng thử lại sau {minutes} phút.';
@@ -67,21 +71,22 @@ const forgotPasswordRateLimit = [
         keyGenerator: byEmail,
         message: RESET_CAP_MESSAGE,
     }),
+    requirePlainEmail,
 ];
 
 // Đặt lại mật khẩu xong thì bỏ khóa đăng nhập của email đó (chủ tài khoản vào lại được ngay).
 function clearLoginFailures(email) {
-    const normalized = String(email ?? '').trim().toLowerCase();
-    if (normalized) loginFailuresByEmail.reset(`e:${normalized}`);
+    const key = emailKey(email);
+    if (key) loginFailuresByEmail.reset(key);
 }
 
 module.exports = {
     createAuthRateLimit,
     clearLoginFailures,
     loginRateLimit,
-    registerRateLimit: createRateLimit({ name: 'register', windowMs: HOUR, max: 10 }),
+    registerRateLimit: [createRateLimit({ name: 'register', windowMs: HOUR, max: 10 }), requirePlainEmail],
     forgotPasswordRateLimit,
-    resetPasswordRateLimit: createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }),
+    resetPasswordRateLimit: [createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }), requirePlainEmail],
     oauthExchangeRateLimit: createRateLimit({ name: 'oauth-exchange', windowMs: DEFAULT_WINDOW_MS, max: 30 }),
     // Chặn dò mật khẩu hiện tại bằng một token bị lộ.
     passwordChangeRateLimit: createRateLimit({
@@ -133,6 +138,9 @@ module.exports = {
         max: envNumber('CHAT_SEND_RATE_LIMIT_MAX', 120),
         keyGenerator: byAccount,
     }),
-    // Webhook thanh toán: chỉ tính lượt sai khóa bí mật, nên lượt hợp lệ của cổng thanh toán không bị chặn.
-    paymentWebhookRateLimit: createRateLimit({ name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures' }),
+    // Webhook thanh toán: chỉ tính lượt sai khóa bí mật (401). Giao dịch thật không khớp đơn trả 400/404, không được tính,
+    // nếu không cổng thanh toán sẽ bị chặn và đơn đã trả tiền không được ghi nhận.
+    paymentWebhookRateLimit: createRateLimit({
+        name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures', failureStatuses: [401],
+    }),
 };

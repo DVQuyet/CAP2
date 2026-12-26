@@ -51,6 +51,16 @@ test('người tải lên, người cùng họ, admin và dữ liệu không g�
     assert.equal(await run({ avatar_media_id: 7 }, { headers: {} }), 'pass', 'chưa đăng nhập: verifyToken của route trả lỗi');
 });
 
+test('URL ảnh/tệp chỉ nhận http(s), đường dẫn nội bộ và dữ liệu ảnh nhúng', async () => {
+    for (const url of ['https://anh.test/a.png', '/api/media/7', 'uploads/a.png', 'data:image/png;base64,AA', '', null]) {
+        assert.equal(await run({ media_url: url }, { id: OWNER }), 'pass', String(url));
+    }
+    for (const url of ['javascript:x', ' JavaScript:x', 'java\nscript:x', 'data:text/html,x', 'vbscript:x', 'file:///a', ['javascript:x']]) {
+        assert.equal(await run({ media_url: url }), 400, JSON.stringify(url));
+        assert.equal(await run({ people: [{ avatar_url: url }] }), 400);
+    }
+});
+
 test('token xem ảnh không được lưu theo URL', async () => {
     for (const [url, saved] of [['/api/media/7?k=a&token=T', '/api/media/7?k=a'], ['/api/media/7?token=T&k=a', '/api/media/7?k=a'],
         ['/api/media/7?token=T', '/api/media/7'], ['/api/media/7?k=a&token=T&media=video', '/api/media/7?k=a&media=video'],

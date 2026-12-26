@@ -12,6 +12,11 @@ function getJwtSecret() {
 // Chỉ xem được media, không dùng được cho API: verifyToken từ chối scope 'media'; media chỉ nhận scope này qua query.
 const jsonwebtoken = require('jsonwebtoken');
 
+// Nơi kiểm token duy nhất nên dùng: chỉ nhận đúng thuật toán mà ứng dụng ký, dù thư viện hay kiểu khóa sau này đổi.
+function verifyJwt(token) {
+    return jsonwebtoken.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+}
+
 function signMediaToken(accountId) {
     return jsonwebtoken.sign(
         { id: accountId, account_id: accountId, scope: 'media' },
@@ -20,4 +25,4 @@ function signMediaToken(accountId) {
     );
 }
 
-module.exports = { getJwtSecret, signMediaToken };
+module.exports = { getJwtSecret, signMediaToken, verifyJwt };
