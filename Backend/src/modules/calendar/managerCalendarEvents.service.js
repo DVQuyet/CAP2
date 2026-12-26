@@ -39,12 +39,14 @@ const buildManagerEventsForCalendar = async ({ clanId, from, to, today }) => {
   const events = [];
 
   for (const row of rows) {
-    let current = toIsoDate(row.start_date);
-    const end = toIsoDate(row.end_date) || current;
-    if (!current || !end) continue;
+    const start = toIsoDate(row.start_date);
+    const end = toIsoDate(row.end_date) || start;
+    if (!start || !end) continue;
 
-    while (current <= end) {
-      if (current >= from && current <= to) events.push(toCalendarDay(row, current));
+    // Chỉ đi qua phần nằm trong khoảng xem: sự kiện ghi nhầm kéo dài hàng trăm năm không làm chậm máy chủ.
+    let current = start < from ? from : start;
+    while (current <= end && current <= to) {
+      events.push(toCalendarDay(row, current));
       current = addDays(current, 1);
       if (events.length > 2000) break;
     }

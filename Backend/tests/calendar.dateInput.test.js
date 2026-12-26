@@ -33,3 +33,16 @@ test('sửa không gửi ngày thì giữ ngày cũ; ngày nhuận có thật đ
     assert.equal((await call('updateEvent', { body: { title: 'B' } })).writes[0].params[1], '2099-01-01');
     assert.equal((await call('updateEvent', { body: { date: '29/02/2028' } })).writes[0].params[1], '2028-02-29');
 });
+
+test('xem lịch: ngày hỏng hoặc khoảng quá dài trả 400 trước khi đọc sự kiện', async () => {
+    for (const query of [{ from: '2026-02-31' }, { to: 'abc' }, { from: '0001-01-01', to: '9999-12-31' }, { from: '2026-01-01', to: '2040-01-01' }]) {
+        const { res, reads } = await call('listEvents', { query });
+        assert.equal(res.statusCode, 400, JSON.stringify(query));
+        assert.equal(reads.length, 0);
+    }
+});
+
+test('xem lịch: khoảng 4 năm của nút tải .ics và khoảng mặc định vẫn dùng được', async () => {
+    assert.equal((await call('listEvents', { query: { from: '2026-01-01', to: '2029-12-31' } })).res.statusCode, 200);
+    assert.equal((await call('listEvents')).res.statusCode, 200);
+});

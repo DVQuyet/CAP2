@@ -1,4 +1,5 @@
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
+const { daysBetween } = require('../../shared/utils/isoCalendar');
 const { isAdmin } = require('../../config/permissions');
 const { applyYearlyRecurrence } = require('./calendarRecurrence');
 const { toIsoDate } = require('./lunarConversion');
@@ -19,6 +20,7 @@ class CalendarError extends Error {
   }
 }
 
+const MAX_RANGE_DAYS = 3660;
 const INVALID_DATE = 'Ngày lịch không hợp lệ.';
 const PERSON_NOT_IN_CLAN = 'Người được gắn với lịch không thuộc dòng họ này.';
 
@@ -33,13 +35,22 @@ const resolveClanIdFor = async (user, requestedClanId) => {
   return context?.clan_id || repository.findMembershipClanId(user.id);
 };
 
+// Sinh nhật và ngày giỗ tính lại cho từng người từng năm: khoảng quá dài làm nghẽn tiến trình duy nhất của máy chủ.
+// Bỏ trống thì xem cả năm nay.
+const readRange = (fromInput, toInput, today) => {
+  const from = fromInput ? readDate(fromInput) : `${today.slice(0, 4)}-01-01`;
+  const to = toInput ? readDate(toInput) : `${today.slice(0, 4)}-12-31`;
+  if (!from || !to) throw new CalendarError(400, 'Khoảng ngày xem lịch không hợp lệ.');
+  if (daysBetween(from, to) > MAX_RANGE_DAYS) throw new CalendarError(400, 'Chỉ xem được tối đa 10 năm mỗi lần.');
+  return { from, to };
+};
+
 const listEvents = async ({ user, requestedClanId, from: fromInput, to: toInput }) => {
   const clanId = await resolveClanIdFor(user, requestedClanId);
   if (!clanId) throw new CalendarError(404, 'Không xác định được dòng họ để xem lịch.');
 
   const today = vietnamToday();
-  const from = toIsoDate(fromInput) || `${today.slice(0, 4)}-01-01`;
-  const to = toIsoDate(toInput) || `${today.slice(0, 4)}-12-31`;
+  const { from, to } = readRange(fromInput, toInput, today);
 
   const withRecurrence = await hasPersonLinkColumns();
   const rows = await repository.listVisibleEvents({ clanId, from, to, accountId: user.id, withRecurrence });
