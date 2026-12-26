@@ -180,6 +180,12 @@ export const formatMoneyInput = (value) => {
 
 export const moneyToNumber = (value) => Number(String(value ?? "").replace(/,/g, "")) || 0;
 
+// Số tiền DECIMAL máy chủ trả ("300000.00") thành chuỗi số nguyên cho ô nhập; API chỉ nhận số nguyên. Chưa đặt mức thì để trống.
+export const amountInputValue = (value) => {
+  const amount = Math.round(Number(value) || 0);
+  return amount > 0 ? String(amount) : "";
+};
+
 export const formatCurrency = (amount) => {
   return new Intl.NumberFormat("vi-VN", {
     style: "currency",

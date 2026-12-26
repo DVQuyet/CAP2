@@ -11,6 +11,7 @@ import "./FundDesign.css";
 import FundModalClose from "../components/FundModalClose";
 import { notify } from "../../../shared/utils/toast";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { amountInputValue } from "../model/fundLogic.js";
 
 const EMPTY_FUND = { campaigns: [], transactions: [] };
 
@@ -68,7 +69,7 @@ export default function MemberFundPage() {
       const details = await apiRequest(`/api/member/fund/campaigns/${campaign.id}`);
       setSelectedCampaign(details);
       setFormData({
-        amount: details.campaign.amount_per_member,
+        amount: amountInputValue(details.campaign.amount_per_member),
         note: `${t("fund.member.form.contributionNote")} ${details.campaign.name}`,
         method: paymentMethods.transfer,
         evidence_media_id: null

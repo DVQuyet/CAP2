@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  amountInputValue,
   buildApprovePayload,
   buildCampaignPayload,
   buildCampaignUpdates,
@@ -97,6 +98,14 @@ test("formatMoneyInput/moneyToNumber: bỏ ký tự không phải số, phân t�
   assert.equal(moneyToNumber(undefined), 0);
   assert.equal(moneyToNumber("x"), 0);
   assert.equal(moneyToNumber(500), 500);
+});
+
+test("amountInputValue: số tiền DECIMAL của máy chủ thành số nguyên để gửi lại được, trống khi chưa đặt mức đóng", () => {
+  assert.equal(amountInputValue("300000.00"), "300000");
+  assert.equal(amountInputValue(250000), "250000");
+  assert.equal(amountInputValue("0.00"), "");
+  assert.equal(amountInputValue(null), "");
+  assert.equal(formatMoneyInput(amountInputValue("300000.00")), "300,000");
 });
 
 test("formatCurrency: VND kiểu vi-VN, rỗng thành 0", () => {
