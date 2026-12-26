@@ -36,8 +36,8 @@ const PRONOUNS = [
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
     { source: `(?:đứa|đứa bé|đứa con|cháu) ${DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
-    { source: `(?:thằng(?: bé)?|cậu bé|bé trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `(?:con bé|cô bé|bé gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
+    { source: `(?:thằng(?: bé)?|cậu bé|bé trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, child: true, label: 'nam' },
+    { source: `(?:con bé|cô bé|bé gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, child: true, label: 'nữ' },
     // "Nó sinh năm nào?", "Vợ nó tên gì?": chỉ đầu câu hoặc ngay sau một cách gọi họ hàng.
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
@@ -85,7 +85,11 @@ function fits(profile, readings, self) {
     return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
 }
 
-function rememberedPeople(memory, answersFirst = false) {
+function rememberedPeople(memory, readings, lookup) {
+    const younger = readings.every((reading) => reading.younger) && answersAreYounger(memory, lookup);
+    // “Cô bé ấy” sau danh sách con trai cần hỏi lại, không lùi về mẹ hoặc người ở lượt trước.
+    if (younger && readings.every((reading) => reading.child)) return memory.lastAnswerPeople;
+    const answersFirst = younger || readings.some((reading) => reading.recent);
     const answers = memory?.lastAnswerPeople || [];
     const subject = memory?.lastSubject;
     const list = (answersFirst ? [...answers, subject] : [subject, ...answers]).filter((person) => person?.id);
@@ -97,14 +101,11 @@ function rememberedPeople(memory, answersFirst = false) {
 function answersAreYounger(memory, lookup) {
     const generation = (person) => Number(lookup(person?.id)?.generation ?? person?.generation) || 0;
     const subject = memory?.lastSubject?.id && generation(memory.lastSubject);
-    return subject > 0 && memory?.lastAnswerPeople?.every((person) => person?.id && generation(person) > subject);
+    return subject > 0 && memory.lastAnswerPeople?.length > 0 && memory.lastAnswerPeople.every((person) => person?.id && generation(person) > subject);
 }
-// Ưu tiên người được hỏi, trừ đại từ chỉ kết quả vừa nêu hoặc người đời sau.
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
-    const answersFirst = readings.some((reading) => reading.recent)
-        || (readings.every((reading) => reading.younger) && answersAreYounger(memory, lookup));
-    const remembered = rememberedPeople(memory, answersFirst);
+    const remembered = options.remembered || rememberedPeople(memory, readings, lookup);
     for (const candidate of remembered) {
         const profile = lookup(candidate.id) || candidate;
         if (fits(profile, readings, options.self)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };
@@ -126,10 +127,10 @@ function describe(profile, candidate) {
 function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     const pronoun = findPronoun(message);
     if (!pronoun) return null;
-    const remembered = rememberedPeople(memory);
+    const remembered = rememberedPeople(memory, pronoun.readings, lookup);
     if (!remembered.length) return null;
     const self = options.self || (options.selfId ? lookup(options.selfId) : null);
-    const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self });
+    const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self, remembered });
     const text = String(message).normalize('NFC');
     if (person?.name) {
         const tied = tiedAnswers(memory, person, pronoun.readings, lookup, self);

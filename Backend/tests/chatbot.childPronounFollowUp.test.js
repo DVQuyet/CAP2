@@ -39,3 +39,26 @@ for (const [i, reference] of ['đứa bé này', 'cháu kia', 'đứa con này']
         assert.match(choice.body.answer, /mẹ của Đinh Văn Quyết là: Vũ Thị Thu/);
     });
 }
+
+test('“cô bé ấy” không tự chuyển sang mẹ khi chỉ vừa kể một con trai', async () => {
+    const session = 'child-mismatch';
+    const first = await ask('Ngô Thị Hoa có mấy con?', session);
+    assert.match(first.body.answer, /1 con: Đinh Văn Nam/);
+    const next = await ask('Còn mẹ cô bé ấy?', session);
+    assert.match(next.body.answer, /Đinh Văn Nam .*không hợp cách gọi này/);
+    assert.doesNotMatch(next.body.answer, /mẹ của Ngô Thị Hoa/);
+    const choice = await ask('1', session);
+    assert.match(choice.body.answer, /mẹ của Đinh Văn Nam là: Ngô Thị Hoa/);
+});
+
+test('“cậu bé đó” không chọn bố hay người ở lượt cũ khi chỉ vừa kể các con gái', () => {
+    const { rewritePronoun } = require('../src/modules/chatbot/conversationPronouns');
+    const memory = {
+        lastSubject: { id: 1, name: 'Vũ Minh', gender: 1, generation: 2 },
+        lastAnswerPeople: [{ id: 2, name: 'Vũ Hà', gender: 2, generation: 3 }, { id: 3, name: 'Vũ Hạ', gender: 2, generation: 3 }],
+        earlierPeople: [{ id: 4, name: 'Vũ Hải', gender: 1, generation: 3 }],
+    };
+    const result = rewritePronoun('Mẹ cậu bé đó là ai?', memory);
+    assert.equal(result.clarify?.clarification.kind, 'pronoun_mismatch');
+    assert.deepEqual(result.clarify.clarification.options.map(({ id }) => id), [2, 3]);
+});
