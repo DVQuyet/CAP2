@@ -1,4 +1,5 @@
 const { db } = require('./common.service');
+const { REVIEWED_FIELDS } = require('./reviewVersion');
 
 function listPendingUsers(clanId) {
     let sql = `
@@ -75,8 +76,14 @@ function findPostForRejection(postId) {
     );
 }
 
-function approvePost(postId) {
-    return db.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
+// Khóa mục đang chờ duyệt để nội dung không đổi giữa lúc so và lúc ghi. table: khóa của REVIEWED_FIELDS.
+function lockReviewed(conn, table, id) {
+    const status = table === 'people' ? 'moderation_status AS status' : 'status';
+    return conn.query(`SELECT ${status}, ${REVIEWED_FIELDS[table].join(', ')} FROM ${table} WHERE id = ? FOR UPDATE`, [id]);
+}
+
+function approvePost(conn, postId) {
+    return conn.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
 }
 
 function rejectPost(postId, rejectReason) {
@@ -114,8 +121,8 @@ function findProfile(personId) {
     );
 }
 
-function approveProfileUpdate(personId) {
-    return db.query(`
+function approveProfileUpdate(conn, personId) {
+    return conn.query(`
         UPDATE people
         SET
             bio = COALESCE(pending_bio, bio),
@@ -187,9 +194,9 @@ function findMemory(memoryId, clanId) {
     );
 }
 
-function approveMemory(memoryId, clanId, accountId) {
+function approveMemory(conn, memoryId, clanId, accountId) {
     const { where, values } = memoryFilter(memoryId, clanId);
-    return db.query(
+    return conn.query(
         `UPDATE family_memories SET status = 'approved', rejection_reason = NULL, approved_by_account_id = ?, approved_at = CURRENT_TIMESTAMP WHERE ${where} AND status = 'pending'`,
         [accountId, ...values]
     );
@@ -204,6 +211,7 @@ function rejectMemory(memoryId, clanId, reason) {
 }
 
 module.exports = {
+    lockReviewed,
     listPendingUsers, approveUser, rejectUser,
     listPendingPosts, findPostForApproval, findPostForRejection, approvePost, rejectPost,
     listPendingProfileUpdates, findProfile, approveProfileUpdate, rejectProfileUpdate,
