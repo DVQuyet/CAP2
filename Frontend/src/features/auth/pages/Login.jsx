@@ -9,6 +9,7 @@ import { ensureMediaToken } from "../../../services/mediaToken";
 import FormAlert from "../../../shared/components/FormAlert";
 import PasswordInput from "../../../shared/components/PasswordInput";
 import { safeRedirectPath } from "../../../shared/utils/sessionExpiry";
+import { rateLimitMessage } from "../../../shared/utils/friendlyError";
 
 const initialLoginForm = {
   email: "",
@@ -116,7 +117,7 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
       // Phiên hết hạn đưa về /login?redirect=<trang cũ>: đăng nhập xong quay lại đúng trang đó.
       navigate(safeRedirectPath(searchParams.get("redirect")) || getRolePath(result.user), { replace: true });
     } catch (submitError) {
-      setError(submitError?.message || String(submitError));
+      setError(rateLimitMessage(submitError, t) || submitError?.message || String(submitError));
     } finally {
       setIsSubmitting(false);
     }
