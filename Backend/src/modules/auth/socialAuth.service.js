@@ -3,10 +3,10 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
-const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
-const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
+const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
+const { buildSocialUser } = require("./socialAuth.session");
 
 let ensuredSocialAuthSchema = false;
 
@@ -16,13 +16,6 @@ function normalizeProvider(value) {
   return provider;
 }
 
-function roleToId(role) {
-  const normalized = String(role || "member").trim().toLowerCase();
-  if (normalized === "admin" || normalized === "1") return 1;
-  if (normalized === "manager" || normalized === "editor" || normalized === "2") return 2;
-  return 3;
-}
-
 function getFrontendUrl() {
   return String(
     process.env.FRONTEND_URL ||
@@ -30,23 +23,6 @@ function getFrontendUrl() {
     process.env.INVITE_FRONTEND_URL ||
     "http://localhost:5173"
   ).replace(/\/$/, "");
-}
-
-function signSocialRegistrationToken({ provider, providerId, email, fullName, avatarUrl, invite }) {
-  const secret = getJwtSecret();
-  return jwt.sign(
-    {
-      type: "social_registration",
-      provider,
-      providerId,
-      email,
-      fullName: fullName || "",
-      avatarUrl: avatarUrl || "",
-      invite: invite || null,
-    },
-    secret,
-    { expiresIn: "15m" }
-  );
 }
 
 function verifySocialRegistrationToken(token) {
@@ -109,35 +85,6 @@ async function createSocialPasswordHash() {
   return bcrypt.hash(randomPassword, 10);
 }
 
-async function findPendingInvitation(connection, email) {
-  const [rows] = await connection.query(
-    `SELECT *
-     FROM invitations
-     WHERE LOWER(TRIM(email)) = ?
-       AND status = 'pending'
-       AND expires_at > NOW()
-     ORDER BY id DESC
-     LIMIT 1
-     FOR UPDATE`,
-    [email]
-  );
-  return rows[0] || null;
-}
-
-async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }) {
-  await connection.query(
-    `INSERT INTO user_auth_providers
-       (user_id, provider, provider_id, provider_email, avatar_url)
-     VALUES (?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE
-       user_id = VALUES(user_id),
-       provider_email = VALUES(provider_email),
-       avatar_url = VALUES(avatar_url),
-       updated_at = CURRENT_TIMESTAMP`,
-    [accountId, provider, providerId, email, avatarUrl || null]
-  );
-}
-
 async function attachSocialProviderToAccount(connection, { accountId, token }) {
   if (!token) return null;
   await ensureSocialAuthSchema();
@@ -150,196 +97,6 @@ async function attachSocialProviderToAccount(connection, { accountId, token }) {
     avatarUrl: social.avatarUrl,
   });
   return social;
-}
-
-async function isArchivedAccount(connection, accountId) {
-  try {
-    const [rows] = await connection.query(
-      "SELECT id FROM archived_members WHERE account_id = ? LIMIT 1",
-      [accountId]
-    );
-    return rows.length > 0;
-  } catch (error) {
-    if (error?.code === "ER_NO_SUCH_TABLE") return false;
-    throw error;
-  }
-}
-
-async function acceptInvitationForAccount(connection, { account, invitation }) {
-  if (!invitation) return account;
-
-  const roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(invitation.role);
-  const profileCompleted = account.person_id ? 1 : Number(account.profile_completed || 0);
-
-  await connection.query(
-    `UPDATE accounts
-     SET role_id = ?, status = 'active', profile_completed = ?
-     WHERE id = ?`,
-    [roleId, profileCompleted, account.id]
-  );
-
-  if (invitation.clan_id) {
-    try {
-      await connection.query(
-        `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-         VALUES (?, ?, ?, 'active')
-         ON DUPLICATE KEY UPDATE
-           clan_id = VALUES(clan_id),
-           person_id = VALUES(person_id),
-           status = 'active'`,
-        [account.id, invitation.clan_id, account.person_id || null]
-      );
-    } catch (error) {
-      if (error?.code !== "ER_BAD_NULL_ERROR" && error?.code !== "ER_NO_SUCH_TABLE") throw error;
-    }
-  }
-
-  await connection.query(
-    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [invitation.id]
-  );
-
-  return {
-    ...account,
-    role_id: roleId,
-    status: "active",
-    profile_completed: profileCompleted,
-    invite_clan_id: invitation.clan_id || null,
-    invite_generation: invitation.generation || null,
-  };
-}
-
-async function getFreshAccount(connection, accountId, extra = {}) {
-  const [rows] = await connection.query(
-    `SELECT
-       a.id,
-       a.email,
-       a.person_id,
-       a.role_id,
-       a.status,
-       a.profile_completed,
-       p.display_name,
-       p.avatar_url,
-       ac.clan_id
-     FROM accounts a
-     LEFT JOIN people p ON p.id = a.person_id
-     LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
-     WHERE a.id = ?
-     ORDER BY ac.id ASC
-     LIMIT 1`,
-    [accountId]
-  );
-
-  if (!rows.length) return null;
-  return { ...rows[0], ...extra };
-}
-
-function signSocialToken(account) {
-  const secret = getJwtSecret();
-  const roleName = getRoleName(account.role_id);
-
-  return jwt.sign(
-    {
-      id: account.id,
-      account_id: account.id,
-      person_id: account.person_id || null,
-      role_id: account.role_id,
-      role_name: roleName,
-      role: roleName,
-      email: account.email,
-      status: account.status,
-      auth_status: account.status,
-      family_id: account.clan_id || account.invite_clan_id || null,
-      clan_id: account.clan_id || account.invite_clan_id || null,
-      profile_completed: Number(account.profile_completed || 0),
-      invite_clan_id: account.invite_clan_id || null,
-      invite_generation: account.invite_generation || null,
-    },
-    secret,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "24h" }
-  );
-}
-
-function buildSocialUser(account) {
-  const roleName = getRoleName(account.role_id);
-  return {
-    id: account.id,
-    account_id: account.id,
-    person_id: account.person_id || null,
-    role_id: account.role_id,
-    role_name: roleName,
-    role: roleName,
-    status: account.status,
-    auth_status: account.status,
-    family_id: account.clan_id || account.invite_clan_id || null,
-    clan_id: account.clan_id || account.invite_clan_id || null,
-    email: account.email,
-    name: account.display_name || account.email,
-    display_name: account.display_name || "",
-    avatar_url: account.avatar_url || null,
-    profile_completed: Number(account.profile_completed || 0),
-    invite_generation: account.invite_generation || null,
-  };
-}
-
-function socialRegistration(profile, invitation) {
-  const { provider, email, fullName, avatarUrl } = profile;
-  const invite = invitation ? {
-    clan_id: invitation.clan_id || null,
-    role: invitation.role || null,
-    generation: invitation.generation || null,
-  } : null;
-  return {
-    requiresRegistration: true,
-    socialRegistrationToken: signSocialRegistrationToken({ ...profile, invite }),
-    profile: { email, fullName: fullName || "", avatarUrl: avatarUrl || "", provider },
-    invite,
-  };
-}
-
-async function resolveSocialLogin(connection, profile) {
-  const { provider, providerId, email } = profile;
-  const [providers] = await connection.query(
-    `SELECT uap.user_id FROM user_auth_providers uap
-     WHERE uap.provider = ? AND uap.provider_id = ? LIMIT 1 FOR UPDATE`, [provider, providerId]
-  );
-  const linked = providers[0];
-  const [accounts] = await connection.query(
-    `SELECT id, email, person_id, role_id, status, profile_completed FROM accounts
-     WHERE ${linked ? "id" : "LOWER(TRIM(email))"} = ? LIMIT 1 FOR UPDATE`,
-    [linked ? linked.user_id : email]
-  );
-  const account = accounts[0];
-  if (linked && !account) throw new Error("Tai khoan lien ket OAuth khong ton tai.");
-  const invitation = linked ? null : await findPendingInvitation(connection, email);
-  if (!account) return socialRegistration(profile, invitation);
-
-  if (await isArchivedAccount(connection, account.id)) {
-    return {
-      accountDisabled: true,
-      code: "ACCOUNT_ARCHIVED",
-      message: "Tai khoan cua ban da bi vo hieu hoa. Vui long lien he quan tri vien.",
-    };
-  }
-
-  // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực.
-  const extra = {};
-  if (invitation) {
-    await acceptInvitationForAccount(connection, { account, invitation });
-    extra.invite_clan_id = invitation.clan_id || null;
-    extra.invite_generation = invitation.generation || null;
-  }
-  const fresh = await getFreshAccount(connection, account.id, extra);
-  if (fresh.status === "pending") return { accountPending: true };
-  if (fresh.status !== "active") {
-    return {
-      accountDisabled: true,
-      code: "ACCOUNT_BLOCKED",
-      message: "Tai khoan cua ban da bi khoa hoac tu choi.",
-    };
-  }
-  await linkProvider(connection, { ...profile, accountId: account.id });
-  return { token: signSocialToken(fresh), user: buildSocialUser(fresh) };
 }
 
 async function handleSocialLogin({ provider, providerId, email, fullName, avatarUrl }) {
