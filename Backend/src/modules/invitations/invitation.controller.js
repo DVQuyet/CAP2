@@ -9,13 +9,10 @@ const { ensureProfileCompletedColumn } = require("../../shared/utils/profileComp
 const { getManagerClanId, assertClanExists } = require("../manager/managerClan.service");
 const { MEMBER, isManager, isRoleId } = require('../../config/permissions');
 const {
-  createRawInviteToken, ensureInvitationSchema,
-  hashInviteToken, isValidEmail,
-  markExpiredInvitations,
-  normalizeEmail,
-  roleToId,
-  roleToName,
+  createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
+  markExpiredInvitations, normalizeEmail, roleToId, roleToName,
 } = require("./invitation.service");
+const { checkInvitedAccount } = require("./invitationGate.service");
 const { timeZone } = require('../../shared/utils/vietnamDate');
 const INVITE_TTL_HOURS = Number(process.env.INVITE_TTL_HOURS || 72);
 const DEFAULT_INVITE_FRONTEND_URL = "https://cap-2-seven.vercel.app";
@@ -353,6 +350,9 @@ exports.acceptInvitation = async (req, res) => {
         await connection.rollback();
         return res.status(409).json({ success: false, message: "Email nay da co tai khoan. Vui long dang nhap." });
       }
+
+      const refused = await checkInvitedAccount(connection, invitation, existing);
+      if (refused) { await connection.rollback(); return res.status(refused.status).json(refused.body); }
 
       accountId = existing.id;
       personId = existing.person_id || null;

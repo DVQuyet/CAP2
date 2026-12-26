@@ -7,7 +7,7 @@ const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
-
+const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 let ensuredSocialAuthSchema = false;
 
 function normalizeProvider(value) {
@@ -322,9 +322,9 @@ async function resolveSocialLogin(connection, profile) {
     };
   }
 
-  // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực.
+  // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực. Lời mời không áp được thì giữ nguyên trạng thái.
   const extra = {};
-  if (invitation) {
+  if (invitation && !await checkInvitedAccount(connection, invitation, account)) {
     await acceptInvitationForAccount(connection, { account, invitation });
     extra.invite_clan_id = invitation.clan_id || null;
     extra.invite_generation = invitation.generation || null;
