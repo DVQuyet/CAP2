@@ -1,4 +1,5 @@
 import { useLanguage } from "../../../i18n/LanguageContext";
+import { birthDateText } from "../utils/tree-editor/treeCardInfo.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -68,7 +69,7 @@ export default function TreeSearchPanel({
             asArray(results).map((person) => (
               <button key={person.id} type="button" onClick={() => onResultClick?.(person)}>
                 <strong>{personName(person, t("tree.card.fallbackName"))}</strong>
-                <small>{t("tree.card.generation", { count: person.generation || 1 })}{person.birth_date ? ` - ${person.birth_date}` : ""}</small>
+                <small>{t("tree.card.generation", { count: person.generation || 1 })}{birthDateText(person) ? ` · ${birthDateText(person)}` : ""}</small>
               </button>
             ))
           ) : (

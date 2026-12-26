@@ -41,7 +41,11 @@ export function GedcomFileStep({ file, busy, selectFile, inputRef }) {
   return (
     <>
       <Field label={t("file")} hint={t("fileHint")} error={validation ? t(`errors.${validation}`) : undefined}>
-        <Input ref={inputRef} type="file" accept=".ged" disabled={busy} onChange={(event) => selectFile(event.target.files[0] || null)} />
+        <span className="gedcom-filePick">
+          <span className="gedcom-filePickButton" aria-hidden="true">{t("choose")}</span>
+          <span className="gedcom-filePickName" aria-hidden="true">{file?.name || t("noFile")}</span>
+          <Input ref={inputRef} type="file" accept=".ged" disabled={busy} onChange={(event) => selectFile(event.target.files[0] || null)} />
+        </span>
       </Field>
       {file && <p>{t("fileDetails", { name: file.name, size })}</p>}
     </>

@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { getPersonHighlightState, highlightClassNames } from "../utils/treeHighlight";
 import { CARD_HEIGHT, CARD_WIDTH, NAME_FONT_SIZE } from "../model/config.js";
+import { isKnownDeceased } from "../model/livingStatus.js";
 import { TREE_DISPLAY_MODE, getTreeDisplayConfig } from "../utils/tree-editor/treeDisplayConfig";
 import { useCardActive } from "../hooks/useCardActive";
 import { nodeTransform } from "../hooks/useNodeDrag";
@@ -53,7 +54,7 @@ function TreeNodeCard({
   const [active, activeHandlers] = useCardActive();
   const name = fullName(person, t("tree.card.fallbackName"));
   const genderClass = Number(person.gender) === 1 ? "is-male" : Number(person.gender) === 2 ? "is-female" : "is-unknown";
-  const deceased = Number(person.is_living) === 0;
+  const deceased = isKnownDeceased(person);
   const isClanChief = Number(person.role_id) === 2;
   const state = getPersonHighlightState(person, { ...highlightOptions, selectedPersonId: selected ? person.id : highlightOptions.selectedPersonId });
   const stateClasses = highlightClassNames(state);

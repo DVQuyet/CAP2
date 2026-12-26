@@ -6,9 +6,10 @@ import { restoreLinePreview, restorePreview } from "../utils/tree-editor/pointer
 import { shouldSkipNodeDrag } from "../model/touchDrag.js";
 import { usePointerDrag } from "./usePointerDrag.js";
 
-export function useLineDrag(editor, view, layout) {
+export function useLineDrag(editor, view, layout, scene) {
   const { canEditAll } = editor;
   const { scaleRef } = view;
+  const { routeShift } = scene;
   const track = usePointerDrag();
   const { lineRoutes, setLineRoutes, enqueueLayoutChanges } = layout;
   const [draggingLineId, setDraggingLineId] = useState(null);
@@ -31,10 +32,11 @@ export function useLineDrag(editor, view, layout) {
         min: Number(controlLine[`min${suffix}`]),
         max: Number(controlLine[`max${suffix}`]),
         client: `client${suffix}`,
+        shift: routeShift(familyId, route), // cây đang xếp gọn: lưu theo vị trí của cả cây
       };
     });
     setDraggingLineId(`${familyId}:${routeKey}`);
-    let values = controls.map(({ origin }) => origin);
+    let values = controls.map(({ origin, shift }) => origin - shift);
     const apply = (current, positions) => {
       const routes = { ...current?.[familyId] };
       controls.forEach(({ route }, index) => { routes[route] = positions[index]; });
@@ -48,8 +50,8 @@ export function useLineDrag(editor, view, layout) {
     const handleMove = (moveEvent) => {
       moveEvent.preventDefault();
       const scale = scaleRef.current || 1;
-      values = controls.map(({ origin, min, max, client }) =>
-        snapLine(clamp(origin + (moveEvent[client] - event[client]) / scale, min, max)),
+      values = controls.map(({ origin, min, max, client, shift }) =>
+        snapLine(clamp(origin + (moveEvent[client] - event[client]) / scale, min, max)) - shift,
       );
       preview.schedule(values);
     };
@@ -69,7 +71,7 @@ export function useLineDrag(editor, view, layout) {
         });
       },
     });
-  }, [canEditAll, enqueueLayoutChanges, lineRoutes, scaleRef, setLineRoutes, track]);
+  }, [canEditAll, enqueueLayoutChanges, lineRoutes, routeShift, scaleRef, setLineRoutes, track]);
 
   return { draggingLineId, beginLineDrag };
 }

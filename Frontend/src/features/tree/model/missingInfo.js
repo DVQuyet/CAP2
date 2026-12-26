@@ -4,6 +4,7 @@
 import { todayIsoDate } from "../../../shared/utils/dateFormat.js";
 import { findFounderIds } from "./layout/generationRows.js";
 import { asArray } from "./geometry.js";
+import { LIVING_STATUS, livingStatus } from "./livingStatus.js";
 
 export const ALL_MISSING = "all";
 // birthPartial: có năm (hoặc tháng) sinh nhưng chưa đủ ngày. deathPartial: biết năm mất nhưng chưa rõ ngày giỗ.
@@ -25,9 +26,8 @@ function knownPrecision(person, prefix) {
 
 // Đã mất: có ngày mất, được đánh dấu đã mất, hoặc sinh quá 120 năm (người nhập quên đánh dấu). Chưa rõ thì không tính.
 export function isDeceased(person, today = todayIsoDate()) {
-  if (person?.death_date) return true;
-  if (person?.is_living === null || person?.is_living === undefined || person.is_living === "") return false;
-  if (Number(person.is_living) === 0) return true;
+  const status = livingStatus(person);
+  if (status !== LIVING_STATUS.LIVING) return status === LIVING_STATUS.DECEASED;
   const precision = knownPrecision(person, "birth");
   const birth = String(person.birth_date || "").match(/^(\d{4})(-\d{2})(-\d{2})/);
   if (!precision || !birth) return false;

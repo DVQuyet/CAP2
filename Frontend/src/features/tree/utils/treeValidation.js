@@ -1,3 +1,5 @@
+import { LIVING_STATUS, livingStatus } from "../model/livingStatus.js";
+
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
 const MIN_PARENT_AGE = 16;
@@ -65,7 +67,7 @@ function add(errors, personId, message) {
 
 // Người còn sống chưa có tài khoản: việc nên làm, không phải lỗi dữ liệu nên không tính vào số lỗi của cây.
 export function peopleWithoutAccount(people = []) {
-  return asArray(people).filter((person) => Number(person.is_living) !== 0 && !toId(person.account_id));
+  return asArray(people).filter((person) => livingStatus(person) === LIVING_STATUS.LIVING && !toId(person.account_id));
 }
 
 // Nguồn số lỗi duy nhất của trang cây và hộp "Kiểm tra gia phả": lỗi hồ sơ tính tại chỗ cộng vấn đề máy chủ báo

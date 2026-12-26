@@ -1,12 +1,24 @@
 // Thông tin hiển thị trên thẻ của cây gia phả (hàm thuần, dùng chung cho thẻ một người và thẻ vợ chồng).
+import { LIVING_STATUS, livingStatus } from "../../model/livingStatus.js";
+import { formatDateVN } from "../../../../shared/utils/dateFormat.js";
+
 export function yearOf(value) {
   const match = String(value || "").match(/\d{4}/);
   return match ? match[0] : "";
 }
 
+// Ngày sinh dd/mm/yyyy; hồ sơ chỉ biết tháng hoặc năm thì không ghi ngày 01/01 giả.
+export function birthDateText(person) {
+  const precision = person?.birth_date_precision || "exact";
+  if (!person?.birth_date || precision === "unknown") return "";
+  const text = formatDateVN(person.birth_date);
+  if (precision === "month") return text.slice(3);
+  return precision === "exact" ? text : yearOf(person.birth_date);
+}
+
 export function lifeYears(person) {
   const birth = yearOf(person?.birth_date);
-  const death = Number(person?.is_living) === 0 ? yearOf(person?.death_date) : "";
+  const death = yearOf(person?.death_date);
   if (birth && death) return `${birth} – ${death}`;
   if (death) return `? – ${death}`;
   return birth;
@@ -38,10 +50,12 @@ export function cardMeta(person, t) {
 
 // Thông tin không hiện trên thẻ nhưng vẫn cần cho tooltip và trình đọc màn hình.
 export function cardExtraInfo(person, t) {
+  const status = livingStatus(person);
   const childOrder = Number(person?.child_order || person?.child_sort_order);
   return [
     Number.isFinite(childOrder) && childOrder > 0 ? t("tree.card.childOrder", { count: childOrder }) : "",
     person?.branch ? t("tree.card.branch", { name: person.branch }) : "",
-    Number(person?.is_living) === 0 ? t("tree.card.deceased") : "",
+    status === LIVING_STATUS.DECEASED ? t("tree.card.deceased") : "",
+    status === LIVING_STATUS.UNKNOWN ? t("tree.card.livingUnknown") : "",
   ].filter(Boolean);
 }

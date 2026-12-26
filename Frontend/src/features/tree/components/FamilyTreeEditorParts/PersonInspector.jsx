@@ -3,6 +3,7 @@ import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName, personToForm } from "../../utils/tree-editor/treePersonUtils";
 import ImageUpload from "../../../../shared/components/ImageUpload";
 import HometownInput from "../../../../shared/components/HometownInput";
+import { isKnownDeceased } from "../../model/livingStatus.js";
 import HistoricalPersonFields from "./HistoricalPersonFields";
 import BiographyDraftDialog from "../../../../shared/components/BiographyDraftDialog";
 import { PASSWORD_MIN_LENGTH } from "../../../../shared/utils/passwordPolicy";
@@ -266,7 +267,7 @@ export default function PersonInspector({
           {biographyOpen ? (
             <BiographyDraftDialog
               personId={person.id}
-              isDeceased={Number(person?.is_living) === 0 || Boolean(person?.death_date)}
+              isDeceased={isKnownDeceased(person)}
               onClose={() => setBiographyOpen(false)}
               onUse={(draft) => {
                 setField("bio", draft);

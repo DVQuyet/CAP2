@@ -236,7 +236,7 @@ function useCouplePointer(editor, bulk, dialogs, relations, beginDisplayNodeDrag
 
 export function useTreeCardDrag(editor, view, scene, layout, dialogs, relations) {
   const bulk = useBulkSelection(editor, view, scene);
-  const { draggingLineId, beginLineDrag } = useLineDrag(editor, view, layout);
+  const { draggingLineId, beginLineDrag } = useLineDrag(editor, view, layout, scene);
   const beginCardResize = useCardResize(editor, view, layout);
   const { beginDrag, beginDisplayNodeDrag, draggingId } = useNodeGestures(editor, view, scene, layout, bulk);
   const handleCardPointerDown = useCardPointer(editor, scene, bulk, dialogs, relations, beginDrag, beginDisplayNodeDrag);

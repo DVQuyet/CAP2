@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { guardTapClick } from "../model/tapClickGuard.js";
 import { useStableCallback } from "./useStableCallback";
 import { filterLinesInWindow, filterNodesInWindow, lineBounds } from "../utils/tree-editor/treeViewport";
 
@@ -24,12 +25,12 @@ export function useEditorLayers({ editor, view, layout, scene, drag, navigation,
   // A2.4: hàm ổn định cho thẻ React.memo. A2.5: chỉ vẽ thẻ/đường nối giao với cửa sổ vẽ (vùng nhìn + 1 màn hình).
   const stableBeginLineDrag = useStableCallback(beginLineDrag);
   const stableCardHandlers = {
-    onCardPointerDown: useStableCallback(handleCardPointerDown),
+    onCardPointerDown: useStableCallback((event, node) => { guardTapClick(window, event); handleCardPointerDown(event, node); }),
     onCardResizePointerDown: useStableCallback(beginCardResize),
     onEditPerson: useStableCallback(openPersonEditor),
     onDeletePerson: useStableCallback(handleDeletePersonByCard),
     onQuickCreate: useStableCallback(openQuickCreateDialog),
-    onCouplePointerDown: useStableCallback(handleCouplePointerDown),
+    onCouplePointerDown: useStableCallback((event, node) => { guardTapClick(window, event); handleCouplePointerDown(event, node); }),
     onOpenReference: useStableCallback((personId) => focusPerson(personId, { scale: 1.1 })),
     onToggleCollapse: useStableCallback(treeViewMode.toggleCollapse),
     onToggleDescendants: useStableCallback(treeViewMode.toggleDescendantBranch),
