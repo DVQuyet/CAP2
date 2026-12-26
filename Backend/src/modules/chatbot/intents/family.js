@@ -54,9 +54,11 @@ const BARE_CHILD = words('^con (?<kind>trai|gái) (?:của )?(?<name>{title} .+?
 // "Trưởng nam / trưởng nữ / út nữ của X" (không có chữ "con").
 const TITLED_CHILD = words('^(?:ai là )?(?<kind>trưởng|út) (?<sex>nam|nữ) của (?<name>.+?)$');
 const TITLED_SEX = words('^nam$');
-const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
+const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:(?:người|đứa|mụn) )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
 // "Con trai của bố tôi có mấy người?" (trước đây đếm cả dòng họ).
 const COUNT_OF_PARENT = words('^con(?: (?<kind>nuôi|riêng|ruột|trai|gái))? của (?<name>.+?) có (?:mấy|bao nhiêu) (?:người|đứa)$');
+// "Con riêng của vợ tôi": con của vợ/chồng với người khác, không phải con riêng của chính người được hỏi.
+const SPOUSE_STEP = words('^(?:ai là )?con riêng (?:của )?(?:vợ|chồng)(?: của)? (?<name>.+?)$');
 const CHILDREN_OF = [
     words('^con của (?<name>.+?) (?:là ai|gồm ai|là những ai|tên (?:là )?gì)$'),
     words('^tên (?:của )?con của (?<name>.+?)(?: là gì)?$'),
@@ -77,6 +79,11 @@ function parseChildren(message) {
     }
     if (!HAS_CHILD_WORD.test(text) || DESCENDANT_WORDS.test(text)) return null; // "con cháu" để parser đếm con cháu lo
 
+    const step = SPOUSE_STEP.match(withoutAsk(text));
+    if (step) {
+        const targetName = isSelf(step.groups.name) ? ['tôi'] : makeNameAlternatives(step.groups.name);
+        return { intent: 'list_children', confidence: 0.88, entities: { targetName, childFilter: 'spouse_step' } };
+    }
     const ranked = CHILD_RANK_ASK.match(text);
     if (ranked && !isSelf(ranked.groups.name)) {
         const order = LAST_CHILD.test(ranked.groups.rank) ? 'last' : 'first';
@@ -111,9 +118,9 @@ function parseChildren(message) {
 }
 
 const HUSBAND = words('^chồng$');
-const COUNT_SPOUSES = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?(?<who>vợ|chồng)(?: không)?$');
+const COUNT_SPOUSES = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:(?:người|bà|ông|đời) )?(?<who>vợ|chồng)(?: không)?$');
 const MARRIED_TO = words('^(?<name>.+?) (?:lấy|cưới|kết hôn với) (?:ai|người nào)$');
-const RANKED_WIFE = words('^(?:ai là )?(?<rank>vợ (?:lẽ|bé|hai|ba|thứ \\S+|sau|cả|đầu|trước)) của (?<name>.+?)$');
+const RANKED_WIFE = words('^(?:ai là )?(?<rank>vợ (?:lẽ|bé|hai|ba|thứ \\S+|sau|kế|cả|đầu|trước)) của (?<name>.+?)$');
 const FIRST_WIFE = words('\\b(?:cả|đầu|trước)$');
 const SPOUSE_OF = words('^(?<who>vợ|chồng) của (?<name>.+?)$');
 // "Vợ chú Nam là ai", "Chồng cô Út là ai", "Vợ Trần Văn Nam là ai" (không có "của"; trước đây tra thông tin người tên
@@ -130,7 +137,7 @@ function spouseWithoutOf(text) {
 // "Lý Thị Mơ là vợ ai?", "Trần Văn Nam là chồng của ai?": hỏi người bên kia của hôn nhân.
 const SPOUSE_OF_WHOM = words('^(?<name>.+?) là (?<who>vợ|chồng)(?: của)? (?:ai|người nào)$');
 // "Cô tôi lấy chồng chưa?", "Đinh Văn Lâm có vợ chưa": hỏi vợ/chồng (trước đây trả lời "cô bạn là …").
-const HAS_SPOUSE = words('^(?<name>.+?) (?:đã )?(?:(?:có|lấy|cưới) (?<who>vợ|chồng)|{marriage})(?: chưa| hay chưa| rồi chưa)$');
+const HAS_SPOUSE = words('^(?<name>.+?) (?:đã )?(?:(?:có|lấy|cưới) (?<who>vợ|chồng)|{marriage})(?: chưa| hay chưa| rồi chưa| không| hay không)$');
 
 function parseSpouse(message) {
     const text = cutHead(stripQuestionNoise(message), NAME_HEAD);
@@ -145,7 +152,8 @@ function parseSpouse(message) {
         };
     }
     const has = HAS_SPOUSE.match(text);
-    if (has && !isSelf(has.groups.name)) {
+    if (has && isSelf(has.groups.name)) return { intent: 'find_spouse', confidence: 0.84, entities: { spouseType: spouseType(has.groups.who), targetName: ['tôi'] } };
+    if (has) {
         const descendants = require('./descendantMarriage').parseDescendantMarriage(has.groups.name);
         if (descendants) return descendants;
         return { intent: 'find_spouse', confidence: 0.84, entities: { spouseType: spouseType(has.groups.who), targetName: makeNameAlternatives(has.groups.name) } };
@@ -162,9 +170,10 @@ function parseSpouse(message) {
     }
     // "Vợ lẽ/vợ cả/vợ hai của X là ai"
     const ranked = RANKED_WIFE.match(withoutAsk(text));
-    if (ranked && !isSelf(ranked.groups.name)) {
+    if (ranked) {
         const rank = FIRST_WIFE.test(ranked.groups.rank) ? 'first' : 'secondary';
-        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: 'wife', rank, targetName: makeNameAlternatives(ranked.groups.name) } };
+        const targetName = isSelf(ranked.groups.name) ? ['tôi'] : makeNameAlternatives(ranked.groups.name);
+        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: 'wife', rank, targetName } };
     }
     const spouse = SPOUSE_OF.match(withoutAsk(text)) || spouseWithoutOf(withoutAsk(text));
     if (!spouse) return null;

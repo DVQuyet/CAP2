@@ -123,12 +123,14 @@ function mergeCandidate(map, row) {
 const MAX_NEAR = 3;
 const allNamesOf = (row) => [personName(row), fullNameOf(row), ...(row.aliases || [])];
 const TITLE_GENDER = [[2, /^(?:bà|cô|dì|chị|mợ|thím)\s/iu], [1, /^(?:ông|chú|cậu|anh|dượng)\s/iu]];
+const titleGenderOf = (names) => names.map((name) => TITLE_GENDER.find(([, form]) => form.test(name))?.[0]).find(Boolean);
+const fitsTitle = (row, gender) => !gender || !Number(row.gender) || Number(row.gender) === gender;
 // Chỉ gần giống tên đã gõ (khác họ, khác dấu ở tên chính, gõ sai chữ): không tự nhận là người đó, nơi gọi hỏi
 // "có phải bạn hỏi ...?" theo luồng hỏi lại sẵn có (nearName.js viết câu hỏi, dựa vào nearMatch).
 // Lấy người trùng tên chính khi bỏ dấu; không có thì người cùng họ mà tên chính lệch một chữ cái ("Hùg"). Còn lại là không thấy.
 function nearMatchesOf(all, names) {
-    const title = names.map((name) => TITLE_GENDER.find(([, form]) => form.test(name))?.[0]).find(Boolean);
-    const rows = title ? all.filter((row) => !Number(row.gender) || Number(row.gender) === title) : all;
+    const title = titleGenderOf(names);
+    const rows = all.filter((row) => fitsTitle(row, title));
     const typed = names.map((name) => plainKey(name).split(' '));
     const rowKeys = (row) => plainKey(personName(row)).split(' ');
     const sameMain = rows.filter((row) => typed.some((words) => words.at(-1) === rowKeys(row).at(-1)));
@@ -297,8 +299,11 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
     // Ứng viên sát điểm người đứng đầu. Hai người cùng tên đầy đủ (cùng điểm 1.0) cũng phải hỏi lại, không chọn ngầm.
     const close = fitting.filter((row) => first.score - row.score < 0.08);
     const exactTies = close.filter((row) => row.score >= 0.98).length;
+    // "Dượng Đoàn" là nam: bỏ người tên Đoàn là nữ trước khi hỏi lại. Không ai hợp danh xưng thì giữ nguyên danh sách.
+    const titled = close.length > 1 ? close.filter((row) => fitsTitle(row, titleGenderOf(rawNames))) : [];
+    if (titled.length === 1) return { status: 'resolved', person: titled[0], candidates: titled };
     if (close.length > 1 && (first.score < 0.98 || exactTies > 1)) {
-        return { status: 'ambiguous', candidates: close.slice(0, limit) };
+        return { status: 'ambiguous', candidates: (titled.length ? titled : close).slice(0, limit) };
     }
 
     return { status: 'resolved', person: first, candidates: fitting.slice(0, limit) };

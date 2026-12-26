@@ -3,6 +3,7 @@ const { formatPeopleList } = require('../chatbotReplies');
 const { needsCurrentPersonAnswer } = require('../dataIntentHandlers');
 const memberSearch = require('../memberSearchService');
 const relationshipEngine = require('../relationshipEngine');
+const { selfOrNamedPerson } = require('../selfTarget');
 const { peopleOfGeneration, loadVisiblePeople } = require('../visiblePeople');
 
 async function handleFindGeneration({ res, clanId, currentMemberId, parsed }) {
@@ -100,34 +101,37 @@ async function handleClanFounders({ clanId, parsed }) {
 
 // "Nhánh của ông Bình có bao nhiêu người": đếm con cháu (không tính vợ/chồng) của một người.
 async function handleDescendantCount({ res, clanId, currentMemberId, parsed }) {
-    const person = await resolveNamedPerson(res, clanId, parsed.intent, parsed.entities.targetName, currentMemberId);
-    if (!person) return null;
+    const { target: person, reply } = await selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
+    if (!person) return reply;
     const name = relationshipEngine.personName(person);
     const seen = new Set([Number(person.id)]);
     let frontier = [Number(person.id)];
-    const descendants = [];
+    const everyone = [];
     for (let depth = 0; depth < 12 && frontier.length; depth += 1) {
         const next = [];
         for (const id of frontier) {
             for (const child of await relationshipEngine.getChildrenOf(id, { clanId })) {
                 if (seen.has(Number(child.id))) continue;
                 seen.add(Number(child.id));
-                descendants.push(child);
+                everyone.push(child);
                 next.push(Number(child.id));
             }
         }
         frontier = next;
     }
     const subjectPerson = { id: person.id, name };
+    const generation = parsed.entities.generation || null;
+    const descendants = generation ? everyone.filter((item) => Number(item.generation) === generation) : everyone;
+    const group = `con cháu${generation ? ` đời thứ ${generation}` : ''} của ${name}`;
     if (!descendants.length) {
-        return { success: true, intent: parsed.intent, answer: `Theo dữ liệu gia phả hiện tại, chưa ghi nhận con cháu của ${name}.`, confidence: 0.6, subjectPerson, people: [] };
+        return { success: true, intent: parsed.intent, answer: `Theo dữ liệu gia phả hiện tại, chưa ghi nhận ${group}.`, confidence: 0.6, subjectPerson, people: [] };
     }
     const male = descendants.filter((item) => Number(item.gender) === 1).length;
     const female = descendants.filter((item) => Number(item.gender) === 2).length;
     return {
         success: true,
         intent: parsed.intent,
-        answer: `Theo dữ liệu gia phả hiện tại, con cháu của ${name} có ${descendants.length} người (${male} nam, ${female} nữ${descendants.length - male - female ? `, ${descendants.length - male - female} chưa rõ giới tính` : ''}): ${formatPeopleList(descendants.slice(0, 15))}${descendants.length > 15 ? ', ...' : ''}.`,
+        answer: `Theo dữ liệu gia phả hiện tại, ${group} có ${descendants.length} người (${male} nam, ${female} nữ${descendants.length - male - female ? `, ${descendants.length - male - female} chưa rõ giới tính` : ''}): ${formatPeopleList(descendants.slice(0, 15))}${descendants.length > 15 ? ', ...' : ''}.`,
         confidence: parsed.confidence || 0.82,
         subjectPerson,
         people: descendants.slice(0, 15).map((item) => ({ id: item.id, name: relationshipEngine.personName(item) })),

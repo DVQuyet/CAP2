@@ -13,18 +13,28 @@ const ELLIPSIS_PREFIX = pattern('^(?:thế còn|vậy còn|còn) (?<rest>.+?)(?:
 const ELLIPSIS_SUFFIX = pattern('^(?<rest>.+?) (?:thì sao|thì thế nào)\\s*[?.!]*$');
 // "Vậy con của ông ấy là ai?": từ nối đứng đầu câu hỏi đầy đủ ("thế hệ", "thế nào" không phải từ nối).
 const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|giới|nào|kỷ|mà)\\b),? (?<rest>.+)$');
-const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
+// "Còn ông ấy mất năm nào?": "còn" nối câu. "Còn sống không", "còn mấy ngày nữa" thì "còn" thuộc phần hỏi.
+const STILL_LINK = pattern('^còn (?!(?:sống|bao|mấy|ai|những|lại|không|nữa|khoảng|chừng|đúng|đủ|thiếu|trẻ|tại)\\b)(?<rest>.+)$');
+const KIN_OF_PRONOUN = pattern('^{kin} (?:ông|bà|cụ|anh|chị|chú|cô|dì|cậu|mợ|thím|dượng|bác|em|người) (?:ấy|đó|này|kia)$|^{kin} (?:ổng|nó)$'); // "còn vợ ông ấy"
+const KIN_OF_NAMED = pattern('^{kin} (?:ông|bà|cụ|bác|chú|cô|cậu|dì|anh|chị) (?<name>\\p{L}+(?: \\p{L}+){0,3})$|^{kin} (?<full>\\p{L}+(?: \\p{L}+){1,4})$'); // "Còn em gái ông Sang?"
+// "Hai người đó có mấy đứa con?" sau khi hỏi vợ/chồng của một người.
+const COUPLE = pattern('^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|nó|họ)(?<rest> (?:có|sinh|đẻ) .*\\bcon\\b.*)$');
+const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|ai|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
 const LEADING_KIN = pattern('^{kin}(?<of> của)? '); // "Vợ của X…" hoặc "Chồng X…" (không "của") khi ngay sau là người được hỏi
 const { childFollowUp } = require('./childQuestions');
+const { listFollowUp } = require('./listFollowUp');
+
+const LINK_WORD = pattern('^(?:vậy|thế) (?<rest>.+)$');
+const withoutLink = (rest) => { const found = LINK_WORD.match(rest); return found && !found.plainMatch ? found.groups.rest : rest; }; // "Vậy mẹ ông ấy thì sao?"
 
 // "Thế còn Đinh Văn Bình?" -> phần còn lại ("Đinh Văn Bình"); null nếu không phải câu lược.
 function detectEllipsis(message) {
     const text = String(message || '').normalize('NFC').trim();
     const match = ELLIPSIS_PREFIX.match(text) || ELLIPSIS_SUFFIX.match(text);
     if (!match) return null;
-    const rest = match.groups.rest.trim();
+    const rest = withoutLink(match.groups.rest.trim());
     if (!rest || rest.split(/\s+/).length > 8 || FULL_QUESTION.match(rest)) return null; // "còn sống không" là câu đầy đủ
     return rest;
 }
@@ -51,11 +61,20 @@ function rewriteBareKin(rawRest, memory) {
 function rewriteEllipsis(message, memory) {
     const child = childFollowUp(message, memory?.lastSubject);
     if (child) return child;
+    const listed = listFollowUp(message, memory);
+    if (listed) return { ...listed, kind: 'list' };
+    const couple = COUPLE.match(String(message || '').normalize('NFC').trim());
+    if (couple && memory?.lastSubject?.name) return { message: `${memory.lastSubject.name}${couple.groups.rest}`, kind: 'couple' };
     const rest = detectEllipsis(message);
     if (!rest) {
-        const connective = CONNECTIVE.match(String(message || '').normalize('NFC').trim());
+        const text = String(message || '').normalize('NFC').trim();
+        const still = STILL_LINK.match(text);
+        const connective = CONNECTIVE.match(text) || (still && !still.plainMatch ? still : null); // không dấu: "con" có thể là người con
         return connective && FULL_QUESTION.match(connective.groups.rest) ? { message: connective.groups.rest, kind: 'connective' } : null;
     }
+    if (KIN_OF_PRONOUN.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' };
+    const named = KIN_OF_NAMED.match(rest);
+    if (named && /^\p{Lu}/u.test(named.groups.name || named.groups.full)) return { message: `${rest} là ai?`, kind: 'relation' };
     if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
     const kin = BARE_KIN.match(rest) ? rewriteBareKin(rest, memory) : null;
     if (kin) return { message: kin, kind: 'relation' };

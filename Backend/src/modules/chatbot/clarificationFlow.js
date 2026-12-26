@@ -13,6 +13,7 @@ const {
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { replacePronounWith } = require('./conversationPronouns');
+const { pendingAllowed } = require('./currentVisibility');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
 // Người được hỏi lại -> lựa chọn { id, label, hint, detail }; detail (mô tả đầy đủ) chỉ dùng để so khớp, không gửi cho client.
@@ -98,14 +99,19 @@ async function narrowPending(turn, pending, options, message) {
 
 // Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
 // Nhiều lựa chọn cùng khớp: trả clarification để hỏi tiếp. Không khớp: xử lý message như câu mới.
+// Quyền xem đã đổi từ lúc hỏi: bỏ danh sách cũ, trả lời câu gốc từ đầu theo quyền hiện tại (restarted).
 async function resolvePendingClarification({ turn, message, choiceId, kinOrderContext }) {
     const pending = await loadPendingClarification(turn);
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
+    const picked = choiceId ? null : chooseOption(message, options);
+    if ((choiceId || picked.status !== 'none') && !(await pendingAllowed(turn, pending))) {
+        await clearPendingClarification(turn);
+        return { pending, option: null, message: pending.message || message, restarted: true };
+    }
     if (choiceId) option = options.find((item) => Number(item.id) === Number(choiceId)) || null;
     else {
-        const picked = chooseOption(message, options);
         if (picked.status === 'ambiguous') return narrowPending(turn, pending, picked.options, message);
         if (picked.status === 'chosen') option = picked.option;
     }

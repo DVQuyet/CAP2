@@ -27,6 +27,7 @@ const KEEP_WORDS = [
     'đợi', 'mầy', 'báo', 'bảo', 'bão', 'đầu', 'đấu', 'đậu', 'khí', 'vá', 'vả', 'vạ', 'vời',
     'đá', 'đà', 'chứa', 'chừa', 'thử', 'thư', 'cá', 'cà', 'trường', 'dấu', 'dầu', 'rễ', 'mật', 'ái',
     'cổ', 'cỗ', 'ổng', 'nôi', 'lê', 'bá', 'bả', 'má', 'mà', 'mả', 'thầy', 'sơ', 'bỏ', 'bò', 'bó', 'ủ', 'ồn', 'ổn', 'mê',
+    'già', 'giá', // "ai già nhất": trước đây bị sửa thành "gia" (gia phả) nên cả câu không hiểu
     'dương', // "ngày dương", "dương lịch", họ/tên Dương: không đổi thành "dượng"
 ];
 

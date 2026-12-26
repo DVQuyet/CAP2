@@ -107,6 +107,21 @@ function stepParents({ graph, root, kind, who }) {
     return { answer: `Theo dữ liệu gia phả, ${title} của ${who} là: ${listText(people)}.`, people };
 }
 
+// Con nuôi của cha mẹ người được hỏi. Thứ bậc anh/em theo thứ tự con trong nhà.
+function adoptedSiblings({ graph, root, kind, who }) {
+    const parents = graph.kinship.parentIds(root.id);
+    const seen = new Set([Number(root.id)]);
+    const people = parents.flatMap((parentId) => {
+        const children = orderedChildrenOf(graph, parentId);
+        const own = children.findIndex((item) => Number(item.person.id) === Number(root.id));
+        return children.filter((item, index) => ['adopted', 'heir', 'foster'].includes(item.childType)
+            && (!kind.gender || genderIs(item.person, kind.gender))
+            && (!kind.age || own < 0 || (kind.age === 'elder') === (index < own)));
+    }).map((item) => item.person).filter((person) => !seen.has(Number(person.id)) && seen.add(Number(person.id)));
+    if (!people.length) return { answer: `Theo dữ liệu gia phả hiện tại, chưa ghi nhận ${kind.title} của ${who}.`, people };
+    return { answer: `Theo dữ liệu gia phả, ${kind.title} của ${who} ${people.length > 1 ? `gồm ${people.length} người` : 'là'}: ${listText(people)}.`, people };
+}
+
 const eldestSon = (graph, id) => orderedChildrenOf(graph, id)
     .find((item) => genderIs(item.person, MALE) && ['biological', 'unknown'].includes(item.childType))?.person || null;
 
@@ -130,7 +145,7 @@ async function handleKinGroup(ctx) {
     const { person: root, graph, payload } = await loadAskedPerson(ctx, parsed.entities.person || { self: true, names: [] });
     if (!root) return payload;
     const who = Number(root.id) === Number(currentMemberId) ? 'bạn' : relationshipEngine.personName(root);
-    const run = { terms: byTerms, callers, role_of: roleOf, in_laws: inLaws, step_parent: stepParents, cousins, heir }[mode];
+    const run = { terms: byTerms, callers, role_of: roleOf, in_laws: inLaws, step_parent: stepParents, adopted_siblings: adoptedSiblings, cousins, heir }[mode];
     const result = await run({ clanId, graph, root, keys, term, kind, who });
     return { success: true, intent: parsed.intent, answer: capitalizeFirst(result.answer), confidence: parsed.confidence, people: peopleRefs(result.people) };
 }

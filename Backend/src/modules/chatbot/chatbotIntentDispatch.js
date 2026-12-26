@@ -103,7 +103,7 @@ async function dispatchRemainingIntent(context, { message, memory }, { parsed, p
     } else if (parsed.intent === 'memories_stories') {
         responsePayload = await handleMemoriesIntent({ message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'stats_count' || parsed.intent === 'family_analytics') {
-        responsePayload = await handleStatsIntent({ clanId, message, parsed, context: chatbotContext, planner });
+        responsePayload = await handleStatsIntent({ clanId, currentMemberId, parsed, planner });
     } else if (parsed.intent === 'events_upcoming') {
         responsePayload = await handleEventsIntent({ clanId, accountId, user: turn.user, message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'general_chat') {

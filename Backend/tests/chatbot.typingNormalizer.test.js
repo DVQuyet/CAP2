@@ -114,7 +114,7 @@ const feedbackDb = ({ withAccountColumn = true, allowed = true } = {}) => create
             : { id: 11, clan_id: 13, role: 'assistant', conversation_id: 4 }]];
     }
     if (/FROM conversations WHERE id = \?/.test(sql)) return [[{ account_id: 9 }]];
-    if (/FROM account_clans/.test(sql)) return [allowed ? [{ 1: 1 }] : []];
+    if (/LEFT JOIN account_clans/.test(sql)) return [allowed ? [{ clan_id: 13 }] : []];
     if (/FROM people WHERE id = \?/.test(sql)) return [[]];
     return [[]];
 });

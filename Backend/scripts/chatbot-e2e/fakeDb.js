@@ -67,7 +67,7 @@ async function fakeQuery(rawSql, params = []) {
     const pref = preferenceQuery(sql, params);
     if (pref) return pref;
     if (has(/^(CREATE|ALTER|INSERT|UPDATE|DELETE)\b/i)) return [{ affectedRows: 1, insertId: 1 }];
-    if (has(/FROM account_clans/)) return [[{ 1: 1 }]];
+    if (has(/LEFT JOIN account_clans/)) return [[{ clan_id: clan.id }]];
     if (has(/INFORMATION_SCHEMA\.(TABLES|COLUMNS|STATISTICS)/i)) return [[]];
     if (has(/FROM clans WHERE id = \?/)) return [[clan]];
     if (has(/SELECT genealogy_policy FROM clans/)) return [[{ genealogy_policy: null }]];
@@ -84,7 +84,7 @@ async function fakeQuery(rawSql, params = []) {
         });
         return [[...groups.values()].sort((a, b) => a.generation - b.generation)];
     }
-    if (has(/COUNT\(DISTINCT NULLIF\(TRIM\(branch\)/)) return [[{ count: 0 }]];
+    if (has(/COUNT\(DISTINCT NULLIF\(TRIM\(branch\)/)) return [[{ count: new Set(people.map((row) => row.branch).filter(Boolean)).size }]];
     if (has(/WHERE clan_id = \? AND is_living = 1 AND birth_date IS NOT NULL ORDER BY birth_date (ASC|DESC)/)) {
         const ascending = has(/ORDER BY birth_date ASC/);
         const rows = people

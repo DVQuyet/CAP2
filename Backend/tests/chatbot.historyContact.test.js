@@ -18,7 +18,7 @@ function mockHistory(handler) {
         if (/INFORMATION_SCHEMA\.TABLES/.test(sql)) return [params[0] === 'chatbot_messages' ? [{ 1: 1 }] : []];
         if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
         if (/^SELECT COALESCE\(p.id, ac.person_id\)/.test(sql)) return [[{ person_id: ownProfile.id }]];
-        if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 13 }]];
         return handler(sql, params);
     });
 }

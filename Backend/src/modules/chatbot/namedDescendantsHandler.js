@@ -9,6 +9,7 @@ const { describePersonBrief } = require('./chatbotFormat');
 const { normalizeAccented } = require('./text/vietnameseText');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { nearMatchAnswer } = require('./nearName');
+const { loadAskedPerson } = require('./askedPerson');
 
 const INTENT = 'relationship_expression';
 const nameOf = (person) => relationshipEngine.personName(person);
@@ -47,10 +48,16 @@ async function selfBase({ clanId, currentMemberId }) {
     return { status: person ? 'resolved' : 'not_found', person };
 }
 
-async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn }) {
-    const { personName, terms, chain, readings, gender, self, marriage } = parsed.entities || {};
+async function handleNamedDescendants(ctx) {
+    const { clanId, currentMemberId, parsed, turn } = ctx;
+    const { personName, terms, chain, readings, gender, self, kinOfSelf, count, marriage } = parsed.entities || {};
     const suffix = gender ? (gender === 2 ? ' gái' : ' trai') : '';
     if (self && !currentMemberId) return { success: true, intent: INTENT, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
+    if (kinOfSelf) {
+        const { person, payload } = await loadAskedPerson(ctx, { self: false, names: [personName] });
+        if (!person) return payload;
+        return handleNamedDescendants({ ...ctx, turn: { ...turn, forced: { personId: person.id } }, parsed: { ...parsed, entities: { ...parsed.entities, kinOfSelf: false } } });
+    }
     const search = self ? await selfBase({ clanId, currentMemberId }) : await findBase({ clanId, personName, turn });
     if (search.status === 'ambiguous') return askWhichPerson({ clanId, personName, label: terms.join(' của ') + suffix, candidates: search.candidates });
     if (!search.person) {
@@ -85,7 +92,7 @@ async function handleNamedDescendants({ clanId, currentMemberId, parsed, turn })
     return {
         success: true,
         intent: INTENT,
-        answer: `Theo dữ liệu gia phả hiện tại, ${label} của ${baseName} ${people.length > 1 ? 'gồm' : 'là'}: ${people.map(nameOf).join(', ')}.`,
+        answer: `Theo dữ liệu gia phả hiện tại, ${label} của ${baseName} ${people.length > 1 ? (count ? `gồm ${people.length} người` : 'gồm') : 'là'}: ${people.map(nameOf).join(', ')}.`,
         confidence: parsed.confidence || 0.8,
         sourcePerson: { id: base.id, name: baseName },
         people: people.map((person) => ({ id: person.id, name: nameOf(person) })),

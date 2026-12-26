@@ -47,6 +47,7 @@ async function answerViewerKinshipChain({ clanId, currentMemberId, keys, intent,
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const described = await Promise.all(people.map(async (item) => {
         const relation = await relationshipEngine.findRelationship(currentMemberId, item.id, { clanId });
+        if (Number(item.id) === Number(currentMemberId)) return `${item.name} (chính bạn)`;
         return relation.found ? `${item.name} (${relation.relationshipLabel} của bạn)` : item.name;
     }));
     return {

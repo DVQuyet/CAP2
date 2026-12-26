@@ -181,6 +181,7 @@ function canPersist(scope) {
 }
 
 async function savePendingClarification(scope, pending) {
+    if (pending && scope?.viewKey) pending.viewKey = await scope.viewKey(); // lượt sau so quyền xem (currentVisibility.js)
     if (scope?.memorySessionId) updateConversationMemory(scope.memorySessionId, { pendingClarification: pending });
     if (canPersist(scope)) await repository.savePending({ accountId: scope.accountId, conversationId: scope.conversationId, payload: pending });
 }

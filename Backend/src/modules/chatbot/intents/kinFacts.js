@@ -11,7 +11,7 @@ const DISTANCE = [
 ];
 // "Tôi cách cụ tổ mấy đời" là câu hỏi đời của một người (parseStatsCount).
 const FOUNDER = words('^(?:cụ tổ|thủy tổ|ông tổ|đời đầu)$');
-const UPPER = '(?:vai (?:trên|dưới|lớn|nhỏ|cao|thấp)(?: hơn)?|(?:lớn|nhỏ|cao|thấp|trên|dưới) vai(?: hơn)?|bề trên|bề dưới|vai vế (?:cao|lớn|trên)(?: hơn)?)';
+const UPPER = '(?:vai (?:trên|dưới|lớn|nhỏ|cao|thấp)(?: hơn)?|(?:lớn|nhỏ|cao|thấp|trên|dưới) vai(?: hơn)?|bề trên|bề dưới|vai vế (?:cao|lớn|trên)(?: hơn)?|vai (?:anh|chị|em|chú|bác|cô|ông|bà|cháu))';
 const SENIORITY = [
     words(`^(?:giữa )?(?<a>.+?) (?:và|với|hay) (?<b>.+?),? (?:thì )?ai (?:là |ở |có )?${UPPER}$`),
     words(`^ai (?:là |ở |có )?${UPPER},? (?:giữa )?(?<a>.+?) (?:hay|và|hay là) (?<b>.+?)$`),

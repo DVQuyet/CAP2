@@ -23,10 +23,14 @@ function describeBranches(people) {
     return `Gia phả ghi ${counts.length} chi/nhánh: ${shown}${more}.`;
 }
 
-function describeMembers(people, asked) {
+function describeMembers(people, asked, living) {
     const key = asked.toLocaleLowerCase('vi');
     const matched = people.filter((person) => branchOf(person).toLocaleLowerCase('vi').replace(/^(?:chi|nhánh|phái)\s+/u, '') === key);
     if (!matched.length) return { answer: `Gia phả chưa ghi ai thuộc chi ${asked}.`, people: [] };
+    if (living) {
+        const alive = matched.filter((person) => Number(person.is_living) === 1);
+        return { answer: alive.length ? `Chi ${asked} có ${alive.length} người còn sống: ${listText(alive)}.` : `Gia phả chưa ghi ai còn sống trong chi ${asked}.`, people: alive };
+    }
     return { answer: `Chi ${asked} có ${matched.length} người: ${listText(matched)}.`, people: matched };
 }
 
@@ -37,7 +41,7 @@ async function handleBranch(ctx) {
     if (mode === 'leader') return reply('Gia phả hiện chưa có mục ghi trưởng chi nên tôi chưa trả lời được. Bạn có thể hỏi "Dòng họ có những chi nào?" hoặc "Tôi thuộc chi nào?".');
     if (mode === 'list') return reply(describeBranches(await loadVisiblePeople(clanId)));
     if (mode === 'members') {
-        const { answer, people } = describeMembers(await loadVisiblePeople(clanId), parsed.entities.branch);
+        const { answer, people } = describeMembers(await loadVisiblePeople(clanId), parsed.entities.branch, parsed.entities.living);
         return reply(answer, people);
     }
     const { person, payload } = await loadAskedPerson(ctx, side);

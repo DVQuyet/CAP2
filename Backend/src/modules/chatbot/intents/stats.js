@@ -12,9 +12,22 @@ const HAS_DESCENDANTS = words('^(?<name>.+?) có (?:bao nhiêu|mấy) (?:ngườ
 
 // Bước sửa dấu đổi "Chi của ông Hòa" thành "Chị của ...": một người chị không "có bao nhiêu người" nên hiểu là chi.
 const CHI_AS_CHI = words('^chị của (?<name>(?:cụ|ông|bà) .+?) có (?:bao nhiêu|mấy) người$');
+// "Con cháu đời thứ 6 của cụ Thành có ai?", "Con cháu ông Bình ở đời thứ 5 là những ai?"
+const IN_GENERATION = '(?:đời|thế hệ)(?: thứ)? (?<generation>\\d{1,2})';
+const WHO_TAIL = '(?: (?:có|gồm|là)?(?: ?những| ?bao nhiêu| ?mấy)? ?(?:ai|người|người nào))?';
+const DESCENDANTS_IN = [
+    words(`^(?:con cháu|hậu duệ|cháu chắt)(?: ở| thuộc)? ${IN_GENERATION}(?: của)? (?<name>.+?)${WHO_TAIL}$`),
+    words(`^(?:con cháu|hậu duệ|cháu chắt)(?: của)? (?<name>.+?)(?: ở| thuộc) ${IN_GENERATION}${WHO_TAIL}$`),
+];
+
 // "Nhánh của ông Bình có bao nhiêu người?", "Con cháu của X có bao nhiêu người cả trai lẫn gái?"
 function parseDescendantCount(message) {
     const text = stripQuestionNoise(message);
+    const inGeneration = DESCENDANTS_IN.map((form) => form.match(text)).find(Boolean);
+    if (inGeneration) {
+        const { name: who, generation } = inGeneration.groups;
+        return { intent: 'descendant_count', confidence: 0.84, entities: { targetName: isSelf(who) ? ['tôi'] : makeNameAlternatives(who), generation: Number(generation) } };
+    }
     const listed = DESCENDANTS.match(text);
     const found = (listed && (listed.groups.of || TITLED.test(listed.groups.name)) ? listed : null) || HAS_DESCENDANTS.match(text) || CHI_AS_CHI.match(text);
     if (!found) return null;
@@ -38,7 +51,7 @@ function parseAgeRanking(message) {
     };
 }
 
-const LARGEST_GENERATION = words('\\b(?:đời|thế hệ) nào (?:đông|nhiều)(?: người)?(?: nhất)?\\b|\\b(?:đời|thế hệ) (?:đông|nhiều người) nhất\\b');
+const LARGEST_GENERATION = words('\\b(?:đời|thế hệ) nào (?:có )?(?:đông|nhiều)(?: người)?(?: nhất)?\\b|\\b(?:đời|thế hệ) (?:đông|nhiều người) nhất\\b');
 
 // "Đời nào đông người nhất?"
 function parseGenerationRanking(message) {
@@ -59,7 +72,7 @@ const GENERATION_NUMBER = words('\\b(?:đời|thế hệ)\\s*(?:thứ\\s*)?(?<ge
 const AGE_ASK = words('\\b(?:bao nhiêu|mấy) tuổi\\b|\\bthọ (?:bao nhiêu|mấy)\\b');
 const METRICS = [
     ['deceased_count', words('\\b(?:đã mất|qua đời|đã khuất|từ trần)\\b')],
-    ['living_count', words('\\b(?:còn sống|đang sống|còn tại thế)\\b')],
+    ['living_count', words('\\b(?:còn sống|đang sống|còn tại thế|còn (?:bao nhiêu|mấy) người sống)\\b')],
     ['gender_count', words('\\b(?:nam và nữ|nam nữ|bao nhiêu nam|bao nhiêu nữ|mấy nam|mấy nữ|giới tính)\\b')],
     ['branch_count', words('\\b(?:chi|nhánh)\\b')],
 ];
@@ -90,6 +103,9 @@ function personGenerationQuestion(text) {
     return { intent: 'same_generation', confidence: 0.84, entities: { targetName: self ? [] : makeNameAlternatives(name), source: self ? 'current_member' : 'named_person' } };
 }
 
+// "Đời của tôi có mấy người còn sống?": đời của người hỏi, đếm theo còn sống / đã mất.
+const OWN_GENERATION_COUNT = words('^(?:đời|thế hệ)(?: của)? {self} (?:có |còn )+');
+
 function parseStatsCount(message) {
     const text = stripQuestionNoise(message);
     const aboutPerson = personGenerationQuestion(text);
@@ -109,6 +125,7 @@ function parseStatsCount(message) {
         confidence: generation ? 0.92 : 0.88,
         entities: {
             metric: statsMetric(text, generation),
+            ...(OWN_GENERATION_COUNT.test(text) && { ownGeneration: true }),
             generation: Number.isFinite(generation) && generation > 0 ? generation : null,
         },
     };

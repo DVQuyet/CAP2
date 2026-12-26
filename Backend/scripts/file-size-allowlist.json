@@ -1,7 +1,4 @@
 {
     "limit": 400,
-    "files": {
-        "src/modules/chatbot/dataIntentHandlers.js": 585,
-        "src/modules/chatbot/relationshipEngine.js": 749
-    }
+    "files": {}
 }

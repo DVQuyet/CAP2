@@ -11,7 +11,7 @@ const DEATH_DAY = words('\\b(?:giỗ|kỵ nhật|kị nhật)\\b');
 const SUBJECT_AFTER = words(`\\b${DEATH_DAY_WORDS} (?:của )?(?<subject>.+?) ${TAIL}\\b`);
 // Nói đảo: "bác Bình giỗ ngày nào", "ông nội tôi giỗ khi nào".
 const SUBJECT_BEFORE = words(`^(?<subject>.+?) (?:giỗ|kỵ nhật|kị nhật) ${TAIL}$`);
-const YEAR_TAIL = words(' (?:năm nay|năm tới|năm sau)$');
+const YEAR_TAIL = words(' (?:năm nay|năm tới|năm sau|sang năm)$');
 // "giỗ cụ Thành ngày dương (lịch)", "theo lịch âm": nói về cách tính ngày, không thuộc tên người ("ông Dương" giữ nguyên).
 const CALENDAR_TAIL = words(' (?:tính )?(?:(?:theo (?:ngày |lịch )?|ngày |lịch )(?:dương|âm)(?: lịch)?|(?:dương|âm) lịch)$');
 const NOT_A_PERSON = words('^(?:sắp tới|tiếp theo|kế tiếp|gần nhất|này|tiếp)$');
@@ -19,8 +19,18 @@ const FOUNDER = words('^(?:cụ tổ|ông tổ|thủy tổ|cụ thủy tổ|ông
 const CLAN_DAY = words('^(?:tổ|họ|dòng họ|tổ họ)$');
 const OF_SELF = words(' (?:của )?{self}$');
 
-// "Ngày giỗ của X là ngày nào?", "Giỗ cụ tổ là ngày nào?", "Giỗ ông nội tôi vào ngày nào?"
+const THIS_YEAR = words('\\bnăm nay\\b');
+const NEXT_YEAR = words('\\b(?:năm sau|năm tới|sang năm)\\b');
+
+// "Năm nay giỗ ông nội ngày nào?": giữ năm được hỏi, vì giỗ năm nay có thể đã qua (trước đây chỉ trả lần tới).
 function parsePersonAnniversary(message) {
+    const parsed = parseAnniversaryPerson(message);
+    const year = parsed && ((THIS_YEAR.test(message) && 'this') || (NEXT_YEAR.test(message) && 'next'));
+    return year ? { ...parsed, entities: { ...parsed.entities, year } } : parsed;
+}
+
+// "Ngày giỗ của X là ngày nào?", "Giỗ cụ tổ là ngày nào?", "Giỗ ông nội tôi vào ngày nào?"
+function parseAnniversaryPerson(message) {
     const text = toNFC(stripQuestionNoise(message));
     if (!DEATH_DAY.test(text)) return null;
     const found = SUBJECT_AFTER.match(text) || SUBJECT_BEFORE.match(text);

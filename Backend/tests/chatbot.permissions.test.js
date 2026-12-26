@@ -47,6 +47,7 @@ test('người chỉ có quan hệ ẩn không được tìm thấy qua trợ l�
 // Bảng hồ sơ trên cây gọi GET /relationship/:id để hiện "Bạn gọi người này là": không được lộ quan hệ đã ẩn.
 test('/relationship/:id: quan hệ chỉ quản lý được xem trả 404 với thành viên thường, quản lý thì thấy', async () => {
     createMockDb(async (sql) => {
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 13 }]];
         if (/FROM accounts a JOIN people p/.test(sql)) return [[{ id: 3 }]];
         if (/FROM people p LEFT JOIN accounts a/.test(sql)) return [people];
         if (/^SELECT \* FROM families WHERE clan_id/.test(sql)) return [families];
