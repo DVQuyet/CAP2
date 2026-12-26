@@ -23,3 +23,10 @@ test('không có sinh nhật trước ngày sinh', async () => {
     const person = { id: 1, display_name: 'Bé An', is_living: 1, birth_date: '2025-03-04', birth_date_precision: 'exact' };
     assert.deepEqual(await datesOf(person, '2023-01-01', '2026-12-31'), ['2025-03-04', '2026-03-04']);
 });
+
+test('ngày giỗ ghi dạng cũ "15/8" (ngày/tháng) hiểu như trợ lý; ghi hỏng thì lấy theo ngày mất', async () => {
+    assert.deepEqual(await datesOf(dead({ death_anniversary_lunar: '15/8' }), '2026-01-01', '2026-12-31'), [calendar.convertLunar2SolarDate(15, 8, 2026)]);
+    const byDeath = await datesOf(dead({ death_date: '1999-11-20' }), '2026-01-01', '2026-12-31');
+    assert.equal(byDeath.length, 1);
+    assert.deepEqual(await datesOf(dead({ death_date: '1999-11-20', death_anniversary_lunar: '13-40' }), '2026-01-01', '2026-12-31'), byDeath);
+});

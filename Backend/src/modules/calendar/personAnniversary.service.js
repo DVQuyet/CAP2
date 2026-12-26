@@ -1,4 +1,4 @@
-const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
+const { anniversaryInLunarYear, parseLunarMonthDay, shiftNote } = require('./lunarAnniversary');
 const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDisplay } = require('./lunarConversion');
 const { toDisplayDate } = require('./calendarEvent.mapper');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
@@ -85,9 +85,9 @@ const isBeforeFirstAnniversary = (person, deathDate, iso) => {
 // Tháng thiếu và tháng nhuận xử lý ở lunarAnniversary.js.
 const deathAnniversariesOf = (person, { fromYear, toYear }) => {
   const deathDate = toIsoDate(person.death_date);
-  const recordedAnniversary = String(person.death_anniversary_lunar || '').match(/^(\d{1,2})-(\d{1,2})$/);
+  const recordedAnniversary = parseLunarMonthDay(person.death_anniversary_lunar);
   const deathLunar = recordedAnniversary
-    ? { day: Number(recordedAnniversary[2]), month: Number(recordedAnniversary[1]), leap: 0 }
+    ? { ...recordedAnniversary, leap: 0 }
     : person.death_date_precision === 'exact' ? solarIsoToLunar(deathDate) : null;
   if (!deathLunar) return [];
 
