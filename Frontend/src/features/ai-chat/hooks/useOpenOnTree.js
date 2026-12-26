@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getStoredUser } from "../../../shared/utils/auth";
-import { buildTreeFocusUrl, isTreePath, TREE_FOCUS_EVENT } from "../../tree/utils/treeFocusParams";
+import { buildTreeFocusUrl, isTreePath, TREE_FOCUS_EVENT } from "../../../shared/utils/treeFocusParams";
 import { FULLSCREEN_QUERY } from "./useVisualViewport";
 
 const TREE_CANVAS_SELECTOR = ".fte-viewport";
