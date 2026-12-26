@@ -64,6 +64,11 @@ export function vietnamDateToIso(value) {
   return `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`;
 }
 
+// Ngày hôm nay (YYYY-MM-DD) theo giờ máy; toISOString() là ngày UTC nên lùi một ngày lúc 0h-7h giờ Việt Nam.
+export function todayIsoDate(now = new Date()) {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+
 export function formatDateVN(value) {
   return isoToVietnamDate(value);
 }
