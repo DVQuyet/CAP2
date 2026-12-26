@@ -48,4 +48,4 @@ const authenticateSocket = async (socket, next) => {
     }
 };
 
-module.exports = { authenticateSocket };
+module.exports = { authenticateSocket, authenticateToken, getSocketAuthToken };

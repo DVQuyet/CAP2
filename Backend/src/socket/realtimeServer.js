@@ -1,6 +1,7 @@
 // Phòng account_<id>, clan_<id> và trạng thái "đang xem cây / đang sửa người" của các kết nối Socket.IO.
 const db = require('../config/db');
 const { authenticateSocket } = require('./socketAuth');
+const { watchSession } = require('./sessionWatch');
 
 const treeSocketKey = (clanId, personId, socketId) => `${Number(clanId)}:${Number(personId)}:${socketId}`;
 
@@ -121,6 +122,7 @@ function handleConnection(server, socket) {
 
     registerEditingHandlers(server, socket, identity);
     socket.on('disconnect', () => leaveRooms(server, socket, identity));
+    watchSession(socket);
 }
 
 function setupRealtime(app, io) {
