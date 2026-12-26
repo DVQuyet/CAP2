@@ -1,4 +1,5 @@
 // Điều kiện để nhận một lời mời: đúng dòng họ và gói dịch vụ còn chỗ. Gọi trong transaction nhận lời mời.
+const db = require("../../config/db");
 const { ensureCanAddAccount, ensureCanAddPerson } = require("../manager/common.service");
 const { lockClanCapacity } = require("../manager/clanCapacity.service");
 
@@ -6,6 +7,30 @@ const { lockClanCapacity } = require("../manager/clanCapacity.service");
 async function beginCapacityTransaction(connection) {
   await connection.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
   await connection.beginTransaction();
+}
+
+// Nhận khóa lời mời trước dòng họ, mời lại khóa theo chiều ngược lại. Khi bị chọn
+// làm nạn nhân deadlock, đọc lại toàn bộ điều kiện một lần sau khi hoàn tác.
+// Không thử lại khi đã gọi COMMIT hoặc khi không xác nhận được việc hoàn tác.
+async function runInvitationTransaction(work) {
+  for (let attempt = 0; ; attempt++) {
+    const connection = await db.getConnection();
+    let writing = false;
+    try {
+      await beginCapacityTransaction(connection);
+      writing = true;
+      const result = await work(connection);
+      writing = false;
+      if (result.refused) await connection.rollback();
+      else await connection.commit();
+      return result;
+    } catch (error) {
+      try { await connection.rollback(); } catch { throw error; }
+      if (!writing || attempt !== 0 || error.code !== "ER_LOCK_DEADLOCK") throw error;
+    } finally {
+      connection.release();
+    }
+  }
 }
 
 // Trả null nếu còn chỗ, hoặc { status, body }.
@@ -65,4 +90,4 @@ async function checkPersonClan(connection, invitation, account) {
   };
 }
 
-module.exports = { invitationStatus, beginCapacityTransaction, checkExpiry, checkInvitedAccount, checkNewMember };
+module.exports = { invitationStatus, beginCapacityTransaction, runInvitationTransaction, checkExpiry, checkInvitedAccount, checkNewMember };

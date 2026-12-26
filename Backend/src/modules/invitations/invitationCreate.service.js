@@ -7,7 +7,7 @@ const {
   createRawInviteToken, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
-const { beginCapacityTransaction, invitationStatus } = require("./invitationGate.service");
+const { runInvitationTransaction, invitationStatus } = require("./invitationGate.service");
 const { findClan } = require("../manager/member.repository");
 const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
 
@@ -48,12 +48,9 @@ async function readInvite(user, body) {
 // Thu hồi lời mời cũ và tạo lời mời mới cùng thành công hoặc cùng không. Khóa dòng họ để hai lượt mời cùng lúc
 // không để lại hai lời mời còn hiệu lực.
 async function saveInvitation(invite, tokenHash) {
-  const connection = await db.getConnection();
-  try {
-    await beginCapacityTransaction(connection);
+  return runInvitationTransaction(async connection => {
     const [clans] = await findClan(connection, invite.clanId);
     if (!clans.length) {
-      await connection.rollback();
       return { refused: refuse(400, "Dòng họ không tồn tại.") };
     }
     // Lần nhận trước có thể vừa kích hoạt tài khoản trong lúc yêu cầu mời lại chờ khóa cùng họ.
@@ -61,18 +58,10 @@ async function saveInvitation(invite, tokenHash) {
       "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [invite.email]
     );
     if (accounts[0]?.status === "active") {
-      await connection.rollback();
       return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
     }
-    const created = await replaceInvitation(connection, invite, tokenHash);
-    await connection.commit();
-    return created;
-  } catch (error) {
-    try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
-    throw error;
-  } finally {
-    connection.release();
-  }
+    return replaceInvitation(connection, invite, tokenHash);
+  });
 }
 
 async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash) {

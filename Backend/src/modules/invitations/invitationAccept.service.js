@@ -1,13 +1,12 @@
 // Nhận lời mời: đặt mật khẩu, tạo hoặc kích hoạt tài khoản, gắn dòng họ. Trả { status, body } để controller gửi về.
 const bcrypt = require("bcryptjs");
-const db = require("../../config/db");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
   hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
-const { beginCapacityTransaction, checkExpiry, checkInvitedAccount } = require("./invitationGate.service");
+const { runInvitationTransaction, checkExpiry, checkInvitedAccount } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
 
 const refuse = (status, message, code) => ({ status, body: { success: false, message, ...(code ? { code } : {}) } });
@@ -104,16 +103,11 @@ async function acceptInvitation(body) {
   if (weakPassword) return { status: 400, body: weakPassword };
   if (password !== String(body?.confirm_password || "")) return refuse(400, "Mật khẩu xác nhận không khớp.");
 
-  const connection = await db.getConnection();
-  try {
-    await beginCapacityTransaction(connection);
+  const result = await runInvitationTransaction(async connection => {
     const { refused, account } = await acceptLocked(connection, token, password);
-    if (refused) {
-      await connection.rollback();
-      return refused;
-    }
+    if (refused) return { refused };
     // Nếu ký phiên lỗi, vẫn có thể hoàn tác và nhận lại bằng cùng mã.
-    const result = {
+    return {
       status: 200,
       treeClanId: account.person_clan_id,
       body: {
@@ -124,14 +118,8 @@ async function acceptInvitation(body) {
         next: Number(account.profile_completed) === 1 ? null : "/complete-profile",
       },
     };
-    await connection.commit();
-    return result;
-  } catch (error) {
-    try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
-    throw error;
-  } finally {
-    connection.release();
-  }
+  });
+  return result.refused || result;
 }
 
 module.exports = { acceptInvitation, checkInvitation };

@@ -127,3 +127,114 @@ for (const failFirst of [false, true]) {
             [['clan_3', before[0], getTreeRevision(3)]]);
     });
 }
+
+function deadlock() {
+    return Object.assign(new Error('fixture deadlock'), { code: 'ER_LOCK_DEADLOCK' });
+}
+
+test('nhận gặp khóa chéo: đọc lại đúng mã đã bị lượt mời khác thu hồi', async t => {
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const token = tokenOf(await invite());
+    const before = state.all('SELECT * FROM accounts WHERE id = 12');
+    const revision = getTreeRevision(3);
+    let replacement;
+    let interrupted = false;
+    state.before = async sql => {
+        if (!interrupted && /^UPDATE invitations SET status = CASE/.test(sql)) {
+            interrupted = true;
+            throw deadlock();
+        }
+        if (interrupted && /^SET TRANSACTION/.test(sql)) {
+            state.before = null;
+            replacement = await invite();
+        }
+    };
+    const result = await accept(token);
+    assert.equal(result.statusCode, 409);
+    assert.match(result.body.message, /thu hồi/);
+    assert.equal(result.body.token, undefined);
+    assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), before);
+    assert.deepEqual(statuses(), ['revoked', 'pending']);
+    assert.equal(getTreeRevision(3), revision);
+    assert.equal(events.length, 0);
+    assert.equal((await accept(tokenOf(replacement))).statusCode, 200);
+    assert.equal(events.length, 1);
+});
+
+test('mời lại gặp khóa chéo: chỉ gửi thư một lần sau giao dịch thành công', async t => {
+    const { state, invite, statuses } = fixture(t);
+    await invite();
+    mail.isSmtpConfigured.mock.mockImplementation(() => true);
+    const sent = t.mock.method(mail, 'sendMail', async () => {});
+    let attempts = 0;
+    state.before = sql => {
+        if (/^INSERT INTO invitations/.test(sql) && ++attempts === 1) throw deadlock();
+    };
+    assert.equal((await invite()).statusCode, 201);
+    assert.equal(attempts, 2);
+    assert.deepEqual(statuses(), ['revoked', 'pending']);
+    assert.equal(sent.mock.callCount(), 1);
+});
+
+test('khóa chéo liên tục: chỉ thử lại một lần, giữ nguyên link cũ', async t => {
+    t.mock.method(console, 'error', () => {});
+    const { state, invite, statuses } = fixture(t);
+    await invite();
+    let attempts = 0;
+    state.before = sql => {
+        if (/^INSERT INTO invitations/.test(sql) && ++attempts <= 3) throw deadlock();
+    };
+    assert.equal((await invite()).statusCode, 500);
+    assert.equal(attempts, 2);
+    assert.deepEqual(statuses(), ['pending']);
+    assert.equal(state.sqlite.isTransaction, false);
+});
+
+test('mời lại sau khóa chéo phải thấy tài khoản vừa kích hoạt và dừng trước khi gửi thư', async t => {
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const token = tokenOf(await invite());
+    mail.isSmtpConfigured.mock.mockImplementation(() => true);
+    const sent = t.mock.method(mail, 'sendMail', async () => {});
+    let accepted;
+    state.before = sql => {
+        if (/^UPDATE invitations SET status = CASE/.test(sql)) {
+            state.before = async next => {
+                if (/^SET TRANSACTION/.test(next)) {
+                    state.before = null;
+                    accepted = await accept(token);
+                }
+            };
+            throw deadlock();
+        }
+    };
+    assert.equal((await invite()).statusCode, 409);
+    assert.equal(accepted.statusCode, 200);
+    assert.deepEqual(statuses(), ['accepted']);
+    assert.equal(sent.mock.callCount(), 0);
+    assert.equal(events.length, 1);
+});
+
+for (const phase of ['commit', 'rollback']) {
+    test(`không tự mời lần nữa khi không xác nhận được ${phase}`, async t => {
+        t.mock.method(console, 'error', () => {});
+        const { state, invite, statuses } = fixture(t);
+        const connection = await db.getConnection();
+        const get = t.mock.method(db, 'getConnection', async () => connection);
+        const finish = connection[phase];
+        connection[phase] = async () => {
+            await finish();
+            throw deadlock();
+        };
+        if (phase === 'rollback') {
+            state.before = sql => {
+                if (/^INSERT INTO invitations/.test(sql)) throw deadlock();
+            };
+        }
+        const result = await invite();
+        assert.equal(result.statusCode, 500);
+        assert.equal(result.body.invite_link, undefined);
+        assert.equal(get.mock.callCount(), 1);
+        assert.deepEqual(statuses(), phase === 'commit' ? ['pending'] : []);
+        assert.equal(state.sqlite.isTransaction, false);
+    });
+}
