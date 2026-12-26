@@ -1,34 +1,7 @@
 const db = require('../../config/db');
 
-// Đánh giá 👍/👎 cho câu trả lời của trợ lý. Bảng riêng, thêm mới, không đổi chatbot_messages.
-async function ensureChatbotFeedbackSchema() {
-    await db.query(`
-        CREATE TABLE IF NOT EXISTS chatbot_feedback (
-            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            message_id BIGINT NOT NULL,
-            account_id INT NOT NULL,
-            clan_id INT NULL,
-            rating TINYINT NOT NULL,
-            comment VARCHAR(500) NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uk_chatbot_feedback_message_account (message_id, account_id),
-            KEY idx_chatbot_feedback_clan_rating (clan_id, rating)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-}
-
-// Cột hidden_at cho "xóa lịch sử" (ẩn mềm). Thêm mới, idempotent: chỉ ALTER khi chưa có cột.
-async function ensureChatbotHiddenSchema() {
-    const [tables] = await db.query(
-        "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'chatbot_messages' LIMIT 1"
-    );
-    if (!tables.length) return;
-    const [columns] = await db.query("SHOW COLUMNS FROM chatbot_messages LIKE 'hidden_at'");
-    if (columns.length) return;
-    await db.query('ALTER TABLE chatbot_messages ADD COLUMN hidden_at TIMESTAMP NULL DEFAULT NULL');
-}
-
+// Đánh giá 👍/👎 cho câu trả lời của trợ lý. Bảng chatbot_feedback do database/schema/02_modules.sql tạo;
+// cột chatbot_messages.hidden_at do 02_modules.sql và migration 2026_12_26_bo_sung_cot_va_chi_muc.sql thêm.
 const MAX_COMMENT_LENGTH = 500;
 
 // Trả { ok: true, rating, comment } hoặc { ok: false, message }.
@@ -84,4 +57,4 @@ async function saveFeedback({ messageId, accountId, body, canAccessClan = null }
     return { status: 200, body: { success: true, messageId: id, rating: checked.rating, comment: checked.comment } };
 }
 
-module.exports = { ensureChatbotFeedbackSchema, ensureChatbotHiddenSchema, validateFeedbackBody, saveFeedback, MAX_COMMENT_LENGTH };
+module.exports = { validateFeedbackBody, saveFeedback, MAX_COMMENT_LENGTH };

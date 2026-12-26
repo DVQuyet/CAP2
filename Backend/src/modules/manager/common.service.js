@@ -3,7 +3,6 @@ const bcrypt = require('bcryptjs');
 const { ensureCanAddPerson, ensureCanAddAccount } = require('../billing/billing.service');
 const {
     createTemporaryTreeEditKey: createTemporaryTreeEditKeyRecord,
-    ensureMemberTreeEditKeysTable,
     assertTreeMutationPermission,
 } = require('../../shared/utils/treeEditPermissions');
 const { createNotification } = require('../../shared/utils/notifications');
@@ -184,7 +183,6 @@ module.exports = {
     ensureCanAddPerson,
     ensureCanAddAccount,
     createTemporaryTreeEditKeyRecord,
-    ensureMemberTreeEditKeysTable,
     assertTreeMutationPermission,
     createNotification,
     sendMail,

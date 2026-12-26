@@ -8,44 +8,6 @@ const {
     formatTaskEmailDate,
 } = require('./common.service');
 
-let hasEnsuredManagerEventScheduleColumns = false;
-
-const ensureManagerEventScheduleColumns = async() => {
-    if (hasEnsuredManagerEventScheduleColumns) return;
-
-    const [columns] = await db.query("SHOW COLUMNS FROM events");
-    const names = new Set(columns.map((column) => column.Field));
-
-    if (!names.has('start_date')) {
-        await db.query('ALTER TABLE events ADD COLUMN start_date DATE NULL AFTER title');
-    }
-
-    if (!names.has('end_date')) {
-        await db.query('ALTER TABLE events ADD COLUMN end_date DATE NULL AFTER start_date');
-    }
-
-    if (!names.has('status')) {
-        await db.query("ALTER TABLE events ADD COLUMN status ENUM('upcoming','ongoing','ended') NOT NULL DEFAULT 'upcoming' AFTER end_date");
-    }
-
-    await db.query(`
-        UPDATE events
-        SET
-            start_date = COALESCE(start_date, event_date),
-            end_date = COALESCE(end_date, start_date, event_date)
-        WHERE event_date IS NOT NULL
-          AND (start_date IS NULL OR end_date IS NULL)
-    `);
-
-    try {
-        await db.query('CREATE INDEX idx_events_clan_range ON events (clan_id, start_date, end_date)');
-    } catch (error) {
-        if (error?.code !== 'ER_DUP_KEYNAME') throw error;
-    }
-
-    hasEnsuredManagerEventScheduleColumns = true;
-};
-
 const { eventStatusSql, eventStatusParams } = require('../../shared/utils/eventStatus');
 const { format } = require('mysql2');
 // eventTask ghép đoạn SQL bằng template literal. Bind mỗi lần ghép để không giữ ngày lúc khởi động.
@@ -188,8 +150,6 @@ const enqueueClanAboutManagerEventNotification = (req, payload) => {
 };
 
 module.exports = {
-    hasEnsuredManagerEventScheduleColumns,
-    ensureManagerEventScheduleColumns,
     computeManagerEventStatusSql,
     normalizeManagerEventDates,
     getClanActiveAccountsForEvent,

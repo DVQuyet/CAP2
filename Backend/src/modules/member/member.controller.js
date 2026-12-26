@@ -11,7 +11,6 @@ module.exports = {
   ...require("./memberTask.controller"),
   ...require("./memberMemory.controller"),
   loadClanTreeForAdmin: require("./memberTree.service").loadClanTreeForAdmin,
-  ensurePostInteractionTables: require("./memberPosts.helpers").ensurePostInteractionTables,
   ensureTaskTables: require("./memberTasks.helpers").ensureTaskTables,
   ensureFamilyMemoriesSchema: require("./memberMemory.helpers").ensureFamilyMemoriesSchema,
 };

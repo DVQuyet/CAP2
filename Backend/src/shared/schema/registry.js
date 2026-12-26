@@ -4,11 +4,9 @@
 const path = require('path');
 
 const STEPS = [
-    ['manager events', '../../modules/manager/event.service', ['ensureManagerEventScheduleColumns']],
     ['manager tasks', '../../modules/manager/task.service', ['ensureTaskTables']],
     ['admin tasks', '../../modules/admin/admin.controller', ['ensureTaskTables']],
     ['member tasks', '../../modules/member/member.controller', ['ensureTaskTables']],
-    ['posts interaction', '../../modules/member/member.controller', ['ensurePostInteractionTables']],
     ['family memories', '../../modules/member/member.controller', ['ensureFamilyMemoriesSchema']],
     ['family memories (manager)', '../../modules/manager/memoryModeration.service', ['ensureFamilyMemoriesSchemaForManager']],
     ['archived members', '../../modules/manager/archive.service', ['ensureArchivedMembersTable']],
@@ -21,13 +19,11 @@ const STEPS = [
     ['fund', '../../modules/fund/fund.controller', ['ensureEventCostRecipientColumns']],
     ['notifications', '../utils/notifications', ['ensureNotificationSchema']],
     ['media', '../utils/media', ['ensureMediaAccessKeyColumn']],
-    ['tree edit keys', '../utils/treeEditPermissions', ['ensureMemberTreeEditKeysTable']],
     ['tree layout', '../utils/treeLayoutSettings', ['ensureTreeLayoutSettingsTable', 'ensureClanTreeStyleColumn']],
     ['account people', '../../modules/me/me.controller', ['ensureAccountPeopleTable']],
     ['people layout', '../../modules/genealogy/familyRelation.service', ['ensurePeopleTreeLayoutColumns', 'ensureFamilyRelationshipColumns']],
     ['genealogy', '../../modules/genealogy/genealogySchema.service', ['ensureGenealogySchema']],
     ['duplicate dismissals', '../../modules/genealogy/duplicates.service', ['ensureDuplicateDismissalsTable']],
-    ['chatbot feedback', '../../modules/chatbot/chatbotFeedbackService', ['ensureChatbotFeedbackSchema', 'ensureChatbotHiddenSchema']],
     ['site content', '../../modules/site-content/siteContent.service', ['ensureLandingSchema']],
     ['voice', '../../../../voice/backend/backendRoutes', ['ensureVoiceSchema']],
 ];

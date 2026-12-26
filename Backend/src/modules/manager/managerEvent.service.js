@@ -1,6 +1,6 @@
 const { tryDelivery } = require('./notification.service');
 const { parseOptionalPositiveInt } = require('./common.service');
-const { ensureManagerEventScheduleColumns, normalizeManagerEventDates } = require('./event.service');
+const { normalizeManagerEventDates } = require('./event.service');
 const { ensureTaskTables } = require('./task.service');
 const { getManagerClanId } = require('./managerClan.service');
 const { success, failure } = require('./managerOperation.service');
@@ -10,7 +10,6 @@ const { isManager } = require('../../config/permissions');
 
 async function getManagerEvents(user, query) {
     await ensureTaskTables();
-    await ensureManagerEventScheduleColumns();
     let clanId;
     if (isManager(user)) {
         clanId = await getManagerClanId(user.id);
@@ -44,7 +43,6 @@ async function getManagerEvents(user, query) {
 
 async function createManagerEvent(user, body, enqueueNotification) {
     await ensureTaskTables();
-    await ensureManagerEventScheduleColumns();
     const title = String(body.title || '').trim();
     const description = body.description == null ? null : String(body.description).trim();
     const { startDate, endDate, eventDate } = normalizeManagerEventDates(body);
@@ -78,7 +76,6 @@ async function createManagerEvent(user, body, enqueueNotification) {
 
 async function updateManagerEvent(user, params, body, query) {
     await ensureTaskTables();
-    await ensureManagerEventScheduleColumns();
     const eventId = parseOptionalPositiveInt(params.id);
     const title = String(body.title || '').trim();
     const description = body.description == null ? null : String(body.description).trim();
@@ -103,7 +100,6 @@ async function updateManagerEvent(user, params, body, query) {
 
 async function deleteManagerEvent(conn, user, params, query, body) {
     await ensureTaskTables();
-    await ensureManagerEventScheduleColumns();
     const eventId = parseOptionalPositiveInt(params.id);
     if (!eventId) return failure(400, 'ID sự kiện không hợp lệ');
 

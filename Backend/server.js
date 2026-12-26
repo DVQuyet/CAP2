@@ -183,15 +183,8 @@ process.on('unhandledRejection', (reason) => {
 const PORT = process.env.PORT || 3000;
 
 if (String(process.env.RUN_MIGRATIONS_ON_START || '').toLowerCase() === 'true') {
-    // Chỉ ngữ cảnh migrate được phép DDL; các request đến cùng lúc vẫn bị DISABLE_RUNTIME_DDL chặn.
-    const { runAllSchemaEnsures } = require('./src/shared/schema/registry');
-    db.allowDdl(() => runAllSchemaEnsures({ log: () => {} }))
-        .then((results) => {
-            const failed = results.filter((item) => !item.ok);
-            console.log(`Migrate khi khởi động: ${results.length - failed.length}/${results.length} bước thành công.`);
-            failed.forEach((item) => console.warn(`  ✖ ${item.label}: ${item.error}`));
-        })
-        .catch((error) => console.error('Migrate khi khởi động lỗi:', error.message));
+    // Chạy như `npm run migrate` (file .sql rồi các hàm ensure), chỉ ngữ cảnh này được phép DDL. File .sql lỗi thì dừng tiến trình.
+    require('./src/shared/schema/startupMigrate').runStartupMigrationsOrExit(db);
 }
 
 // Máy cá nhân có thể tắt tác vụ nền (nhắc lịch gửi email thật) bằng DISABLE_BACKGROUND_JOBS=true.
