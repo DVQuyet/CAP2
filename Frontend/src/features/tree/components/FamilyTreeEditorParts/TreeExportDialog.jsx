@@ -4,6 +4,8 @@ import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 import TreeStyleControls from "../TreeToolbarParts/TreeStyleControls";
 import { useDialogFocus } from "../../hooks/useDialogFocus.js";
 import { useTreeExportForm } from "../../hooks/useTreeExportForm.js";
+import { PrintLayoutSection } from "./TreeExportCompactOptions.jsx";
+import TreeExportCompactPreview from "./TreeExportCompactPreview.jsx";
 import TreeExportOptions from "./TreeExportOptions.jsx";
 import TreeExportPosterPreview from "./TreeExportPosterPreview.jsx";
 import TreeExportPreview from "./TreeExportPreview.jsx";
@@ -18,6 +20,11 @@ function ExportProgress({ progress }) {
       <small>{t(`tree.export.steps.${progress.step}`, progress.detail)}</small>
     </div>
   );
+}
+
+function ExportPreview({ form, disabled }) {
+  if (form.isCompact) return <TreeExportCompactPreview form={form} />;
+  return form.isPoster ? <TreeExportPosterPreview form={form} disabled={disabled} /> : <TreeExportPreview form={form} disabled={disabled} />;
 }
 
 // Hộp thoại xuất ảnh. `exporting` lấy từ useTreeExport; lỗi hiện ngay trong hộp thoại.
@@ -73,7 +80,8 @@ export default function TreeExportDialog({ exporting, treeStyle, onTreeStyleChan
         </div>
 
         <div className="fte-exportGrid">
-          {form.isPoster ? <TreeExportPosterPreview form={form} /> : <TreeExportPreview form={form} disabled={busy} />}
+          <PrintLayoutSection form={form} disabled={busy} />
+          <ExportPreview form={form} disabled={busy} />
           <TreeExportOptions form={form} people={exporting.people} disabled={busy} />
           <details className="fte-exportAppearance" data-tree-theme={treeStyle?.theme}>
             <summary>{t("tree.export.appearance")}</summary>
