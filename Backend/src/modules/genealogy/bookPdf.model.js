@@ -65,9 +65,12 @@ const genderKey = (g) => {
     if (g === 'female' || Number(g) === 2) return 'female';
     return 'other';
 };
+// Cùng quy tắc với Frontend/src/shared/utils/livingStatus.js: có ngày mất là đã mất, kể cả khi is_living còn ghi 1;
+// không có ngày mất thì theo is_living; is_living bỏ trống là chưa rõ.
 const livingStatus = (p) => {
-    if (p.is_living !== null && p.is_living !== undefined && p.is_living !== '') return Number(p.is_living) === 0 ? 'deceased' : 'living';
-    return p.death_date ? 'deceased' : 'unknown';
+    if (p.death_date) return 'deceased';
+    if (p.is_living === null || p.is_living === undefined || p.is_living === '') return 'unknown';
+    return Number(p.is_living) === 0 ? 'deceased' : 'living';
 };
 
 const addTo = (map, key, value) => {

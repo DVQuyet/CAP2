@@ -30,7 +30,8 @@ test('Bố cục đầy đủ bỏ qua người ngoài họ, đếm cả lần l
     ];
     const { fake, req, res, events } = layoutFixture({ people }, 3, 4);
     await tree.saveTreeLayout(req, res);
-    assert.deepEqual(res.body, { success: true, updated: 3, layout_saved: false });
+    const { revision, previous_revision } = events[0].data;
+    assert.deepEqual(res.body, { success: true, updated: 3, layout_saved: false, revision, previous_revision });
     assert.equal(fake.find(/FROM accounts a/).length, 1);
     assert.equal(fake.find(/FROM people WHERE id/).length, 1);
     const writes = fake.find(/^UPDATE people/);
@@ -41,9 +42,10 @@ test('Bố cục đầy đủ bỏ qua người ngoài họ, đếm cả lần l
 
 test('Bố cục đầy đủ gửi gọn 1.001 người: ghi trong một giao dịch, thay hẳn đường nối, giữ cỡ thẻ không gửi', async () => {
     const positions = Array.from({ length: 1001 }, (_, i) => ({ id: i + 1, tree_x: i, tree_y: 5, display_order: i }));
-    const { fake, req, res } = layoutFixture({ positions, line_routes: { b: { baseY: 3 } }, tree_style: { theme: 'x' } });
+    const { fake, req, res, events } = layoutFixture({ positions, line_routes: { b: { baseY: 3 } }, tree_style: { theme: 'x' } });
     await tree.saveTreeLayout(req, res);
-    assert.deepEqual(res.body, { success: true, updated: 1001, layout_saved: true });
+    const { revision, previous_revision } = events[0].data;
+    assert.deepEqual(res.body, { success: true, updated: 1001, layout_saved: true, revision, previous_revision });
     assert.equal(fake.find(/^UPDATE people/).length, 3);
     const [write] = fake.find(/^INSERT INTO tree_layout_settings/);
     assert.deepEqual(JSON.parse(write.params[1]), { b: { baseY: 3 } });

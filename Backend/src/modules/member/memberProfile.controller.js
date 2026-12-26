@@ -24,6 +24,10 @@ const {
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
 const { checkEmailChange, finishEmailChange, setLoginEmail } = require("./memberEmailChange.service");
 const { disconnectAccountSockets } = require("../../shared/utils/realtime");
+const { emitTreeUpdated } = require("../../socket/treeRealtime");
+
+// Những ô của hồ sơ có mặt trên cây; chỉ đổi email thì cây không đổi.
+const TREE_PROFILE_FIELDS = ["surname", "middle_name", "first_name", "hometown", "generation"];
 
 exports.getProfile = async (req, res) => {
   try {
@@ -134,6 +138,9 @@ exports.updateProfile = async (req, res) => {
       if (hasChildrenField) relationBody.children_ids = childrenIds;
     }
     await saveProfile(req.user, context, req.body, relationBody);
+    if (context.clan_id && (relationBody || TREE_PROFILE_FIELDS.some((key) => req.body[key] != null))) {
+      emitTreeUpdated(req, context.clan_id, { action: "person_updated", person_id: context.person_id });
+    }
     // Bỏ trạng thái tài khoản đang nhớ đệm (trong finishEmailChange) rồi mới ngắt socket, để socket nối lại bằng token cũ bị từ chối.
     const token = emailChanged ? await finishEmailChange(req.user, context.account_email, nextEmail) : null;
     if (emailChanged) disconnectAccountSockets(req, accountId);
@@ -213,6 +220,8 @@ exports.proposeProfileUpdate = async (req, res) => {
          WHERE id = ?`,
         [pendingBio, pendingAvatarUrl, sendsAvatar, pendingAvatarMediaId, context.person_id]
       );
+      // Ảnh và tiểu sử được áp dụng ngay nên thẻ trên cây đổi; bản chờ duyệt thì chưa đổi gì trên cây.
+      if (context.clan_id) emitTreeUpdated(req, context.clan_id, { action: "person_updated", person_id: context.person_id });
 
       return res.json({
         success: true,
