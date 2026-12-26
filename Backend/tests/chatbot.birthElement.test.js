@@ -1,0 +1,69 @@
+// Mệnh (nạp âm) theo năm sinh âm lịch; từ chối câu bói toán, hợp tuổi, xem ngày.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const parser = require('../src/modules/chatbot/intentParserService');
+const { NAP_AM, napAmOf, cycleIndex } = require('../src/modules/chatbot/napAmData');
+const { describeElement, describeYear, FORTUNE_ANSWER } = require('../src/modules/chatbot/birthElementHandler');
+const { canChiName } = require('../src/modules/chatbot/zodiacHandler');
+const { askProfile } = require('./helpers.profileClan');
+
+const entitiesOf = (question) => {
+    const parsed = parser.parse(question);
+    assert.equal(parsed.intent, 'birth_element', question);
+    return parsed.entities;
+};
+
+test('bảng nạp âm: 30 mục, mỗi hành 6 mục, chữ cuối đúng hành, đúng mốc đã biết', () => {
+    assert.equal(NAP_AM.length, 30);
+    for (const hanh of ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ']) assert.equal(NAP_AM.filter((item) => item.hanh === hanh).length, 6, hanh);
+    for (const item of NAP_AM) assert.ok(item.napAm.endsWith(item.hanh), item.napAm);
+    const known = [[1984, 'Giáp Tý', 'Hải Trung Kim'], [1985, 'Ất Sửu', 'Hải Trung Kim'], [1990, 'Canh Ngọ', 'Lộ Bàng Thổ'], [1975, 'Ất Mão', 'Đại Khê Thủy'],
+        [2000, 'Canh Thìn', 'Bạch Lạp Kim'], [1983, 'Quý Hợi', 'Đại Hải Thủy'], [1924, 'Giáp Tý', 'Hải Trung Kim']];
+    for (const [year, name, napAm] of known) assert.deepEqual([canChiName(year), napAmOf(year).napAm], [name, napAm], year);
+    assert.equal(cycleIndex(3), 59);
+});
+
+test('nhận câu hỏi mệnh, có dấu và không dấu', () => {
+    for (const question of ['Tôi mệnh gì?', 'toi menh gi', 'Tôi mạng gì?', 'Tôi thuộc mệnh gì?', 'Mệnh của tôi là gì?', 'Tôi menh gì']) {
+        assert.equal(entitiesOf(question).person.self, true, question);
+    }
+    for (const question of ['Trần Thị Mai tuổi gì mệnh gì?', 'Trần Thị Mai mệnh gì, tuổi gì?', 'Trần Thị Mai sinh năm 1984 mệnh gì?', 'Nạp âm của Trần Thị Mai là gì?']) {
+        assert.equal(entitiesOf(question).person.names[0], 'Trần Thị Mai', question);
+    }
+    for (const question of ['Sinh năm 1984 là mệnh gì?', 'sinh nam 1984 la menh gi', '1984 là tuổi gì?', 'Người sinh năm 1984 tuổi con gì?']) {
+        assert.deepEqual(entitiesOf(question), { kind: 'year', year: 1984 }, question);
+    }
+});
+
+test('không cướp câu của ý định khác; "mang" không dấu không phải "mạng"', () => {
+    const others = ['Chú Nam tuổi con gì?', 'Chú Nam bao nhiêu tuổi?', 'Trong họ ai tuổi Thìn?', 'Ai sinh năm 1984?', 'Xem ngày giỗ ông Tổ', 'Giỗ ông Nam mang gì?', 'gio ong nam mang gi', 'Tết năm 2027 là ngày nào?'];
+    for (const question of others) assert.notEqual(parser.parse(question).intent, 'birth_element', question);
+});
+
+test('sinh trước Tết thuộc năm âm lịch trước; chỉ ghi năm thì nói có thể lệch; thiếu năm sinh thì nói thiếu', () => {
+    const person = (birth_date, birth_date_precision = 'exact') => ({ display_name: 'Trần Thị Mai', birth_date, birth_date_precision });
+    // Tết Giáp Tý là 02/02/1984.
+    assert.equal(describeElement(person('1984-02-02')), 'Trần Thị Mai sinh năm Giáp Tý (1984), mệnh Kim – Hải Trung Kim (vàng trong biển).');
+    assert.match(describeElement(person('1984-02-01')), /năm Quý Hợi \(1983\), mệnh Thủy – Đại Hải Thủy.*01\/02\/1984 còn trước Tết nên tính theo năm âm lịch 1983/);
+    assert.match(describeElement(person('1984-01-01', 'year')), /năm Giáp Tý \(1984\).*có thể lệch.*trước Tết năm 1984.*Quý Hợi \(1983\)/);
+    assert.match(describeElement(person('1984-01-01', 'approximate')), /sinh khoảng năm Giáp Tý/);
+    assert.match(describeElement(person(null)), /chưa ghi năm sinh của Trần Thị Mai/);
+    assert.match(describeElement(person('1984-05-05', 'unknown'), { self: true }), /chưa ghi năm sinh của bạn/);
+    assert.match(describeElement(person('1986-06-06')), /mệnh Hỏa – Lư Trung Hỏa/);
+    assert.match(describeYear(2025), /Phú Đăng Hỏa, còn gọi Phúc Đăng Hỏa \(lửa ngọn đèn\)/);
+});
+
+test('câu bói toán, hợp tuổi, xem ngày: từ chối, không nêu ai', async () => {
+    for (const question of ['Tôi hợp tuổi gì?', 'toi hop tuoi gi', 'Mệnh Kim hợp mệnh gì?', 'Tôi và Trần Thị Mai có hợp tuổi không?', 'Xem ngày cưới', 'Hôm nay ngày tốt không?', 'Xem bói cho tôi']) {
+        const { answer, people } = await askProfile(question);
+        assert.equal(answer, FORTUNE_ANSWER, question);
+        assert.deepEqual(people, []);
+    }
+});
+
+test('người bị ẩn: thành viên thường không biết năm sinh, mệnh; quản lý biết', async () => {
+    const member = await askProfile('Lê Thị Kín mệnh gì?');
+    assert.match(member.answer, /chưa tìm thấy/);
+    assert.doesNotMatch(JSON.stringify(member.payload), /Kín|1960|mệnh/);
+    assert.match((await askProfile('Lê Thị Kín mệnh gì?', { canSeeSensitive: true })).answer, /Lê Thị Kín sinh năm Canh Tý \(1960\), mệnh Thổ – Bích Thượng Thổ/);
+});

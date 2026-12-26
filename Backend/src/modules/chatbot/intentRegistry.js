@@ -21,6 +21,7 @@ const HANDLERS = {
     household: (ctx) => require('./householdHandler').handleHousehold(ctx), // nhà X có mấy người, gồm những ai
     age_list: (ctx) => require('./ageListHandler').handleAgeList(ctx), // ai trên 80 tuổi, ai tuổi Thìn, ai lớn tuổi hơn X
     zodiac: (ctx) => require('./zodiacHandler').handleZodiac(ctx), // X tuổi con gì
+    birth_element: (ctx) => require('./birthElementHandler').handleBirthElement(ctx), // X mệnh gì, sinh năm N mệnh gì; từ chối bói toán
     marriage_date: (ctx) => require('./marriageDateHandler').handleMarriageDate(ctx), // X cưới năm nào
     lunar_date: (ctx) => require('./lunarDateHandler').handleLunarDate(ctx), // đổi ngày âm/dương, Tết, ngày sinh âm
     member_list: (ctx) => require('./memberListHandler').handleMemberList(ctx), // quê quán, con nuôi, thọ nhất, độc thân

@@ -34,6 +34,8 @@ const GROUPS = {
     kin: makeGroup([...kinForms, ...extraKin], [...kinPlainForms, ...extraKin]),
     title: makeGroup(NAME_TITLES),
     marriage: makeGroup(['kết hôn', 'lập gia đình', 'có gia đình', 'cưới']),
+    // "mang" không dấu thường là "mang" ("giỗ ông mang gì"): chỉ nhận "mạng" khi gõ có dấu.
+    element: makeGroup(['mệnh', 'mạng', 'ngũ hành', 'nạp âm'], ['mệnh', 'ngũ hành', 'nạp âm']),
     occupation: makeGroup(['nghề nghiệp', 'công việc']),
     eldest: makeGroup(['lớn', 'lớn nhất', 'cả', 'đầu', 'đầu lòng', 'trưởng']),
     of: makeGroup(['của']),
