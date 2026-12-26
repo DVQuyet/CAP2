@@ -4,7 +4,7 @@ const { exportBookPdfMember } = require("../genealogy/bookPdf.controller");
 const memberController = require("./member.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
-const { passwordChangeRateLimit } = require("../../middleware/authRateLimit");
+const { passwordChangeRateLimit, contentCreateRateLimit, commentCreateRateLimit, chatSendRateLimit } = require("../../middleware/authRateLimit");
 
 // Member dashboard: role 3 (member), 2 (manager), 1 (admin) khi có person_id.
 router.get("/dashboard", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getDashboard);
@@ -19,7 +19,7 @@ router.put("/password", verifyToken, checkRole(["admin", "manager", "member"]), 
 router.post("/tree-edit-session", verifyToken, checkRole(["admin", "manager", "member"]), schemas.verifyTreeEditSession, memberController.verifyTreeEditSession);
 
 router.get("/chat", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getChatMessages);
-router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberChat, memberController.sendChatMessage);
+router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), chatSendRateLimit, schemas.memberChat, memberController.sendChatMessage);
 
 router.post("/reminders", verifyToken, checkRole(["manager", "member"]), schemas.createMemberReminder, memberController.createReminder);
 router.get("/tasks", verifyToken, checkRole(["member"]), memberController.getAssignedTasks);
@@ -27,17 +27,17 @@ router.get("/events", verifyToken, checkRole(["member"]), memberController.getAs
 router.patch("/tasks/:id/status", verifyToken, checkRole(["member"]), schemas.updateTaskStatus, memberController.updateTaskStatus);
 
 router.post("/content/profile", verifyToken, checkRole(["admin", "manager", "member"]), schemas.proposeProfile, memberController.proposeProfileUpdate);
-router.post("/content/post", verifyToken, checkRole(["admin", "manager", "member"]), schemas.postCreate, memberController.submitMaterial);
+router.post("/content/post", verifyToken, checkRole(["admin", "manager", "member"]), contentCreateRateLimit, schemas.postCreate, memberController.submitMaterial);
 
 // New Routes for General Posts & Submissions
 router.get("/posts/general", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getGeneralPosts);
 router.get("/posts/:id/comments", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getPostComments);
-router.post("/posts/:id/comments", verifyToken, checkRole(["admin", "manager", "member"]), schemas.postComment, memberController.addPostComment);
+router.post("/posts/:id/comments", verifyToken, checkRole(["admin", "manager", "member"]), commentCreateRateLimit, schemas.postComment, memberController.addPostComment);
 router.post("/posts/:id/like", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.togglePostLike);
 router.get("/submissions", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMySubmissions);
 router.get("/memories", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getFamilyMemories);
 router.get("/memories/reader-options", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMemoryReaderOptions);
-router.post("/memories", verifyToken, checkRole(["admin", "manager", "member"]), schemas.createFamilyMemory, memberController.createFamilyMemory);
+router.post("/memories", verifyToken, checkRole(["admin", "manager", "member"]), contentCreateRateLimit, schemas.createFamilyMemory, memberController.createFamilyMemory);
 router.patch("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.updateFamilyMemory, memberController.updateFamilyMemory);
 router.delete("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.deleteFamilyMemory);
 
