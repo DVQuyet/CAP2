@@ -15,7 +15,7 @@ const CLAN = 13;
 const run = async (user) => {
     createMockDb(async (sql) => {
         if (/^SELECT p.id FROM accounts a JOIN people p/.test(sql)) return [[{ id: OWN_ID }]];
-        if (/FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: CLAN }]];
     });
     const seen = [];
     const original = relationshipEngine.findRelationship;

@@ -18,7 +18,7 @@ test('/ask bỏ qua currentMemberId của người khác, tin lưu dùng hồ s�
         if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
         if (/^SELECT COALESCE\(p.id, ac.person_id\)/.test(sql)) return [[{ person_id: OWN_ID }]];
         if (/^SELECT p.id FROM accounts a JOIN people p/.test(sql)) return [[{ id: OWN_ID }]];
-        if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 13 }]];
         if (/FROM people p LEFT JOIN accounts a|FROM people p WHERE p.clan_id|FROM people WHERE clan_id = \? AND id IN/.test(sql)) return [[target]];
         if (/^INSERT INTO chatbot_messages/.test(sql)) return [{ insertId: 43 }];
     });

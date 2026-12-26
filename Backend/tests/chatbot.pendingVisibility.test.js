@@ -21,7 +21,7 @@ const family = (id, father, mother, visibility = 'public') => ({ id, clan_id: CL
 let people = PEOPLE;
 let secret = 'public';
 createMockDb(async (sql, params) => {
-    if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+    if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: CLAN }]];
     if (/INFORMATION_SCHEMA/.test(sql)) return [[]];
     if (/FROM people p WHERE p\.clan_id = \? AND \( p\.display_name LIKE/.test(sql)) return [people.filter((row) => row.display_name.includes(String(params[1]).replaceAll('%', '')))];
     if (/FROM people p LEFT JOIN accounts a/.test(sql)) return [people];

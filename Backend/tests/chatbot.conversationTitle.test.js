@@ -33,7 +33,7 @@ test('hỏi, đọc lịch sử, đọc tin nhắn không trả tiêu đề thô
         if (/FROM conversations/.test(sql)) return [[{ id: 5, account_id: 9, title: TITLE }]];
         if (/INFORMATION_SCHEMA\.TABLES/.test(sql)) return [[{ 1: 1 }]];
         if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [['id', 'conversation_id', 'clan_id', 'account_id', 'role', 'message', 'metadata'].map((name) => ({ COLUMN_NAME: name }))];
-        if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 51 }]];
         if (/FROM accounts a JOIN people p/.test(sql)) return [[{ id: 3 }]];
         return [[]];
     });

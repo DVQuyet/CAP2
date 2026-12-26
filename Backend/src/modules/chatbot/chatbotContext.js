@@ -1,6 +1,6 @@
-const db = require('../../config/db');
 const { isAdmin } = require('../../config/permissions');
 const { canSeeSensitiveRelations } = require('../genealogy/treeVisibility');
+const { getAccountContext } = require('../member/memberAccount.helpers');
 const { filterHistoryRows, createChatbotMetadataFilter } = require('./chatbotHistoryMetadata');
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { getTableColumns } = require('./chatbotHistoryStore');
@@ -16,27 +16,14 @@ const { runWithRequestMemo } = require('./requestMemo');
 const { runWithQuestion } = require('./text/nameMatch');
 const { normalizeTypingDetailed } = require('./typingNormalizer');
 
-async function canAccessClan(req, clanId, currentMemberId) {
-    const accountId = toPositiveId(req.user?.id || req.user?.account_id);
+// Họ hiện tại của tài khoản tính như module member (hồ sơ chính trước, liên kết sau): chuyển họ rồi thì liên kết cũ còn
+// active cũng không hỏi được họ cũ. Góc nhìn (currentMemberId) do resolveViewerPersonId kiểm.
+async function canAccessClan(req, clanId) {
     if (isAdmin(req.user)) return true;
+    const accountId = toPositiveId(req.user?.id || req.user?.account_id);
     if (!accountId) return false;
-
-    const [rows] = await db.query(
-        `
-        SELECT 1
-        FROM account_clans ac
-        WHERE ac.account_id = ?
-          AND ac.clan_id = ?
-          AND ac.status = 'active'
-        LIMIT 1
-        `,
-        [accountId, clanId]
-    );
-    if (rows.length) return true;
-
-    // Hồ sơ chính của tài khoản nằm trong họ là đủ quyền vào họ; góc nhìn (currentMemberId) đã do resolveViewerPersonId kiểm.
-    const [personRows] = await db.query('SELECT p.id FROM accounts a JOIN people p ON p.id = a.person_id WHERE a.id = ? AND p.clan_id = ? LIMIT 1', [accountId, clanId]);
-    return personRows.length > 0 && Boolean(currentMemberId);
+    const context = await getAccountContext(accountId);
+    return Boolean(context?.clan_id) && Number(context.clan_id) === Number(clanId);
 }
 
 async function loadChatbotContext({ clanId, currentMemberId, conversationId, message, user }) {

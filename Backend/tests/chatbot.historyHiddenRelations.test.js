@@ -29,7 +29,7 @@ function setup(visibility, messages = MESSAGES) {
         if (/INFORMATION_SCHEMA\.TABLES/.test(sql)) return [params[0] === 'chatbot_messages' ? [{ 1: 1 }] : []];
         if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
         if (/^SELECT COALESCE\(p.id, ac.person_id\)/.test(sql)) return [[{ person_id: 3 }]];
-        if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: CLAN }]];
         if (/FROM accounts a JOIN people p/.test(sql)) return [[{ id: 3 }]];
         if (/FROM people p LEFT JOIN accounts a/.test(sql)) return [PEOPLE];
         if (/^SELECT \* FROM families WHERE clan_id/.test(sql)) return [families];

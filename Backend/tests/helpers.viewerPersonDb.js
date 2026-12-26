@@ -16,6 +16,12 @@ const primaryOf = new Map();
 const setPrimary = (accountId, personId) => primaryOf.set(accountId, personId);
 
 const mockAccount = ({ missingTable = false } = {}) => createMockDb(async (sql, [first, clanId]) => {
+    // getAccountContext: họ hiện tại = họ của hồ sơ chính, không có thì họ của liên kết đang hoạt động.
+    if (/LEFT JOIN account_clans/.test(sql)) {
+        const primary = primaryOf.get(first);
+        const active = memberships.find(([accountId, , , state]) => accountId === first && state === 'active');
+        return [[{ account_id: first, clan_id: people.get(primary) || active?.[1] || null }]];
+    }
     const inClan = (personId) => people.get(personId) === clanId;
     if (/FROM accounts a JOIN people p/.test(sql)) {
         assert.match(sql, /WHERE a.id = \? AND p.clan_id = \?/);
@@ -37,7 +43,6 @@ const mockAccount = ({ missingTable = false } = {}) => createMockDb(async (sql, 
     if (/FROM account_clans/.test(sql)) {
         assert.match(sql, /WHERE ac.account_id = \? AND ac.clan_id = \? AND ac.status = 'active'/);
         const active = matching(memberships, 'active');
-        if (/^SELECT 1 /.test(sql)) return [active.length ? [{ 1: 1 }] : []];
         assert.match(sql, /JOIN people p ON p.id = ac.person_id AND p.clan_id = ac.clan_id/);
         return [active.filter((row) => inClan(row[2])).map((row) => ({ person_id: row[2] }))];
     }

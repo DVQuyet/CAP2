@@ -24,7 +24,7 @@ function mockClan({ viewerPersonId = own.id, messages = [] } = {}) {
         if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
         if (/^SELECT COALESCE\(p.id, ac.person_id\)/.test(sql)) return [[{ person_id: viewerPersonId }]];
         if (/^SELECT id, phone, email, address FROM people WHERE clan_id = \?/.test(sql)) return [[other, own]];
-        if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+        if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: CLAN }]];
         if (/FROM chatbot_messages m/.test(sql)) return [messages];
         return undefined;
     });

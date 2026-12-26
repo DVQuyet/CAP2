@@ -67,7 +67,7 @@ async function fakeQuery(rawSql, params = []) {
     const pref = preferenceQuery(sql, params);
     if (pref) return pref;
     if (has(/^(CREATE|ALTER|INSERT|UPDATE|DELETE)\b/i)) return [{ affectedRows: 1, insertId: 1 }];
-    if (has(/FROM account_clans/)) return [[{ 1: 1 }]];
+    if (has(/LEFT JOIN account_clans/)) return [[{ clan_id: clan.id }]];
     if (has(/INFORMATION_SCHEMA\.(TABLES|COLUMNS|STATISTICS)/i)) return [[]];
     if (has(/FROM clans WHERE id = \?/)) return [[clan]];
     if (has(/SELECT genealogy_policy FROM clans/)) return [[{ genealogy_policy: null }]];

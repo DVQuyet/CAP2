@@ -16,7 +16,7 @@ const COLUMNS = ['id', 'conversation_id', 'clan_id', 'account_id', 'current_memb
 const mockHistoryDb = (historyRows = []) => createMockDb(async (sql, params) => {
     if (/INFORMATION_SCHEMA\.TABLES/.test(sql)) return [[{ 1: 1 }]];
     if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
-    if (/FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+    if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 13 }]];
     // Hồ sơ chính của tài khoản 9 là người 5 (đọc từ accounts, không từ token).
     if (/FROM accounts a JOIN people p/.test(sql) && params[0] === 9 && params[1] === 13) return [[{ id: 5 }]];
     if (/^UPDATE chatbot_messages SET hidden_at/.test(sql)) return [{ affectedRows: 3 }];

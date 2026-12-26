@@ -38,7 +38,7 @@ const mockClan = () => createMockDb(async (sql, params) => {
     if (/INFORMATION_SCHEMA\.COLUMNS/.test(sql)) return [COLUMNS.map((name) => ({ COLUMN_NAME: name }))];
     if (/^SELECT COALESCE\(p.id, ac.person_id\)/.test(sql)) return [[{ person_id: 5 }]];
     if (/^SELECT p.id FROM accounts a JOIN people p/.test(sql)) return [[{ id: 5 }]];
-    if (/^SELECT 1 FROM account_clans/.test(sql)) return [[{ 1: 1 }]];
+    if (/LEFT JOIN account_clans/.test(sql)) return [[{ clan_id: 13 }]];
     if (/^SELECT \* FROM families WHERE clan_id/.test(sql)) return [families];
     if (/^SELECT \* FROM children WHERE family_id IN/.test(sql)) return [children];
     if (/FROM people p WHERE p\.clan_id = \? AND \( p\.display_name LIKE/.test(sql)) {
