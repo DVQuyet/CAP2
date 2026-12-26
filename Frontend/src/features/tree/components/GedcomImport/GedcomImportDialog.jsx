@@ -90,7 +90,7 @@ export default function GedcomImportDialog({ clanName, clanId, people, onClose, 
   const blockedMessage = step === 3 && unresolved ? t("remaining", { count: unresolved })
     : step === 4 && !ready ? t("noChanges") : null;
   const blockedId = blockedMessage ? "gedcom-import-blocked" : undefined;
-  const error = issue && t(`errors.${issue.key}`);
+  const error = issue && t(`errors.${issue.key}`, issue.values);
   return (
     <Modal open size="lg" className="gedcom-dialog" title={t("title")} description={clanName} closeLabel={t("close")}
       initialFocusRef={fileRef} dismissOnBackdrop={false} showClose={!busy} onClose={close}

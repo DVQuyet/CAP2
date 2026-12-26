@@ -1,4 +1,4 @@
-import { asArray, personSort, toInt } from "./treePersonUtils.js";
+import { asArray, personSort, steadySort, toInt } from "./treePersonUtils.js";
 import { findParentFamilyForChild, getFamiliesForPerson, hasDifferentSpouse, spouseIdsForPerson } from "./treeRelations.js";
 
 export const relationLabels = {
@@ -11,7 +11,7 @@ export const relationLabels = {
 export function relationCandidates(relation, selectedPerson, people, linkedIds = new Set(), families = []) {
   const selectedGeneration = toInt(selectedPerson?.generation, 1) || 1;
   const selectedId = Number(selectedPerson?.id);
-  return asArray(people)
+  const candidates = asArray(people)
     .filter((person) => Number(person.id) !== selectedId)
     .filter((person) => {
       const personId = Number(person.id);
@@ -24,8 +24,9 @@ export function relationCandidates(relation, selectedPerson, people, linkedIds =
         return !selectedPerson?.gender || !person.gender || Number(person.gender) !== Number(selectedPerson.gender);
       }
       return true;
-    })
-    .sort((a, b) => {
+    });
+  // steadySort: phép so có thể không bắc cầu khi thiếu ngày sinh, sort thường cho thứ tự tùy trình duyệt.
+  return steadySort(candidates, (a, b) => {
       const linkedDiff = Number(linkedIds.has(Number(b.id))) - Number(linkedIds.has(Number(a.id)));
       if (linkedDiff) return linkedDiff;
       if (relation === "spouse") {
@@ -46,7 +47,7 @@ export function relationCandidates(relation, selectedPerson, people, linkedIds =
         if (genDiff) return genDiff;
       }
       return personSort(a, b);
-    });
+  });
 }
 
 export function relationLinkedIds(relation, selectedPerson, families, childRows) {

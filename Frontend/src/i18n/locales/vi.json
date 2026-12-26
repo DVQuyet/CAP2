@@ -2481,6 +2481,8 @@
         "extension": "Chọn tệp có đuôi .ged.",
         "size": "Tệp vượt quá 5 MiB.",
         "peopleLimit": "Tệp vượt giới hạn 5.000 người.",
+        "planLimit": "Dòng họ đã chạm giới hạn số người của gói đang dùng. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
+        "planLimitCount": "Dòng họ đã chạm giới hạn số người của gói: tối đa {{limit}} người, đang có {{current}} người. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
         "forbidden": "Bạn không có quyền nhập GEDCOM vào dòng họ này.",
         "encoding": "Tệp phải dùng mã hóa UTF-8 hợp lệ.",
         "version": "Phiên bản được hỗ trợ là GEDCOM 5.5.1.",
@@ -4242,6 +4244,13 @@
     "allBranches": "Toàn bộ dòng họ",
     "optionLabel": "{{name}} (đời {{generation}})",
     "livingOnly": "Chỉ người còn sống",
+    "generationRange": "Khoảng đời",
+    "generationFrom": "Từ đời",
+    "generationTo": "Đến đời",
+    "rangeErrors": {
+      "invalid": "Đời phải là số nguyên từ 1 đến {{max}}.",
+      "order": "\"Từ đời\" không được lớn hơn \"Đến đời\"."
+    },
     "pdf": "Tải PDF",
     "pdfBusy": "Đang tạo PDF...",
     "pdfHint": "Tải file PDF sổ gia phả (đã nhúng font tiếng Việt) theo bộ lọc hiện tại",

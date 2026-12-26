@@ -17,7 +17,7 @@ function MemberDetails({ member, ai, t }) {
         <label>
           {t("tree.genealogyAi.status")}
           <select
-            value={member.is_living || "0"}
+            value={member.is_living || ""}
             onChange={(event) => {
               const value = event.target.value;
               updateGenealogyAiDraftMember(member.temporary_id, {
@@ -27,6 +27,7 @@ function MemberDetails({ member, ai, t }) {
             }}
             disabled={genealogyAiSaving || genealogyAiExistingMatches.has(member.temporary_id)}
           >
+            <option value="">{t("tree.historical.livingUnknown")}</option>
             <option value="1">{t("tree.inspector.fields.statusOptions.living")}</option>
             <option value="0">{t("tree.inspector.fields.statusOptions.deceased")}</option>
           </select>

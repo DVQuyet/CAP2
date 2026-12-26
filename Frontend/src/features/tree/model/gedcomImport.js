@@ -78,6 +78,7 @@ const errorKeys = {
   IDEMPOTENCY_CONFLICT: "conflict",
   FILE_LIMIT: "size",
   PEOPLE_LIMIT: "peopleLimit",
+  PERSON_LIMIT_REACHED: "planLimit",
   ENCODING: "encoding",
   VERSION: "version",
   SYNTAX: "structure",
@@ -89,9 +90,19 @@ const errorKeys = {
   UPLOAD: "upload",
 };
 
+// Dòng họ chạm giới hạn số người của gói (máy chủ trả 409). Có số thì đưa vào câu, không có thì dùng câu chung.
+function planLimitIssue(error) {
+  const billing = error.billing || error.data?.billing || error.data || {};
+  const limit = Number(billing.person_limit);
+  const current = Number(billing.current_people);
+  const counted = billing.person_limit != null && billing.current_people != null && Number.isFinite(limit) && Number.isFinite(current);
+  return counted ? { key: "planLimitCount", values: { limit, current }, recovery: "edit" } : { key: "planLimit", recovery: "edit" };
+}
+
 export function classifyImportError(error, phase) {
   const { status, code, data } = error || {};
   const line = data?.line;
+  if ((code || data?.code) === "PERSON_LIMIT_REACHED") return planLimitIssue(error);
   if (status === 401 || status === 403) return { key: "forbidden", recovery: "close" };
   const key = Object.hasOwn(errorKeys, code) ? errorKeys[code] : null;
   if (phase === "commit" && (!status || status >= 500)) return { key: "unknown", recovery: "replay" };
