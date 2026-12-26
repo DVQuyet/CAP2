@@ -82,7 +82,7 @@ Frontend/src/features/ai-chat/components/
   TypingIndicator.jsx
   SuggestionChips.jsx
   RelationshipCard.jsx
-  FamilyPathVisualizer.jsx
+  PersonTrail.jsx
   VoiceInputButton.jsx
 ```
 

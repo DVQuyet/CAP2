@@ -9,6 +9,8 @@ test('nhận đúng loại danh sách; câu hỏi quê của một người gi�
         ['Trong họ có ai quê Hà Tĩnh?', 'hometown'],
         ['Ai là con nuôi trong họ?', 'adopted'],
         ['Ai thọ nhất?', 'longevity'],
+        ['Người thọ nhất dòng họ là ai?', 'longevity'],
+        ['nguoi song tho nhat trong ho la ai', 'longevity'],
         ['Trong họ ai chưa có vợ?', 'unmarried'],
     ];
     for (const [question, kind] of kinds) assert.strictEqual(parser.parse(question).entities.kind, kind, question);

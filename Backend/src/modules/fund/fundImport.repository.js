@@ -1,6 +1,10 @@
+const { raw } = require('mysql2');
 const db = require('../../config/db');
 
 const BATCH_SIZE = 250;
+
+// Ghi thời điểm bằng giây Unix: mysql2 đổi Date theo múi giờ máy chủ, có thể khác múi giờ phiên DB.
+const bindMoment = (value) => (value instanceof Date ? raw(`FROM_UNIXTIME(${Math.floor(value.getTime() / 1000)})`) : value);
 
 async function insertBatches(connection, sql, rows) {
     let count = 0;
@@ -21,7 +25,7 @@ async function insertFundRows({ income, expenses }) {
             income);
         const spent = await insertBatches(connection,
             'INSERT INTO event_costs (clan_id, amount, created_at, item_name, category) VALUES ?',
-            expenses);
+            expenses.map((row) => row.map(bindMoment)));
         await connection.commit();
         return received + spent;
     } catch (error) {

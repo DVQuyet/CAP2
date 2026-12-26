@@ -2,22 +2,12 @@
 // (quan hệ nhạy cảm không có trong đồ thị của thành viên thường); chỉ trả tên, năm sinh, tuổi.
 const relationshipEngine = require('./relationshipEngine');
 const { dateParts, birthYearOf } = require('./chatbotFormat');
-const { toNFC, stripAll } = require('./text/vietnameseText');
-const db = require('../../config/db');
+const { toNFC } = require('./text/vietnameseText');
+const { MAX_NAMES, label, listText } = require('./peopleListText');
+const { handleHometownList, describeByPlace } = require('./hometownHandler');
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 
-const MAX_NAMES = 30;
 const ADULT_AGE = 18;
-
-const label = (person) => {
-    const year = birthYearOf(person);
-    return `${relationshipEngine.personName(person)}${year ? ` (${year})` : ''}`;
-};
-
-function listText(people) {
-    const sorted = people.slice().sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999) || a.id - b.id);
-    const rest = sorted.length - MAX_NAMES;
-    return `${sorted.slice(0, MAX_NAMES).map(label).join(', ')}${rest > 0 ? ` và ${rest} người khác` : ''}`;
-}
 
 const lower = (value) => toNFC(String(value || '')).toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
 
@@ -28,16 +18,6 @@ function byInitial(people, letter) {
     const shown = key.toLocaleUpperCase('vi');
     if (!matched.length) return { answer: `Gia phả chưa ghi ai có tên bắt đầu bằng "${shown}".`, people: [] };
     return { answer: `Gia phả ghi ${matched.length} người có tên bắt đầu bằng "${shown}": ${listText(matched)}.`, people: matched };
-}
-
-// Người gõ không dấu ("ha tinh") thì so không dấu; gõ có dấu thì so đúng dấu.
-function byHometown(people, place) {
-    const typed = lower(place);
-    const plain = stripAll(typed) === typed;
-    const norm = (value) => (plain ? stripAll(lower(value)) : lower(value));
-    const matched = people.filter((person) => norm(person.hometown).includes(typed));
-    if (!matched.length) return { answer: `Gia phả chưa ghi ai có quê quán ở "${place}".`, people: [] };
-    return { answer: `Gia phả ghi ${matched.length} người có quê quán ở "${place}": ${listText(matched)}.`, people: matched };
 }
 
 function adoptedOf(graph) {
@@ -91,25 +71,17 @@ function unmarried(graph, gender, thisYear) {
 function describeMemberList(graph, entities, thisYear) {
     const people = [...graph.people.values()];
     if (entities.kind === 'initial') return byInitial(people, entities.letter);
-    if (entities.kind === 'hometown') return byHometown(people, entities.place);
+    if (entities.kind === 'hometown') return describeByPlace(people, entities.place);
     if (entities.kind === 'adopted') return adoptedOf(graph);
     if (entities.kind === 'longevity') return longevity(people, thisYear);
     return unmarried(graph, entities.gender, thisYear);
 }
 
-async function handleMemberList({ clanId, parsed }) {
+async function handleMemberList(ctx) {
+    const { clanId, parsed } = ctx;
+    if (parsed.entities.kind === 'hometown') return handleHometownList(ctx); // quê quán: đọc thêm một cột ngoài đồ thị
     const graph = await relationshipEngine.loadClanGraph(clanId);
-    // Đồ thị quan hệ không mang quê quán: đọc thêm cột đó, chỉ ghép vào người có trong đồ thị (đã bỏ người lưu trữ).
-    if (parsed.entities.kind === 'hometown') {
-        const ids = [...graph.people.keys()];
-        const [rows] = ids.length
-            ? await db.query(`SELECT id, hometown FROM people WHERE clan_id = ? AND id IN (${ids.map(() => '?').join(',')})`, [clanId, ...ids])
-            : [[]];
-        const hometowns = new Map(rows.map((row) => [Number(row.id), row.hometown]));
-        const people = new Map([...graph.people].map(([id, person]) => [id, { ...person, hometown: hometowns.get(Number(id)) }]));
-        return reply(parsed, describeMemberList({ ...graph, people }, parsed.entities, new Date().getFullYear()));
-    }
-    return reply(parsed, describeMemberList(graph, parsed.entities, new Date().getFullYear()));
+    return reply(parsed, describeMemberList(graph, parsed.entities, vietnamParts().year));
 }
 
 function reply(parsed, result) {

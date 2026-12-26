@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  buildContextualSuggestions,
   countUnreadAssistantMessages,
   getLatestAssistantAnnouncement,
   isNearBottom,
@@ -36,35 +35,6 @@ test("prepareMessagesForRetry bỏ bong bóng lỗi cũ và không lặp câu h�
 
   const different = prepareMessagesForRetry(list, "e1", "Câu hỏi khác");
   assert.equal(different.appendUserMessage, true);
-});
-
-test("buildContextualSuggestions ưu tiên API, loại câu vừa hỏi, sinh gợi ý theo người đang nói tới khi API trống", () => {
-  const t = (key, vars) => (vars?.name ? `${key}:${vars.name}` : key);
-  const fromApi = buildContextualSuggestions({
-    apiSuggestions: ["Ông nội tôi là ai?", { id: "s2", text: "Cha của ông Khải là ai?", hint: "đời 2" }],
-    messages: [{ role: "user", content: "Ông nội tôi là ai?" }],
-    ready: true,
-    t,
-  });
-  assert.deepEqual(fromApi.map((s) => s.text), ["Cha của ông Khải là ai?"]);
-
-  const contextual = buildContextualSuggestions({
-    apiSuggestions: [],
-    messages: [
-      { role: "user", content: "Ông Khải là gì của tôi?" },
-      { role: "assistant", content: "Ông nội", metadata: { targetPerson: { name: "Nguyễn Văn Khải" } } },
-    ],
-    ready: true,
-    t,
-  });
-  assert.deepEqual(contextual.map((s) => s.text), [
-    "aiChat.suggestPersonBirth:Nguyễn Văn Khải",
-    "aiChat.suggestPersonChildren:Nguyễn Văn Khải",
-    "aiChat.suggestPersonParents:Nguyễn Văn Khải",
-  ]);
-
-  assert.deepEqual(buildContextualSuggestions({ apiSuggestions: [], messages: [], ready: true, t }), []);
-  assert.deepEqual(buildContextualSuggestions({ apiSuggestions: ["A"], messages: [], ready: true, needsPersonSelection: true, t }), []);
 });
 
 test("countUnreadAssistantMessages và getLatestAssistantAnnouncement", () => {

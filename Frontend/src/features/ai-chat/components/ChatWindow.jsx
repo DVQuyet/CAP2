@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
-import { getStoredUser } from "../../../shared/utils/auth";
 import useSlowLoading from "../../../shared/hooks/useSlowLoading";
-import { buildTreeFocusUrl, isTreePath, TREE_FOCUS_EVENT } from "../../tree/utils/treeFocusParams";
-import { buildContextualSuggestions, getLatestAssistantAnnouncement } from "../model/chatUx.js";
+import { getChoiceLabel, getMessageText } from "../model/chatMessage.js";
+import { getLatestAssistantAnnouncement } from "../model/chatUx.js";
+import { buildContextualSuggestions, buildWelcomeSuggestions } from "../model/followUps.js";
 import useChatAutoScroll from "../hooks/useChatAutoScroll";
 import useChatConversation from "../hooks/useChatConversation";
 import useOnlineStatus from "../hooks/useOnlineStatus";
-import useVisualViewport, { FULLSCREEN_QUERY } from "../hooks/useVisualViewport";
+import useOpenOnTree from "../hooks/useOpenOnTree";
+import useVisualViewport from "../hooks/useVisualViewport";
 import ChatComposer from "./ChatComposer";
 import ChatStatusBanners from "./ChatStatusBanners";
 import MessageBubble from "./MessageBubble";
@@ -17,6 +17,9 @@ import TypingIndicator from "./TypingIndicator";
 
 const MAX_RENDERED_MESSAGES = 120;
 const COLD_START_DELAY_MS = 5000;
+
+// Màn cảm ứng: tự đặt con trỏ vào ô nhập sẽ bật bàn phím ảo che mất câu trả lời, nên chỉ làm trên máy có chuột.
+const hasFinePointer = () => window.matchMedia?.("(pointer: fine)").matches ?? true;
 
 function ChatHeader({ hasMessages, confirmClear, onToggleClear, onClose }) {
   const { t } = useTranslation();
@@ -34,19 +37,18 @@ function ChatHeader({ hasMessages, confirmClear, onToggleClear, onClose }) {
   );
 }
 
-function ChatWelcome({ onPick }) {
+function ChatWelcome({ examples, onPick }) {
   const { t } = useTranslation();
-  const examples = [t("aiChat.example1"), t("aiChat.example2"), t("aiChat.example3")];
   return (
     <div className="ai-welcome">
       <span className="ai-welcome-icon" aria-hidden="true"><span className="material-symbols-outlined">forum</span></span>
       <h3>{t("aiChat.welcomeTitle")}</h3>
       <p>{t("aiChat.welcomeBody")}</p>
       <div className="ai-welcome-examples">
-        {examples.map((question) => (
-          <button key={question} type="button" className="ui-chip ui-chip--block" onClick={() => onPick(question)}>
+        {examples.map(({ id, text, ask }) => (
+          <button key={id} type="button" className="ui-chip ui-chip--block" onClick={() => onPick(ask || text)}>
             <span className="material-symbols-outlined ui-chip__icon" aria-hidden="true">chat_bubble</span>
-            <span className="ui-chip__label">{question}</span>
+            <span className="ui-chip__label">{text}</span>
           </button>
         ))}
       </div>
@@ -54,7 +56,7 @@ function ChatWelcome({ onPick }) {
   );
 }
 
-function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, messages, loading, coldStart, showScrollLatest, unreadCount, onScrollLatest, onPick, onCandidatePick, onRetry, onViewOnTree }) {
+function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, welcomeExamples, messages, currentMemberId, loading, coldStart, showScrollLatest, unreadCount, onScrollLatest, onPick, onCandidatePick, onRetry, onViewOnTree }) {
   const { t } = useTranslation();
   const liveAnnouncement = useMemo(() => getLatestAssistantAnnouncement(messages), [messages]);
   const scrollLabel = unreadCount > 0 ? t("aiChat.scrollToLatestUnread", { count: unreadCount }) : t("aiChat.scrollToLatest");
@@ -62,9 +64,13 @@ function ChatMessagesPane({ listRef, onScroll, bannersProps, showWelcome, messag
     <div className="ai-chat-body">
       <ChatStatusBanners {...bannersProps} />
       <div className="ai-chat-messages" ref={listRef} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">
-        {showWelcome ? <ChatWelcome onPick={onPick} /> : null}
-        {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} loading={loading} onCandidatePick={onCandidatePick} onRetry={onRetry} onViewOnTree={onViewOnTree} />
+        {showWelcome ? <ChatWelcome examples={welcomeExamples} onPick={onPick} /> : null}
+        {messages.map((message, index) => (
+          <MessageBubble
+            key={message.id} message={message} currentMemberId={currentMemberId} loading={loading} isLatest={index === messages.length - 1}
+            answeredText={messages[index + 1]?.role === "user" ? getMessageText(messages[index + 1]) : ""}
+            onCandidatePick={onCandidatePick} onRetry={onRetry} onViewOnTree={onViewOnTree}
+          />
         ))}
         {loading ? <TypingIndicator /> : null}
         {loading && coldStart ? (
@@ -91,11 +97,10 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
   const beforeSendRef = useRef(null);
   const [input, setInput] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
   const isOnline = useOnlineStatus();
   const ready = Boolean(context?.clanId);
   const needsPersonSelection = Boolean(context?.clanId && !context?.currentMemberId);
+  const handleViewOnTree = useOpenOnTree(onClose);
   useVisualViewport(windowRef);
 
   const onBeforeSend = useCallback(() => beforeSendRef.current?.(), []);
@@ -104,27 +109,26 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
   const renderedMessages = useMemo(() => chat.messages.slice(Math.max(chat.messages.length - MAX_RENDERED_MESSAGES, 0)), [chat.messages]);
   const { showScrollLatest, unreadCount, handleScroll, scrollToLatest, markUserInteracted } = useChatAutoScroll(listRef, renderedMessages, chat.loading);
   useEffect(() => { beforeSendRef.current = markUserInteracted; }, [markUserInteracted]);
-  useEffect(() => { if (ready && !chat.loading && !needsPersonSelection) inputRef.current?.focus(); }, [ready, chat.loading, needsPersonSelection]);
+  useEffect(() => {
+    if (ready && !needsPersonSelection && hasFinePointer()) inputRef.current?.focus();
+    else windowRef.current?.focus();
+  }, [ready, needsPersonSelection]);
 
   const suggestions = useMemo(() => buildContextualSuggestions({ apiSuggestions: chat.apiSuggestions, messages: chat.messages, ready, needsPersonSelection, t }), [chat.apiSuggestions, chat.messages, ready, needsPersonSelection, t]);
   const lastFailed = useMemo(() => [...chat.messages].reverse().find((item) => item.retryText) || null, [chat.messages]);
+  const welcomeExamples = useMemo(() => buildWelcomeSuggestions({ apiSuggestions: chat.apiSuggestions, t }), [chat.apiSuggestions, t]);
   const handleSend = (text = input, extra = {}, retryId = null) => {
     const trimmed = String(text || "").trim();
-    if (!trimmed) return;
-    if (text === input) setInput("");
+    if (!trimmed || chat.loading) return; // đang chờ trả lời: giữ nguyên chữ trong ô nhập
+    const typed = text === input;
+    if (typed) setInput("");
+    if (typed || hasFinePointer()) inputRef.current?.focus();
+    else windowRef.current?.focus({ preventScroll: true }); // nút vừa bấm sắp biến mất, giữ focus trong khung
     chat.sendMessage(trimmed, extra, retryId);
   };
-  const handleViewOnTree = (personIds, pathIds = []) => {
-    const url = buildTreeFocusUrl(getStoredUser()?.role, personIds, pathIds);
-    if (!url) return;
-    if (isTreePath(location.pathname) && url.startsWith(location.pathname)) {
-      window.dispatchEvent(new CustomEvent(TREE_FOCUS_EVENT, { detail: { focus: personIds[0], highlight: personIds, path: pathIds } }));
-    } else navigate(url);
-    if (window.matchMedia?.(FULLSCREEN_QUERY).matches) onClose?.();
-  };
   const handleCandidatePick = (candidate) => {
-    const label = candidate.label || candidate.description || `${candidate.name}${candidate.generation ? t("aiChat.generationParen", { n: candidate.generation }) : ""}`;
-    handleSend(t("aiChat.pickLabel", { label }), { clarificationChoice: candidate.id });
+    if (candidate.askName) handleSend(t("aiChat.askWho", { name: candidate.askName, lng: "vi" }));
+    else handleSend(t("aiChat.pickLabel", { label: getChoiceLabel(candidate, t) }), { clarificationChoice: candidate.id });
   };
   const handleTranscript = (transcript, errorMessage) => {
     if (errorMessage) chat.addAssistantNotice(errorMessage);
@@ -138,11 +142,11 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
   };
 
   return (
-    <section ref={windowRef} className="ai-chat-window" role="dialog" aria-label={t("aiChat.windowLabel")} onKeyDown={handleKeyDown}>
+    <section ref={windowRef} tabIndex={-1} className="ai-chat-window" role="dialog" aria-label={t("aiChat.windowLabel")} onKeyDown={handleKeyDown}>
       <ChatHeader hasMessages={chat.messages.length > 0} confirmClear={confirmClear} onToggleClear={() => { chat.setClearError(""); setConfirmClear((value) => !value); }} onClose={onClose} />
       <ChatMessagesPane
         listRef={listRef} onScroll={handleScroll} showWelcome={ready && !contextLoading && !needsPersonSelection && chat.messages.length === 0 && !chat.loading}
-        messages={renderedMessages} loading={chat.loading} coldStart={coldStart} showScrollLatest={showScrollLatest} unreadCount={unreadCount}
+        welcomeExamples={welcomeExamples} messages={renderedMessages} currentMemberId={context?.currentMemberId} loading={chat.loading} coldStart={coldStart} showScrollLatest={showScrollLatest} unreadCount={unreadCount}
         onScrollLatest={() => scrollToLatest(false)} onPick={(question) => handleSend(question)} onCandidatePick={handleCandidatePick}
         onRetry={(text, extra, id) => handleSend(text, extra || {}, id)} onViewOnTree={handleViewOnTree}
         bannersProps={{

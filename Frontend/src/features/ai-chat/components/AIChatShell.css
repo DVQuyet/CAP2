@@ -75,6 +75,11 @@
   animation: ai-chat-pop 0.18s ease-out;
 }
 
+/* Trên máy cảm ứng, focus vào khung khi mở (không bật bàn phím ảo), nên không vẽ viền focus quanh cả khung. */
+.ai-chat-window:focus {
+  outline: none;
+}
+
 @keyframes ai-chat-pop {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -213,26 +218,13 @@
   }
 }
 
-@media (max-width: 760px) {
-  body:has(.fte-mobileTreeBar) .ai-chat-widget {
-    right: max(16px, env(safe-area-inset-right));
-    --ai-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-
-  body:has(.fte-mobileTreeBar) .ai-chat-window {
-    --ai-window-bottom: calc(var(--ai-bottom) + 68px);
-    height: min(62dvh, 560px);
-  }
-}
-
 /* Điện thoại và màn hình thấp, kể cả khi xoay ngang. */
 @media (max-width: 480px), (max-height: 500px) {
   body:not(:has(.notification-panel)) .ai-chat-widget.is-open {
     z-index: var(--z-chat-fullscreen);
   }
 
-  .ai-chat-widget .ai-chat-window,
-  body:has(.fte-mobileTreeBar) .ai-chat-widget .ai-chat-window {
+  .ai-chat-widget .ai-chat-window {
     inset: var(--ai-vv-top, 0px) 0 auto;
     width: 100%;
     height: var(--ai-vvh, 100dvh);

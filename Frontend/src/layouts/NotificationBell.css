@@ -88,12 +88,6 @@
   padding: 0.35rem;
 }
 
-.notification-empty {
-  padding: 1.4rem 1rem;
-  color: rgba(255, 255, 255, 0.68);
-  text-align: center;
-}
-
 .notification-item {
   width: 100%;
   display: grid;

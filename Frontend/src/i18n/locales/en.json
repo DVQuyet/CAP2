@@ -170,7 +170,7 @@
     "session": "Session: {{date}}",
     "systemAdmin": "System administrator",
     "clanManager": "Clan manager",
-    "familyMember": "Family member",
+    "familyMember": "Clan member",
     "collapse": "Collapse",
     "expand": "Expand",
     "collapseMenu": "Collapse menu",
@@ -221,6 +221,7 @@
       "overview": "Overview",
       "genealogy": "Genealogy",
       "familyTree": "Family tree",
+      "stats": "Statistics",
       "events": "Events",
       "calendar": "Calendar",
       "accounts": "Accounts",
@@ -236,7 +237,7 @@
         "clans": "Clans",
         "users": "Users",
         "website": "Website",
-        "family": "Family",
+        "family": "Clan",
         "people": "People",
         "community": "Community",
         "money": "Fund and plan"
@@ -516,7 +517,7 @@
     "viewToggleAria": "Choose view mode",
     "originalLunarDeath": "Original lunar death date",
     "draftAnnouncement": "Draft an announcement for this event",
-    "anniversaryLunarYear": "Lunar anniversary this year",
+    "anniversaryLunarYear": "Lunar death anniversary this year",
     "birthdayLunarYear": "Lunar birthday this year",
     "creator": "Created by",
     "form": {
@@ -859,10 +860,10 @@
   },
   "timeCapsule": {
     "loadMore": "Load more memories",
-    "title": "Family memories",
+    "title": "Clan memories",
     "heroDescription": "Preserve stories, photos, videos, and audio from your clan. Member memories wait for clan manager approval before being published.",
-    "defaultMemoryTitle": "Family memory",
-    "defaultAuthor": "Family member",
+    "defaultMemoryTitle": "Clan memory",
+    "defaultAuthor": "Clan member",
     "notUpdated": "Not updated",
     "openAttachment": "Open attachment",
     "readerCount": "{{count}} readers",
@@ -880,7 +881,7 @@
       "private": "Only me"
     },
     "errors": {
-      "loadMemories": "Unable to load family memories.",
+      "loadMemories": "Unable to load clan memories.",
       "uploadMemory": "Unable to upload the memory file.",
       "cameraUnsupported": "This browser or device does not support direct camera/microphone capture.",
       "cameraOpen": "Unable to open the camera. Check browser camera/microphone permissions.",
@@ -893,13 +894,13 @@
       "microphoneOpen": "Unable to open the microphone. Check browser microphone permissions.",
       "emptySubmit": "Enter content or upload a photo, video, or audio file.",
       "selectReader": "Select at least one reader for this memory.",
-      "submitMemory": "Unable to submit the family memory.",
+      "submitMemory": "Unable to submit the clan memory.",
       "deleteMemory": "Could not delete the memory.",
       "updateMemory": "Could not update the memory."
     },
     "messages": {
       "uploaded": "The memory file was saved to the database. You can submit the memory for review.",
-      "submitted": "Family memory submitted.",
+      "submitted": "Clan memory submitted.",
       "confirmDelete": "Are you sure you want to delete this memory?",
       "savedAwaitingReview": "The memory was saved and is waiting for the clan manager to approve it again."
     },
@@ -990,8 +991,8 @@
       "endedEvents": "{{count}} ended events"
     },
     "member": {
-      "title": "Family events",
-      "description": "Track family events and assigned tasks."
+      "title": "Clan events",
+      "description": "Track clan events and assigned tasks."
     },
     "status": {
       "assigned": "Assigned",
@@ -1109,7 +1110,7 @@
     "placeholders": {
       "searchEvents": "Search events...",
       "aiPrompt": "Suggest missing tasks for this event",
-      "aiPromptHint": "Enter AI prompt (e.g., 'Add logistics for anniversary')",
+      "aiPromptHint": "Enter AI prompt (e.g., 'Add logistics for the death anniversary')",
       "selectAssignee": "Select assignee",
       "peopleSelected": "{{count}} people selected",
       "searchByNameId": "Search by name or ID",
@@ -1124,7 +1125,7 @@
       "noArchivedFound": "No archived events found.",
       "addEventHelp": "Initialize a new event to manage tasks.",
       "manageEventHelp": "Track the event, generate AI suggestions, and assign work to members.",
-      "eventTitleExample": "e.g., Nguyen Family Anniversary",
+      "eventTitleExample": "e.g., Nguyen Clan Ancestor's Death Anniversary",
       "eventDescriptionHint": "Briefly describe the purpose or notes for this event...",
       "aiTaskCount": "Task Count",
       "aiMaxNotice": "Max 20 tasks",
@@ -1142,7 +1143,7 @@
       "noAiTasks": "No AI suggestions yet.",
       "aiCreateHelp": "Describe the event so AI can draft event details and preparation tasks.",
       "aiPromptLabel": "Request details",
-      "aiPromptCreateExample": "Example: Create a family anniversary event in August at the clan house",
+      "aiPromptCreateExample": "Example: Create an ancestor's death anniversary event in August at the ancestral hall",
       "aiTaskCountLabel": "Number of AI task suggestions",
       "listening": "Listening...",
       "noTasks": "No tasks yet.",
@@ -1630,6 +1631,15 @@
       "clanNotConnected": "Account not associated with any clan.",
       "viewTree": "View Family Tree",
       "updateProfile": "Update Profile",
+      "upcoming": {
+        "title": "Upcoming death anniversaries and birthdays",
+        "subtitle": "In the next 30 days, from the birth and death dates recorded in the family tree.",
+        "viewCalendar": "Open calendar",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "inDays": "In {{count}} days",
+        "lunar": "{{date}} lunar"
+      },
       "stats": {
         "treeMembers": "Clan Members",
         "generations": "Generations Recorded",
@@ -2022,7 +2032,7 @@
           "clanNamePlaceholder": "e.g., Smith Family",
           "history": "Clan History",
           "historyPlaceholder": "Enter clan description/history if any",
-          "hallAddress": "Clan Hall Address",
+          "hallAddress": "Ancestral Hall Address",
           "hallAddressPlaceholder": "Enter address if any",
           "managerSection": {
             "title": "Assigned Manager Account",
@@ -2631,8 +2641,8 @@
       "notes": "Notes",
       "relationshipType": "Relationship type",
       "relationshipOptions": {
-        "parentChild": "Cha/mẹ - Con / Parent - Child (parent_child)",
-        "spouse": "Vợ/chồng / Spouse (spouse)"
+        "parentChild": "Parent - Child",
+        "spouse": "Spouse"
       },
       "parent": "Parent",
       "child": "Child",
@@ -2671,12 +2681,12 @@
     },
     "viewMode": {
       "title": "Tree view",
-      "wholeClan": "Whole family",
+      "wholeClan": "Whole clan",
       "wholeClanHint": "Clears the person filter; collapsed branches stay collapsed",
       "byPerson": "Around one person",
       "byPersonHint": "Their ancestors, descendants and spouses",
       "byPersonChip": "Around: {{name}}",
-      "backToWhole": "Back to whole family",
+      "backToWhole": "Back to whole clan",
       "noMatch": "No one matches. Try fewer letters.",
       "rootPlaceholder": "Type a name or generation to filter"
     },
@@ -2928,152 +2938,152 @@
       "childWith": "Child with",
       "chooseUnion": "— Choose a union —",
       "chooseUnionHint": "Choose which union this child belongs to.",
-      "withSpouse": "Với {{name}} ({{status}}){{rank}}",
-      "rankSuffix": " · thứ {{count}}",
+      "withSpouse": "With {{name}} ({{status}}){{rank}}",
+      "rankSuffix": " · no. {{count}}",
       "unknownMother": "Mother unknown",
       "unknownFather": "Father unknown",
       "childType": "Child type",
       "childTypes": {
-        "biological": "Con ruột",
-        "adopted": "Con nuôi",
-        "heir": "Con thừa tự",
-        "step": "Con riêng",
-        "foster": "Con nuôi dưỡng",
-        "unknown": "Không rõ"
+        "biological": "Biological child",
+        "adopted": "Adopted child",
+        "heir": "Ritual heir (thừa tự)",
+        "step": "Stepchild",
+        "foster": "Foster child",
+        "unknown": "Unknown"
       },
       "unionType": "Union type",
       "unionTypes": {
-        "marriage": "Hôn nhân",
-        "concubine": "Vợ lẽ / thiếp",
-        "cohabitation": "Chung sống không đăng ký",
-        "unknown": "Không rõ"
+        "marriage": "Marriage",
+        "concubine": "Secondary wife / concubine",
+        "cohabitation": "Unregistered cohabitation",
+        "unknown": "Unknown"
       },
       "relationshipStatus": "Status",
       "statuses": {
-        "active": "đang chung sống",
-        "widowed": "góa",
-        "divorced": "đã ly hôn",
-        "separated": "ly thân",
-        "annulled": "đã hủy",
-        "unknown": "không rõ"
+        "active": "together",
+        "widowed": "widowed",
+        "divorced": "divorced",
+        "separated": "separated",
+        "annulled": "annulled",
+        "unknown": "unknown"
       },
       "parentType": "Parent type",
       "parentTypes": {
-        "biological": "Cha/mẹ ruột",
-        "adopted": "Cha/mẹ nuôi",
-        "heir": "Nhận làm con thừa tự"
+        "biological": "Biological parent",
+        "adopted": "Adoptive parent",
+        "heir": "Took the child as ritual heir (thừa tự)"
       }
     },
     "relationPreview": {
-      "checking": "Đang kiểm tra quan hệ...",
-      "ok": "Quan hệ hợp lệ.",
-      "needsReason": " (cần lý do và nguồn khi lưu)",
-      "generationChanges": "Đời sẽ được cập nhật cho {{count}} người: {{list}}"
+      "checking": "Checking the relationship...",
+      "ok": "The relationship is valid.",
+      "needsReason": " (a reason and source are required when saving)",
+      "generationChanges": "Generation will be updated for {{count}} people: {{list}}"
     },
     "historical": {
-      "precision": "Độ chính xác",
+      "precision": "Date precision",
       "precisions": {
-        "exact": "Đủ ngày",
-        "month": "Tháng/năm",
-        "year": "Chỉ năm",
-        "approximate": "Ước lượng",
-        "unknown": "Không rõ"
+        "exact": "Full date",
+        "month": "Month/year",
+        "year": "Year only",
+        "approximate": "Approximate",
+        "unknown": "Unknown"
       },
-      "calendar": "Lịch",
+      "calendar": "Calendar",
       "calendars": {
-        "solar": "Dương lịch",
-        "lunar": "Âm lịch"
+        "solar": "Solar",
+        "lunar": "Lunar"
       },
-      "leapMonth": "Tháng nhuận",
-      "yearPlaceholder": "Năm",
-      "approximateHint": "Ước lượng ±5 năm; mâu thuẫn ngày tháng chỉ yêu cầu xác nhận.",
-      "livingUnknown": "Không rõ",
-      "deathAnniversary": "Ngày giỗ (âm lịch, dd/mm)",
-      "useSuggestedAnniversary": "Dùng {{value}} theo ngày mất",
-      "source": "Nguồn dữ liệu",
-      "sourceNote": "Ghi chú nguồn",
-      "sourceNotePlaceholder": "Ví dụ: Gia phả chữ Hán, trang 12",
+      "leapMonth": "Leap month",
+      "yearPlaceholder": "Year",
+      "approximateHint": "Approximate within ±5 years; conflicting dates only ask for confirmation.",
+      "livingUnknown": "Unknown",
+      "deathAnniversary": "Death anniversary (lunar, dd/mm)",
+      "useSuggestedAnniversary": "Use {{value}} from the death date",
+      "source": "Data source",
+      "sourceNote": "Source note",
+      "sourceNotePlaceholder": "Example: Genealogy in Chinese characters, page 12",
       "sources": {
-        "none": "Chưa ghi",
-        "direct": "Gia đình xác nhận",
-        "paper_genealogy": "Gia phả giấy",
-        "document": "Giấy tờ",
-        "oral": "Lời kể",
-        "unknown": "Không rõ"
+        "none": "Not recorded",
+        "direct": "Confirmed by the family",
+        "paper_genealogy": "Paper genealogy",
+        "document": "Papers or documents",
+        "oral": "Oral account",
+        "unknown": "Unknown"
       },
       "errors": {
-        "invalidYear": "Năm không hợp lệ.",
-        "invalidLunarDate": "Ngày âm lịch không hợp lệ.",
-        "invalidLeapMonth": "Năm này không có tháng nhuận đó.",
-        "invalidDate": "Ngày không hợp lệ."
+        "invalidYear": "Invalid year.",
+        "invalidLunarDate": "Invalid lunar date.",
+        "invalidLeapMonth": "This year does not have that leap month.",
+        "invalidDate": "Invalid date."
       }
     },
     "reference": {
-      "goTo": "Đến vị trí chính của {{name}}",
+      "goTo": "Go to the main position of {{name}}",
       "types": {
-        "adopted": "Con nuôi · xem vị trí chính",
-        "heir": "Con thừa tự · xem vị trí chính",
-        "step": "Con riêng · xem vị trí chính",
-        "foster": "Con nuôi dưỡng · xem vị trí chính",
-        "elsewhere": "Ở nhánh khác · xem vị trí chính"
+        "adopted": "Adopted child · see main position",
+        "heir": "Ritual heir · see main position",
+        "step": "Stepchild · see main position",
+        "foster": "Foster child · see main position",
+        "elsewhere": "In another branch · see main position"
       }
     },
     "audit": {
       "title": "Genealogy check",
       "tabs": {
-        "issues": "Vấn đề",
-        "overrides": "Lịch sử xác nhận",
-        "policy": "Quy tắc dòng họ"
+        "issues": "Issues",
+        "overrides": "Confirmation history",
+        "policy": "Clan rules"
       },
       "loading": "Checking...",
-      "loadError": "Không thể kiểm tra gia phả.",
-      "saveError": "Không thể lưu.",
+      "loadError": "Could not check the genealogy.",
+      "saveError": "Could not save.",
       "allGood": "No issues found.",
       "rerun": "Check again",
       "severity": {
-        "error": "Vô lý",
-        "legal": "Trái luật",
-        "warning": "Bất thường",
-        "notice": "Gợi ý"
+        "error": "Impossible",
+        "legal": "Against the law",
+        "warning": "Unusual",
+        "notice": "Suggestion"
       },
-      "confirmed": "đã xác nhận",
-      "historicalUnconfirmed": "dữ liệu lịch sử, chưa xác nhận",
-      "strict": "người còn sống",
+      "confirmed": "confirmed",
+      "historicalUnconfirmed": "historical data, not confirmed",
+      "strict": "living person",
       "generationMismatch": "{{count}} people have a generation that does not match their parents.",
       "generationWrong": "Recorded as generation {{from}}, should be {{to}} based on parents",
       "withoutAccount": "{{count}} living people without a linked account",
       "fixGenerations": "Fix generations from parents",
-      "fixGenerationsConfirm": "Cập nhật đời cho {{count}} người theo cha mẹ?",
-      "fixGenerationsDone": "Đã cập nhật đời.",
-      "noOverrides": "Chưa có lần xác nhận nào.",
-      "confirmedBy": "xác nhận bởi {{name}}",
-      "reason": "Lý do: {{reason}}",
+      "fixGenerationsConfirm": "Update the generation of {{count}} people based on their parents?",
+      "fixGenerationsDone": "Generations updated.",
+      "noOverrides": "No confirmations yet.",
+      "confirmedBy": "confirmed by {{name}}",
+      "reason": "Reason: {{reason}}",
       "savePolicy": "Save rules",
-      "policySaved": "Đã lưu quy tắc.",
+      "policySaved": "Rules saved.",
       "policy": {
-        "lineage": "Tính đời theo",
+        "lineage": "Count generations by",
         "lineages": {
-          "patrilineal": "Dòng cha (họ nội)",
-          "matrilineal": "Dòng mẹ"
+          "patrilineal": "Father's line (patrilineal)",
+          "matrilineal": "Mother's line (matrilineal)"
         },
-        "region": "Cách xưng hô",
+        "region": "Kinship terms",
         "regions": {
-          "north": "Miền Bắc",
-          "central": "Miền Trung",
-          "south": "Miền Nam"
+          "north": "Northern Vietnam",
+          "central": "Central Vietnam",
+          "south": "Southern Vietnam"
         },
-        "sameAncestorWarnGenerations": "Cảnh báo cùng tổ tiên trong (đời)",
-        "marriageLawYear": "Năm áp dụng luật hôn nhân",
-        "minParentAge": "Tuổi tối thiểu làm cha mẹ",
-        "warnParentAge": "Cảnh báo khi cha mẹ dưới (tuổi)",
-        "maxMotherAge": "Cảnh báo mẹ trên (tuổi)",
-        "maxFatherAge": "Cảnh báo cha trên (tuổi)",
-        "sensitiveRelationVisibility": "Quan hệ nhạy cảm của người còn sống",
+        "sameAncestorWarnGenerations": "Warn about shared ancestors within (generations)",
+        "marriageLawYear": "Year the marriage law takes effect",
+        "minParentAge": "Minimum age to be a parent",
+        "warnParentAge": "Warn if a parent is under (age)",
+        "maxMotherAge": "Warn if the mother is over (age)",
+        "maxFatherAge": "Warn if the father is over (age)",
+        "sensitiveRelationVisibility": "Sensitive relationships of living people",
         "visibility": {
-          "managers": "Chỉ quản lý xem",
-          "public": "Mọi thành viên xem"
+          "managers": "Visible to managers only",
+          "public": "Visible to all members"
         },
-        "hint": "Luật cấm kết hôn trong 3 đời luôn áp dụng; các mục khác là phong tục và cảnh báo."
+        "hint": "The legal ban on marriage within 3 generations always applies; the other settings are customs and warnings."
       }
     },
     "formErrors": {
@@ -3189,14 +3199,14 @@
       "clanNameRequired": "Please enter the clan name",
       "clanNameMissing": "The clan name is missing, please go back to the previous step",
       "passwordMismatch": "The confirmation password does not match",
-      "success": "Clan and clan head account registered successfully!",
+      "success": "Clan and clan manager account registered successfully!",
       "failed": "Error while creating the clan and its manager",
       "newClanTitle": "Create a new clan",
       "newClanSubtitle": "Enter your clan's name.",
       "clanNamePlaceholder": "Clan name",
       "nextStep": "Next: Register an account",
-      "managerTitle": "Create the clan head account for the clan",
-      "managerSubtitle": "The registrant will be assigned the \"Clan head\" role of this clan.",
+      "managerTitle": "Create the clan manager account for the clan",
+      "managerSubtitle": "The registrant will be assigned the \"Clan manager\" role of this clan.",
       "fullNamePlaceholder": "Full name",
       "finish": "Finish registration",
       "processing": "Processing...",
@@ -3214,7 +3224,6 @@
     "feedbackError": "Could not send feedback, please try again.",
     "viewOnTree": "View on tree",
     "viewOnTreeTitle": "Open the family tree and highlight the people mentioned",
-    "viewPathOnTree": "Show relationship on tree",
     "viewPathOnTreeTitle": "Open the family tree and highlight the relationship path between the two people",
     "coldStartNotice": "The server is starting up, the first reply may take up to 1 minute…",
     "clearHistory": "Clear chat history",
@@ -3233,12 +3242,9 @@
     "typing": "Replying",
     "suggestionsLabel": "Suggested questions",
     "pathLabel": "Relationship path",
-    "relationOf": "{{target}} in relation to {{source}}",
     "loadingContext": "Identifying your clan and current member...",
     "contextMissing": "Could not determine your clan or current member.",
-    "contextError": "Could not determine the account context.",
     "noAnswer": "I don't have an answer yet.",
-    "errorFallback": "Could not process the question.",
     "retry": "Try again",
     "generation": "Generation {{n}}",
     "generationParen": " (generation {{n}})",
@@ -3247,7 +3253,6 @@
     "calendarAdd": "Add to calendar",
     "calendarSaving": "Saving...",
     "calendarDone": "Added to calendar",
-    "calendarFailed": "Could not add to the calendar.",
     "eventConfirm": "Confirm",
     "eventConfirmDelete": "Confirm delete",
     "eventCancel": "Cancel",
@@ -3255,7 +3260,6 @@
     "eventUpdated": "Calendar event updated",
     "eventDeleted": "Calendar event deleted",
     "eventCancelled": "Cancelled, the event was not changed",
-    "eventFailed": "Could not apply the change.",
     "voiceInput": "Voice input",
     "voiceUnsupported": "Your browser does not support speech recognition.",
     "voiceError": "Could not hear you clearly. Please try again.",
@@ -3285,7 +3289,26 @@
     "scrollToLatestUnread": "Jump to latest, {{count}} unread",
     "suggestPersonBirth": "When was {{name}} born?",
     "suggestPersonChildren": "How many children does {{name}} have?",
-    "suggestPersonParents": "Who are {{name}}'s parents?"
+    "suggestPersonParents": "Who are {{name}}'s parents?",
+    "you": "You",
+    "stepOf": "{{relation}} (of {{of}})",
+    "kinPaternalGrandfather": "paternal grandfather",
+    "kinPaternalGrandmother": "paternal grandmother",
+    "kinMaternalGrandfather": "maternal grandfather",
+    "kinMaternalGrandmother": "maternal grandmother",
+    "openOnTree": "Open {{name}} on the family tree",
+    "openOnTreeSuffix": ", view on the family tree",
+    "mentionedPeople": "People mentioned",
+    "askWho": "Who is {{name}}?",
+    "limitedErrorTitle": "You are asking a little fast",
+    "askMyParents": "Who are my parents?",
+    "askMyGeneration": "Which generation am I in?",
+    "askFirstGeneration": "Who is in generation 1?",
+    "askGenerationCount": "How many generations are there?",
+    "askEldest": "Who is the oldest person?",
+    "askPeopleCount": "How many people are in the family tree?",
+    "askUpcomingAnniversary": "Are there any upcoming death anniversaries?",
+    "askBirthdaysThisMonth": "Whose birthday is this month?"
   },
   "voice": {
     "title": "Voice Control",
@@ -3332,7 +3355,7 @@
       "page": {
         "tag": "Features",
         "title": "What Gia Pha Viet can do",
-        "desc": "Build your family tree, keep documents, get reminders of ancestor days and manage access for each member of the clan."
+        "desc": "Build your family tree, keep documents, get reminders of death anniversaries and manage access for each member of the clan."
       },
       "demo": {
         "title": "Smart Genealogy Diagram",
@@ -3436,7 +3459,7 @@
             "desc": "Data is encrypted in multiple layers and strictly authenticated to each access right."
           },
           "reminder": {
-            "title": "Automatic Anniversary Reminders",
+            "title": "Automatic Death Anniversary Reminders",
             "desc": "Notifications are sent regularly according to the lunar calendar to the app, email and related members."
           },
           "storage": {
@@ -3612,7 +3635,7 @@
     },
     "ai": {
       "title": "AI assistant",
-      "text": "Ask about relationships (\"Who is the father of ...?\"), upcoming death anniversaries, or say \"Remind me of grandfather's anniversary on 15/3 lunar\" and press \"Add to calendar\"."
+      "text": "Ask about relationships (\"Who is the father of ...?\"), upcoming death anniversaries, or say \"Remind me of grandfather's death anniversary on 15/3 lunar\" and press \"Add to calendar\"."
     },
     "shortcuts": {
       "title": "Shortcuts",
@@ -3708,6 +3731,102 @@
       "closing": [
         "We will process data deletion requests as soon as possible."
       ]
+    }
+  },
+  "clanStats": {
+    "title": "Clan statistics",
+    "intro": "An overview of {{clan}}, based on the profiles in the family tree.",
+    "introPlain": "An overview of the clan, based on the profiles in the family tree.",
+    "chooseClan": "Clan",
+    "showTable": "Show data table",
+    "emptyTitle": "No data yet",
+    "emptyHint": "Statistics appear once the family tree has its first person.",
+    "openTree": "Open family tree",
+    "gender": {
+      "male": "Male",
+      "female": "Female",
+      "unknown_gender": "Gender unknown"
+    },
+    "columns": {
+      "generation": "Generation",
+      "total": "Total",
+      "male": "Male",
+      "female": "Female",
+      "unknownGender": "Gender unknown",
+      "living": "Living",
+      "age": "Age",
+      "province": "Province as recorded",
+      "nowIn": "Current unit",
+      "people": "People",
+      "month": "Month"
+    },
+    "tiles": {
+      "total": "Total people",
+      "generations": "Generations",
+      "branches": "Branches",
+      "noBranch": "No branch recorded",
+      "living": "Living",
+      "deceased": "Deceased",
+      "male": "Male",
+      "female": "Female",
+      "share": "{{percent}}% of the clan",
+      "unknown": "{{n}} unknown",
+      "lifespan": "Average lifespan",
+      "years": "{{years}} years",
+      "lifespanBasis": "Based on {{counted}} of {{deceased}} deceased with known birth and death years",
+      "noLifespan": "No deceased person has both birth and death years"
+    },
+    "generations": {
+      "title": "People by generation",
+      "hint": "The number at the end of each bar is that generation's total.",
+      "name": "Gen. {{n}}",
+      "unknown": "Unknown",
+      "living": "{{n}} living",
+      "aria": "Chart of {{n}} generations. The largest is {{name}} with {{count}}. Full figures are in the table below."
+    },
+    "ages": {
+      "title": "Age pyramid of living members",
+      "hint": "Living people: {{n}}, in 10-year groups.",
+      "range": "{{from}}–{{to}}",
+      "oldest": "{{from}}+",
+      "tip": "Age {{range}}",
+      "aria": "Age pyramid, males on the left, females on the right. The largest group is age {{name}} with {{count}}. Full figures are in the table below.",
+      "none": "No living person has a birth date yet.",
+      "unknownAge": "Age unknown: {{n}} (no birth date in the profile).",
+      "unknownGender": "Not drawn: {{n}} with no recorded gender."
+    },
+    "hometowns": {
+      "title": "Common hometowns",
+      "hint": "Grouped by the province written in each profile.",
+      "nowIn": "now part of {{unit}}",
+      "renamed": "now {{unit}}",
+      "other": "Other / unknown",
+      "rest": "{{n}} other provinces",
+      "share": "people ({{percent}}% of the clan)",
+      "otherNote": "Other / unknown: {{missing}} without a hometown, {{unrecognized}} whose hometown does not end with a province name.",
+      "none": "No profile has a hometown with a province yet.",
+      "aria": "Hometown chart covering {{n}} provinces. The most common is {{name}} with {{count}}. Full figures are in the table below."
+    },
+    "completeness": {
+      "title": "Profile completeness",
+      "hint": "Fuller profiles make the tree and memorial calendar more accurate.",
+      "birth_date": "Birth date",
+      "photo": "Photo",
+      "hometown": "Hometown",
+      "death_date": "Deceased with a death or memorial date",
+      "count": "({{have}}/{{total}} people)",
+      "fill": "Complete in the family tree"
+    },
+    "months": {
+      "birthTitle": "Birthdays by month",
+      "birthHint": "Living people, solar calendar months.",
+      "birthNone": "No living person has a birth month yet.",
+      "deathTitle": "Memorial days by month",
+      "deathHint": "Lunar calendar months.",
+      "deathNone": "No profile has a memorial day or full death date yet.",
+      "name": "Month {{n}}",
+      "people": "people",
+      "aria": "Chart of 12 months. The highest is {{name}} with {{count}}. Full figures are in the table below."
     }
   },
   "duplicates": {

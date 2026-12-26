@@ -6,6 +6,17 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
+
+Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Backend: trả `pathPeople: [{ id, name }]` ở `answerViewerKinshipChain` và nhánh "tôi và X" của `handleCompareRelationship` (đang thiếu `evidence`), để thẻ người ở giữa đường có tên | S |
+| Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
+| Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
+| Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
+
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
 
 Chi tiết: `docs/tu-dong/NHAT_KY.md`. Đã làm: "Bà cô Năm", "ông chú Bình", "bà thím Nga", "ông dượng Đức", "bà cô út"
@@ -65,7 +76,7 @@ check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm n
 | --- | --- |
 | Frontend: 3 test `treeScene.snapshot` (random120/500/2000) đỏ trên Linux, kể cả ở `3c347a6`. Đã đối chiếu ngày 15/12 trên Windows, Node 26.9.0 đạt 263/263. Còn tìm nguyên nhân khác biệt trên Linux. | S |
 | Lỗi thật: thứ tự anh chị em trên cây đổi theo thứ tự dữ liệu vào khi có người thiếu ngày sinh – `docs/tu-dong/de-xuat/thu-tu-anh-chi-em-tren-cay.md` (cần quyết vì đổi ảnh chuẩn) | S |
-| Cuối `Frontend/src/features/tree/components/FamilyTreeEditor.jsx` có chú thích chứa họ tên người thật (danh sách "thêm con cho…") đang nằm trong git; xem có cần nhập vào gia phả rồi bỏ khỏi mã (chưa động vào) | S |
+| Chú thích chứa họ tên người thật (danh sách "thêm con cho…") ở cuối `FamilyTreeEditor.jsx` đã bỏ khỏi mã khi tách file (26/12, `f028944`), vẫn còn trong lịch sử git (bản `88e8275`); còn phải xem có cần nhập những người đó vào gia phả không | S |
 | Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
 | ~~15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động.~~ Xong 22/12 (xem mục Lượt 22/12/2026 AI). | M |
 | Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |
@@ -906,3 +917,13 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Nhánh `d2312-quet`** (chưa push, chưa gộp vào `tu-dong-2026-12-11`): Đợt 1–4 của `docs/KE_HOACH_SUA_GIAO_DIEN.md` đã sửa và kiểm trên trình duyệt; số đo và danh sách còn mở ở mục 6 của file đó.
 - **Chưa làm:** Đợt 5 (sửa bộ dò, dữ liệu thử lớn cho `cap2_test`); chụp lại bộ ảnh mẫu `docs/anh/cay-0112`; thử điện thoại thật, Safari, Firefox.
 
+## Ngày giờ Việt Nam ở Backend (nhánh `d2612-cx-gio`, 26/12)
+
+- **Đã xong:** "hôm nay", tuổi, nhắc lịch, trạng thái sự kiện, thống kê quỹ tính theo giờ Việt Nam. Mã mới lấy ngày từ `shared/utils/vietnamDate.js`, cộng trừ ngày bằng `shared/utils/isoCalendar.js`; không dùng `CURDATE()` hay `new Date().getDate()` để lấy hôm nay. Cột DATE đã là ngày trên lịch, không đổi múi giờ lần nữa.
+- **Còn dùng giờ máy chủ hoặc giờ DB** (sai từ 0h đến 7h sáng khi máy chạy UTC):
+  - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
+  - Sửa sự kiện của quản lý: câu UPDATE còn `CURDATE()` khi lưu cột `status` (`manager/eventTask.controller.js`, sau khi tách là `event.repository.js`); chỗ hiển thị đã tính lại nên không sai. **S**
+  - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
+- **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
+- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
+- **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).

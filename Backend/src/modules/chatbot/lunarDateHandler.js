@@ -6,13 +6,9 @@ const { daysUntil } = require('./anniversaryDates');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
 
+const { addDays } = require('../../shared/utils/isoCalendar');
 const calendar = () => require('../calendar/calendar.controller');
 const pad = (value) => String(value).padStart(2, '0');
-
-const addDays = (iso, days) => {
-    const [year, month, day] = iso.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-};
 
 const lunarText = (lunar) => `ngày ${lunar.day}/${lunar.month}${lunar.leap ? ' (tháng nhuận)' : ''} âm lịch năm ${lunar.year}`;
 
@@ -27,7 +23,6 @@ const untilText = (days) => (days > 0 ? `, còn ${days} ngày nữa` : days === 
 
 function describeCalendar(entities, now = new Date()) {
     const todayIso = vietnamToday(now);
-    const today = new Date(`${todayIso}T12:00:00`);
     const thisLunarYear = calendar().solarIsoToLunar(todayIso).year;
     if (entities.mode === 'today') {
         const iso = addDays(todayIso, entities.offset || 0);
@@ -36,7 +31,7 @@ function describeCalendar(entities, now = new Date()) {
     }
     if (entities.mode === 'tet') {
         const iso = [thisLunarYear, thisLunarYear + 1].map((year) => solarOf(1, 1, year)).find((item) => item && item >= todayIso);
-        return `Tết Nguyên đán tới (mùng 1 tháng Giêng) rơi vào ${formatDateVN(iso)} dương lịch${untilText(daysUntil(iso, today))}.`;
+        return `Tết Nguyên đán tới (mùng 1 tháng Giêng) rơi vào ${formatDateVN(iso)} dương lịch${untilText(daysUntil(iso, now))}.`;
     }
     if (entities.mode === 'to_lunar') {
         const year = entities.year || Number(todayIso.slice(0, 4));
@@ -48,7 +43,7 @@ function describeCalendar(entities, now = new Date()) {
     const iso = solarOf(entities.day, entities.month, year);
     const asked = `ngày ${entities.day}/${entities.month} âm lịch năm ${year}`;
     if (!iso) return `Không có ${asked} (tháng đó là tháng thiếu).`;
-    return `Theo lịch âm, ${asked} là ${formatDateVN(iso)} dương lịch${untilText(daysUntil(iso, today))}.`;
+    return `Theo lịch âm, ${asked} là ${formatDateVN(iso)} dương lịch${untilText(daysUntil(iso, now))}.`;
 }
 
 // Hàm thuần (trừ lịch âm): ngày sinh âm lịch của một người theo ngày sinh dương ghi trong gia phả.

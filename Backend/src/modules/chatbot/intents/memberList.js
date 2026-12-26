@@ -16,7 +16,11 @@ const ADOPTED = [
     words(`^${SCOPE}(?:có )?(?:bao nhiêu|mấy|những) (?:người )?con nuôi(?: nào)?${END}`),
     words(`^${SCOPE}(?:có )?con nuôi nào${END}`),
 ];
-const LONGEVITY = words(`^${SCOPE}(?:ai|người nào) (?:là người )?(?:thọ nhất|sống thọ nhất|sống lâu nhất|đại thọ nhất)${END}`);
+const LONGEST = '(?:thọ nhất|sống thọ nhất|sống lâu nhất|đại thọ nhất)';
+const LONGEVITY = [
+    words(`^${SCOPE}(?:ai|người nào) (?:là người )?${LONGEST}${END}`),
+    words(`^(?:người|cụ|thành viên) ${LONGEST}(?: (?:trong |của )?(?:họ|dòng họ|gia phả)(?: mình| ta| tôi)?)? là (?:ai|người nào)${END}`),
+];
 const UNMARRIED = words(`^${SCOPE}${WHO} (?:còn )?(?:(?<word>chưa (?:có )?(?:vợ|chồng|gia đình)|chưa lập gia đình|chưa kết hôn|độc thân))${END}`);
 // "Ai có tên bắt đầu bằng chữ H?"
 const INITIAL = words(`^${SCOPE}${WHO} (?:có )?tên (?:gọi )?bắt đầu (?:bằng|với) (?:chữ(?: cái)? )?(?<letter>\\p{L}{1,3})${END}`);
@@ -33,7 +37,7 @@ function parseMemberList(message) {
     const home = firstMatch(HOMETOWN, text);
     if (home && !NOT_A_PLACE.test(home.groups.place)) return intent({ kind: 'hometown', place: home.groups.place.trim() });
     if (firstMatch(ADOPTED, text)) return intent({ kind: 'adopted' });
-    if (LONGEVITY.test(text)) return intent({ kind: 'longevity' });
+    if (firstMatch(LONGEVITY, text)) return intent({ kind: 'longevity' });
     const single = UNMARRIED.match(text);
     if (!single) return null;
     const word = single.groups.word;

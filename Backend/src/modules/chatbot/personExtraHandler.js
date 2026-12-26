@@ -1,3 +1,4 @@
+const { isoFromParts } = require('../../shared/utils/isoCalendar');
 // Sinh nhật còn bao lâu, đã mất bao lâu, nghề nghiệp, anh chị em khác mẹ/khác cha (intents/personExtra.js).
 // Chỉ đọc dữ liệu gia phả của đúng dòng họ; đồ thị đã lọc theo quyền người xem.
 const relationshipEngine = require('./relationshipEngine');
@@ -7,34 +8,33 @@ const { daysUntil } = require('./anniversaryDates');
 const { orderedChildrenOf } = require('./childOrder');
 const { parentOf } = require('./familySideHandler');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
-
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const nameOf = (person) => relationshipEngine.personName(person);
 const pad = (value) => String(value).padStart(2, '0');
-
 // Hàm thuần: số ngày đến sinh nhật dương lịch tới (người sinh 29/2 tính sang 1/3 ở năm không nhuận).
 function describeBirthday(person, now = new Date()) {
     if (Number(person.is_living) === 0) return `${nameOf(person)} đã mất; gia phả tính ngày giỗ thay cho sinh nhật.`;
     const parts = !person.birth_date_precision || person.birth_date_precision === 'exact' ? dateParts(person.birth_date) : null;
     if (!parts) return `Gia phả chưa ghi ngày sinh đầy đủ của ${nameOf(person)}.`;
-    const iso = (year) => new Date(Date.UTC(year, parts.month - 1, parts.day)).toISOString().slice(0, 10);
-    const next = daysUntil(iso(now.getFullYear()), now) >= 0 ? iso(now.getFullYear()) : iso(now.getFullYear() + 1);
+    const iso = (year) => isoFromParts(year, parts.month, parts.day);
+    const year = vietnamParts(now).year;
+    const next = daysUntil(iso(year), now) >= 0 ? iso(year) : iso(year + 1);
     const days = daysUntil(next, now);
     const day = `${pad(parts.day)}/${pad(parts.month)}`;
     if (days === 0) return `Hôm nay (${day}) là sinh nhật ${nameOf(person)}.`;
     return `Còn ${days} ngày nữa đến sinh nhật ${nameOf(person)} (ngày ${day}, tức ${formatDateVN(next)}).`;
 }
-
 function describeSinceDeath(person, now = new Date()) {
     if (Number(person.is_living) === 1) return `${nameOf(person)} còn sống theo gia phả.`;
     const precision = person.death_date_precision || 'exact';
     const parts = precision === 'unknown' ? null : dateParts(person.death_date);
     if (!parts) return `Gia phả chưa ghi ngày mất của ${nameOf(person)}.`;
-    const before = precision === 'exact' && (now.getMonth() + 1 < parts.month || (now.getMonth() + 1 === parts.month && now.getDate() < parts.day));
-    const years = now.getFullYear() - parts.year - (before ? 1 : 0);
+    const { year, month, day } = vietnamParts(now);
+    const before = precision === 'exact' && (month < parts.month || (month === parts.month && day < parts.day));
+    const years = year - parts.year - (before ? 1 : 0);
     const when = precision === 'exact' ? `ngày ${formatDateVN(isoDate(person.death_date))}` : `${precision === 'approximate' ? 'khoảng ' : ''}năm ${parts.year}`;
     return `${nameOf(person)} mất ${when}, đến nay ${years > 0 ? `${precision === 'exact' ? '' : 'khoảng '}${years} năm` : 'chưa đầy một năm'}.`;
 }
-
 // Hàm thuần: con của cha (hoặc mẹ) mà người mẹ (hoặc cha) kia khác.
 function halfSiblingsOf(graph, personId, shared) {
     const sharedSide = shared === 'father' ? 'paternal' : 'maternal';

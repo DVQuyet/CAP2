@@ -1,4 +1,4 @@
-// Hàm thuần hỗ trợ UX cho cửa sổ chat AI: cuộn tự động, lỗi mạng, thử lại và gợi ý theo ngữ cảnh.
+// Hàm thuần hỗ trợ UX cho cửa sổ chat AI: cuộn tự động, lỗi mạng và thử lại. Chọn câu gợi ý nằm ở followUps.js.
 
 export const SCROLL_BOTTOM_THRESHOLD = 72;
 
@@ -35,53 +35,6 @@ export function prepareMessagesForRetry(messages = [], failedMessageId, messageT
   const last = next[next.length - 1];
   const duplicateUser = last && last.role === "user" && String(last.content || "").trim() === trimmed;
   return { messages: next, appendUserMessage: !duplicateUser };
-}
-
-function dedupeSuggestions(items, excludeText = "") {
-  const seen = new Set(excludeText ? [excludeText.toLowerCase()] : []);
-  const out = [];
-  for (const item of items) {
-    const key = String(item?.text || "").trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push(item);
-    if (out.length >= 6) break;
-  }
-  return out;
-}
-
-function lastOfRole(messages, role) {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index]?.role === role) return messages[index];
-  }
-  return null;
-}
-
-// Gợi ý theo ngữ cảnh: ưu tiên gợi ý từ API; khi trống thì sinh gợi ý theo người vừa hỏi hoặc câu mẫu.
-export function buildContextualSuggestions({ apiSuggestions = [], messages = [], ready = false, needsPersonSelection = false, t }) {
-  if (!ready || needsPersonSelection) return [];
-  const lastUser = lastOfRole(messages, "user");
-  const lastUserText = String(lastUser?.content || "").trim();
-  const fromApi = dedupeSuggestions(normalizeSuggestions(apiSuggestions, "api"), lastUserText);
-  if (fromApi.length) return fromApi;
-
-  // Khi đang ở màn chào trống (chưa có tin), màn chào đã có 3 câu mẫu lớn nên không lặp thêm dải chip dưới ô nhập.
-  if (!messages.length || typeof t !== "function") return [];
-
-  const lastBot = lastOfRole(messages, "assistant");
-  const targetName = lastBot?.metadata?.targetPerson?.name;
-  const fallback = targetName
-    ? [
-        { id: "ctx-birth", text: t("aiChat.suggestPersonBirth", { name: targetName }) },
-        { id: "ctx-children", text: t("aiChat.suggestPersonChildren", { name: targetName }) },
-        { id: "ctx-parents", text: t("aiChat.suggestPersonParents", { name: targetName }) },
-      ]
-    : [
-        { id: "ctx-ex1", text: t("aiChat.example1") },
-        { id: "ctx-ex2", text: t("aiChat.example2") },
-        { id: "ctx-ex3", text: t("aiChat.example3") },
-      ];
-  return dedupeSuggestions(fallback, lastUserText);
 }
 
 export function getLatestAssistantAnnouncement(messages = []) {

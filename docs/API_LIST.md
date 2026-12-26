@@ -246,6 +246,7 @@ Prefix: `/api/member`
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
 | GET | `/api/member/dashboard` | admin, manager, member | Dashboard member |
+| GET | `/api/member/clan-stats` | admin, manager, member | Thống kê dòng họ, chỉ số liệu gộp (admin chọn `?clan_id=`; thành viên không tính người bị ẩn qua quan hệ nhạy cảm) |
 | GET | `/api/member/notifications` | admin, manager, member | Danh sách thông báo |
 | PATCH | `/api/member/notifications/read-all` | admin, manager, member | Đánh dấu tất cả thông báo đã đọc |
 | PATCH | `/api/member/notifications/:id/read` | admin, manager, member | Đánh dấu một thông báo đã đọc |

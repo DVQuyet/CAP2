@@ -28,8 +28,12 @@ const WHO_NAMED = words('^(?:trong (?:họ|dòng họ|gia phả|cây) )?(?:ai|nh
 // "Có mấy người tên Hùng?": đếm người trùng tên (trước đây trả tổng số thành viên của cả gia phả).
 const COUNT_NAMED = words('^(?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?(?:bao nhiêu|mấy) người (?:trong (?:họ|dòng họ|gia phả|cây) )?(?:có )?tên (?:là )?(?<name>.+)$');
 
+// "Có ai sinh năm 1963 không?" hỏi theo năm sinh (parseScopedStats), "Ai sinh năm 1963" không phải tên người.
+const BORN_IN_YEAR = words('^(?:trong (?:họ|dòng họ|gia phả) )?có (?:những )?ai (?:là người )?sinh (?:vào |trong )?(?:năm|tháng) \\d{1,4}(?: không)?$');
+
 function parsePersonExists(message) {
     const text = stripQuestionNoise(message);
+    if (BORN_IN_YEAR.test(text)) return null;
     const counted = COUNT_NAMED.match(text);
     const named = counted || WHO_NAMED.match(text);
     if (named && !NOT_A_NAME.test(named.groups.name.trim()) && (counted || !COUNTING.test(text))) {

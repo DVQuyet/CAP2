@@ -44,6 +44,7 @@ const MemberFundPage = lazy(() => import("../features/fund/pages/MemberFundPage"
 
 const FamilyTreePage = lazy(() => import("../features/tree/pages/UserFamilyTree"));
 const GenealogyBookPage = lazy(() => import("../features/genealogy-book/pages/GenealogyBookPage"));
+const ClanStatsPage = lazy(() => import("../features/stats/pages/ClanStatsPage"));
 const DuplicatesPage = lazy(() => import("../features/duplicates/pages/DuplicatesPage"));
 const MemberDashboard = lazy(() => import("../features/member/pages/MemberDashboard"));
 const MemberProfile = lazy(() => import("../features/member/pages/MemberProfile"));
@@ -123,6 +124,7 @@ export default function AppRoutes() {
               <Route path="/user/dashboard" element={<MemberDashboard />} />
               <Route path="/user/family-tree" element={<FamilyTreePage />} />
               <Route path="/user/genealogy-book" element={<GenealogyBookPage role="member" />} />
+              <Route path="/user/stats" element={<ClanStatsPage role="member" />} />
               <Route path="/user/posts" element={<GeneralPosts />} />
               <Route path="/posts/general" element={<GeneralPosts />} />
               <Route path="/user/time-capsule" element={<TimeCapsulePage />} />
@@ -149,6 +151,7 @@ export default function AppRoutes() {
               <Route path="/manager/invitations" element={<InvitationPage />} />
               <Route path="/manager/genealogy" element={<GenealogySection />} />
               <Route path="/manager/genealogy-book" element={<GenealogyBookPage role="manager" />} />
+              <Route path="/manager/stats" element={<ClanStatsPage role="manager" />} />
               <Route path="/manager/duplicates" element={<DuplicatesPage />} />
               <Route path="/manager/tasks" element={<TaskManagementPage role="manager" />} />
               <Route path="/manager/tasks/:taskId" element={<TaskManagementPage role="manager" />} />
@@ -169,6 +172,7 @@ export default function AppRoutes() {
             <Route element={<PageBoundary />}>
               <Route path="/dashboard" element={<DashboardHome />} />
               <Route path="/dashboard/genealogy" element={<GenealogyManagement />} />
+              <Route path="/dashboard/stats" element={<ClanStatsPage role="admin" />} />
               <Route path="/dashboard/posts" element={<PostsPage />} />
               <Route path="/dashboard/posts/clan/:clanId" element={<PostsPage />} />
               <Route path="/dashboard/tasks" element={<TaskManagementPage role="admin" />} />

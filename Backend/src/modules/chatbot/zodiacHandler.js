@@ -10,7 +10,8 @@ const ANIMALS = ['chuột', 'trâu', 'hổ', 'mèo', 'rồng', 'rắn', 'ngựa'
 const solarToLunar = (iso) => require('../calendar/calendar.controller').solarIsoToLunar(iso);
 
 // Hàm thuần: tên tuổi của một năm âm lịch, ví dụ 1987 -> "Đinh Mão (con mèo)".
-const canChiOf = (year) => `${STEMS[(year + 6) % 10]} ${BRANCHES[(year + 8) % 12]} (con ${ANIMALS[(year + 8) % 12]})`;
+const canChiName = (year) => `${STEMS[(year + 6) % 10]} ${BRANCHES[(year + 8) % 12]}`;
+const canChiOf = (year) => `${canChiName(year)} (con ${ANIMALS[(year + 8) % 12]})`;
 
 // Hàm thuần (toLunar truyền vào được): câu trả lời theo độ chính xác ngày sinh ghi trong gia phả.
 function describeZodiac(person, toLunar = solarToLunar) {
@@ -46,4 +47,4 @@ async function handleZodiac({ res, resolveNamedPerson, clanId, currentMemberId, 
     };
 }
 
-module.exports = { handleZodiac, describeZodiac, canChiOf };
+module.exports = { handleZodiac, describeZodiac, canChiOf, canChiName, solarToLunar };

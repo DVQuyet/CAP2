@@ -11,6 +11,8 @@ const BOUND = words(`${WHO} (?<op>trên|hơn|ngoài|từ|dưới) (?<value>\\d{1
 const TURNING = words(`${WHO} (?:tròn|lên|được|vào tuổi) (?<value>\\d{2,3})(?: tuổi)?(?: (?:trong )?năm nay)?$`);
 const ZODIAC = words(`${WHO} (?:tuổi|cầm tinh)(?: con)? (?<animal>\\S+)$`);
 const SAME_YEAR = words(`${WHO} (?:cùng tuổi|bằng tuổi|cùng năm sinh) (?:với )?(?<name>.+?)$`);
+// "Ai cùng con giáp với tôi?": so theo năm âm lịch, khác "cùng tuổi" (cùng năm sinh).
+const SAME_ANIMAL = words(`${WHO} (?:cùng|chung) (?:tuổi )?con giáp (?:với )?(?<name>.+?)$`);
 // "gia": bước chuẩn hóa chính tả đổi "già" thành "gia" trước khi tới parser.
 const COMPARED = words(`${WHO} (?<op>lớn tuổi|nhiều tuổi|cao tuổi|già|gia|nhỏ tuổi|ít tuổi|trẻ) hơn (?<name>.+?)$`);
 const FROM = words('^từ$');
@@ -42,6 +44,11 @@ function filterOf(text) {
     if (zodiac) {
         const hits = ANIMALS.map((animal, index) => (animal.test(zodiac.groups.animal) ? index : -1)).filter((index) => index >= 0);
         return hits.length === 1 ? { type: 'zodiac', branch: hits[0] } : null;
+    }
+    const animal = SAME_ANIMAL.match(text);
+    if (animal) {
+        const person = personSide(animal.groups.name);
+        return person && { type: 'same_branch', person };
     }
     const same = SAME_YEAR.match(text);
     const compared = same ? null : COMPARED.match(text);

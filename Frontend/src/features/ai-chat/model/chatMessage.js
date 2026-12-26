@@ -36,3 +36,29 @@ export function getClarificationOptions(message) {
     })
     .filter((item) => item.label);
 }
+
+const MAX_CHOICES = 8;
+
+// "Trần Văn là ai?" khớp nhiều người nhưng máy chủ trả danh sách thay vì hỏi lại: cho chọn một người để hỏi tiếp bằng tên đầy đủ.
+// Chỉ khi các tên khác nhau, vì hỏi lại bằng tên trùng thì vẫn không rõ là ai.
+export function getPersonChoices(message) {
+  const meta = message?.metadata || message || {};
+  if (meta.intent !== "person_info" || meta.subjectPerson || meta.resolvedData?.subtype !== "overview") return [];
+  const generations = new Map((Array.isArray(meta.resolvedData.data) ? meta.resolvedData.data : []).map((row) => [Number(row?.id), Number(row?.generation) || null]));
+  const people = (Array.isArray(meta.people) ? meta.people : []).filter((person) => person?.id && person?.name);
+  const names = new Set(people.map((person) => String(person.name).trim().toLowerCase()));
+  if (people.length < 2 || people.length > MAX_CHOICES || names.size !== people.length) return [];
+  return people.map((person) => ({
+    id: person.id,
+    label: String(person.name).trim(),
+    generation: generations.get(Number(person.id)) || null,
+    showGeneration: Boolean(generations.get(Number(person.id))),
+    hint: null,
+    raw: { id: person.id, askName: String(person.name).trim() },
+  }));
+}
+
+// Nhãn của lựa chọn khi gửi đi, dùng cho cả tin nhắn của người dùng và việc đánh dấu lựa chọn đã bấm.
+export function getChoiceLabel(candidate, t) {
+  return candidate?.label || candidate?.description || `${candidate?.name}${candidate?.generation ? t("aiChat.generationParen", { n: candidate.generation }) : ""}`;
+}

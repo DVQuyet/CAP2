@@ -528,12 +528,6 @@
   padding: 8px;
 }
 
-.member-tree-side {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
 .member-tree-toolbar {
   position: relative;
   display: flex;
@@ -541,171 +535,6 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.member-tree-info-popover {
-  position: relative;
-}
-
-.member-tree-side--compact {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 80;
-  width: min(380px, calc(100vw - 40px));
-  max-height: min(78vh, 720px);
-  overflow: auto;
-}
-
-.member-tree-keyCard {
-  display: grid;
-  gap: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 14px;
-}
-
-.member-tree-keyActions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.member-tree-keyMeta {
-  display: grid;
-  gap: 4px;
-  color: rgba(248, 250, 252, 0.76);
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.member-tree-keyMeta strong {
-  color: var(--color-white);
-}
-
-.member-tree-summary {
-  display: grid;
-  gap: 10px;
-}
-
-.member-tree-summary div {
-  display: grid;
-  gap: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 12px 14px;
-}
-
-.member-tree-summary strong {
-  color: var(--color-white);
-  font-size: 1.25rem;
-}
-
-.member-tree-summary span,
-.member-tree-note {
-  color: rgba(248, 250, 252, 0.72);
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.member-tree-note {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 12px 14px;
-}
-
-.member-tree-person {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--color-white);
-  border-radius: var(--radius-lg);
-  padding: 11px 12px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.member-tree-person strong,
-.member-tree-person span {
-  display: block;
-}
-
-.member-tree-person span {
-  margin-top: 3px;
-  color: rgba(248, 250, 252, 0.66);
-  font-weight: 750;
-}
-
-.member-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(2, 6, 23, 0.68);
-  backdrop-filter: blur(6px);
-}
-
-.member-modal {
-  width: min(520px, 100%);
-  max-height: min(84vh, 720px);
-  overflow: auto;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-2xl);
-  background: #0f172a;
-  color: var(--color-white);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
-  padding: 20px;
-}
-
-.member-modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.member-modal-header h2 {
-  margin: 0;
-}
-
-.member-modal-close {
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-white);
-  cursor: pointer;
-}
-
-.member-detail-list {
-  display: grid;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.member-detail-list div {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-  padding-bottom: 10px;
-}
-
-.member-detail-list dt {
-  color: rgba(248, 250, 252, 0.62);
-  font-weight: 850;
-}
-
-.member-detail-list dd {
-  margin: 0;
-  color: rgba(248, 250, 252, 0.9);
-  font-weight: 750;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1220px) {
@@ -745,17 +574,8 @@
     grid-template-columns: 1fr;
   }
 
-  .member-tree-toolbar,
-  .member-tree-info-popover,
-  .member-tree-info-popover > button {
+  .member-tree-toolbar {
     width: 100%;
-  }
-
-  .member-tree-side--compact {
-    position: static;
-    width: 100%;
-    max-height: none;
-    margin-top: 10px;
   }
 }
 
@@ -930,30 +750,7 @@
   right: 76px;
 }
 
-.member-tree-layout--viewer .fte-toolbar {
-  position: relative;
-  z-index: 2;
-}
-
 /* Keep member tree controls reachable before opening fullscreen. */
-.member-tree-layout--viewer .fte-toolbar {
-  flex-wrap: wrap;
-  gap: 10px;
-  overflow: visible;
-}
-
-.member-tree-layout--viewer .fte-toolbarGroup--actions,
-.member-tree-layout--viewer .fte-toolbarGroup--icons {
-  margin-left: 0;
-}
-
-.member-tree-layout--viewer .fte-toolbarGroup--icons {
-  margin-left: auto;
-}
-
-.member-tree-layout--viewer .fte-shell.is-fullscreen .fte-toolbar {
-  flex-wrap: nowrap;
-}
 
 .member-tree-keyBox {
   display: flex;
@@ -986,11 +783,6 @@
   font-size: var(--fs-13);
   color: #166534;
   font-weight: 500;
-}
-.member-clan-dbId {
-  margin-top: 6px !important;
-  color: #ffe8a3 !important;
-  font-weight: 800 !important;
 }
 
 .member-clan-stats--four {

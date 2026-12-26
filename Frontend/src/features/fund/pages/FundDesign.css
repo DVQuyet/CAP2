@@ -292,9 +292,7 @@
 .tx-meta,
 .info-row label,
 .bank-row label,
-.form-helper,
 .pending-label,
-.tx-person,
 .deadline-tag {
     color: var(--fund-muted);
 }
@@ -469,8 +467,7 @@
 }
 
 .modal-footer,
-.header-actions-v2,
-.form-btns {
+.header-actions-v2 {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -515,8 +512,7 @@
 .premium-form select,
 .premium-form textarea,
 .mgmt-item select,
-.mgmt-item input,
-.radio-toggle {
+.mgmt-item input {
     width: 100%;
     border: 1px solid rgba(201, 154, 50, .42);
     background: rgba(255, 252, 246, .95);
@@ -627,34 +623,6 @@
 .l-stat strong {
     font-size: 1.45rem;
     color: var(--fund-red);
-}
-
-.radio-toggle {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-    padding: 5px;
-}
-
-.radio-toggle label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0;
-    padding: 12px 14px;
-    border-radius: var(--radius-lg);
-    color: var(--fund-muted);
-    cursor: pointer;
-    font-weight: 800;
-}
-
-.radio-toggle label.active {
-    background: linear-gradient(135deg, rgba(217, 169, 47, .18), rgba(142, 36, 27, .16));
-    color: var(--fund-red);
-}
-
-.radio-toggle input {
-    display: none;
 }
 
 .member-fund-grid {

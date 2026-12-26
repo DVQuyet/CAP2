@@ -8,6 +8,7 @@ export const ADMIN_MENU = [
     labelKey: "layout.nav.groups.clans",
     items: [
       { icon: "account_tree", labelKey: "layout.nav.genealogy", path: "/dashboard/genealogy" },
+      { icon: "monitoring", labelKey: "layout.nav.stats", path: "/dashboard/stats" },
       { icon: "assignment", labelKey: "layout.nav.events", path: "/dashboard/tasks" },
       { icon: "calendar_month", labelKey: "layout.nav.calendar", path: "/dashboard/calendar" },
     ],
@@ -35,6 +36,7 @@ export const MANAGER_MENU = [
     labelKey: "layout.nav.groups.family",
     items: [
       { icon: "account_tree", labelKey: "layout.nav.familyTree", path: "/manager/genealogy" },
+      { icon: "monitoring", labelKey: "layout.nav.stats", path: "/manager/stats" },
       { icon: "assignment", labelKey: "layout.nav.events", path: "/manager/tasks" },
       { icon: "calendar_month", labelKey: "layout.nav.calendar", path: "/manager/calendar" },
     ],
@@ -68,6 +70,7 @@ export const MEMBER_MENU = [
     labelKey: "layout.nav.groups.family",
     items: [
       { icon: "account_tree", labelKey: "layout.nav.familyTree", path: "/user/family-tree" },
+      { icon: "monitoring", labelKey: "layout.nav.stats", path: "/user/stats" },
       { icon: "assignment", labelKey: "layout.nav.events", path: "/user/tasks" },
       { icon: "calendar_month", labelKey: "layout.nav.calendar", path: "/user/calendar" },
     ],

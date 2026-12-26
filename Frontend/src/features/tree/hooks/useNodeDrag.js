@@ -12,12 +12,13 @@ export function useNodeDrag({ scaleRef, snap, canvasRef }) {
     const pointerId = event.pointerId;
     const effectiveThreshold = resolveDragThreshold(event.pointerType, threshold);
     let started = false;
+    let painted = false;
     let frame = 0;
     let deltaX = 0;
     let deltaY = 0;
-
     const paint = () => {
       frame = 0;
+      if (!painted) { painted = true; onStart?.(); }
       targets.forEach((target) => { if (target.element) target.element.style.transform = nodeTransform(target.x + deltaX, target.y + deltaY); });
     };
     const cleanup = () => {
@@ -38,7 +39,6 @@ export function useNodeDrag({ scaleRef, snap, canvasRef }) {
         if (Math.hypot(screenX, screenY) < effectiveThreshold) return;
         started = true;
         canvasRef?.current?.classList.add("is-nodeDragging");
-        onStart?.();
       }
       const scale = scaleRef.current || 1;
       deltaX = snap(screenX / scale);

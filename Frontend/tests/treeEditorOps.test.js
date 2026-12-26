@@ -189,24 +189,22 @@ const editor = read("../src/features/tree/components/FamilyTreeEditor.jsx");
 const apiSrc = read("../src/features/tree/api.js");
 
 test("editor vẫn gọi đủ API thêm/sửa/xóa/quan hệ/bố cục và dùng ops đã tách", () => {
-  for (const call of [
-    "createPersonAPI(createBody)",
-    "updatePersonAPI(selectedPerson.id, payload)",
-    "deletePersonAPI(selectedPerson.id)",
-    "deletePersonAPI(person.id)",
-    "saveTreeLayoutBatchAPI(batch.payload)",
-    "saveTreeLayoutAPI(nextPeople, clan?.id",
-    "linkRelationsAPI(",
-    "buildUpdatePersonPayload(",
-    "buildCreatePersonBody(",
-    "buildLayoutBatch(",
-    "enqueueLayoutInto(",
-    "restoreLayoutAfterFailure(",
-    "applyCreatedPerson(",
-    "applyUpdatedPerson(",
-    "removePersonById(",
-  ]) {
-    assert.ok(editor.includes(call), "FamilyTreeEditor.jsx thiếu lời gọi: " + call);
+  const layout = read("../src/features/tree/hooks/useTreeLayout.js");
+  const hooks = {
+    useTreeCreatePerson: ["createPersonAPI(createBody)", "buildCreatePersonBody(", "applyCreatedPerson("],
+    useTreePersonActions: [
+      "updatePersonAPI(selectedPerson.id, payload)", "deletePersonAPI(selectedPerson.id)",
+      "deletePersonAPI(person.id)", "buildUpdatePersonPayload(", "applyUpdatedPerson(", "removePersonById(",
+    ],
+    useTreeRelations: ["linkRelationsAPI(", "previewRelationsAPI(payload)"],
+    useTreeLayout: ["saveTreeLayoutAPI(nextPeople, clan?.id"],
+    useTreeLayoutQueue: ["saveTreeLayoutBatchAPI(batch.payload)", "buildLayoutBatch(", "enqueueLayoutInto(", "restoreLayoutAfterFailure("],
+  };
+  for (const [hook, calls] of Object.entries(hooks)) {
+    const caller = hook === "useTreeLayoutQueue" ? layout : editor;
+    assert.ok(caller.includes(hook + "("), "Thiếu lời gọi " + hook);
+    const source = read(`../src/features/tree/hooks/${hook}.js`);
+    for (const call of calls) assert.ok(source.includes(call), hook + " thiếu lời gọi: " + call);
   }
 });
 

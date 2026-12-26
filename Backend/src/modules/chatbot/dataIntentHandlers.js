@@ -438,26 +438,27 @@ async function handleStatsIntent({ clanId, message, parsed, context, planner }) 
     };
 }
 
-const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
+const { addDays, weekday, isoParts, isoFromParts } = require('../../shared/utils/isoCalendar');
 // Khoảng thời gian trong câu hỏi ("hôm nay", "tuần này", "tháng sau"...). Mặc định: 60 ngày tới.
 function resolveEventWindow(name, now = new Date()) {
-    const day = (offset = 0, base = now) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
-    const today = day();
+    const today = vietnamToday(now);
+    const { year, month } = isoParts(today);
+    const day = (offset, base = today) => addDays(base, offset);
     switch (name) {
         case 'today': return { from: today, to: today, label: 'hôm nay', bounded: true };
         case 'tomorrow': return { from: day(1), to: day(1), label: 'ngày mai', bounded: true };
         case 'week': return { from: today, to: day(7), label: 'trong 7 ngày tới', bounded: true };
         case 'next_week': {
-            const monday = day(7 - ((today.getDay() + 6) % 7));
+            const monday = day(7 - ((weekday(today) + 6) % 7));
             return { from: monday, to: day(6, monday), label: 'tuần sau', bounded: true };
         }
         case 'month':
-            return { from: today, to: new Date(today.getFullYear(), today.getMonth() + 1, 0), label: 'trong tháng này', bounded: true };
+            return { from: today, to: isoFromParts(year, month + 1, 0), label: 'trong tháng này', bounded: true };
         case 'next_month':
             return {
-                from: new Date(today.getFullYear(), today.getMonth() + 1, 1),
-                to: new Date(today.getFullYear(), today.getMonth() + 2, 0),
+                from: isoFromParts(year, month + 1, 1),
+                to: isoFromParts(year, month + 2, 0),
                 label: 'trong tháng sau',
                 bounded: true,
             };
@@ -470,7 +471,7 @@ function resolveEventWindow(name, now = new Date()) {
 async function loadPersonEvents(clanId, { from, to, types, limit = 8 }) {
     try {
         const { buildYearlyPersonEvents } = require('../calendar/calendar.controller');
-        const items = await buildYearlyPersonEvents({ clanId, from: isoDay(from), to: isoDay(to) });
+        const items = await buildYearlyPersonEvents({ clanId, from, to });
         const visible = await visiblePersonIds(clanId);
         // Mục gắn với một người trên cây chỉ hiện khi người hỏi được thấy người đó; mục không gắn người thì giữ.
         const allowed = (item) => item.person_id == null || visible.has(Number(item.person_id));
@@ -494,8 +495,7 @@ async function handleEventsIntent({ clanId, accountId = null, message, parsed, c
     const asksAnniversary = /gi[oỗ]|giỗ|ky nhat|kỵ nhật/i.test(String(message || '').normalize('NFC'));
     const kind = entities.kind || (asksAnniversary ? 'death_anniversary' : null);
     const range = resolveEventWindow(entities.window);
-    const fromIso = isoDay(range.from);
-    const toIso = isoDay(range.to);
+    const { from: fromIso, to: toIso } = range;
 
     // Không nêu mốc thời gian: giữ cách cũ (mọi sự kiện chưa kết thúc, tối đa 5).
     const events = kind ? [] : await queryOptional(
