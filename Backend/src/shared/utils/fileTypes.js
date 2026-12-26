@@ -1,5 +1,6 @@
 const path = require('node:path');
 const { buildContentDisposition } = require('./contentDisposition');
+const { hasImageStructure, hasVideoTrack } = require('./fileStructure');
 
 const HEAD_BYTES = 65536;
 // Đuôi được nhận khi tải lên, theo nhóm nội dung. Đuôi và nội dung phải cùng nhóm.
@@ -65,7 +66,9 @@ function detectType(name, bytes, audioOnly = false) {
 // Không bắt đúng từng đuôi: ảnh lưu từ Zalo, Facebook hay tên .jpg mà nội dung WebP; Firefox ghi âm ra Ogg.
 function uploadType(name, bytes, audioOnly = false) {
     const type = detectType(name, bytes, audioOnly);
-    if (!type || type === 'application/pdf') return null;
+    if (!type || type === 'application/pdf' || !hasImageStructure(type, bytes)) return null;
+    // detectType coi mọi MP4 là âm thanh khi audioOnly; ở đây có đủ tệp nên xem được có rãnh hình không.
+    if (audioOnly && type === 'audio/mp4' && hasVideoTrack(bytes)) return null;
     const ext = path.extname(String(name || '')).toLowerCase();
     return (type.startsWith('image/') ? IMAGE_EXTENSIONS : PLAYABLE_EXTENSIONS).has(ext) ? type : null;
 }
