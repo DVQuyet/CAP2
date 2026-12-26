@@ -84,70 +84,6 @@
   color: var(--color-navy);
 }
 
-.manager-account-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: flex;
-  justify-content: flex-end;
-  background: rgba(5, 8, 14, 0.62);
-  backdrop-filter: blur(6px);
-  padding: 1rem;
-}
-
-.manager-account-modal {
-  width: min(560px, 100%);
-  height: 100%;
-  overflow-y: auto;
-  border-radius: var(--radius-5xl);
-  padding: 1.4rem;
-  color: var(--color-white);
-  animation: managerPanelIn 0.22s ease-out;
-}
-
-@keyframes managerPanelIn {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.manager-account-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.manager-account-head h2 {
-  margin: 0;
-  font-size: 1.35rem;
-}
-
-.manager-account-head p {
-  margin: 0.3rem 0 0;
-  color: rgba(255, 255, 255, 0.68);
-}
-
-.manager-account-close {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--color-white);
-  cursor: pointer;
-}
-
-.manager-account-close:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-
 .manager-account-section {
   display: grid;
   gap: 0.85rem;
@@ -159,12 +95,6 @@
   margin: 0;
   font-size: var(--fs-base);
   color: var(--color-gold-bright);
-}
-
-.manager-account-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
 }
 
 .manager-account-section input,
@@ -189,49 +119,6 @@
   border-color: var(--color-gold);
 }
 
-.manager-account-primary,
-.manager-account-secondary {
-  border: 0;
-  border-radius: var(--radius-lg);
-  padding: 0.78rem 1rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.manager-account-primary {
-  background: var(--color-gold);
-  color: #16110a;
-}
-
-.manager-account-secondary {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--color-white);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.manager-account-primary:disabled,
-.manager-account-secondary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.manager-account-message,
-.manager-account-note {
-  border-radius: var(--radius-lg);
-  padding: 0.75rem 0.85rem;
-  background: rgba(201, 154, 44, 0.16);
-  color: #ffe6a0;
-  border: 1px solid rgba(201, 154, 44, 0.28);
-  font-weight: 700;
-}
-
-.manager-account-note {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.78);
-  border-color: rgba(255, 255, 255, 0.12);
-  font-weight: 600;
-}
-
 .manager-data-page,
 .manager-genealogy-page {
   display: grid;
@@ -254,63 +141,6 @@
 .manager-data-header p {
   margin: 0.35rem 0 0;
   color: rgba(255, 255, 255, 0.72);
-}
-
-.manager-data-grid {
-  display: grid;
-  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.manager-list-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.manager-list-toolbar h2,
-.manager-archive-panel h2 {
-  margin: 0;
-}
-
-.manager-member-table {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.manager-member-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(90px, 0.5fr) minmax(160px, 1fr) auto;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.85rem;
-  border: 1px solid #e4ebf5;
-  border-radius: var(--radius-lg);
-  background: var(--color-slate-50);
-}
-
-.manager-member-row strong {
-  display: block;
-  color: var(--color-navy);
-}
-
-.manager-member-row span {
-  display: block;
-  margin-top: 0.25rem;
-  color: #6f7f98;
-  font-size: var(--fs-sm-plus);
-}
-
-.manager-archive-panel {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.manager-panel-subtitle {
-  margin-top: 2rem !important;
 }
 
 .manager-inline-message,
@@ -429,12 +259,7 @@
     backdrop-filter: blur(3px);
   }
 
-  .manager-data-grid,
   .management-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .manager-member-row {
     grid-template-columns: 1fr;
   }
 }
@@ -444,20 +269,7 @@
     padding: 0.75rem;
   }
 
-  .manager-account-overlay {
-    padding: 0;
-  }
-
-  .manager-account-modal {
-    border-radius: 0;
-  }
-
-  .manager-account-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .manager-data-header,
-  .manager-list-toolbar {
+  .manager-data-header {
     flex-direction: column;
     align-items: stretch;
   }
