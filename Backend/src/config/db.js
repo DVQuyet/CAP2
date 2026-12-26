@@ -3,12 +3,11 @@ const net = require('net');
 const mysql = require('mysql2');
 require('./loadEnv');
 const { redactDbError } = require('./dbErrorRedact');
+const { buildDbSsl } = require('./securityCheck');
 
 const dbHost = process.env.DB_HOST;
 const dbPort = Number(process.env.DB_PORT || 3306);
 const usePublicDns = String(process.env.DB_USE_PUBLIC_DNS || '').toLowerCase() === 'true';
-const useSsl = String(process.env.DB_SSL || '').toLowerCase() === 'true';
-const rejectUnauthorized = String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'false').toLowerCase() !== 'false';
 const connectionLimit = Number(process.env.DB_CONNECTION_LIMIT || 10);
 
 // Lưới an toàn thứ hai: khi chạy test tuyệt đối không tạo pool tới host thật.
@@ -64,11 +63,8 @@ if (usePublicDns) {
     });
 }
 
-if (useSsl) {
-    poolConfig.ssl = {
-        rejectUnauthorized
-    };
-}
+const ssl = buildDbSsl();
+if (ssl) poolConfig.ssl = ssl;
 
 const pool = mysql.createPool(poolConfig);
 

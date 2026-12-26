@@ -2,6 +2,7 @@ require('./src/config/loadEnv');
 
 // Chạy ở máy cá nhân mà vẫn dùng DB/URL của bản thật: cảnh báo khi khởi động (xem src/config/environmentCheck.js).
 require('./src/config/environmentCheck').warnIfLocalUsesProductionConfig();
+require('./src/config/securityCheck').warnInsecureConfig();
 require("dns").setDefaultResultOrder("ipv4first");
 
 const express = require('express');
