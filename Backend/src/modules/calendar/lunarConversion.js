@@ -1,5 +1,6 @@
+const { hasTimeZone } = require('../../shared/utils/isoCalendar');
 // Đổi lịch âm dương (thuật toán Hồ Ngọc Đức) và chuẩn hóa ngày ISO. Hàm thuần, không đụng DB.
-
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 const pad2 = (value) => String(value).padStart(2, '0');
 
 const toIsoDate = (value) => {
@@ -10,7 +11,6 @@ const toIsoDate = (value) => {
 
   const text = String(value).trim();
   if (!text) return null;
-
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
 
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
@@ -20,7 +20,7 @@ const toIsoDate = (value) => {
 
   const parsed = new Date(text);
   if (Number.isNaN(parsed.getTime())) return null;
-  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`;
+  return hasTimeZone(text) ? vietnamToday(parsed) : toIsoDate(parsed);
 };
 
 const jdFromDate = (dd, mm, yy) => {

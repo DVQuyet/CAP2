@@ -1,3 +1,4 @@
+const { eventStatusSql, eventStatusParams } = require('../../shared/utils/eventStatus');
 const { parsePageParams, finishPage } = require("../../shared/utils/pagination");
 const db = require("../../config/db");
 const { getAccountContext } = require("./memberAccount.helpers");
@@ -61,7 +62,7 @@ exports.getAssignedEvents = async (req, res) => {
     // Phân trang keyset chỉ bật khi client gửi limit/before_id (thứ tự tăng dần: con trỏ là sự kiện cuối trang trước).
     const paged = req.query.limit !== undefined || req.query.before_id !== undefined || req.query.beforeId !== undefined;
     const { limit, beforeId } = parsePageParams(req.query, { defaultLimit: 30, maxLimit: 100 });
-    const params = [accountId, accountId, context.clan_id];
+    const params = [...eventStatusParams(), accountId, accountId, context.clan_id];
     let cursorSql = "";
     if (paged && beforeId) {
       cursorSql = " AND (COALESCE(e.start_date, e.event_date), e.id) > (SELECT COALESCE(ec.start_date, ec.event_date), ec.id FROM events ec WHERE ec.id = ?)";
@@ -75,12 +76,7 @@ exports.getAssignedEvents = async (req, res) => {
         e.event_date,
         COALESCE(e.start_date, e.event_date) AS start_date,
         COALESCE(e.end_date, e.start_date, e.event_date) AS end_date,
-        CASE
-            WHEN COALESCE(e.end_date, e.start_date, e.event_date) < CURDATE() THEN 'ended'
-            WHEN COALESCE(e.start_date, e.event_date) <= CURDATE()
-              AND COALESCE(e.end_date, e.start_date, e.event_date) >= CURDATE() THEN 'ongoing'
-            ELSE 'upcoming'
-        END AS status,
+        ${eventStatusSql} AS status,
         e.description,
         (
           SELECT COUNT(*)

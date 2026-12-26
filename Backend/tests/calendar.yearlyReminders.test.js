@@ -1,7 +1,7 @@
 // Nhắc lịch: mở lịch không quét nhắc, sự kiện lặp hằng năm được nhắc mỗi năm, sửa lịch lưu person_id/repeat_yearly, email escape HTML.
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 
-const test = require('node:test');
+const { test } = require('node:test');
 const assert = require('assert');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const { nextOccurrence, dueWindowStart } = require('../src/modules/calendar/reminderOccurrence');
@@ -12,9 +12,10 @@ const loadFreshCalendar = () => {
     return require('../src/modules/calendar/calendar.controller');
 };
 const TODAY = '2026-12-26';
+const freeze = t => t.mock.timers.enable({ apis: ['Date'], now: Date.parse(TODAY) });
 const yearly = (extra) => ({
     id: 7, clan_id: 1, creator_account_id: 9, title: 'Họp họ', type: 'family', visibility: 'personal', person_id: null,
-    event_date: '2024-12-28', reminder_days: 3, repeat_yearly: 1, reminder_sent_at: '2025-12-25 08:00:00', sent_on: '2025-12-25', today_iso: TODAY, ...extra,
+    event_date: '2024-12-28', reminder_days: 3, repeat_yearly: 1, reminder_sent_at: '2025-12-25 08:00:00', sent_seconds: Date.parse('2025-12-25') / 1000, ...extra,
 });
 
 // DB giả: truy vấn sự kiện lặp trả `rows`; claimOk = false mô phỏng tiến trình khác đã giành quyền gửi.
@@ -53,20 +54,20 @@ test('dueWindowStart: chỉ đến hạn khi đã vào khoảng nhắc và lần
     // Nhắc trước 365 ngày: lần trước nhắc muộn 1 ngày vẫn không nuốt mất lần sau.
     assert.ok(dueWindowStart({ occurrence: '2027-12-28', reminderDays: 365, today: '2027-12-28', sentOn: '2026-12-29' }));
 });
-
-test('quét nhắc: sự kiện lặp đã nhắc năm trước được nhắc lại, ghi đúng ngày của năm nay', async () => {
+test('quét nhắc: sự kiện lặp đã nhắc năm trước được nhắc lại, ghi đúng ngày của năm nay', async (t) => {
+    freeze(t);
     const mock = setup({ rows: [yearly()] });
     const summary = await loadFreshCalendar().processDueReminders();
     assert.deepStrictEqual(summary.map((s) => s.event_id), [7]);
     assert.match(messages(mock)[0], /28\/12\/2026/);
     const claim = mock.find(/^UPDATE calendar_events SET reminder_sent_at = NOW\(\)/)[0];
-    assert.match(claim.sql, /reminder_sent_at IS NULL OR reminder_sent_at < \?/);
-    assert.deepStrictEqual(claim.params, [7, '2026-12-25']);
+    assert.match(claim.sql, /reminder_sent_at IS NULL OR reminder_sent_at < FROM_UNIXTIME\(\?\)/);
+    assert.deepStrictEqual(claim.params, [7, Date.parse('2026-12-24T17:00Z') / 1000]);
 });
-
-test('quét nhắc: đã nhắc trong năm, chưa tới hạn, hoặc tiến trình khác đã giành thì không gửi', async () => {
+test('quét nhắc: đã nhắc trong năm, chưa tới hạn, hoặc tiến trình khác đã giành thì không gửi', async (t) => {
+    freeze(t);
     for (const options of [
-        { rows: [yearly({ sent_on: '2026-12-25' })] },
+        { rows: [yearly({ sent_seconds: Date.parse('2026-12-25') / 1000 })] },
         { rows: [yearly({ event_date: '2024-06-01' })] },
         { rows: [yearly()], claimOk: false },
     ]) {
@@ -75,30 +76,29 @@ test('quét nhắc: đã nhắc trong năm, chưa tới hạn, hoặc tiến tr�
         assert.deepStrictEqual(messages(mock), []);
     }
 });
-
-test('quét nhắc: giỗ gắn người nhắc theo ngày âm của năm nay, không theo ngày dương gốc', async () => {
+test('quét nhắc: giỗ gắn người nhắc theo ngày âm của năm nay, không theo ngày dương gốc', async (t) => {
+    freeze(t);
     // Giỗ 18/11 âm rơi vào 26/12/2026; ngày dương gốc 07/01 không phải ngày giỗ năm nay.
     const people = [{ id: 3, display_name: 'Đinh Văn Hòa', is_living: 0, death_anniversary_lunar: '11-18' }];
-    const mock = setup({ rows: [yearly({ type: 'death_anniversary', person_id: 3, event_date: '2025-01-07', sent_on: '2025-01-05' })], people });
+    const mock = setup({ rows: [yearly({ type: 'death_anniversary', person_id: 3, event_date: '2025-01-07' })], people });
     const calendar = loadFreshCalendar();
     const expected = calendar.convertLunar2SolarDate(18, 11, 2026);
     assert.strictEqual(expected, '2026-12-26');
     await calendar.processDueReminders();
     assert.match(messages(mock)[0], /26\/12\/2026/);
 });
-
 test('quét nhắc: DB chưa có cột lặp thì không truy vấn sự kiện lặp, không lỗi', async () => {
     const mock = setup({ hasColumns: false });
     await loadFreshCalendar().processDueReminders(1);
     assert.strictEqual(mock.find(/repeat_yearly = 1/).length, 0);
 });
-
-test('quét nhắc theo dòng họ: truy vấn sự kiện lặp cũng lọc clan_id', async () => {
+test('quét nhắc theo dòng họ: truy vấn sự kiện lặp cũng lọc clan_id', async (t) => {
+    freeze(t);
     const mock = setup();
     await loadFreshCalendar().processDueReminders(4);
     const query = mock.find(/repeat_yearly = 1/)[0];
     assert.match(query.sql, /AND clan_id = \?/);
-    assert.deepStrictEqual(query.params, [4]);
+    assert.deepStrictEqual(query.params, ['2026-12-25', 4]);
 });
 
 test('listEvents: mở lịch không quét nhắc việc', async () => {
@@ -108,7 +108,6 @@ test('listEvents: mở lịch không quét nhắc việc', async () => {
     assert.strictEqual(res.statusCode, 200);
     assert.strictEqual(mock.find(/reminder_sent_at IS NULL|SET reminder_sent_at/).length, 0);
 });
-
 const createWith = async (options) => {
     const body = { title: 'Họp họ', date: '2020-12-28', type: 'family', reminder_days: 3, repeat_yearly: 1 };
     const mock = setup({ ...options, existing: yearly({ event_date: body.date, reminder_sent_at: null }) });
@@ -117,15 +116,15 @@ const createWith = async (options) => {
     assert.strictEqual(res.statusCode, 201);
     return messages(mock);
 };
-
-test('createEvent: lịch lặp có ngày gốc đã qua chỉ nhắc khi lần lặp kế tiếp tới hạn, theo ngày của lần đó', async () => {
-    const base = { event_date: '2020-12-28', sent_on: null };
+test('createEvent: lịch lặp có ngày gốc đã qua chỉ nhắc khi lần lặp kế tiếp tới hạn, theo ngày của lần đó', async (t) => {
+    freeze(t);
+    const base = { event_date: '2020-12-28', sent_seconds: null };
     const sent = await createWith({ rows: [yearly(base)] });
     assert.strictEqual(sent.length, 1);
     assert.match(sent[0], /28\/12\/2026/);
-    assert.deepStrictEqual(await createWith({ rows: [yearly({ ...base, today_iso: '2026-06-01' })] }), []);
+    t.mock.timers.setTime(Date.parse('2026-06-01'));
+    assert.deepStrictEqual(await createWith({ rows: [yearly(base)] }), []);
 });
-
 const update = async (body, options = {}) => {
     const mock = setup({ existing: yearly({ person_id: 3 }), ...options });
     const res = mockRes();

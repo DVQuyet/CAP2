@@ -4,7 +4,7 @@ const relationshipEngine = require('./relationshipEngine');
 const { dateParts, birthYearOf } = require('./chatbotFormat');
 const { toNFC, stripAll } = require('./text/vietnameseText');
 const db = require('../../config/db');
-
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const MAX_NAMES = 30;
 const ADULT_AGE = 18;
 
@@ -107,9 +107,9 @@ async function handleMemberList({ clanId, parsed }) {
             : [[]];
         const hometowns = new Map(rows.map((row) => [Number(row.id), row.hometown]));
         const people = new Map([...graph.people].map(([id, person]) => [id, { ...person, hometown: hometowns.get(Number(id)) }]));
-        return reply(parsed, describeMemberList({ ...graph, people }, parsed.entities, new Date().getFullYear()));
+        return reply(parsed, describeMemberList({ ...graph, people }, parsed.entities, vietnamParts().year));
     }
-    return reply(parsed, describeMemberList(graph, parsed.entities, new Date().getFullYear()));
+    return reply(parsed, describeMemberList(graph, parsed.entities, vietnamParts().year));
 }
 
 function reply(parsed, result) {

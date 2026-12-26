@@ -9,8 +9,8 @@ const isoYear = (iso) => Number(String(iso || '').slice(0, 4));
 // Cùng tháng/ngày dương ở năm khác; 29/02 gặp năm không nhuận thì lùi về 28/02.
 function sameDayInYear(iso, year) {
     const [, month, day] = String(iso).split('-');
-    const parsed = new Date(year, Number(month) - 1, Number(day));
-    if (parsed.getMonth() + 1 !== Number(month)) return `${year}-02-28`;
+    const parsed = new Date(Date.UTC(year, Number(month) - 1, Number(day)));
+    if (parsed.getUTCMonth() + 1 !== Number(month)) return `${year}-02-28`;
     return `${year}-${month}-${day}`;
 }
 

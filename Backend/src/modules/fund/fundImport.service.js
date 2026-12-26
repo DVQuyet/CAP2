@@ -1,3 +1,4 @@
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 function validDate(value) {
     if (value instanceof Date) return Number.isFinite(value.getTime());
     if (typeof value !== 'string') return false;
@@ -6,14 +7,13 @@ function validDate(value) {
     const date = new Date(day);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
-
 function prepareImport(clanId, data) {
     const income = [];
     const expenses = [];
     for (const row of data) {
         if (row.type !== 'income' && row.type !== 'expense') continue;
 
-        const date = row.date ?? new Date();
+        const date = row.date ?? (row.type === 'income' ? vietnamToday() : new Date());
         const amount = Number(row.amount);
         // Cả hai bảng dùng DECIMAL(15,2). Không để DB tự làm tròn số tiền.
         if (!/^\d{1,13}(\.\d{1,2})?$/.test(String(row.amount).trim()) || amount <= 0 || !validDate(date)) {
