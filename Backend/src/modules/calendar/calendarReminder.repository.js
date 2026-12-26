@@ -60,13 +60,6 @@ async function markEmailSent(eventId) {
   await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [eventId]);
 }
 
-async function markReminderSent(eventId, emailSent) {
-  await db.query(
-    'UPDATE calendar_events SET reminder_sent_at = NOW(), email_sent_at = CASE WHEN ? > 0 THEN NOW() ELSE email_sent_at END WHERE id = ?',
-    [emailSent, eventId]
-  );
-}
-
 // clanId = null: mọi dòng họ.
 async function listDueEvents({ clanId, today, earliest }) {
   const [events] = await db.query(
@@ -95,6 +88,6 @@ async function listRecurringEvents({ before, clanId, eventId }) {
 }
 
 module.exports = {
-  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent, markReminderSent,
+  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent,
   listDueEvents, listRecurringEvents,
 };

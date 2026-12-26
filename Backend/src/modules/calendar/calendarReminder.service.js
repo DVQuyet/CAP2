@@ -145,22 +145,21 @@ const processDueReminders = async (clanId = null) => {
   return [...summary, ...(await processRecurringReminders({ today, clanId, limit: MAX_REMINDERS_PER_RUN - summary.length }))];
 };
 
-// Nhắc ngay lúc tạo nếu lịch đã tới hạn nhắc. Trả true nếu đã nhắc.
+// Nhắc ngay lúc tạo nếu lịch đã tới hạn nhắc, cùng cách giành quyền gửi với tác vụ nền
+// (quét đúng lúc đang tạo cũng không gửi trùng). Lịch đã nằm trong DB nên lỗi gửi không làm hỏng việc tạo:
+// lần quét nền sau nhắc lại. Trả true nếu đã nhắc.
 const remindOnCreate = async (created, { eventDate, reminderDays, repeatYearly }) => {
   const today = vietnamToday();
-  const reminderDate = addDays(eventDate, -reminderDays);
   if (repeatYearly && eventDate < today) {
-    // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn. Lỗi thì lần quét nền sau nhắc lại.
+    // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn.
     const sent = await processRecurringReminders({ today, eventId: created.id }).catch((error) => {
-      console.error('calendar recurring reminder error:', error);
+      console.error('calendar recurring reminder error:', { event_id: created.id, error: error.message });
       return [];
     });
     return sent.length > 0;
   }
-  if (reminderDate > today) return false;
-  const result = await notifyEventRecipients(created);
-  await repository.markReminderSent(created.id, result.emailSent);
-  return true;
+  if (addDays(eventDate, -reminderDays) > today) return false;
+  return Boolean(await tryClaimAndNotify(created));
 };
 
 const startCalendarReminderScheduler = () => {

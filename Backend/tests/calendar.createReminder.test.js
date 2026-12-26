@@ -43,6 +43,31 @@ const create = async (body) => {
     return res;
 };
 
+test('tác vụ nền quét đúng lúc đang tạo lịch: chỉ gửi một lần', async (t) => {
+    freeze(t);
+    let swept = false;
+    const mock = setup({ onNotify: async () => {
+        if (swept) return;
+        swept = true;
+        await calendar.processDueReminders();
+    } });
+    const res = await create({ date: '2026-12-26' });
+    assert.equal(res.statusCode, 201);
+    assert.ok(swept);
+    assert.equal(notified(mock), 1);
+    assert.ok(res.body.event.reminder_sent_at, 'phản hồi vẫn báo đã nhắc');
+});
+
+test('nhắc lúc tạo bị lỗi: lịch vẫn tạo xong, trả lại quyền gửi để tác vụ nền nhắc sau', async (t) => {
+    freeze(t);
+    t.mock.method(console, 'error', () => {});
+    const mock = setup({ failRecipientsOf: 9 });
+    const res = await create({ date: '2026-12-26' });
+    assert.equal(res.statusCode, 201, 'lịch đã nằm trong DB, báo lỗi 500 thì người dùng sẽ tạo lại lần nữa');
+    assert.equal(res.body.event.reminder_sent_at, null);
+    assert.equal(mock.store[5].reminder_sent_at, null);
+});
+
 test('quét nhắc: một lịch lỗi không chặn các lịch sau nó', async (t) => {
     freeze(t);
     t.mock.method(console, 'error', () => {});
