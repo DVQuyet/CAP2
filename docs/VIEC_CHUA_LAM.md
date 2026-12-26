@@ -6,6 +6,18 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
+
+Đã làm: mục "Hồ sơ cần bổ sung" trong menu "⋯" của cây (`model/missingInfo.js`, `MissingInfoDialog`), mở sẵn bằng `?missing=birth|photo|hometown|death...`;
+thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (admin kèm `?clan=`); `ui/Modal` không còn bị đẩy khỏi màn hình khi nội dung dài.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây máy tính: `useEditorFit` tự canh lại sau khi mở nhánh thu gọn và ghi đè lệnh đưa tới người (tìm người, "Xem trên cây" của trợ lý). `useMissingInfo` đang tránh bằng cách đưa tới lần nữa sau 800 ms; sửa gốc thì bỏ `useRefocusHidden` | S |
+| Form sửa người (`PersonInspector`) chưa đánh dấu hay cuộn tới đúng ô còn thiếu khi mở từ danh sách | S |
+| Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
+| Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
