@@ -17,6 +17,9 @@ const LEADER = [
 ];
 // "chị 2 có những ai": số đứng ngay sau thì "chị" là "chi" bị sửa dấu.
 const MEMBERS = words('^(?:(?:chi|nhánh|phái)(?: thứ)?|(?:chị|chi)(?= \\d)) (?<branch>trưởng|cả|hai|ba|tư|năm|sáu|út|thứ \\S+|\\d{1,2}) (?:gồm|có|gồm có)(?: tất cả)? (?:những ai|ai|những người nào|bao nhiêu người|mấy người)$');
+const MEMBERS_OF = words('^(?:có )?(?:những )?(?:ai|người nào)(?: là)? (?:thuộc|ở|trong|người)(?: về)? (?:chi|chị|nhánh|phái)(?: thứ)? (?<branch>\\d{1,2}|trưởng|cả|út)$'); // "Những ai thuộc chi 2?"
+// "Trong chi 2 ai còn sống?", "Chi 2 có mấy người còn sống?"
+const LIVING_MEMBERS = words('^(?:trong )?(?:chi|chị|nhánh|phái)(?: thứ)? (?<branch>\\d{1,2}|trưởng|cả|út)(?: có)? (?:những )?(?:ai|người nào|bao nhiêu người|mấy người)(?: là)? (?:(?:đang |vẫn )?(?:còn|đang) sống)$');
 const NOT_PERSON = words('^(?:ai|người nào|những ai|đây|nhà thờ)\\b');
 
 const intent = (entities) => ({ intent: 'clan_branch', confidence: 0.86, graphOnly: true, entities });
@@ -25,7 +28,9 @@ function parseBranch(message) {
     const text = stripQuestionNoise(message);
     if (LEADER.some((form) => form.test(text))) return intent({ mode: 'leader' });
     if (LIST.some((form) => form.test(text))) return intent({ mode: 'list' });
-    const members = MEMBERS.match(text);
+    const living = LIVING_MEMBERS.match(text);
+    if (living) return intent({ mode: 'members', branch: living.groups.branch, living: true });
+    const members = MEMBERS.match(text) || MEMBERS_OF.match(text);
     if (members) return intent({ mode: 'members', branch: members.groups.branch });
     const found = PERSON.match(text);
     const name = found && found.groups.name.trim();

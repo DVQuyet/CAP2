@@ -9,6 +9,8 @@ const LINK = '(?:(?:thế còn|vậy còn|thế|vậy|còn) )?';
 const NTH = pattern(`^${LINK}(?:người|đứa|anh|chị|ông|bà|vị)(?: con)? thứ (?<nth>nhất|hai|ba|tư|bốn|năm|sáu|bảy|tám|chín|mười|\\d{1,2})(?<rest> .+?)?\\s*[?.!]*$`);
 const EDGE = pattern(`^${LINK}(?:người|đứa|vị) (?<edge>đầu tiên|đầu|cuối cùng|cuối)(?<rest> .+?)?\\s*[?.!]*$`);
 const BIRTH_ORDER = pattern(`^${LINK}(?:người|đứa)(?: con)? (?<edge>cả|lớn nhất|lớn|đầu lòng|út|nhỏ nhất|bé nhất)(?<rest> .+?)?\\s*[?.!]*$`);
+// "Ai là con nuôi trong số đó?" sau câu hỏi con của một người: con nuôi của chính người đó.
+const AMONG = pattern('^(?:trong số (?:đó|này|họ),? )?(?:ai|đứa nào|người nào) là (?<kind>con (?:nuôi|trai|gái|cả|trưởng|út|riêng|ruột))(?<tail> trong (?:số )?(?:đó|này|họ))?\\s*[?.!]*$');
 const LAST = pattern('^(?:cuối cùng|cuối|út|nhỏ nhất|bé nhất)$');
 const SAME_QUESTION = pattern('^ (?:thì sao|thì thế nào|sao|thế nào)$');
 const NUMBERS = ['nhất', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'].map((word) => pattern(`^${word}$`));
@@ -28,6 +30,8 @@ const swap = (text, from, to) => {
 function listFollowUp(message, memory) {
     const list = memory?.lastList?.people || [];
     if (list.length < 2) return null;
+    const among = memory.lastList.byBirth && memory.lastFocusText && AMONG.match(message);
+    if (among && (among.groups.tail || message.trim().split(/\s+/).length > 5)) return { message: `${among.groups.kind} của ${memory.lastFocusText} là ai?` };
     const nth = NTH.match(message);
     const edge = nth ? null : EDGE.match(message) || (memory.lastList.byBirth && BIRTH_ORDER.match(message));
     const found = nth || edge;

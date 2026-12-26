@@ -33,9 +33,18 @@ function daysUntil(iso, now = new Date()) {
     return daysBetween(vietnamToday(now), iso);
 }
 
+// "Năm nay" / "năm sau" (dương lịch): lần giỗ rơi trong năm đó, khi nó khác lần giỗ sắp tới. Rỗng nếu trùng.
+function askedYearNote(anniversary, next, year, now) {
+    if (!year) return '';
+    const asked = Number(vietnamToday(now).slice(0, 4)) + (year === 'next' ? 1 : 0);
+    const found = nextAnniversary(anniversary, `${asked}-01-01`)?.iso;
+    if (!found || found === next || Number(found.slice(0, 4)) !== asked) return '';
+    return year === 'next' ? ` Năm sau (${asked}) rơi vào ${formatDateVN(found)} dương lịch.` : ` Giỗ năm nay đã qua: ${formatDateVN(found)} dương lịch.`;
+}
+
 // options.countdown: câu "Giỗ ông nội còn bao nhiêu ngày nữa?" (intents/anniversaryCountdown.js) -> đếm số ngày.
 // options.now: "hôm nay" (test truyền ngày cố định).
-function anniversaryAnswerFor(person, { countdown = false, now = new Date() } = {}) {
+function anniversaryAnswerFor(person, { countdown = false, year = null, now = new Date() } = {}) {
     const name = relationshipEngine.personName(person);
     if (Number(person.is_living) === 1) return `${name} còn sống nên chưa có ngày giỗ.`;
     const anniversary = anniversaryOf(person);
@@ -49,7 +58,7 @@ function anniversaryAnswerFor(person, { countdown = false, now = new Date() } = 
         if (days === 0) return `Hôm nay (${formatDateVN(next)}) là ngày giỗ của ${name} (${lunar}).${shifted}`;
         return `Còn ${days} ngày nữa đến giỗ ${name}: ${lunar}, lần tới rơi vào ${formatDateVN(next)} dương lịch.${shifted}`;
     }
-    return `Ngày giỗ của ${name} là ${lunar}${next ? `; lần tới rơi vào ${formatDateVN(next)} dương lịch` : ''}.${shifted}`;
+    return `Ngày giỗ của ${name} là ${lunar}${next ? `; lần tới rơi vào ${formatDateVN(next)} dương lịch` : ''}.${shifted}${askedYearNote(anniversary, next, year, now)}`;
 }
 
 module.exports = { parseLunarMonthDay, anniversaryOf, nextAnniversaryOf, nextAnniversarySolar, daysUntil, anniversaryAnswerFor };

@@ -53,6 +53,14 @@ const ABBREVIATIONS = [
     [re(`^(?!(?:tôi|mình|tui)\\s)(.+?) có (?:tất cả |tổng cộng |cả thảy )?(?:bao nhiêu|mấy) (?:người )?(anh chị em|anh em|chị em|con dâu|con rể|cháu|chắt)((?: (?:ruột|họ|nội|ngoại|trai|gái))?)(?=\\s*[?.!]*$)`, 'iu'), '$2$3 của $1 gồm những ai', null, 'sentence'],
     // "bác cả nhà tôi" = "bác cả của tôi" ("ông nhà tôi", "bà nhà tôi" là chồng, vợ nên không nhận).
     [re(`(?<=${B}(?:bác|chú|cô|cậu|dì|mợ|thím|dượng|(?:ông|bà|cụ) (?:nội|ngoại))(?: (?:cả|hai|ba|tư|năm|sáu|bảy|út|trưởng))? )nhà(?=\\s+(?:tôi|mình|tui)${E})`), 'của', null, 'lower'],
+    [re(`${B}(?:già|giá|giả)(?=\\s+phả${E})`), 'gia', null, 'lower'],
+    [re(`${B}[Ôô]ng xã(?=\\s+(?:của|\\p{Lu}|tôi|mình|tui))`, 'gu'), 'chồng', null, 'sentence'],
+    [re(`${B}[Bb]à xã(?=\\s+(?:của|\\p{Lu}|tôi|mình|tui))`, 'gu'), 'vợ', null, 'sentence'],
+    [re(`${B}([bcghklmnpqrstvx])\\1(?=[aeiouyàáảãạăâèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵ])`), '$1', '$1', 'phrase'], // "ccó"
+    [re(`${B}tôii+${E}`), 'tôi', null, 'lower'],
+    [re(`${B}xinh(?=\\s+(?:năm|ngày|tháng)${E})`), 'sinh', null, 'phrase'],
+    // "đời thứ sáu" -> "đời thứ 6": các parser đếm và xếp hạng theo đời chỉ đọc chữ số.
+    ...['nhất', 'hai', 'ba', '(?:tư|bốn)', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'].map((word, index) => [re(`(?<=${B}(?:đời|thế hệ) thứ )${word}${E}`), String(index + 1), null, 'phrase']),
     // Gõ thừa dấu ở chữ "ai" cuối câu ("là ái"); tên người viết hoa ("là Ái") giữ nguyên.
     [re(`${B}là\\s+(?:ái|ải|aii+)(?=\\s*[?.!]*$)`), 'là ai', null, 'phrase'],
     // "ma" không dấu ngay trước "toi/tui/minh" ("ma toi la ai", "em re cua ma toi"): má/mạ đều là mẹ, không còn nghĩa khác.

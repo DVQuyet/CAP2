@@ -11,6 +11,8 @@ const OTHER = [
     words(`^(?:hãy |bạn )?(?:đặt|mua|gọi|thuê)(?: ${HELP})?(?: {self})?(?: ${HELP})? (?:vé|xe|taxi|phòng|khách sạn|bàn|đồ ăn|hoa)\\b`),
     words('\\b(?:có mưa|trời mưa|mưa không|trời nắng|dự báo thời tiết|thời tiết|nhiệt độ)\\b'),
     words('\\b(?:world cup|bóng đá|tỷ số|tỉ số|vô địch|đội tuyển|ngoại hạng)\\b'),
+    words('^(?:hãy |bạn )?(?:dịch|viết|soạn|làm)(?: (?:giùm|giúp|hộ|dùm|cho))?(?: {self})? .*(?:sang|bằng) tiếng \\p{L}+'),
+    words('\\b(?:tổng thống|thủ tướng|chủ tịch nước|bộ trưởng)\\b'),
     words('\\b(?:giá vàng|chứng khoán|giá xăng|tỷ giá|tỉ giá|xổ số)\\b'),
 ];
 // "đại hội thể thao của họ", "nhà thờ họ": còn dính dữ liệu dòng họ thì không từ chối ở đây.

@@ -54,7 +54,7 @@ const BARE_CHILD = words('^con (?<kind>trai|gái) (?:của )?(?<name>{title} .+?
 // "Trưởng nam / trưởng nữ / út nữ của X" (không có chữ "con").
 const TITLED_CHILD = words('^(?:ai là )?(?<kind>trưởng|út) (?<sex>nam|nữ) của (?<name>.+?)$');
 const TITLED_SEX = words('^nam$');
-const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
+const COUNT_CHILDREN = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:(?:người|đứa|mụn) )?con(?: (?<kind>nuôi|riêng|ruột|trai|gái))?(?: không)?$');
 // "Con trai của bố tôi có mấy người?" (trước đây đếm cả dòng họ).
 const COUNT_OF_PARENT = words('^con(?: (?<kind>nuôi|riêng|ruột|trai|gái))? của (?<name>.+?) có (?:mấy|bao nhiêu) (?:người|đứa)$');
 // "Con riêng của vợ tôi": con của vợ/chồng với người khác, không phải con riêng của chính người được hỏi.
@@ -118,7 +118,7 @@ function parseChildren(message) {
 }
 
 const HUSBAND = words('^chồng$');
-const COUNT_SPOUSES = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:người )?(?<who>vợ|chồng)(?: không)?$');
+const COUNT_SPOUSES = words('^(?<name>.+?) có (?:mấy|bao nhiêu) (?:(?:người|bà|ông|đời) )?(?<who>vợ|chồng)(?: không)?$');
 const MARRIED_TO = words('^(?<name>.+?) (?:lấy|cưới|kết hôn với) (?:ai|người nào)$');
 const RANKED_WIFE = words('^(?:ai là )?(?<rank>vợ (?:lẽ|bé|hai|ba|thứ \\S+|sau|kế|cả|đầu|trước)) của (?<name>.+?)$');
 const FIRST_WIFE = words('\\b(?:cả|đầu|trước)$');

@@ -51,7 +51,7 @@ function parseAgeRanking(message) {
     };
 }
 
-const LARGEST_GENERATION = words('\\b(?:đời|thế hệ) nào (?:đông|nhiều)(?: người)?(?: nhất)?\\b|\\b(?:đời|thế hệ) (?:đông|nhiều người) nhất\\b');
+const LARGEST_GENERATION = words('\\b(?:đời|thế hệ) nào (?:có )?(?:đông|nhiều)(?: người)?(?: nhất)?\\b|\\b(?:đời|thế hệ) (?:đông|nhiều người) nhất\\b');
 
 // "Đời nào đông người nhất?"
 function parseGenerationRanking(message) {
