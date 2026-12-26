@@ -100,15 +100,6 @@
   font-weight: 900;
 }
 
-.dashboard-error {
-  background: rgba(254, 226, 226, 0.95);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: var(--color-red-800);
-  padding: 0.95rem 1.1rem;
-  border-radius: var(--radius-2xl);
-  font-weight: 700;
-}
-
 .stats-grid-premium {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
