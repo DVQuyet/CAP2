@@ -13,8 +13,8 @@ const {
   getTransferType,
   getWebhookSecret,
   removeSecretFields,
-  fetchSepayTransactionForPayment,
 } = require('./sepay.service');
+const { reconcilePayment } = require('./paymentReconcile.service');
 
 const PAYMENT_PREFIX = 'DH';
 
@@ -307,31 +307,8 @@ async function getPaymentStatus(user, params) {
   const payment = await refreshExpiredPayment(rows[0]);
   if (!payment) return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
 
-  if (payment.status === 'pending' && String(payment.provider || '').toLowerCase() === 'sepay') {
-    const reconciliation = await fetchSepayTransactionForPayment(payment);
-
-    if (reconciliation.transaction) {
-      const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
-      if (purchase === undefined) return paymentNotFound();
-      payment.status = purchase ? 'paid' : 'cancelled';
-      if (purchase) payment.paid_at = new Date();
-      payment.reconciliation = {
-        checked: true,
-        matched: true,
-        transaction_id: reconciliation.transaction.id || null,
-      };
-    } else {
-      // Webhook có thể đã xác nhận đơn trong lúc chờ SePay trả lời.
-      Object.assign(payment, await paymentsRepo.latestStatus(payment.id));
-      payment.reconciliation = {
-        checked: reconciliation.checked,
-        matched: false,
-        reason: reconciliation.reason || null,
-        status: reconciliation.status || null,
-        transaction_count: reconciliation.transaction_count || 0,
-      };
-    }
-  }
+  const stillExists = await reconcilePayment(payment);
+  if (!stillExists) return paymentNotFound();
 
   return {
     body: {
