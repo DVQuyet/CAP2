@@ -35,9 +35,9 @@ const PRONOUNS = [
     { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
-    { source: `(?:đứa|đứa bé|đứa con|cháu) ${SHORT_DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
-    { source: `(?:thằng(?: bé)?|cậu bé|bé trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `(?:con bé|cô bé|bé gái) ${SHORT_DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
+    { source: `(?:đứa|đứa bé|đứa con|cháu) ${DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
+    { source: `(?:thằng(?: bé)?|cậu bé|bé trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
+    { source: `(?:con bé|cô bé|bé gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
     // "Nó sinh năm nào?", "Vợ nó tên gì?": chỉ đầu câu hoặc ngay sau một cách gọi họ hàng.
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
