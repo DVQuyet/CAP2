@@ -1,0 +1,98 @@
+// Tạo lời mời vào dòng họ và gửi thư. Trả { status, body } để controller gửi về.
+const db = require("../../config/db");
+const { isSmtpConfigured } = require("../../shared/utils/email");
+const { getManagerClanId, assertClanExists } = require("../manager/managerClan.service");
+const { MEMBER, isManager, isRoleId } = require("../../config/permissions");
+const {
+  createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
+  markExpiredInvitations, normalizeEmail, roleToId, roleToName,
+} = require("./invitation.service");
+const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
+
+const INVITE_TTL_HOURS = Number(process.env.INVITE_TTL_HOURS || 72);
+const refuse = (status, message) => ({ status, body: { success: false, message } });
+
+function normalizeInviteGeneration(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const generation = Number(raw);
+  return Number.isInteger(generation) && generation > 0 ? generation : undefined;
+}
+
+async function resolveInviteClanId(user, requestedClanId) {
+  if (isManager(user)) return getManagerClanId(user.id || user.account_id);
+
+  const clanId = Number(requestedClanId);
+  if (!Number.isFinite(clanId) || clanId <= 0) return null;
+  return (await assertClanExists(clanId)) ? clanId : null;
+}
+
+async function readInvite(user, body) {
+  const email = normalizeEmail(body?.email);
+  const role = roleToName(body?.role);
+  const generation = normalizeInviteGeneration(body?.generation);
+
+  if (!isValidEmail(email)) return { refused: refuse(400, "Email khong hop le.") };
+  if (generation === undefined) return { refused: refuse(400, "Doi gia pha khong hop le.") };
+  if (isManager(user) && !isRoleId(roleToId(role), MEMBER)) {
+    return { refused: refuse(403, "Manager chi duoc moi thanh vien.") };
+  }
+  const clanId = await resolveInviteClanId(user, body?.clan_id);
+  if (!clanId) return { refused: refuse(400, "Khong xac dinh duoc dong ho de gui loi moi.") };
+
+  const [accounts] = await db.query("SELECT id, status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [email]);
+  if (accounts[0] && String(accounts[0].status) === "active") {
+    return { refused: refuse(409, "Email nay da co tai khoan dang hoat dong.") };
+  }
+  return { invite: { email, role, generation, clanId, invitedBy: user?.id || user?.account_id || null } };
+}
+
+async function saveInvitation({ email, role, generation, clanId, invitedBy }, tokenHash, expiresAt) {
+  await db.query(
+    `UPDATE invitations
+     SET status = 'revoked'
+     WHERE email = ? AND clan_id = ? AND status = 'pending'`,
+    [email, clanId]
+  );
+  const [result] = await db.query(
+    `INSERT INTO invitations
+      (email, token_hash, invited_by_account_id, clan_id, role, generation, status, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
+    [email, tokenHash, invitedBy, clanId, role, generation, expiresAt]
+  );
+  return result.insertId;
+}
+
+async function createInvitation(user, body) {
+  await ensureInvitationSchema();
+  await markExpiredInvitations();
+
+  const { refused, invite } = await readInvite(user, body);
+  if (refused) return refused;
+
+  const rawToken = createRawInviteToken();
+  const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
+  const id = await saveInvitation(invite, hashInviteToken(rawToken), expiresAt);
+  const inviteLink = makeInviteLink(rawToken);
+  let mail;
+  try {
+    mail = await sendInviteEmail({ to: invite.email, inviteLink, expiresAt });
+  } catch (error) {
+    console.error("send invite email error:", error);
+    return refuse(500, "Khong gui duoc email moi. Kiem tra cau hinh SMTP.");
+  }
+
+  const { email, role, generation, clanId } = invite;
+  return {
+    status: 201,
+    body: {
+      success: true,
+      message: mail.sent ? "Da gui email moi." : "Da tao loi moi. SMTP chua cau hinh nen tra ve link de test.",
+      invitation: { id, email, clan_id: clanId, role, generation, status: "pending", expires_at: expiresAt },
+      invite_link: mail.sent ? undefined : inviteLink,
+      smtp_configured: isSmtpConfigured(),
+    },
+  };
+}
+
+module.exports = { createInvitation };
