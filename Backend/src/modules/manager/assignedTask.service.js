@@ -78,16 +78,13 @@ async function changeTask(conn, user, id, requestedClan, getIo, release, changes
 
 async function completeTask(user, assignmentId) {
     await ensureTaskTables();
-    if (!Number.isFinite(assignmentId)) {
-        return failure(400, "ID công việc không hợp lệ");
-    }
+    if (!Number.isSafeInteger(assignmentId) || assignmentId <= 0) return failure(400, 'ID công việc không hợp lệ');
     const manager = isManager(user);
-    const [rows] = await repository.findAssignment(assignmentId, manager, manager ? user.id : undefined);
-    if (!rows.length) {
-        return failure(404, "Không tìm thấy công việc");
-    }
-    await repository.completeAssignment(assignmentId);
-    return success({ success: true, message: "Đã xác nhận hoàn thành công việc!" });
+    const clanId = manager ? await getManagerClanId(user.id) : null;
+    if (manager && clanId == null) return failure(404, 'Không xác định được dòng họ của người quản lý');
+    const [result] = await repository.completeAssignment(assignmentId, manager ? user.id : null, clanId);
+    if (!result.affectedRows) return failure(404, 'Không tìm thấy công việc');
+    return success({ success: true, message: 'Đã xác nhận hoàn thành công việc!' });
 }
 
 module.exports = { getAssignedTasks, updateAssignedTask, deleteAssignedTask, completeTask };

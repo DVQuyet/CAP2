@@ -135,3 +135,17 @@ test('giao nhiều việc sai dòng họ thì nhả khóa', async t => {
     assert.equal(f.res.statusCode, 403);
     assert.deepEqual(f.find(/BEGIN|ROLLBACK|RELEASE/).map(c => c.sql), ['BEGIN', 'ROLLBACK', 'RELEASE']);
 });
+
+test('xác nhận hoàn thành không thể sửa việc đã giao ở họ cũ', async t => {
+    const f = fixture(t, { otherClan: true });
+    await manager.completeTask(f.req, f.res);
+    assert.equal(f.res.statusCode, 404);
+    assert.equal(f.find(/^SELECT .*FROM manager_task_assignments/).length, 0);
+});
+
+test('xác nhận hoàn thành nhiều lần giữ mốc hoàn thành đầu tiên', async t => {
+    const f = fixture(t);
+    await manager.completeTask(f.req, f.res);
+    assert.equal(f.res.statusCode, 200);
+    assert.match(f.find(/^UPDATE manager_task_assignments/)[0].sql, /COALESCE\(a.completed_at, CURRENT_TIMESTAMP\)/);
+});
