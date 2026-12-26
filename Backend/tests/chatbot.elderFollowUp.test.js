@@ -98,3 +98,30 @@ for (const [i, [first, next]] of [
             [next, /^Chưa rõ “.+” là ai.*tên[^\n]*$/],
             ['Vợ của Đinh Văn Lâm là ai?', /vợ của Đinh Văn Lâm là: Ngô Thị Hoa/]));
 }
+
+for (const [i, reference] of ['Hai người đó', 'Ông bà ấy', 'Ông bà nội ấy', 'Hai cụ này'].entries()) {
+    test(`“${reference} có mấy con?” không đếm con của cháu`, () =>
+        dialogue(`elder-pair-${i}`,
+            ['Ông bà nội của Đinh Văn Nam là ai?', /Đinh Văn Bình, Hoàng Thị Nga/],
+            [`${reference} có mấy con?`, /Bạn muốn xem con của ai\?[\s\S]*Đinh Văn Bình[\s\S]*Hoàng Thị Nga/],
+            ['Nga', /Hoàng Thị Nga có 2 con: Đinh Văn Lâm, Đinh Văn Phúc/]));
+}
+
+test('“hai bác đó” sau danh sách năm người cần chọn trước khi đếm con', () =>
+    dialogue('elder-bac-pair',
+        ['Bác của Đinh Văn Lâm là ai?', /Đinh Văn Hòa, Phạm Văn Đức/],
+        ['Hai bác đó có mấy con?', /Bạn muốn xem con của ai\?[\s\S]*Đinh Thị Mai/],
+        ['3', /Đinh Thị Mai có 1 con: Phạm Minh Tuấn/]));
+
+test('không gán ông bà ngoại cho câu hỏi vừa nêu ông bà nội', () =>
+    dialogue('elder-wrong-pair',
+        ['Ông bà nội của Đinh Văn Nam là ai?', /Đinh Văn Bình, Hoàng Thị Nga/],
+        ['Ông bà ngoại ấy có mấy con?', /Chưa rõ “Ông bà ngoại ấy”/]));
+
+for (const [i, [first, result]] of [
+    ['Ông bà ngoại của Đinh Văn Nam là ai?', /chưa có thông tin/],
+    ['Chú của Đinh Văn Nam là ai?', /Đinh Văn Phúc/],
+].entries()) {
+    test(`không suy ra một cặp khi thiếu người sau “${first}”`, () =>
+        dialogue(`elder-incomplete-pair-${i}`, [first, result], ['Hai người đó có mấy con?', /Chưa rõ bạn muốn hỏi về hai người nào/]));
+}

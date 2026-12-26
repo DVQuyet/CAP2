@@ -24,7 +24,16 @@ const CONTRACTED = [
     { gender: 'female', label: 'bà', matcher: exactWord(`bả${PREDICATE}`) },
 ];
 const CHILD_NOUN = '(?:bé|(?:đứa )?con|cháu)';
+// Đếm con theo từng hồ sơ. Giữ cả cụm “hai bác đó” để khi chọn không còn sót chữ “hai”.
+const CHILD_COUNT = '(?= (?:có|sinh|đẻ) .*\\bcon\\b)';
+const COUPLE = '^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|kia|nó|họ)';
+const coupleMatcher = pattern(COUPLE + CHILD_COUNT);
 const PRONOUNS = [
+    ...['nội', 'ngoại'].map((side) => ({
+        source: `^(?:(?:hai|2) )?ông bà ${side} ${DEMONSTRATIVE}${CHILD_COUNT}`,
+        pair: true, gender: null, label: `ông bà ${side}`,
+        previousQuestion: pattern(`^ông bà ${side} (?:của|{self})\\b`),
+    })),
     ...['nội', 'ngoại'].flatMap((side) => ['ông', 'bà'].map((title) => ({
         source: `${title} ${side} (?:${DEMONSTRATIVE}|${RECENT})`,
         gender: title === 'ông' ? 'male' : 'female',
@@ -53,7 +62,7 @@ const PRONOUNS = [
     { source: `(?:bà|chị|${FEMALE_TITLE}) ${RECENT}`, gender: 'female', recent: true, label: 'nữ' },
     // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
     { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
-].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED);
+].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED, { matcher: coupleMatcher, pair: true, gender: null, label: 'hai người' });
 
 // { text, start, end, gender, readings } hoặc null. readings: mọi cách đọc khớp cùng chỗ (câu không dấu có thể nhiều).
 function findPronoun(message) {
@@ -94,6 +103,17 @@ function fits(profile, readings, self) {
 
 // “Bác của Lâm là ai?” → “Bác ấy”: chỉ xét các bác vừa kể khi cách gọi và đời đều khớp.
 const OLDER_KIN = pattern('^(?<title>ông bà|ông|bà|bác|chú|cô|dì|cậu|dượng|thím|mợ)(?: nội| ngoại| trai| gái)? của\\b');
+
+// Sau câu hỏi vợ/chồng thì dùng người được hỏi. Sau danh sách hoặc câu hỏi về bậc trên
+// thì giữ nguyên cụm chỉ hai người để rewritePronoun hỏi lại.
+function coupleFollowUp(message, memory) {
+    if (!memory?.lastSubject?.name || memory.lastAnswerPeople?.length > 1) return null;
+    const text = String(message || '').normalize('NFC').trim();
+    const couple = coupleMatcher.match(text);
+    if (!couple || OLDER_KIN.match(memory.lastQuestion || '')) return null;
+    return { message: memory.lastSubject.name + text.slice(couple.end), kind: 'couple' };
+}
+
 function repeatsOlderKin(question, reference) {
     const previous = OLDER_KIN.match(question || '');
     if (!previous || previous.plainMatch) return false;
@@ -159,6 +179,11 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
         return askWhich(text, pronoun, [], 'pronoun_mismatch',
             `Chưa rõ “${pronoun.text}” là ai. Bạn hỏi lại kèm tên người đó nhé.`);
     }
+    if (pronoun.readings[0].pair) {
+        const choices = uniqueById(answers).slice(0, MAX_OPTIONS).map((item) => describe(lookup(item.id), item));
+        if (choices.length < 2) return askWhich(text, pronoun, [], 'pronoun_mismatch', 'Chưa rõ bạn muốn hỏi về hai người nào. Bạn hỏi lại kèm tên người cần tra cứu nhé.');
+        return askWhich(text, pronoun, choices, 'pronoun_ambiguous', 'Gia phả liệt kê con theo từng người. Bạn muốn xem con của ai?');
+    }
     const older = repeated && answersAcrossGenerations(memory, lookup, (answer, subject) => answer < subject);
     const remembered = required || older ? answers : rememberedPeople(memory, pronoun.readings, lookup);
     if (!remembered.length) return null;
@@ -223,4 +248,4 @@ function replacePronounWith(message, pronoun, name) {
     return putName(text, at, name);
 }
 
-module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS };
+module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS, coupleFollowUp };

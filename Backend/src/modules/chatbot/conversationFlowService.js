@@ -3,7 +3,7 @@
 //   - câu lược "Thế còn X?", "Còn con của ông ấy?" -> câu đầy đủ dựa trên câu trước;
 //   - đang hỏi lại vì trùng tên: hiểu "1", "người thứ hai", "sinh 1965", tên người.
 
-const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
+const { findPronoun, resolvePronounPerson, rewritePronoun, coupleFollowUp } = require('./conversationPronouns');
 const { pattern } = require('./text/pattern');
 const { chooseOption } = require('./clarificationService');
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
@@ -16,8 +16,6 @@ const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|gi
 // "Còn ông ấy mất năm nào?": "còn" nối câu. "Còn sống không", "còn mấy ngày nữa" thì "còn" thuộc phần hỏi.
 const STILL_LINK = pattern('^còn (?!(?:sống|bao|mấy|ai|những|lại|không|nữa|khoảng|chừng|đúng|đủ|thiếu|trẻ|tại)\\b)(?<rest>.+)$');
 const KIN_OF_NAMED = pattern('^{kin} (?:ông|bà|cụ|bác|chú|cô|cậu|dì|anh|chị) (?<name>\\p{L}+(?: \\p{L}+){0,3})$|^{kin} (?<full>\\p{L}+(?: \\p{L}+){1,4})$'); // "Còn em gái ông Sang?"
-// "Hai người đó có mấy đứa con?" sau khi hỏi vợ/chồng của một người.
-const COUPLE = pattern('^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|nó|họ)(?<rest> (?:có|sinh|đẻ) .*\\bcon\\b.*)$');
 const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|ai|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
@@ -62,8 +60,8 @@ function rewriteEllipsis(message, memory) {
     if (child) return child;
     const listed = listFollowUp(message, memory);
     if (listed) return { ...listed, kind: 'list' };
-    const couple = COUPLE.match(String(message || '').normalize('NFC').trim());
-    if (couple && memory?.lastSubject?.name) return { message: `${memory.lastSubject.name}${couple.groups.rest}`, kind: 'couple' };
+    const couple = coupleFollowUp(message, memory);
+    if (couple) return couple;
     const rest = detectEllipsis(message);
     if (!rest) {
         const text = String(message || '').normalize('NFC').trim();
