@@ -45,3 +45,33 @@ test('đổi sang riêng tư: dọn danh sách lỗi thì phạm vi xem cũng kh
     assert.equal(res.statusCode, 500);
     assert.equal(state.all('SELECT visibility FROM family_memories')[0].visibility, 'selected');
 });
+
+// Giờ hẹn là giờ Việt Nam. 17:00 ngày 26/12 giờ Việt Nam = 10:00 UTC. NOW() của DB chạy UTC (TiDB) hay +7 đều phải ra cùng kết quả.
+for (const [name, sent] of [['ô chọn giờ của giao diện', '2026-12-26T17:00'], ['ISO có múi giờ UTC', '2026-12-26T10:00:00.000Z'], ['ISO +07:00', '2026-12-26T17:00:00+07:00']]) {
+    for (const dbOffsetHours of [0, 7]) {
+        test(`hẹn giờ (${name}, DB lệch UTC ${dbOffsetHours} giờ): trước giờ hẹn không ai khác thấy, đúng giờ thì mở`, async (t) => {
+            t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-26T09:59:00Z') });
+            const state = setup({ dbOffsetHours });
+            const created = await call(state, memories.createFamilyMemory, 20, { body: { title: 'Hẹn', scheduled_publish_at: sent } });
+            assert.equal(created.statusCode, 200, JSON.stringify(created.body));
+            assert.equal(state.all('SELECT scheduled_publish_at AS at FROM family_memories')[0].at, '2026-12-26 17:00:00');
+            assert.deepEqual(await visibleTo(state, 13), []);
+
+            const own = await call(state, memories.getFamilyMemories, 20);
+            assert.equal(own.body.memories[0].scheduled_publish_at, '2026-12-26T17:00:00+07:00', 'client nhận giờ kèm múi giờ');
+
+            t.mock.timers.setTime(Date.parse('2026-12-26T10:00:00Z'));
+            assert.deepEqual(await visibleTo(state, 13), ['Hẹn']);
+        });
+    }
+}
+
+test('giờ hẹn sai định dạng hoặc ngày không có thật trả 400, không lặng lẽ đăng ngay', async () => {
+    const state = setup();
+    for (const scheduled_publish_at of ['26/12/2026 17:00', '2026-02-31T08:00', '2026-12-26', '2026-12-26T25:00']) {
+        const res = await call(state, memories.createFamilyMemory, 20, { body: { title: 'Hẹn', scheduled_publish_at } });
+        assert.equal(res.statusCode, 400, scheduled_publish_at);
+        assert.match(res.body.message, /Thời điểm công khai/);
+    }
+    assert.deepEqual(state.all('SELECT id FROM family_memories'), []);
+});

@@ -68,7 +68,10 @@ function createSqliteDb({ dbOffsetHours = 0 } = {}) {
     sqlite.function('NOW', () => clock(dbOffsetHours));
     sqlite.function('UTC_TIMESTAMP', () => clock(0));
     sqlite.function('ADD_HOURS', (time, hours) => sqlTime(new Date(Date.parse(`${time.replace(' ', 'T')}Z`) + hours * 3600000)));
-    sqlite.function('DATE_FORMAT', (time) => time && `${time.replace(' ', 'T')}+07:00`);
+    sqlite.function('DATE_FORMAT', (time, format) => {
+        const [Y, m, d, H, i, s] = String(time || '').split(/\D/);
+        return time && format.replace(/%([YmdHis])/g, (_, key) => ({ Y, m, d, H, i, s })[key]);
+    });
     sqlite.function('JSON_UNQUOTE', (value) => value);
 
     const state = { sqlite, fail: null, before: null };
