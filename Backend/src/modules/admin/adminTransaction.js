@@ -4,6 +4,8 @@ const { weakPasswordBody } = require('../../shared/validation/passwordPolicy');
 async function transaction(work) {
   const connection = await db.getConnection();
   try {
+    // Như withRelationTransaction: chờ khóa dòng họ xong phải thấy số người/tài khoản vừa ghi.
+    await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await connection.beginTransaction();
     const result = await work(connection);
     await connection.commit();
@@ -33,4 +35,9 @@ function checkPassword(password, identity) {
   if (weak) throw new AdminInputError(400, weak);
 }
 
-module.exports = { transaction, AdminInputError, reject, checkPassword };
+// Đổi kết quả kiểm giới hạn/chuyển họ không đạt thành lỗi trả cho client.
+function assertAllowed({ ok, status, code, message, billing }) {
+  if (!ok) throw new AdminInputError(status, { success: false, code, message, billing });
+}
+
+module.exports = { assertAllowed, transaction, AdminInputError, reject, checkPassword };

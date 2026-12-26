@@ -192,7 +192,7 @@ function clearClans(connection, targetId) {
 }
 
 async function getAccount(connection, targetId) {
-  const [rows] = await connection.query("SELECT id, person_id, role_id, email FROM accounts WHERE id = ? LIMIT 1", [targetId]);
+  const [rows] = await connection.query("SELECT id, person_id, role_id, email, status FROM accounts WHERE id = ? LIMIT 1", [targetId]);
   return rows[0];
 }
 

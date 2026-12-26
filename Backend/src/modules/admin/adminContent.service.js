@@ -1,8 +1,8 @@
 const repo = require('./adminContent.repository');
 const { archivePersonOrAccountForAdmin, buildDisplayNameFromParts } = require('./adminAccount.service');
 const { clanExists } = require('./adminAccount.repository');
-const { clanMoveError } = require('../genealogy/clanMove.service');
-const { reject } = require('./adminTransaction');
+const { checkClanMove } = require('../genealogy/clanMove.service');
+const { assertAllowed, reject, transaction } = require('./adminTransaction');
 
 const NAME_PARTS = ['surname', 'middle_name', 'first_name'];
 const MEMBER_FIELDS = ['display_name', ...NAME_PARTS, 'gender', 'birth_date', 'hometown', 'clan_id', 'generation'];
@@ -14,8 +14,8 @@ const sentFields = (data, fields) => Object.fromEntries(
 );
 
 // Trả các dòng họ có cây thay đổi.
-async function updateMember(personId, data) {
-  const current = await repo.findPerson(personId);
+const updateMember = (personId, data) => transaction(async (connection) => {
+  const current = await repo.findPerson(personId, connection);
   if (!current) reject(404, 'Không tìm thấy thành viên');
   const changes = sentFields(data, MEMBER_FIELDS);
   if (changes.generation === null) delete changes.generation;
@@ -24,14 +24,10 @@ async function updateMember(personId, data) {
     changes.display_name = buildDisplayNameFromParts(surname, middle_name, first_name);
     if (!changes.display_name) reject(400, 'Cần nhập họ tên thành viên');
   }
-  if ('clan_id' in changes) {
-    const moveError = await clanMoveError(personId, current.clan_id, changes.clan_id);
-    if (moveError) reject(400, moveError);
-    if (changes.clan_id !== null && !await clanExists(changes.clan_id)) reject(400, 'Dòng họ không tồn tại');
-  }
-  await repo.updateMember(personId, changes);
+  if ('clan_id' in changes) assertAllowed(await checkClanMove(connection, personId, current.clan_id, changes.clan_id));
+  await repo.updateMember(personId, changes, connection);
   return [...new Set([current.clan_id, changes.clan_id].filter(Boolean).map(Number))];
-}
+});
 
 async function createEvent(clanId, title, eventDate, description) {
   if (!await clanExists(clanId)) reject(400, 'Dòng họ không tồn tại');

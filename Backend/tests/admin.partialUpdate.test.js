@@ -14,6 +14,7 @@ const tables = { people: [person], events: [event], accounts: [{ id: 9, person_i
 function database() {
     const saved = {};
     const fake = createMockDb((sql, params) => {
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         const read = /^SELECT .* FROM (people|events|accounts|clans) WHERE id = \?/.exec(sql);
         if (read) return [tables[read[1]].filter((row) => row.id === Number(params[0]))];
         const write = /^UPDATE (people|events) SET (.+) WHERE id = \?/.exec(sql);

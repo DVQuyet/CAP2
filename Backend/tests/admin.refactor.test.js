@@ -7,6 +7,7 @@ test('Đổi vai trò đồng bộ dòng họ, chỉ ngắt socket sau commit', 
     const mock = createMockDb(sql => {
         if (/FROM accounts WHERE id/.test(sql)) return [[{ id: 7, role_id: 3, person_id: 12 }]];
         if (/FROM clans WHERE id/.test(sql)) return [[{ id: 5 }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
     });
     const disconnects = [];
     const res = mockRes();

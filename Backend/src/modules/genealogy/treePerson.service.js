@@ -3,7 +3,7 @@ const {
     normalizeMediaId, parseNullableId, parseTreeInt,
 } = require('../manager/common.service');
 const { lockClanCapacity } = require('../manager/clanCapacity.service');
-const { assertClanExists, canManageTarget } = require('../manager/managerClan.service');
+const { canManageTarget } = require('../manager/managerClan.service');
 const { ADMIN, isAdmin, isRoleId } = require('../../config/permissions');
 const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
 const { validatePersonLifeDates } = require('./familyValidation.service');
@@ -15,7 +15,7 @@ const { applyCreateRelation, applyLinkBodyToDraft, MARRIAGE_BODY_KEYS } = requir
 const { normalizePrecision, normalizeChildType } = require('./core');
 const { reject, checkLimit } = require('./treeInput');
 const { planAccountUpdate, newAccount, saveAccount } = require('./treeAccount.service');
-const { clanMoveError } = require('./clanMove.service');
+const { checkClanMove } = require('./clanMove.service');
 const repo = require('./treePerson.repository');
 
 const nullableText = (value) => {
@@ -253,15 +253,16 @@ async function update(personId, body, user, scope, mediaUrl) {
     const person = profileChanges(body, current);
     if (isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
-        if (!await assertClanExists(person.clan_id)) reject(400, 'clan_id khong ton tai');
-        const moveError = await clanMoveError(personId, current.clan_id, person.clan_id);
-        if (moveError) reject(400, moveError);
     }
     const account = await planAccountUpdate(personId, person, body, user, scope);
     await finishProfile(person, body, current, mediaUrl);
     const reorder = checkRelations(body, scope);
     const relationResult = await withRelationTransaction(null, async conn => {
-        if (account && !account.accountId) {
+        const creatingAccount = Boolean(account && !account.accountId);
+        if (Number(person.clan_id ?? -1) !== Number(current.clan_id ?? -1)) {
+            checkLimit(await checkClanMove(conn, personId, current.clan_id, person.clan_id,
+                creatingAccount ? { accountActive: true } : {}));
+        } else if (creatingAccount) {
             checkLimit(await lockClanCapacity(conn, person.clan_id, [ensureCanAddAccount]));
         }
         const draft = await RelationDraft.load(conn, current.clan_id);

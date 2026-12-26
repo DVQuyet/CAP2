@@ -38,7 +38,7 @@ const {
     loadTreeEditKeyTargets,
     resolveManagedClanId,
 } = require('./managerClan.service');
-const { clanMoveError } = require('../genealogy/clanMove.service');
+const { checkClanMove } = require('../genealogy/clanMove.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
@@ -135,9 +135,14 @@ async function getActiveTreeEditKeys(user, params, query) {
     });
 }
 
-async function assertClanCapacity(conn, clanId, checks) {
-    const { ok, status, code, message, billing } = await lockClanCapacity(conn, clanId, checks);
+function assertAllowed({ ok, status, code, message, billing }) {
     if (!ok) throw new MemberUpdateError(status, { code, message, billing });
+}
+
+// Dòng họ sẽ thuộc về sau khi lưu; chỉ admin chuyển được người sang họ khác.
+function nextClanId(user, full, body) {
+    const sent = isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id));
+    return sent ? Number(body.clan_id) : full.clan_id;
 }
 
 async function createMember(user, body) {
@@ -179,7 +184,7 @@ async function createMember(user, body) {
         const clanId = isManager(user) ? await getManagerClanId(user.id, conn) : Number(bodyClanId);
         if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được dòng họ của người quản lý' });
         if (!Number.isFinite(Number(clanId))) throw new MemberUpdateError(400, { message: 'Vui lòng chọn dòng họ' });
-        await assertClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
+        assertAllowed(await lockClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]));
         if (shouldCreateAccount) {
             const [existing] = await members.findByEmail(conn, emailTrim);
             if (existing.length) throw new MemberUpdateError(400, { message: 'Email đã tồn tại trong hệ thống' });
@@ -234,8 +239,10 @@ async function prepareAccountUpdate(conn, user, full, body) {
         if (!['pending', 'active', 'rejected'].includes(status)) {
             throw new MemberUpdateError(400, { message: 'Trạng thái tài khoản không hợp lệ' });
         }
-        if (status === 'active' && full.status !== 'active') {
-            await assertClanCapacity(conn, full.clan_id, [ensureCanAddAccount]);
+        // Vừa kích hoạt vừa chuyển họ thì tính vào họ đích, kiểm ở preparePersonUpdate.
+        const staying = Number(nextClanId(user, full, body)) === Number(full.clan_id);
+        if (status === 'active' && full.status !== 'active' && staying) {
+            assertAllowed(await lockClanCapacity(conn, full.clan_id, [ensureCanAddAccount]));
         }
         if (status !== full.status) fields.status = status;
     }
@@ -249,9 +256,9 @@ async function prepareAccountUpdate(conn, user, full, body) {
     return { fields, password: password.trim() ? password : null };
 }
 
-async function preparePersonUpdate(conn, user, full, body) {
+async function preparePersonUpdate(conn, user, full, body, status) {
     const has = key => Object.hasOwn(body, key);
-    const person = { clan_id: full.clan_id, gender: full.gender, generation: full.generation,
+    const person = { clan_id: nextClanId(user, full, body), gender: full.gender, generation: full.generation,
         branch: full.branch, is_living: full.is_living };
     for (const key of ['surname', 'middle_name', 'first_name', 'hometown', 'address', 'phone',
         'people_email', 'zalo', 'facebook', 'avatar_url', 'bio', 'note']) {
@@ -281,13 +288,7 @@ async function preparePersonUpdate(conn, user, full, body) {
     person.death_date = person.is_living === 1 ? null : date('death_date');
     const dates = validatePersonLifeDates(person.birth_date, person.death_date);
     if (!dates.ok) throw new RelationError(dates);
-    if (isAdmin(user) && has('clan_id') && Number.isFinite(Number(body.clan_id))) {
-        person.clan_id = Number(body.clan_id);
-        const [clans] = await members.findClan(conn, person.clan_id);
-        if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
-        const message = await clanMoveError(full.person_id, full.clan_id, person.clan_id, conn);
-        if (message) throw new MemberUpdateError(400, { message });
-    }
+    assertAllowed(await checkClanMove(conn, full.person_id, full.clan_id, person.clan_id, { accountActive: status === 'active' }));
     return person;
 }
 
@@ -323,7 +324,7 @@ async function updateMemberByManager(user, id, body, disconnect) {
         if (!gate.ok) throw new MemberUpdateError(gate.status, { message: gate.message });
         const full = gate.context;
         const { fields, password } = await prepareAccountUpdate(conn, user, full, body);
-        const person = await preparePersonUpdate(conn, user, full, body);
+        const person = await preparePersonUpdate(conn, user, full, body, fields.status ?? full.status);
         await saveMemberProfile(conn, full, person, body, user);
         await members.updateAccount(conn, targetAccountId, fields);
         if (password) await updatePasswordHash(conn, targetAccountId, await bcrypt.hash(password, 10));
