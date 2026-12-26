@@ -25,7 +25,6 @@ const STEPS = [
     ['people layout', '../../modules/genealogy/familyRelation.service', ['ensurePeopleTreeLayoutColumns', 'ensureFamilyRelationshipColumns']],
     ['genealogy', '../../modules/genealogy/genealogySchema.service', ['ensureGenealogySchema']],
     ['duplicate dismissals', '../../modules/genealogy/duplicates.service', ['ensureDuplicateDismissalsTable']],
-    ['chatbot feedback', '../../modules/chatbot/chatbotFeedbackService', ['ensureChatbotFeedbackSchema', 'ensureChatbotHiddenSchema']],
     ['site content', '../../modules/site-content/siteContent.service', ['ensureLandingSchema']],
     ['voice', '../../../../voice/backend/backendRoutes', ['ensureVoiceSchema']],
 ];

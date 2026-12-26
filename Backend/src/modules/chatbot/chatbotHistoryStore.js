@@ -1,7 +1,6 @@
 const db = require('../../config/db');
 const { createCache } = require('../../platform/cache');
 const chatbotAI = require('./chatbotAI');
-const { ensureChatbotHiddenSchema } = require('./chatbotFeedbackService');
 const { createChatbotMetadataFilter } = require('./chatbotHistoryMetadata');
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
@@ -193,15 +192,11 @@ async function loadHistoryRows({ clanId, accountId, currentMemberId, limit, offs
 async function hideHistoryRows(accountId, clanId) {
     let cleared = 0;
     if (await memberSearch.tableExists('chatbot_messages')) {
-        let columns = await getTableColumns('chatbot_messages');
+        const columns = await getTableColumns('chatbot_messages');
         if (!columns.has('hidden_at')) {
-            // Chưa chạy migration: tự thêm cột (idempotent) rồi nạp lại danh sách cột.
-            await ensureChatbotHiddenSchema();
+            // Chưa chạy migrate (thiếu cột hidden_at): báo lỗi rõ thay vì giả vờ đã xóa. Bỏ danh sách cột đã nhớ để
+            // lần sau đọc lại, migrate xong là dùng được ngay.
             tableColumnsCache.delete('chatbot_messages');
-            columns = await getTableColumns('chatbot_messages');
-        }
-        if (!columns.has('hidden_at')) {
-            // DISABLE_RUNTIME_DDL có thể đã chặn ALTER: báo lỗi rõ thay vì giả vờ đã xóa.
             return null;
         }
         if (columns.has('account_id') && columns.has('clan_id')) {
