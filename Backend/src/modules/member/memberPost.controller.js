@@ -171,7 +171,7 @@ exports.updatePost = async (req, res) => {
     const sets = [];
     const values = [];
     if (description !== undefined) { sets.push('description = ?'); values.push(description); }
-    if (content !== undefined) { sets.push('content = ?'); values.push(content || null); }
+    if (content !== undefined) { sets.push('content = ?'); values.push(content); } // cột content NOT NULL, bài chỉ có ảnh lưu chuỗi rỗng
 
     if (sets.length === 0) {
       return res.status(400).json({ success: false, message: 'Không có dữ liệu cập nhật.' });
