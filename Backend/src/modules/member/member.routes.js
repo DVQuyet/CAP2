@@ -12,36 +12,36 @@ router.get("/dashboard", verifyToken, checkRole(["admin", "manager", "member"]),
 router.get("/genealogy-book.pdf", verifyToken, checkRole(["admin", "manager", "member"]), exportBookPdfMember);
 router.get("/notifications", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getNotifications);
 router.patch("/notifications/read-all", verifyToken, checkRole(["admin", "manager", "member"]), memberController.markAllNotificationsRead);
-router.patch("/notifications/:id/read", verifyToken, checkRole(["admin", "manager", "member"]), memberController.markNotificationRead);
+router.patch("/notifications/:id/read", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.markNotificationRead);
 router.get("/profile", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getProfile);
 router.put("/profile", verifyToken, checkRole(["admin", "manager", "member"]), schemas.updateMemberProfile, memberController.updateProfile);
-router.put("/password", verifyToken, checkRole(["admin", "manager", "member"]), passwordChangeRateLimit, memberController.changePassword);
-router.post("/tree-edit-session", verifyToken, checkRole(["admin", "manager", "member"]), memberController.verifyTreeEditSession);
+router.put("/password", verifyToken, checkRole(["admin", "manager", "member"]), passwordChangeRateLimit, schemas.changeMemberPassword, memberController.changePassword);
+router.post("/tree-edit-session", verifyToken, checkRole(["admin", "manager", "member"]), schemas.verifyTreeEditSession, memberController.verifyTreeEditSession);
 
 router.get("/chat", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getChatMessages);
-router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), memberController.sendChatMessage);
+router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberChat, memberController.sendChatMessage);
 
-router.post("/reminders", verifyToken, checkRole(["manager", "member"]), memberController.createReminder);
+router.post("/reminders", verifyToken, checkRole(["manager", "member"]), schemas.createMemberReminder, memberController.createReminder);
 router.get("/tasks", verifyToken, checkRole(["member"]), memberController.getAssignedTasks);
 router.get("/events", verifyToken, checkRole(["member"]), memberController.getAssignedEvents);
 router.patch("/tasks/:id/status", verifyToken, checkRole(["member"]), schemas.updateTaskStatus, memberController.updateTaskStatus);
 
-router.post("/content/profile", verifyToken, checkRole(["admin", "manager", "member"]), memberController.proposeProfileUpdate);
+router.post("/content/profile", verifyToken, checkRole(["admin", "manager", "member"]), schemas.proposeProfile, memberController.proposeProfileUpdate);
 router.post("/content/post", verifyToken, checkRole(["admin", "manager", "member"]), schemas.postCreate, memberController.submitMaterial);
 
 // New Routes for General Posts & Submissions
 router.get("/posts/general", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getGeneralPosts);
 router.get("/posts/:id/comments", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getPostComments);
 router.post("/posts/:id/comments", verifyToken, checkRole(["admin", "manager", "member"]), schemas.postComment, memberController.addPostComment);
-router.post("/posts/:id/like", verifyToken, checkRole(["admin", "manager", "member"]), memberController.togglePostLike);
+router.post("/posts/:id/like", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.togglePostLike);
 router.get("/submissions", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMySubmissions);
 router.get("/memories", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getFamilyMemories);
 router.get("/memories/reader-options", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMemoryReaderOptions);
 router.post("/memories", verifyToken, checkRole(["admin", "manager", "member"]), schemas.createFamilyMemory, memberController.createFamilyMemory);
 router.patch("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.updateFamilyMemory, memberController.updateFamilyMemory);
-router.delete("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), memberController.deleteFamilyMemory);
+router.delete("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.deleteFamilyMemory);
 
-router.delete("/posts/:id", verifyToken, checkRole(["admin", "manager", "member"]), memberController.deletePost);
+router.delete("/posts/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.deletePost);
 router.patch("/posts/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.postUpdate, memberController.updatePost);
 
 // --- 💰 QUẢN LÝ QUỸ DÒNG HỌ (CLAN FUND) 💰 ---

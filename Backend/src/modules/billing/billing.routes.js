@@ -3,6 +3,7 @@ const router = express.Router();
 
 const billingController = require('./billing.controller');
 const { verifyToken, checkRole } = require('../../middleware/authMiddleware');
+const schemas = require('../../shared/validation/schemas');
 
 router.get(
   '/plans',
@@ -29,6 +30,7 @@ router.post(
   '/admin/plans',
   verifyToken,
   checkRole(['admin']),
+  schemas.createPlan,
   billingController.createPlan
 );
 
@@ -36,6 +38,7 @@ router.put(
   '/admin/plans/:planId',
   verifyToken,
   checkRole(['admin']),
+  schemas.updatePlan,
   billingController.updatePlan
 );
 
@@ -43,6 +46,7 @@ router.patch(
   '/admin/clans/:clanId/manual-upgrade',
   verifyToken,
   checkRole(['admin']),
+  schemas.manualUpgradeClan,
   billingController.manualUpgradeClan
 );
 
