@@ -3,9 +3,10 @@ const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
 
 let hasEnsuredAccountPeopleTable = false;
-async function ensureAccountPeopleTable(connection = db) {
-  if (hasEnsuredAccountPeopleTable && connection === db) return;
-  await connection.query(`
+// Luôn chạy trên kết nối riêng của pool: CREATE TABLE trong transaction làm MySQL tự commit và nhả khóa.
+async function ensureAccountPeopleTable() {
+  if (hasEnsuredAccountPeopleTable) return;
+  await db.query(`
     CREATE TABLE IF NOT EXISTS account_people (
       id BIGINT NOT NULL AUTO_INCREMENT,
       account_id INT NOT NULL,
@@ -21,7 +22,7 @@ async function ensureAccountPeopleTable(connection = db) {
       KEY idx_account_people_clan_person (clan_id, person_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
-  if (connection === db) hasEnsuredAccountPeopleTable = true;
+  hasEnsuredAccountPeopleTable = true;
 }
 
 async function getAccountBaseContext(connection, accountId) {

@@ -78,6 +78,7 @@ test('chọn hồ sơ: đặt READ COMMITTED trước khi mở transaction, đ�
     const begin = steps.indexOf('BEGIN');
     assert.ok(begin > 0);
     assert.match(steps[begin - 1], /^SET TRANSACTION ISOLATION LEVEL READ COMMITTED/);
+    assert.ok(!steps.slice(begin).some((sql) => /^(CREATE|ALTER)/.test(sql)), 'DDL trong transaction làm MySQL tự commit, mất khóa');
 });
 
 const REGISTER = { clan_name: 'Họ Mới', email: 'moi@example.test', password: 'Mat-khau-dai-2026!', display_name: 'Nguyễn Văn Mới' };

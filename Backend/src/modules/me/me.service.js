@@ -89,7 +89,7 @@ async function findCurrentPerson(connection, account, clanId) {
 }
 
 async function resolveMyContext(connection, accountId) {
-  await repository.ensureAccountPeopleTable(connection);
+  await repository.ensureAccountPeopleTable();
   const account = await repository.getAccountBaseContext(connection, accountId);
   if (!account) return null;
 
@@ -317,7 +317,7 @@ async function setCurrentPerson(connection, user, body) {
     return failure(400, "accountId hoặc personId không hợp lệ.");
   }
 
-  await repository.ensureAccountPeopleTable(connection);
+  await repository.ensureAccountPeopleTable();
   await ensureArchivedMembersTable();
   // READ COMMITTED: chờ khóa hồ sơ xong phải thấy người vừa nhận hồ sơ đó.
   await beginCapacityTransaction(connection);
