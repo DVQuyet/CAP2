@@ -47,7 +47,7 @@ async function readInvite(user, body) {
 
 // Thu hồi lời mời cũ và tạo lời mời mới cùng thành công hoặc cùng không. Khóa dòng họ để hai lượt mời cùng lúc
 // không để lại hai lời mời còn hiệu lực.
-async function saveInvitation(invite, tokenHash, expiresAt) {
+async function saveInvitation(invite, tokenHash) {
   const connection = await db.getConnection();
   try {
     await beginCapacityTransaction(connection);
@@ -64,9 +64,9 @@ async function saveInvitation(invite, tokenHash, expiresAt) {
       await connection.rollback();
       return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
     }
-    const id = await replaceInvitation(connection, invite, tokenHash, expiresAt);
+    const created = await replaceInvitation(connection, invite, tokenHash);
     await connection.commit();
-    return { id };
+    return created;
   } catch (error) {
     try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
     throw error;
@@ -75,15 +75,16 @@ async function saveInvitation(invite, tokenHash, expiresAt) {
   }
 }
 
-async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash, expiresAt) {
+async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash) {
   await revokePendingInvitations(connection, email, clanId);
+  const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
   const [result] = await connection.query(
     `INSERT INTO invitations
       (email, token_hash, invited_by_account_id, clan_id, role, generation, status, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
     [email, tokenHash, invitedBy, clanId, role, generation, expiresAt]
   );
-  return result.insertId;
+  return { id: result.insertId, expiresAt };
 }
 
 // Trong lúc chờ SMTP, lời mời có thể hết hạn hoặc đã được nhận qua Google.
@@ -131,8 +132,7 @@ async function createInvitation(user, body) {
   if (refused) return refused;
 
   const rawToken = createRawInviteToken();
-  const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
-  const { id, refused: conflict } = await saveInvitation(invite, hashInviteToken(rawToken), expiresAt);
+  const { id, expiresAt, refused: conflict } = await saveInvitation(invite, hashInviteToken(rawToken));
   if (conflict) return conflict;
   const inviteLink = makeInviteLink(rawToken);
   let mail;

@@ -173,3 +173,23 @@ test('đọc trạng thái lỗi sau khi đã gửi thư không thu hồi link h
     assert.deepEqual(statuses(state), ['pending']);
     assert.equal(res.body.invite_link, undefined);
 });
+
+test('mời lại không trừ thời gian chờ thu hồi link cũ vào thời hạn link mới', async t => {
+    const state = setup(t, async () => {});
+    t.after(() => state.sqlite.close());
+    const start = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    const first = await invite(state);
+    const delay = 30000;
+    state.before = sql => {
+        if (/^UPDATE invitations SET status = CASE/.test(sql)) t.mock.timers.setTime(start + delay);
+    };
+    const second = await invite(state);
+    assert.equal(Date.now(), start + delay);
+    assert.equal(second.statusCode, 201);
+    assert.deepEqual(statuses(state), ['revoked', 'pending']);
+    const expires = second.body.invitation.expires_at;
+    assert.equal(expires.getTime() - first.body.invitation.expires_at.getTime(), delay);
+    const [row] = state.all('SELECT expires_at FROM invitations WHERE id = 2');
+    assert.equal(new Date(row.expires_at).getTime(), expires.getTime());
+});
