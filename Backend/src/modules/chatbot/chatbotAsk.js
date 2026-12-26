@@ -16,6 +16,7 @@ const { buildEventCommandPayload } = require('./handlers/eventCommands');
 const { handleNamedRelationshipExpression } = require('./handlers/relationshipExpressions');
 const { rephrase } = require('./intents/rephrase');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
+const { answerListStatus } = require('./listFollowUp');
 const { normalizePlannedEntities } = require('./plannedEntities');
 const { resolvePossibleOrder } = require('./possibleOrder');
 const queryPlanner = require('./queryPlannerService');
@@ -192,7 +193,7 @@ async function answerShortcut(context, message) {
 async function planQuestion(context, { message, memory }) {
     const { req, res, body, turn, clanId, currentMemberId, accountId, conversationMemory,
         chatbotContext, timings, startedAt, conversationId, rawMessage } = context;
-    const namedRelationshipPayload = clarifyChild(message, memory?.lastSubject) || await handleNamedRelationshipExpression({ clanId, message: rephrase(message), forced: turn.forced });
+    const namedRelationshipPayload = clarifyChild(message, memory?.lastSubject) || await answerListStatus(message, memory, clanId) || await handleNamedRelationshipExpression({ clanId, message: rephrase(message), forced: turn.forced });
     if (namedRelationshipPayload && res.locals.chatbotTurn.forced) res.locals.chatbotTurn.forced = null;
     if (namedRelationshipPayload?.needsClarification) await persistPendingFromPayload(turn, namedRelationshipPayload, message);
     // Yêu cầu tạo sự kiện/lời nhắc ("nhắc tôi giỗ ông nội 15/3 âm lịch"): dựng bản nháp để người dùng bấm lưu.

@@ -3,12 +3,14 @@
 // câu không dấu ("ba ay", "co ay") khớp mức 3 và mang mọi cách đọc, người được nhắc chỉ cần hợp một cách đọc.
 // Người vừa nhắc không hợp giới tính / đời với đại từ thì trả { clarify } để hỏi lại, không đoán. Hàm thuần.
 const { pattern } = require('./text/pattern');
+const { sentenceMode } = require('./text/vietnameseText');
 
 const MALE = 1;
 const FEMALE = 2;
 const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
 const MAX_OPTIONS = 5;
+const KIN_ONLY = pattern('^{kin}$');
 
 // Cách nói gộp của miền Nam: "ổng" (ông ấy), "bả" (bà ấy). Khớp đúng chữ có dấu, và "bả" phải đứng ngay trước phần hỏi hay
 // ở cuối câu: "bả Lan", "bả nội" là gõ sai thanh của "bà".
@@ -131,12 +133,20 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self });
     const text = String(message).normalize('NFC');
     if (person?.name) {
-        return { message: `${text.slice(0, pronoun.start)}${person.name}${text.slice(pronoun.end)}`, person };
+        const tied = tiedAnswers(memory, person, pronoun.readings, lookup, self);
+        if (!tied.length) return { message: putName(text, pronoun, person.name), person };
+        const options = tied.slice(0, MAX_OPTIONS).map((candidate) => describe(lookup(candidate.id), candidate));
+        return askWhich(text, pronoun, options, 'pronoun_ambiguous', `Vừa nhắc tới ${tied.length} người hợp với “${pronoun.text}”: ${options.map((option) => option.label).join(', ')}. Bạn muốn hỏi về ai? (bấm chọn, trả lời số thứ tự hoặc nêu tên)`);
     }
-    // Chip chọn người: chỉ những người đã có trong bộ nhớ hội thoại (không lộ thêm ai). Câu chờ giữ câu gốc và chỗ đại từ
-    // để lượt sau chọn "1" / bấm chip thì hỏi lại câu gốc với tên người đã chọn (clarificationFlow.resolvePendingClarification).
+    // Chip chọn người: chỉ những người đã có trong bộ nhớ hội thoại (không lộ thêm ai).
     const choices = uniqueById(remembered).slice(0, MAX_OPTIONS).map((candidate) => describe(lookup(candidate.id), candidate));
     const first = choices[0];
+    return askWhich(text, pronoun, choices, 'pronoun_mismatch', `Bạn nói “${pronoun.text}” nhưng người vừa nhắc là ${first.label}${first.hint ? ` (${first.hint})` : ''}, không hợp cách gọi này. Bạn muốn hỏi về ai? (bấm chọn, trả lời số thứ tự hoặc nêu tên)`);
+}
+
+// Câu chờ giữ câu gốc và chỗ đại từ để lượt sau chọn "1" / bấm chip thì hỏi lại câu gốc với tên người đã chọn
+// (clarificationFlow.resolvePendingClarification).
+function askWhich(text, pronoun, choices, kind, question) {
     return {
         clarify: {
             persist: true,
@@ -144,14 +154,27 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
                 kind: 'ambiguous_person', intent: 'follow_up_relationship_query', subject: null, message: text,
                 options: choices, candidates: [], pronoun: { text: pronoun.text, start: pronoun.start, end: pronoun.end },
             },
-            clarification: {
-                kind: 'pronoun_mismatch',
-                question: `Bạn nói “${pronoun.text}” nhưng người vừa nhắc là ${first.label}${first.hint ? ` (${first.hint})` : ''}, không hợp cách gọi này. Bạn muốn hỏi về ai? (bấm chọn, trả lời số thứ tự hoặc nêu tên)`,
-                options: choices.map(({ id, label, hint }) => ({ id, label, hint })),
-                pronoun: pronoun.text,
-            },
+            clarification: { kind, question, options: choices.map(({ id, label, hint }) => ({ id, label, hint })), pronoun: pronoun.text },
         },
     };
+}
+
+// Lượt trước trả về nhiều người cùng hợp đại từ ("Vợ tôi là ai?" ra hai người, rồi "cô ấy") mà người được hỏi tới
+// không hợp: trả các người đó để hỏi lại, không tự chọn người đứng đầu. Chỉ một người hợp thì trả [].
+function tiedAnswers(memory, person, readings, lookup, self) {
+    const answers = uniqueById((memory?.lastAnswerPeople || []).filter((item) => item?.id));
+    const same = (item) => Number(item?.id) === Number(person.id);
+    if (same(memory?.lastSubject) || !answers.some(same)) return [];
+    const fitting = answers.filter((item) => fits(lookup(item.id) || item, readings, self));
+    return fitting.length > 1 ? fitting : [];
+}
+
+// "anh trai cô ấy" -> "anh trai của <tên>": thiếu "của" thì "anh trai Ngô Thị Hoa" bị đọc thành danh xưng kèm tên người.
+function putName(text, at, name) {
+    const before = text.slice(0, at.start);
+    const kinBefore = /\s$/.test(before) && KIN_ONLY.match(before.trim());
+    const of = kinBefore ? `${sentenceMode(text) === 'plain' ? 'cua' : 'của'} ` : '';
+    return `${before}${of}${name}${text.slice(at.end)}`;
 }
 
 function uniqueById(people) {
@@ -164,7 +187,7 @@ function replacePronounWith(message, pronoun, name) {
     const text = String(message || '').normalize('NFC');
     const at = pronoun && text.slice(pronoun.start, pronoun.end) === pronoun.text ? pronoun : findPronoun(text);
     if (!at || !name) return text;
-    return `${text.slice(0, at.start)}${name}${text.slice(at.end)}`;
+    return putName(text, at, name);
 }
 
 module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS };
