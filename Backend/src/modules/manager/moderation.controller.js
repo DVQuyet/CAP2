@@ -1,152 +1,41 @@
-const { invalidateAccountCache } = require('../../middleware/authMiddleware');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
-const { isManager } = require('../../config/permissions');
-const {
-    db,
-    ensureCanAddAccount,
-    parseOptionalPositiveInt,
-} = require('./common.service');
-const { assertCanManageAccount, getManagerClanId } = require('./managerClan.service');
-const {
-    ensureFamilyMemoriesSchemaForManager,
-    mapManagerMemoryRow,
-} = require('./memoryModeration.service');
+const moderation = require('./moderation.service');
 
-const emitToAccount = (req, accountId, eventName, payload) => {
-    if (!req?.app?.locals?.emitToAccount || !accountId) return;
-    req.app.locals.emitToAccount(accountId, eventName, payload);
-};
+function send(res, { status, body }) {
+    return status ? res.status(status).json(body) : res.json(body);
+}
 
-const emitToClan = (req, clanId, eventName, payload) => {
-    if (!req?.app?.locals?.emitToClan || !clanId) return;
-    req.app.locals.emitToClan(clanId, eventName, payload);
-};
+function realtime(req) {
+    return {
+        emitToAccount(accountId, eventName, payload) {
+            if (!req?.app?.locals?.emitToAccount || !accountId) return;
+            req.app.locals.emitToAccount(accountId, eventName, payload);
+        },
+        emitToClan(clanId, eventName, payload) {
+            if (!req?.app?.locals?.emitToClan || !clanId) return;
+            req.app.locals.emitToClan(clanId, eventName, payload);
+        },
+        disconnectAccount: id => disconnectAccountSockets(req, id),
+    };
+}
 
-const createAndEmitNotification = async (req, accountId, payload) => {
-    if (!accountId) return;
-
-    const [result] = await db.query(
-        `
-        INSERT INTO notifications
-          (receiver_account_id, type, title, message, link_url)
-        VALUES (?, ?, ?, ?, ?)
-        `,
-        [
-            accountId,
-            payload.type || "approval_result",
-            payload.title || "Thông báo mới",
-            payload.message || "Bạn có cập nhật mới trong hệ thống.",
-            payload.link_url || payload.linkUrl || "/member/submissions",
-        ]
-    );
-
-    emitToAccount(req, accountId, "new_notification", {
-        id: result.insertId,
-        type: payload.type || "approval_result",
-        title: payload.title || "Thông báo mới",
-        message: payload.message || "Bạn có cập nhật mới trong hệ thống.",
-        link_url: payload.link_url || payload.linkUrl || "/member/submissions",
-        is_read: 0,
-        created_at: new Date().toISOString(),
-        relatedType: payload.relatedType || payload.related_type || null,
-        relatedId: payload.relatedId || payload.related_id || null,
-    });
-};
-
-// Hai người cùng bấm duyệt/từ chối: chỉ người đổi được trạng thái 'pending' mới gửi thông báo, người sau nhận 409.
-const alreadyHandled = (res, subject) => res.status(409).json({
-    success: false,
-    message: `${subject} không còn chờ duyệt, có thể người khác vừa xử lý. Vui lòng tải lại danh sách.`,
-});
-
-const getPendingUsers = async(req, res) => {
+async function getPendingUsers(req, res) {
     try {
-        let sql = `
-            SELECT a.id as account_id, a.role_id, a.status, p.first_name, p.surname, a.email, p.birth_date, p.clan_id 
-            FROM accounts a
-            LEFT JOIN people p ON a.person_id = p.id
-            WHERE a.status = 'pending'`;
-
-        const params = [];
-
-        if (isManager(req.user)) {
-            const clanId = await getManagerClanId(req.user.id);
-            if (clanId === null) {
-                return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
-            }
-            sql += ' AND p.clan_id = ?';
-            params.push(clanId);
-        }
-
-        const [results] = await db.query(sql, params);
-        res.json(results);
+        const result = await moderation.getPendingUsers(req.user);
+        if (result.status) return send(res, result);
+        res.json(result.body);
     } catch (error) {
         console.error('getPendingUsers error:', error);
         res.status(500).json({ success: false, message: 'Lỗi lấy danh sách chờ' });
     }
-};
+}
 
-const approveUser = async(req, res) => {
+async function approveUser(req, res) {
     const accountId = req.params.id;
 
     try {
-        const gate = await assertCanManageAccount(req, accountId);
-        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const target = gate.context;
-
-        if (!target.clan_id) {
-            return res.status(400).json({
-                success: false,
-                message: 'Tài khoản chưa liên kết với dòng họ',
-            });
-        }
-
-        if (String(target.status) === 'active') {
-            return res.json({
-                success: true,
-                message: 'Tài khoản đã được kích hoạt trước đó',
-            });
-        }
-
-        const accountLimitCheck = await ensureCanAddAccount(target.clan_id);
-
-        if (!accountLimitCheck.ok) {
-            return res.status(accountLimitCheck.status).json({
-                success: false,
-                code: accountLimitCheck.code,
-                message: accountLimitCheck.message,
-                billing: accountLimitCheck.billing,
-            });
-        }
-
-        const [result] = await db.query(
-            "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
-            [accountId, target.role_id]
-        );
-        if (!result.affectedRows) return alreadyHandled(res, 'Tài khoản');
-        invalidateAccountCache(accountId);
-
-        emitToClan(req, target.clan_id, "pending_approval_changed", {
-            type: "user",
-            action: "approved",
-            id: Number(accountId),
-            clanId: target.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, accountId, "new_notification", {
-            type: "approval_result",
-            title: "Tài khoản đã được duyệt",
-            message: "Tài khoản của bạn đã được trưởng họ duyệt.",
-            relatedType: "user",
-            relatedId: Number(accountId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Phê duyệt thành công!',
-        });
+        const result = await moderation.approveUser(req.user, accountId, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('approveUser error:', error);
         return res.status(error.status || 500).json({
@@ -154,44 +43,15 @@ const approveUser = async(req, res) => {
             message: 'Lỗi phê duyệt',
         });
     }
-};
+}
 
-const rejectUser = async(req, res) => {
+async function rejectUser(req, res) {
     const accountId = req.params.id;
     const { reason } = req.body || {};
 
     try {
-        const gate = await assertCanManageAccount(req, accountId);
-        if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const target = gate.context;
-        const [result] = await db.query(
-            "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ? AND status = 'pending'", [accountId, target.role_id]
-        );
-        if (!result.affectedRows) return alreadyHandled(res, 'Tài khoản');
-        invalidateAccountCache(accountId);
-        disconnectAccountSockets(req, accountId);
-
-        emitToClan(req, target.clan_id, "pending_approval_changed", {
-            type: "user",
-            action: "rejected",
-            id: Number(accountId),
-            clanId: target.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, accountId, "new_notification", {
-            type: "approval_result",
-            title: "Tài khoản bị từ chối",
-            message: reason || "Tài khoản của bạn đã bị trưởng họ từ chối.",
-            relatedType: "user",
-            relatedId: Number(accountId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã từ chối tài khoản (chuyển trạng thái rejected)',
-        });
+        const result = await moderation.rejectUser(req.user, accountId, reason, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('rejectUser error:', error);
         return res.status(500).json({
@@ -199,188 +59,38 @@ const rejectUser = async(req, res) => {
             message: 'Lỗi từ chối',
         });
     }
-};
+}
 
-const getPendingPosts = async(req, res) => {
+async function getPendingPosts(req, res) {
     try {
-        let sql = `
-            SELECT p.id as post_id, p.description, p.content, p.image_url, p.image_media_id, p.created_at, author.display_name as author_name, author.email as author_email
-            FROM posts p
-            JOIN accounts a ON p.author_id = a.id
-            JOIN people author ON a.person_id = author.id
-            WHERE p.status = 'pending'
-        `;
-        const params = [];
-
-        if (isManager(req.user)) {
-            const clanId = await getManagerClanId(req.user.id);
-            if (clanId === null) {
-                return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
-            }
-            sql += ' AND p.clan_id = ?';
-            params.push(clanId);
-        }
-
-        sql += ' ORDER BY p.created_at DESC';
-        const [results] = await db.query(sql, params);
-        res.json(results);
+        const result = await moderation.getPendingPosts(req.user);
+        if (result.status) return send(res, result);
+        res.json(result.body);
     } catch (error) {
         console.error('getPendingPosts error:', error);
         res.status(500).json({ success: false, message: 'Lỗi lấy danh sách bài viết chờ duyệt' });
     }
-};
+}
 
-const approvePost = async(req, res) => {
+async function approvePost(req, res) {
     const postId = req.params.id;
 
     try {
-        const [postRows] = await db.query(
-            `
-            SELECT 
-                p.id,
-                p.clan_id,
-                p.author_id AS author_account_id
-            FROM posts p
-            WHERE p.id = ?
-            LIMIT 1
-            `,
-            [postId]
-        );
-
-        const post = postRows[0];
-
-        if (!post) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy bài viết',
-            });
-        }
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(post.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được duyệt bài viết cùng dòng họ',
-                });
-            }
-        }
-
-        const [result] = await db.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
-        if (!result.affectedRows) return alreadyHandled(res, 'Bài viết');
-
-        emitToClan(req, post.clan_id, "pending_approval_changed", {
-            type: "post",
-            action: "approved",
-            id: Number(postId),
-            clanId: post.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToClan(req, post.clan_id, "post_feed_updated", {
-            action: "post_approved",
-            post_id: Number(postId),
-            clan_id: post.clan_id,
-            actor_account_id: req.user?.id || req.user?.account_id || null,
-            updated_at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, post.author_account_id, "new_notification", {
-            type: "approval_result",
-            title: "Bài viết đã được duyệt",
-            message: "Bài viết của bạn đã được trưởng họ duyệt.",
-            relatedType: "post",
-            relatedId: Number(postId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({ success: true, message: 'Đã phê duyệt bài viết!' });
+        const result = await moderation.approvePost(req.user, postId, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('approvePost error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi phê duyệt bài viết' });
     }
-};
+}
 
-const rejectPost = async(req, res) => {
+async function rejectPost(req, res) {
     const postId = req.params.id;
     const { reason } = req.body;
 
     try {
-        const [postRows] = await db.query(
-            `
-            SELECT 
-                id,
-                clan_id,
-                author_id AS author_account_id
-            FROM posts
-            WHERE id = ?
-            LIMIT 1
-            `,
-            [postId]
-        );
-
-        const post = postRows[0];
-
-        if (!post) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy bài viết',
-            });
-        }
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(post.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được từ chối bài viết cùng dòng họ',
-                });
-            }
-        }
-
-        const rejectReason = reason || 'Không có lý do';
-
-        const sql = "UPDATE posts SET status = 'rejected', rejection_reason = ? WHERE id = ? AND status = 'pending'";
-        const [result] = await db.query(sql, [rejectReason, postId]);
-        if (!result.affectedRows) return alreadyHandled(res, 'Bài viết');
-
-        emitToClan(req, post.clan_id, "pending_approval_changed", {
-            type: "post",
-            action: "rejected",
-            id: Number(postId),
-            clanId: post.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, post.author_account_id, "new_notification", {
-            type: "approval_result",
-            title: "Bài viết bị từ chối",
-            message: rejectReason,
-            relatedType: "post",
-            relatedId: Number(postId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã từ chối bài viết!',
-        });
+        const result = await moderation.rejectPost(req.user, postId, reason, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('rejectPost error:', error);
         return res.status(500).json({
@@ -388,116 +98,25 @@ const rejectPost = async(req, res) => {
             message: 'Lỗi từ chối bài viết',
         });
     }
-};
+}
 
-const getPendingProfileUpdates = async (req, res) => {
+async function getPendingProfileUpdates(req, res) {
     try {
-        let sql = `
-            SELECT id as person_id, display_name, surname, first_name, pending_bio, pending_avatar_url, pending_avatar_media_id, bio as current_bio, avatar_url as current_avatar_url, avatar_media_id as current_avatar_media_id, clan_id
-            FROM people
-            WHERE moderation_status = 'pending'
-        `;
-        const params = [];
-
-        if (isManager(req.user)) {
-            const clanId = await getManagerClanId(req.user.id);
-            if (clanId === null) {
-                return res.status(404).json({ success: false, message: 'Không xác định được clan của manager' });
-            }
-            sql += ' AND clan_id = ?';
-            params.push(clanId);
-        }
-
-        const [results] = await db.query(sql, params);
-        res.json(results);
+        const result = await moderation.getPendingProfileUpdates(req.user);
+        if (result.status) return send(res, result);
+        res.json(result.body);
     } catch (error) {
         console.error('getPendingProfileUpdates error:', error);
         res.status(500).json({ success: false, message: 'Lỗi lấy danh sách profile chờ duyệt' });
     }
-};
+}
 
-const approveProfileUpdate = async (req, res) => {
+async function approveProfileUpdate(req, res) {
     const personId = req.params.id;
 
     try {
-        const [personRows] = await db.query(
-            `
-            SELECT 
-                p.id AS person_id,
-                p.clan_id,
-                a.id AS account_id
-            FROM people p
-            LEFT JOIN accounts a ON a.person_id = p.id
-            WHERE p.id = ?
-            LIMIT 1
-            `,
-            [personId]
-        );
-
-        const person = personRows[0];
-
-        if (!person) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy hồ sơ',
-            });
-        }
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(person.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được duyệt hồ sơ cùng dòng họ',
-                });
-            }
-        }
-
-        const [result] = await db.query(`
-            UPDATE people 
-            SET 
-                bio = COALESCE(pending_bio, bio), 
-                avatar_url = COALESCE(pending_avatar_url, avatar_url),
-                avatar_media_id = COALESCE(pending_avatar_media_id, avatar_media_id),
-                pending_bio = NULL,
-                pending_avatar_url = NULL,
-                pending_avatar_media_id = NULL,
-                moderation_status = 'none',
-                moderation_reason = NULL
-            WHERE id = ? AND moderation_status = 'pending'`,
-            [personId]
-        );
-        if (!result.affectedRows) return alreadyHandled(res, 'Yêu cầu cập nhật hồ sơ');
-
-        emitToClan(req, person.clan_id, "pending_approval_changed", {
-            type: "profile",
-            action: "approved",
-            id: Number(personId),
-            clanId: person.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        await createAndEmitNotification(req, person.account_id, {
-            type: "approval_result",
-            title: "Cập nhật hồ sơ đã được duyệt",
-            message: "Thông tin hồ sơ của bạn đã được trưởng họ duyệt.",
-            link_url: "/member/dashboard",
-            relatedType: "profile",
-            relatedId: Number(personId),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã phê duyệt cập nhật hồ sơ!',
-        });
+        const result = await moderation.approveProfileUpdate(req.user, personId, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('approveProfileUpdate error:', error);
         return res.status(500).json({
@@ -505,87 +124,15 @@ const approveProfileUpdate = async (req, res) => {
             message: 'Lỗi phê duyệt hồ sơ',
         });
     }
-};
+}
 
-const rejectProfileUpdate = async (req, res) => {
+async function rejectProfileUpdate(req, res) {
     const personId = req.params.id;
     const { reason } = req.body;
 
     try {
-        const [personRows] = await db.query(
-            `
-            SELECT 
-                p.id AS person_id,
-                p.clan_id,
-                a.id AS account_id
-            FROM people p
-            LEFT JOIN accounts a ON a.person_id = p.id
-            WHERE p.id = ?
-            LIMIT 1
-            `,
-            [personId]
-        );
-
-        const person = personRows[0];
-
-        if (!person) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy hồ sơ',
-            });
-        }
-
-        if (isManager(req.user)) {
-            const managerClanId = await getManagerClanId(req.user.id);
-
-            if (managerClanId == null) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Không xác định được clan của manager',
-                });
-            }
-
-            if (Number(person.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Chỉ được từ chối hồ sơ cùng dòng họ',
-                });
-            }
-        }
-
-        const rejectReason = reason || 'Không có lý do';
-
-        const [result] = await db.query(`
-            UPDATE people 
-            SET 
-                moderation_status = 'rejected',
-                moderation_reason = ?
-            WHERE id = ? AND moderation_status = 'pending'`,
-            [rejectReason, personId]
-        );
-        if (!result.affectedRows) return alreadyHandled(res, 'Yêu cầu cập nhật hồ sơ');
-
-        emitToClan(req, person.clan_id, "pending_approval_changed", {
-            type: "profile",
-            action: "rejected",
-            id: Number(personId),
-            clanId: person.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        await createAndEmitNotification(req, person.account_id, {
-            type: "approval_result",
-            title: "Cập nhật hồ sơ bị từ chối",
-            message: rejectReason,
-            link_url: "/member/dashboard",
-            relatedType: "profile",
-            relatedId: Number(personId),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã từ chối cập nhật hồ sơ!',
-        });
+        const result = await moderation.rejectProfileUpdate(req.user, personId, reason, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('rejectProfileUpdate error:', error);
         return res.status(500).json({
@@ -593,184 +140,37 @@ const rejectProfileUpdate = async (req, res) => {
             message: 'Lỗi từ chối hồ sơ',
         });
     }
-};
+}
 
-const getPendingMemories = async (req, res) => {
+async function getPendingMemories(req, res) {
     try {
-        await ensureFamilyMemoriesSchemaForManager();
-        let clanId = null;
-        if (isManager(req.user)) {
-            clanId = await getManagerClanId(req.user.id);
-            if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
-        } else {
-            clanId = parseOptionalPositiveInt(req.query.clan_id || req.body?.clan_id);
-        }
-
-        const values = [];
-        let where = "fm.status = 'pending'";
-        if (clanId) {
-            where += ' AND fm.clan_id = ?';
-            values.push(clanId);
-        }
-
-        const [rows] = await db.query(
-            `SELECT fm.*, COALESCE(p.display_name, a.email) AS author_name, a.email AS author_email
-             FROM family_memories fm
-             LEFT JOIN accounts a ON a.id = fm.author_account_id
-             LEFT JOIN people p ON p.id = fm.author_person_id
-             WHERE ${where}
-             ORDER BY fm.created_at DESC`,
-            values
-        );
-        return res.json({ success: true, memories: rows.map(mapManagerMemoryRow) });
+        const result = await moderation.getPendingMemories(req.user, req.query, req.body);
+        return send(res, result);
     } catch (error) {
         console.error('getPendingMemories error:', error);
         return res.status(500).json({ success: false, message: 'Không thể tải kỉ niệm chờ duyệt' });
     }
-};
+}
 
-const approveMemory = async (req, res) => {
+async function approveMemory(req, res) {
     try {
-        await ensureFamilyMemoriesSchemaForManager();
-        const memoryId = Number(req.params.id);
-        if (!Number.isInteger(memoryId) || memoryId <= 0) return res.status(400).json({ success: false, message: 'ID kỉ niệm không hợp lệ' });
-
-        const values = [memoryId];
-        let where = 'id = ?';
-        if (isManager(req.user)) {
-            const clanId = await getManagerClanId(req.user.id);
-            if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
-            where += ' AND clan_id = ?';
-            values.push(clanId);
-        }
-
-        const [memoryRows] = await db.query(
-            `
-            SELECT 
-                id,
-                clan_id,
-                author_account_id
-            FROM family_memories
-            WHERE ${where}
-            LIMIT 1
-            `,
-            values
-        );
-
-        const memory = memoryRows[0];
-
-        if (!memory) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy kỉ niệm chờ duyệt',
-            });
-        }
-
-        const [result] = await db.query(
-            `UPDATE family_memories SET status = 'approved', rejection_reason = NULL, approved_by_account_id = ?, approved_at = CURRENT_TIMESTAMP WHERE ${where} AND status = 'pending'`,
-            [req.user.id, ...values]
-        );
-
-        if (!result.affectedRows) return alreadyHandled(res, 'Kỷ niệm');
-
-        emitToClan(req, memory.clan_id, "pending_approval_changed", {
-            type: "memory",
-            action: "approved",
-            id: Number(memoryId),
-            clanId: memory.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, memory.author_account_id, "new_notification", {
-            type: "approval_result",
-            title: "Kỷ niệm đã được duyệt",
-            message: "Kỷ niệm của bạn đã được trưởng họ duyệt.",
-            relatedType: "memory",
-            relatedId: Number(memoryId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã duyệt kỉ niệm dòng họ',
-        });
+        const result = await moderation.approveMemory(req.user, req.params, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('approveMemory error:', error);
         return res.status(500).json({ success: false, message: 'Không thể duyệt kỉ niệm' });
     }
-};
+}
 
-const rejectMemory = async (req, res) => {
+async function rejectMemory(req, res) {
     try {
-        await ensureFamilyMemoriesSchemaForManager();
-        const memoryId = Number(req.params.id);
-        if (!Number.isInteger(memoryId) || memoryId <= 0) return res.status(400).json({ success: false, message: 'ID kỉ niệm không hợp lệ' });
-        const reason = String(req.body?.reason || '').trim() || 'Nội dung chưa phù hợp';
-
-        const values = [memoryId];
-        let where = 'id = ?';
-        if (isManager(req.user)) {
-            const clanId = await getManagerClanId(req.user.id);
-            if (!clanId) return res.status(404).json({ success: false, message: 'Không xác định được dòng họ của manager' });
-            where += ' AND clan_id = ?';
-            values.push(clanId);
-        }
-
-        const [memoryRows] = await db.query(
-            `
-            SELECT 
-                id,
-                clan_id,
-                author_account_id
-            FROM family_memories
-            WHERE ${where}
-            LIMIT 1
-            `,
-            values
-        );
-
-        const memory = memoryRows[0];
-
-        if (!memory) {
-            return res.status(404).json({
-                success: false,
-                message: 'Không tìm thấy kỉ niệm chờ duyệt',
-            });
-        }
-
-        const [result] = await db.query(
-            `UPDATE family_memories SET status = 'rejected', rejection_reason = ? WHERE ${where} AND status = 'pending'`,
-            [reason, ...values]
-        );
-
-        if (!result.affectedRows) return alreadyHandled(res, 'Kỷ niệm');
-
-        emitToClan(req, memory.clan_id, "pending_approval_changed", {
-            type: "memory",
-            action: "rejected",
-            id: Number(memoryId),
-            clanId: memory.clan_id,
-            at: new Date().toISOString(),
-        });
-
-        emitToAccount(req, memory.author_account_id, "new_notification", {
-            type: "approval_result",
-            title: "Kỷ niệm bị từ chối",
-            message: reason,
-            relatedType: "memory",
-            relatedId: Number(memoryId),
-            createdAt: new Date().toISOString(),
-        });
-
-        return res.json({
-            success: true,
-            message: 'Đã từ chối kỉ niệm dòng họ',
-        });
+        const result = await moderation.rejectMemory(req.user, req.params, req.body, realtime(req));
+        return send(res, result);
     } catch (error) {
         console.error('rejectMemory error:', error);
         return res.status(500).json({ success: false, message: 'Không thể từ chối kỉ niệm' });
     }
-};
+}
 
 module.exports = {
     getPendingUsers,
