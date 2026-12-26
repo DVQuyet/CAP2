@@ -3,6 +3,7 @@
 // quan hệ đặt chế độ "chỉ quản lý xem" (families.visibility = 'managers') bị ẩn với người xem không phải admin/manager.
 const db = require('../../config/db');
 const { canSeeSensitiveRelations } = require('../genealogy/treeVisibility');
+const { parseLunarMonthDay } = require('../calendar/lunarAnniversary');
 
 const MAX_BIO_CHARS = 600;
 const MAX_MEMORIES = 5;
@@ -123,9 +124,8 @@ async function buildBiographyFacts(personId, viewer) {
         [person.clan_id, personId]
     ).catch(() => [[]]);
 
-    const anniversary = /^\d{1,2}\/\d{1,2}$/.test(String(person.death_anniversary_lunar || '').trim())
-        ? String(person.death_anniversary_lunar).trim()
-        : null;
+    const lunar = parseLunarMonthDay(person.death_anniversary_lunar);
+    const anniversary = lunar ? `${lunar.day}/${lunar.month}` : null;
 
     return {
         person: {

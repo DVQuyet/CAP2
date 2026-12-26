@@ -2,13 +2,7 @@
 // Chuyển nguyên văn từ chatbotController.js để handler lên kế hoạch giỗ dùng chung; đổi âm/dương qua calendar.controller như cũ.
 const relationshipEngine = require('./relationshipEngine');
 const { formatDateVN, dateParts } = require('./chatbotFormat');
-const { nextAnniversary, shiftNote } = require('../calendar/lunarAnniversary');
-
-// "03-10" -> { month: 3, day: 10 }
-function parseLunarMonthDay(value) {
-    const match = String(value || '').match(/^(\d{1,2})-(\d{1,2})$/);
-    return match ? { month: Number(match[1]), day: Number(match[2]) } : null;
-}
+const { parseLunarMonthDay, nextAnniversary, shiftNote } = require('../calendar/lunarAnniversary');
 
 // Ngày giỗ (âm lịch) của một người: ngày giỗ ghi sẵn, hoặc đổi từ ngày mất dương lịch chính xác.
 function anniversaryOf(person) {

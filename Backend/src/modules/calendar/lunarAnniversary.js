@@ -11,6 +11,15 @@ const defaultConverters = () => {
 
 const validLunar = (day, month) => Number.isInteger(day) && Number.isInteger(month) && day >= 1 && day <= 30 && month >= 1 && month <= 12;
 
+// Đọc people.death_anniversary_lunar -> { day, month } hoặc null. DB lưu "MM-DD" ("08-15" = rằm tháng 8);
+// dạng cũ có gạch chéo là "ngày/tháng" ("15/8"), đúng như người Việt viết.
+function parseLunarMonthDay(value) {
+    const match = /^(\d{1,2})([-/])(\d{1,2})$/.exec(String(value || '').trim());
+    if (!match) return null;
+    const [month, day] = (match[2] === '-' ? [match[1], match[3]] : [match[3], match[1]]).map(Number);
+    return validLunar(day, month) ? { month, day } : null;
+}
+
 // { day, month } âm lịch gốc + năm âm -> { iso, day, month, lunarYear, shiftedFromDay } hoặc null.
 // shiftedFromDay khác null khi phải lùi về ngày cuối tháng thiếu (ví dụ 30 -> 29).
 function anniversaryInLunarYear(original, lunarYear, converters = defaultConverters()) {
@@ -48,4 +57,4 @@ function shiftNote(anniversary) {
     return `Tháng ${anniversary.month} âm lịch năm ${anniversary.lunarYear} chỉ có 29 ngày nên giỗ tính vào ngày 29, ngày cuối tháng.`;
 }
 
-module.exports = { anniversaryInLunarYear, nextAnniversary, shiftNote };
+module.exports = { parseLunarMonthDay, anniversaryInLunarYear, nextAnniversary, shiftNote };
