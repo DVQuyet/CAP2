@@ -1,7 +1,6 @@
 import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
 
-export function buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing }) {
-  const { handleFindMe } = navigation;
+export function buildToolbarActions({ editor, scene, fit, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing }) {
   const { loading, reloading, t, canEditAll, saving } = editor;
   const { treeViewMode } = scene;
   const {
@@ -30,6 +29,7 @@ export function buildToolbarActions({ editor, scene, layout, title, drag, creati
       items: [
         { key: "expandAll", icon: "unfold_more", label: t("tree.toolbar.expandAll"), onClick: treeViewMode.expandAll },
         { key: "collapseDefault", icon: "unfold_less", label: t("tree.toolbar.collapseDefault"), onClick: treeViewMode.resetCollapse },
+        { key: "resetView", icon: "restart_alt", label: t("tree.toolbar.resetView"), onClick: fit.resetView, disabled: busy },
       ],
     },
     {
@@ -57,7 +57,7 @@ export function buildToolbarActions({ editor, scene, layout, title, drag, creati
 
   const mobileSpeedDialActions = [
     { key: "add", icon: "person_add", label: t("tree.toolbar.addPerson"), onClick: () => openCreateDialog("person"), disabled: busy, hidden: !canEditAll },
-    { key: "findMe", icon: "my_location", label: t("tree.toolbar.findMe"), onClick: handleFindMe },
+    { key: "findMe", icon: "my_location", label: t("tree.toolbar.findMe"), onClick: navigation.handleFindMe },
     { key: "auto", icon: "auto_fix_high", label: t("tree.toolbar.autoLayout"), onClick: applyAutoLayoutAndSave, disabled: busy, hidden: !canEditAll },
     { key: "save", icon: "save", label: t("tree.toolbar.saveLayout"), onClick: saveLayoutToDatabase, disabled: busy, hidden: !canEditAll },
     { key: "export", icon: "download", label: t("tree.toolbar.exportPng"), onClick: openExportDialog, disabled: busy },

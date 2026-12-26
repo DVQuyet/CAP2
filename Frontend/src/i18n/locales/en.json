@@ -2674,6 +2674,7 @@
       "groupBranches": "Branches",
       "expandAll": "Expand all",
       "collapseDefault": "Collapse to default",
+      "resetView": "Reset to default view",
       "groupLayout": "Layout",
       "groupData": "Data",
       "groupTools": "Tools",

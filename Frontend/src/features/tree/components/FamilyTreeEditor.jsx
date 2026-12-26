@@ -49,7 +49,7 @@ export default function FamilyTreeEditor(props) {
   const fit = useEditorFit(editor, view, scene, layout, title, drag);
   const revisionWatch = useEditorRevisionWatch(props, { editor, dialogs, layout, person, drag });
   const layers = useEditorLayers({ editor, view, layout, scene, drag, navigation, person, creation, audit });
-  const toolbar = buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing });
+  const toolbar = buildToolbarActions({ editor, scene, fit, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing });
 
   const { treeFullscreen, isTreeMobile } = view;
   const { treeStyle } = layout;

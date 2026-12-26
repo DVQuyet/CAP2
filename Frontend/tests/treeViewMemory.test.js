@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   VIEW_MEMORY_PREFIX, VIEW_MEMORY_VERSION, buildViewMemoryKey, isDefaultScale, parseViewMemory, rescaleAroundCenter,
-  serializeViewMemory,
+  restoreView, serializeViewMemory, shouldClearView, treeCenter,
 } from "../src/features/tree/model/viewMemory.js";
 import { buildCollapseStorageKey } from "../src/features/tree/utils/tree-editor/treeCollapse.js";
 
@@ -73,4 +73,36 @@ test("mức thu phóng bằng mức cây tự canh là mặc định, không c�
   assert.equal(isDefaultScale(0.5, null), false);
   assert.equal(isDefaultScale(0.5, undefined), false);
   assert.equal(isDefaultScale(NaN, 0.5), false);
+});
+
+test("v1 chỉ khôi phục mức thu phóng, lấy tâm từ lần canh mới", () => {
+  const saved = parseViewMemory('{"v":1,"account":7,"clan":3,"scale":0.75}', owner);
+  assert.deepEqual(saved, { scale: 0.75 });
+  const fit = { x: 100, y: 40, scale: 0.5 };
+  const size = { width: 1000, height: 600 };
+  assert.deepEqual(restoreView(fit, size, saved), rescaleAroundCenter(fit, size, 0.75));
+});
+
+test("v2 giữ tâm tọa độ cây khi đổi cỡ cửa sổ và giới hạn thu phóng", () => {
+  const center = treeCenter({ positionX: 100, positionY: 40, scale: 0.5 }, { width: 1000, height: 600 });
+  assert.deepEqual(center, { x: 800, y: 520 });
+  const raw = serializeViewMemory({ ...owner, center, scale: 0.5 });
+  assert.equal(JSON.parse(raw).v, 2);
+  assert.deepEqual(parseViewMemory(raw, owner), { scale: 0.5, center });
+  const saved = parseViewMemory(raw, { ...owner, minScale: 0.75 });
+  assert.deepEqual(restoreView({}, { width: 600, height: 1000 }, saved), { x: -300, y: 110, scale: 0.75 });
+});
+
+test("v2 loại dữ liệu có tâm hỏng hoặc không hữu hạn", () => {
+  for (const center of [null, [], {}, { x: 1 }, { x: null, y: 0 }, { x: 0, y: '1' }]) {
+    assert.equal(parseViewMemory(JSON.stringify({ v: 2, account: 7, clan: 3, scale: 1, center }), owner), null);
+  }
+  assert.equal(parseViewMemory('{"v":2,"account":7,"clan":3,"scale":1,"center":{"x":1e999,"y":0}}', owner), null);
+});
+
+test("chỉ vừa màn hình và về mặc định xóa góc nhìn đã nhớ", () => {
+  for (const action of ["fitScreen", "resetView"]) assert.equal(shouldClearView(action), true);
+  for (const action of ["autoFit", "collapseDefault", "expandAll", "pan", "zoom", undefined]) {
+    assert.equal(shouldClearView(action), false);
+  }
 });

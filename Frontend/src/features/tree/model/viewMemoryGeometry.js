@@ -15,3 +15,17 @@ export function rescaleAroundCenter(fit, size, scale) {
   const ratio = to / from;
   return { x: centerX - (centerX - fit.x) * ratio, y: centerY - (centerY - fit.y) * ratio, scale: to };
 }
+
+// Tọa độ màn hình = tọa độ cây × mức thu phóng + độ dời.
+export function treeCenter({ positionX, positionY, scale }, { width, height }) {
+  return { x: (width / 2 - positionX) / scale, y: (height / 2 - positionY) / scale };
+}
+
+export function restoreView(fit, size, saved) {
+  if (!saved) return fit;
+  const { center, scale } = saved;
+  if (!center) return rescaleAroundCenter(fit, size, scale);
+  const x = size.width / 2 - center.x * scale;
+  const y = size.height / 2 - center.y * scale;
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y, scale } : fit;
+}

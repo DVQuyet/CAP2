@@ -3,7 +3,7 @@ import { motionMs } from "../utils/tree-editor/treeFlash";
 import { fitTreeViewport } from "../model/viewportFit.js";
 import { anchorShift } from "../model/viewportFocus.js";
 import { GENERATION_LANE_GUTTER } from "../model/editorGeometry.js";
-import { rescaleAroundCenter } from "../model/viewMemory.js";
+import { restoreView } from "../model/viewMemory.js";
 import { useTreeFullscreen } from "./useTreeEditorView.js";
 import { useTreeViewMemory } from "./useTreeViewMemory.js";
 
@@ -30,14 +30,15 @@ function useKeepView(editor, view, scene) {
 
 // Chữ ký các thứ do người dùng đổi (dòng họ, kiểu xem, nhánh thu gọn...): đổi thì cây tự canh lại.
 function useAutoFitSignature(editor, view, scene, layout) {
-  const { clan } = editor;
+  const { clan, currentAccount } = editor;
+  const accountId = currentAccount?.account_id ?? currentAccount?.accountId ?? currentAccount?.id;
   const { treeFullscreen, isTreeMobile } = view;
   const { treeViewMode } = scene;
   const { treeStyle } = layout;
   const { collapsedIds, hiddenAncestorIds, revealIds } = treeViewMode;
   return useMemo(() => (
     [
-      clan?.id || "default",
+      accountId, clan?.id || clan?.clan_id || "default",
       treeViewMode.mode,
       treeViewMode.rootPersonId || "all",
       treeStyle.cardOrientation,
@@ -46,7 +47,7 @@ function useAutoFitSignature(editor, view, scene, layout) {
       idList(collapsedIds), idList(hiddenAncestorIds), idList(revealIds),
     ].join(":")
   ), [
-    clan?.id, collapsedIds, hiddenAncestorIds, isTreeMobile, revealIds, treeFullscreen, treeStyle.cardOrientation,
+    accountId, clan?.id, clan?.clan_id, collapsedIds, hiddenAncestorIds, isTreeMobile, revealIds, treeFullscreen, treeStyle.cardOrientation,
     treeViewMode.mode, treeViewMode.rootPersonId,
   ]);
 }
@@ -58,13 +59,12 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
   const { treeStyle } = layout;
   const { draggingTitleLabel } = title;
   const { draggingLineId, draggingId } = drag;
-  const viewMemory = useTreeViewMemory(editor, view);
-  const { noteFit } = viewMemory;
+  const viewMemory = useTreeViewMemory(editor, view, treeViewMode.resetCollapse);
   const autoFitSignature = useAutoFitSignature(editor, view, scene, layout);
   useLayoutEffect(() => autoFit.track(autoFitSignature, displayNodes.length), [autoFit, autoFitSignature, displayNodes.length]);
   useKeepView(editor, view, scene);
 
-  const fitTreeToScreen = useCallback((duration = 320, { initial, fitAll, savedScale } = {}) => {
+  const fitTreeToScreen = useCallback((duration = 320, { initial, fitAll, savedView } = {}) => {
     const api = transformApiRef.current;
     const viewport = viewportRef.current;
     if (!api?.setTransform || !viewport || !displayNodes.length) return false;
@@ -78,30 +78,30 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
       focusNode: initial || !isTreeMobile
         ? displayNodeByPersonId.get(treeViewMode.toggledId) || displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
     });
-    noteFit(fitted.scale);
-    // Mở lại cây: canh như thường rồi về đúng mức thu phóng đã nhớ của người này, giữ điểm giữa khung.
-    const { x, y, scale } = savedScale ? rescaleAroundCenter(fitted, rect, savedScale) : fitted;
-    api.setTransform(x, y, scale, motionMs(duration));
-    return scale;
+    // Mở lại cây ở tâm đã nhớ, bản cũ chỉ có mức thu phóng thì dùng tâm vừa canh.
+    const target = restoreView(fitted, rect, savedView);
+    viewMemory.noteFit(target, fitAll);
+    api.setTransform(target.x, target.y, target.scale, motionMs(duration));
+    return target.scale;
   }, [
-    accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile, noteFit,
+    accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile, viewMemory,
     transformApiRef, treeStyle.fontSize, treeViewMode.rootPersonId, treeViewMode.toggledId, viewportRef,
   ]);
 
   useEffect(() => {
     if (!transformReady || loading || !displayNodes.length || draggingId !== null || draggingLineId !== null || draggingTitleLabel) return undefined;
-    if (!autoFit.needsFit()) return undefined;
+    const fitAll = viewMemory.needsReset();
+    if (!fitAll && !autoFit.needsFit()) return undefined;
     const replaced = autoFit.begin();
 
     let verifyTimer = 0;
     const timer = window.setTimeout(() => {
       if (replaced()) return;
-      const savedScale = viewMemory.savedScale();
-      const targetScale = fitTreeToScreen(isTreeMobile || savedScale ? 0 : 360, { initial: isTreeMobile, savedScale });
+      const savedView = fitAll ? null : viewMemory.savedView();
+      const targetScale = fitTreeToScreen(isTreeMobile || savedView || fitAll ? 0 : 360, { initial: isTreeMobile, fitAll, savedView });
       if (!targetScale) return;
-      viewMemory.markRestored();
       autoFit.settle();
-      if (isTreeMobile) return;
+      if (isTreeMobile || savedView || fitAll) return;
       // Nếu hoạt ảnh chưa tới đích thì đặt thẳng.
       verifyTimer = window.setTimeout(() => {
         const scale = transformApiRef.current?.state?.scale;
@@ -115,10 +115,10 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
     };
   }, [
     autoFit, autoFitSignature, displayNodes.length, draggingId, draggingLineId, draggingTitleLabel, fitTreeToScreen,
-    isTreeMobile, loading, transformApiRef, transformReady, viewMemory,
+    isTreeMobile, loading, transformApiRef, transformReady, treeViewMode.collapsedIds, viewMemory,
   ]);
 
   const toggleTreeFullscreen = useTreeFullscreen(view, fitTreeToScreen);
 
-  return { fitTreeToScreen, toggleTreeFullscreen };
+  return { fitTreeToScreen, toggleTreeFullscreen, resetView: viewMemory.resetView };
 }
