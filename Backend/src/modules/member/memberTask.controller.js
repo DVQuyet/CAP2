@@ -214,58 +214,6 @@ if (nextStatus === "completed") {
   }
 }
 
-
-    if (nextStatus === "completed") {
-      const managerContext = await getAccountContext(task.manager_account_id);
-      const memberContext = await getAccountContext(req.user.id);
-      if (managerContext?.account_id) {
-        const memberName =
-          memberContext?.display_name ||
-          [memberContext?.surname, memberContext?.middle_name, memberContext?.first_name].filter(Boolean).join(" ") ||
-          `Thanh vien #${task.member_account_id}`;
-
-        const notificationTitle = "Công việc đã hoàn thành";
-        const notificationMessage = `${memberName} đã hoàn thành công việc: "${task.title}"`;
-        const notificationLink = `/manager/tasks/${task.task_id}`;
-
-        const [notificationResult] = await db.query(
-          "INSERT INTO notifications (receiver_account_id, type, title, message, link_url) VALUES (?, ?, ?, ?, ?)",
-          [
-            task.manager_account_id,
-            "task_completed",
-            notificationTitle,
-            notificationMessage,
-            notificationLink,
-          ]
-        );
-
-        await emitNotificationToAccount(req, task.manager_account_id, {
-          id: notificationResult.insertId,
-          type: "task_completed",
-          title: notificationTitle,
-          message: notificationMessage,
-          link_url: notificationLink,
-          is_read: 0,
-          created_at: new Date().toISOString(),
-          taskId: task.task_id,
-        }); 
-        const io = req.app?.locals?.io;
-
-        if (io) {
-          io.to(`account_${task.manager_account_id}`).emit("task_status_updated", {
-            task_id: task.task_id,
-            assignment_id: assignmentId,
-            status: "completed",
-            completed_at: new Date().toISOString(),
-            member_account_id: task.member_account_id,
-            member_name: memberName,
-          });
-
-        }
-
-      }
-    }
-
     return res.json({ success: true, message: "Đã cập nhật trạng thái công việc" });
   } catch (error) {
     console.error("updateTaskStatus error:", error);

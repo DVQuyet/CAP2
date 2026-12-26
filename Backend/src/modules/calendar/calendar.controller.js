@@ -2,10 +2,15 @@ const db = require('../../config/db');
 const { createNotification } = require('../../shared/utils/notifications');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
-const { applyYearlyRecurrence } = require('./calendarRecurrence');
+const { applyYearlyRecurrence, PERSON_EVENT_TYPES } = require('./calendarRecurrence');
 const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
+const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDisplay } = require('./lunarConversion');
+const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
+const { buildReminderEmail } = require('./reminderEmail');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
+const { ensureArchivedMembersTable } = require('../manager/archive.service');
+const { ARCHIVED_MEMBER_JOIN_SQL, ACTIVE_TREE_MEMBER_WHERE_SQL } = require('../manager/common.service');
 
 let schemaReady = false;
 let schedulerStarted = false;
@@ -15,197 +20,11 @@ let personLinkCheckedAt = 0;
 const EVENT_TYPES = new Set(['family', 'study', 'holiday', 'personal', 'lunar', 'birthday', 'death_anniversary', 'manager_event']);
 const EVENT_VISIBILITIES = new Set(['personal', 'global']);
 
-const pad2 = (value) => String(value).padStart(2, '0');
-
-const toIsoDate = (value) => {
-  if (!value) return null;
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`;
-  }
-
-  const text = String(value).trim();
-  if (!text) return null;
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
-    const [day, month, year] = text.split('/');
-    return `${year}-${month}-${day}`;
-  }
-
-  const parsed = new Date(text);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`;
-};
-
 const toDisplayDate = (dateValue) => {
   const iso = toIsoDate(dateValue);
   if (!iso) return '';
   const [year, month, day] = iso.split('-');
   return `${day}/${month}/${year}`;
-};
-
-
-const jdFromDate = (dd, mm, yy) => {
-  const a = Math.floor((14 - mm) / 12);
-  const y = yy + 4800 - a;
-  const m = mm + 12 * a - 3;
-  let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
-  if (jd < 2299161) {
-    jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
-  }
-  return jd;
-};
-
-const jdToDate = (jd) => {
-  let a;
-  let b;
-  let c;
-  if (jd > 2299160) {
-    a = jd + 32044;
-    b = Math.floor((4 * a + 3) / 146097);
-    c = a - Math.floor((b * 146097) / 4);
-  } else {
-    b = 0;
-    c = jd + 32082;
-  }
-  const d = Math.floor((4 * c + 3) / 1461);
-  const e = c - Math.floor((1461 * d) / 4);
-  const m = Math.floor((5 * e + 2) / 153);
-  const day = e - Math.floor((153 * m + 2) / 5) + 1;
-  const month = m + 3 - 12 * Math.floor(m / 10);
-  const year = b * 100 + d - 4800 + Math.floor(m / 10);
-  return [day, month, year];
-};
-
-const newMoon = (k) => {
-  const t = k / 1236.85;
-  const t2 = t * t;
-  const t3 = t2 * t;
-  const dr = Math.PI / 180;
-  let jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3;
-  jd1 += 0.00033 * Math.sin((166.56 + 132.87 * t - 0.009173 * t2) * dr);
-  const m = 359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3;
-  const mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3;
-  const f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3;
-  let c1 = (0.1734 - 0.000393 * t) * Math.sin(m * dr) + 0.0021 * Math.sin(2 * dr * m);
-  // Theo thuật toán gốc của Hồ Ngọc Đức (C1 = C1 - a + b ...), không gộp dấu.
-  c1 = c1 - 0.4068 * Math.sin(mpr * dr) + 0.0161 * Math.sin(2 * dr * mpr);
-  c1 -= 0.0004 * Math.sin(3 * dr * mpr);
-  c1 += 0.0104 * Math.sin(2 * dr * f) - 0.0051 * Math.sin((m + mpr) * dr);
-  c1 = c1 - 0.0074 * Math.sin((m - mpr) * dr) + 0.0004 * Math.sin((2 * f + m) * dr);
-  c1 = c1 - 0.0004 * Math.sin((2 * f - m) * dr) - 0.0006 * Math.sin((2 * f + mpr) * dr);
-  c1 += 0.001 * Math.sin((2 * f - mpr) * dr) + 0.0005 * Math.sin((2 * mpr + m) * dr);
-  const deltaT = t < -11
-    ? 0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
-    : -0.000278 + 0.000265 * t + 0.000262 * t2;
-  return jd1 + c1 - deltaT;
-};
-
-const sunLongitude = (jdn) => {
-  const t = (jdn - 2451545.0) / 36525;
-  const t2 = t * t;
-  const dr = Math.PI / 180;
-  const m = 357.5291 + 35999.0503 * t - 0.0001559 * t2 - 0.00000048 * t * t2;
-  const l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
-  let dl = (1.9146 - 0.004817 * t - 0.000014 * t2) * Math.sin(dr * m);
-  dl += (0.019993 - 0.000101 * t) * Math.sin(2 * dr * m) + 0.00029 * Math.sin(3 * dr * m);
-  let l = (l0 + dl) * dr;
-  l -= Math.PI * 2 * Math.floor(l / (Math.PI * 2));
-  return l;
-};
-
-const getNewMoonDay = (k, timeZone = 7) => Math.floor(newMoon(k) + 0.5 + timeZone / 24);
-const getSunLongitude = (dayNumber, timeZone = 7) => Math.floor((sunLongitude(dayNumber - 0.5 - timeZone / 24) / Math.PI) * 6);
-
-const getLunarMonth11 = (yy, timeZone = 7) => {
-  const off = jdFromDate(31, 12, yy) - 2415021;
-  const k = Math.floor(off / 29.530588853);
-  let nm = getNewMoonDay(k, timeZone);
-  const sunLong = getSunLongitude(nm, timeZone);
-  if (sunLong >= 9) nm = getNewMoonDay(k - 1, timeZone);
-  return nm;
-};
-
-const getLeapMonthOffset = (a11, timeZone = 7) => {
-  const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-  let last = 0;
-  let i = 1;
-  let arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-  do {
-    last = arc;
-    i += 1;
-    arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-  } while (arc !== last && i < 14);
-  return i - 1;
-};
-
-const convertSolar2Lunar = (dd, mm, yy, timeZone = 7) => {
-  const dayNumber = jdFromDate(dd, mm, yy);
-  const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
-  let monthStart = getNewMoonDay(k + 1, timeZone);
-  if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
-  let a11 = getLunarMonth11(yy, timeZone);
-  let b11 = a11;
-  let lunarYear;
-  if (a11 >= monthStart) {
-    lunarYear = yy;
-    a11 = getLunarMonth11(yy - 1, timeZone);
-  } else {
-    lunarYear = yy + 1;
-    b11 = getLunarMonth11(yy + 1, timeZone);
-  }
-  const lunarDay = dayNumber - monthStart + 1;
-  const diff = Math.floor((monthStart - a11) / 29);
-  let lunarLeap = 0;
-  let lunarMonth = diff + 11;
-  if (b11 - a11 > 365) {
-    const leapMonthDiff = getLeapMonthOffset(a11, timeZone);
-    if (diff >= leapMonthDiff) {
-      lunarMonth = diff + 10;
-      if (diff === leapMonthDiff) lunarLeap = 1;
-    }
-  }
-  if (lunarMonth > 12) lunarMonth -= 12;
-  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-  return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
-};
-
-const convertLunar2SolarDate = (lunarDay, lunarMonth, lunarYear, lunarLeap = 0, timeZone = 7) => {
-  let a11;
-  let b11;
-  if (lunarMonth < 11) {
-    a11 = getLunarMonth11(lunarYear - 1, timeZone);
-    b11 = getLunarMonth11(lunarYear, timeZone);
-  } else {
-    a11 = getLunarMonth11(lunarYear, timeZone);
-    b11 = getLunarMonth11(lunarYear + 1, timeZone);
-  }
-  const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-  let off = lunarMonth - 11;
-  if (off < 0) off += 12;
-  if (b11 - a11 > 365) {
-    const leapOff = getLeapMonthOffset(a11, timeZone);
-    let leapMonth = leapOff - 2;
-    if (leapMonth < 0) leapMonth += 12;
-    if (lunarLeap !== 0 && lunarMonth !== leapMonth) return null;
-    if (lunarLeap !== 0 || off >= leapOff) off += 1;
-  }
-  const monthStart = getNewMoonDay(k + off, timeZone);
-  const [day, month, year] = jdToDate(monthStart + lunarDay - 1);
-  return `${year}-${pad2(month)}-${pad2(day)}`;
-};
-
-const solarIsoToLunar = (isoDate) => {
-  const iso = toIsoDate(isoDate);
-  if (!iso) return null;
-  const [year, month, day] = iso.split('-').map(Number);
-  return convertSolar2Lunar(day, month, year, 7);
-};
-
-const formatLunarDisplay = (lunar) => {
-  if (!lunar) return '';
-  return `${pad2(lunar.day)}/${pad2(lunar.month)}/${lunar.year}${lunar.leap ? ' nhuận' : ''}`;
 };
 
 const normalizeText = (value, max = 255) => String(value || '').trim().slice(0, max);
@@ -550,7 +369,8 @@ const getPersonDisplayName = (person) => {
   return person.display_name || text || `Thành viên #${person.id}`;
 };
 
-const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
+// personIds: chỉ tính cho những người này (nhắc lịch lặp); bỏ trống là cả dòng họ.
+const buildYearlyPersonEvents = async ({ clanId, from, to, personIds = [] }) => {
   if (!clanId || !from || !to) return [];
 
   const fromDate = new Date(`${from}T00:00:00`);
@@ -561,6 +381,8 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
   const toYear = toDate.getFullYear();
 
   await ensureGenealogySchema();
+  await ensureArchivedMembersTable();
+  // Lọc người như cây gia phả: bỏ người đã lưu trữ và người có tài khoản chưa duyệt.
   // Ngày giỗ âm lịch (death_anniversary_lunar) được ưu tiên: gia phả xưa thường chỉ ghi ngày giỗ, không ghi ngày mất dương lịch.
   // Ngày chỉ biết năm/ước lượng (lưu dạng 01-01) không được dùng để sinh sinh nhật/ngày giỗ giả.
   const [people] = await db.query(
@@ -569,6 +391,12 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
            birth_date_precision, death_date_precision, death_anniversary_lunar
     FROM people
     WHERE clan_id = ?
+      AND id IN (
+        SELECT p.id FROM people p
+        LEFT JOIN accounts a ON a.person_id = p.id
+        ${ARCHIVED_MEMBER_JOIN_SQL}
+        WHERE p.clan_id = ? ${ACTIVE_TREE_MEMBER_WHERE_SQL}
+      )${personIds.length ? ` AND id IN (${personIds.map(() => '?').join(',')})` : ''}
       AND (
         (is_living = 1 AND birth_date IS NOT NULL AND birth_date_precision = 'exact')
         OR ((is_living = 0 OR is_living IS NULL OR death_date IS NOT NULL)
@@ -576,7 +404,7 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
       )
     ORDER BY display_name ASC, id ASC
     `,
-    [clanId]
+    [clanId, clanId, ...personIds]
   );
 
   const events = [];
@@ -744,32 +572,7 @@ const getEventRecipients = async (event) => {
 const sendReminderEmail = async ({ recipient, event }) => {
   if (!recipient?.email || !isSmtpConfigured()) return { sent: false, skipped: true };
 
-  const eventDate = toDisplayDate(event.event_date || event.date);
-  const subject = `[Gia Phả Việt] Nhắc lịch: ${event.title}`;
-  const text = [
-    `Xin chào ${recipient.display_name || ''},`,
-    '',
-    `Bạn có lịch quan trọng: ${event.title}`,
-    `Ngày: ${eventDate}${event.event_time ? ` lúc ${event.event_time}` : ''}`,
-    event.note ? `Ghi chú: ${event.note}` : '',
-    '',
-    'Vui lòng đăng nhập Gia Phả Việt để xem chi tiết lịch.',
-  ].filter(Boolean).join('\n');
-
-  const html = `
-    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#4b2618">
-      <h2 style="color:#8c281f;margin:0 0 12px">Nhắc lịch Gia Phả Việt</h2>
-      <p>Xin chào <strong>${recipient.display_name || ''}</strong>,</p>
-      <p>Bạn có lịch quan trọng:</p>
-      <div style="padding:14px 16px;border:1px solid #d8b36a;border-radius:12px;background:#fff8ea">
-        <h3 style="margin:0 0 8px;color:#6b2a1d">${event.title}</h3>
-        <p style="margin:0"><strong>Ngày:</strong> ${eventDate}${event.event_time ? ` lúc ${event.event_time}` : ''}</p>
-        ${event.note ? `<p style="margin:8px 0 0"><strong>Ghi chú:</strong> ${event.note}</p>` : ''}
-      </div>
-      <p style="margin-top:16px">Vui lòng đăng nhập Gia Phả Việt để xem chi tiết lịch.</p>
-    </div>
-  `;
-
+  const { subject, text, html } = buildReminderEmail({ recipient, event, eventDate: toDisplayDate(event.event_date || event.date) });
   await sendMail({ to: recipient.email, subject, text, html });
   return { sent: true, skipped: false };
 };
@@ -813,6 +616,75 @@ const notifyEventRecipients = async (eventRow) => {
   return { notificationCount, emailSent, emailSkipped, emailFailed };
 };
 
+// Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler thì chỉ một instance gửi, tránh trùng.
+// windowStart (sự kiện lặp): lần nhắc trước ngày này thuộc về năm trước nên vẫn được giành. Trả null nếu không giành được.
+const claimAndNotify = async (event, windowStart = null) => {
+  const [claim] = await db.query(
+    `UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND ${windowStart ? '(reminder_sent_at IS NULL OR reminder_sent_at < ?)' : 'reminder_sent_at IS NULL'}`,
+    windowStart ? [event.id, windowStart] : [event.id]
+  );
+  if (!claim.affectedRows) return null;
+
+  let result;
+  try {
+    result = await notifyEventRecipients(event);
+  } catch (error) {
+    // Gửi thất bại hoàn toàn: trả lại để lần quét sau thử lại.
+    await db.query('UPDATE calendar_events SET reminder_sent_at = NULL WHERE id = ?', [event.id]);
+    throw error;
+  }
+
+  if (result.emailSent > 0) {
+    await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [event.id]);
+  }
+  return { event_id: event.id, ...result };
+};
+
+// Ngày giỗ/sinh nhật tự tính của những người gắn với sự kiện lặp, khóa `người|loại`: nhắc đúng ngày đang hiện trên lịch.
+const loadAutoDates = async (events, today) => {
+  const peopleByClan = new Map();
+  for (const event of events) {
+    if (!event.person_id || !event.clan_id || !PERSON_EVENT_TYPES.has(event.type)) continue;
+    peopleByClan.set(event.clan_id, (peopleByClan.get(event.clan_id) || new Set()).add(event.person_id));
+  }
+  const dates = new Map();
+  for (const [clanId, personIds] of peopleByClan) {
+    const autoEvents = await buildYearlyPersonEvents({ clanId, from: addDays(today, -1), to: addDays(today, 400), personIds: [...personIds] });
+    for (const auto of autoEvents) {
+      const key = `${auto.person_id}|${auto.type}`;
+      dates.set(key, [...(dates.get(key) || []), auto.event_date]);
+    }
+  }
+  return dates;
+};
+
+// Sự kiện lặp hằng năm có ngày gốc đã qua: nhắc theo lần lặp kế tiếp. eventId: chỉ xét một sự kiện (vừa tạo).
+const processRecurringReminders = async ({ clanId = null, eventId = null, limit = 50 }) => {
+  if (limit <= 0 || !(await hasPersonLinkColumns())) return [];
+  const [events] = await db.query(
+    `SELECT *, DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today_iso, DATE_FORMAT(reminder_sent_at, '%Y-%m-%d') AS sent_on
+    FROM calendar_events
+    WHERE repeat_yearly = 1
+      AND event_date < DATE_SUB(CURDATE(), INTERVAL 1 DAY)${clanId == null ? '' : ' AND clan_id = ?'}${eventId == null ? '' : ' AND id = ?'}
+    ORDER BY id ASC`,
+    [clanId, eventId].filter((value) => value != null)
+  );
+  if (!events.length) return [];
+
+  const today = events[0].today_iso;
+  const autoDates = await loadAutoDates(events, today);
+  const summary = [];
+  for (const event of events) {
+    if (summary.length >= limit) break;
+    const occurrence = nextOccurrence(event, today, autoDates.get(`${event.person_id}|${event.type}`));
+    const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn: event.sent_on });
+    if (!windowStart) continue;
+    const result = await claimAndNotify({ ...event, event_date: occurrence }, windowStart);
+    if (result) summary.push(result);
+  }
+  return summary;
+};
+
 // clanId = null: quét toàn hệ thống (scheduler, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
 const processDueReminders = async (clanId = null) => {
   await ensureCalendarSchema();
@@ -828,37 +700,16 @@ const processDueReminders = async (clanId = null) => {
 
   const summary = [];
   for (const event of events) {
-    // Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler
-    // thì chỉ một instance gửi nhắc cho mỗi sự kiện, tránh email/thông báo trùng.
-    const [claim] = await db.query(
-      'UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND reminder_sent_at IS NULL',
-      [event.id]
-    );
-    if (!claim.affectedRows) continue;
-
-    let result;
-    try {
-      result = await notifyEventRecipients(event);
-    } catch (error) {
-      // Gửi thất bại hoàn toàn: trả lại để lần quét sau thử lại.
-      await db.query('UPDATE calendar_events SET reminder_sent_at = NULL WHERE id = ?', [event.id]);
-      throw error;
-    }
-
-    if (result.emailSent > 0) {
-      await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [event.id]);
-    }
-    summary.push({ event_id: event.id, ...result });
+    const result = await claimAndNotify(event);
+    if (result) summary.push(result);
   }
-
-  return summary;
+  return [...summary, ...(await processRecurringReminders({ clanId, limit: 50 - summary.length }))];
 };
 
 exports.listEvents = async (req, res) => {
   try {
     await ensureCalendarSchema();
     await ensureManagerEventsForCalendarSchema();
-    await processDueReminders().catch((error) => console.error('calendar reminder background error:', error));
 
     const clanId = await resolveClanId(req);
     if (!clanId) {
@@ -905,6 +756,29 @@ exports.listEvents = async (req, res) => {
   }
 };
 
+const PERSON_NOT_IN_CLAN = 'Người được gắn với lịch không thuộc dòng họ này.';
+
+// Gắn người + lặp hằng năm: chỉ ghi khi DB đã có cột; người phải thuộc đúng dòng họ.
+// Trường không gửi lên thì giữ giá trị của `existing` (khi sửa) hoặc để trống (khi tạo).
+const readPersonLink = async (body, clanId, supported, existing = {}) => {
+  let personId = existing.person_id ?? null;
+  let repeatYearly = Number(existing.repeat_yearly || 0) ? 1 : 0;
+  if (!supported) return { personId, repeatYearly };
+
+  const personInput = body.person_id !== undefined ? body.person_id : body.personId;
+  if (personInput !== undefined) {
+    const requested = Number(personInput);
+    personId = Number.isInteger(requested) && requested > 0 ? requested : null;
+    if (personId && personId !== Number(existing.person_id)) {
+      const [rows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [personId, clanId]);
+      if (!rows.length) return { invalidPerson: true };
+    }
+  }
+  const repeatInput = body.repeat_yearly ?? body.repeatYearly;
+  if (repeatInput !== undefined) repeatYearly = [true, 1, '1', 'true'].includes(repeatInput) ? 1 : 0;
+  return { personId, repeatYearly };
+};
+
 exports.createEvent = async (req, res) => {
   try {
     await ensureCalendarSchema();
@@ -931,22 +805,9 @@ exports.createEvent = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Ngày lịch không hợp lệ.' });
     }
 
-    // Gắn người + lặp hằng năm: chỉ ghi khi DB đã có cột; người phải thuộc đúng dòng họ.
-    let personId = null;
-    let repeatYearly = 0;
     const supportsPersonLink = await hasPersonLinkColumns();
-    if (supportsPersonLink) {
-      const requestedPerson = Number(req.body.person_id ?? req.body.personId);
-      if (Number.isInteger(requestedPerson) && requestedPerson > 0) {
-        const [personRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [requestedPerson, clanId]);
-        if (!personRows.length) {
-          return res.status(400).json({ success: false, message: 'Người được gắn với lịch không thuộc dòng họ này.' });
-        }
-        personId = requestedPerson;
-      }
-      const repeatInput = req.body.repeat_yearly ?? req.body.repeatYearly;
-      repeatYearly = repeatInput === true || repeatInput === 1 || repeatInput === '1' || repeatInput === 'true' ? 1 : 0;
-    }
+    const { personId, repeatYearly, invalidPerson } = await readPersonLink(req.body, clanId, supportsPersonLink);
+    if (invalidPerson) return res.status(400).json({ success: false, message: PERSON_NOT_IN_CLAN });
 
     const [result] = await db.query(
       supportsPersonLink
@@ -973,7 +834,14 @@ exports.createEvent = async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if (reminderDate <= today) {
+    if (repeatYearly && new Date(`${eventDate}T00:00:00`) < today) {
+      // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn. Lỗi thì lần quét nền sau nhắc lại.
+      const sent = await processRecurringReminders({ eventId: created.id }).catch((error) => {
+        console.error('calendar recurring reminder error:', error);
+        return [];
+      });
+      if (sent.length) created.reminder_sent_at = new Date();
+    } else if (reminderDate <= today) {
       const notifyResult = await notifyEventRecipients(created);
       await db.query(
         'UPDATE calendar_events SET reminder_sent_at = NOW(), email_sent_at = CASE WHEN ? > 0 THEN NOW() ELSE email_sent_at END WHERE id = ?',
@@ -1026,15 +894,20 @@ exports.updateEvent = async (req, res) => {
     const reminderDays = normalizeReminderDays(req.body.reminder_days ?? req.body.reminderDays ?? existing.reminder_days);
     const shouldResetReminder = eventDate !== toIsoDate(existing.event_date) || reminderDays !== Number(existing.reminder_days || 0);
 
+    const supportsPersonLink = await hasPersonLinkColumns();
+    const { personId, repeatYearly, invalidPerson } = await readPersonLink(req.body, clanId, supportsPersonLink, existing);
+    if (invalidPerson) return res.status(400).json({ success: false, message: PERSON_NOT_IN_CLAN });
+
     await db.query(
       `
       UPDATE calendar_events
       SET title = ?, event_date = ?, event_time = ?, type = ?, note = ?, visibility = ?, reminder_days = ?,
           reminder_sent_at = CASE WHEN ? THEN NULL ELSE reminder_sent_at END,
-          email_sent_at = CASE WHEN ? THEN NULL ELSE email_sent_at END
+          email_sent_at = CASE WHEN ? THEN NULL ELSE email_sent_at END${supportsPersonLink ? ', person_id = ?, repeat_yearly = ?' : ''}
       WHERE id = ?
       `,
-      [title, eventDate, eventTime, type, note, visibility, reminderDays, shouldResetReminder, shouldResetReminder, eventId]
+      [title, eventDate, eventTime, type, note, visibility, reminderDays, shouldResetReminder, shouldResetReminder,
+        ...(supportsPersonLink ? [personId, repeatYearly] : []), eventId]
     );
 
     const [rows] = await db.query('SELECT * FROM calendar_events WHERE id = ? LIMIT 1', [eventId]);
