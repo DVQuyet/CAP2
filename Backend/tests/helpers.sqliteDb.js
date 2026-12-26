@@ -5,7 +5,7 @@ const db = require('../src/config/db');
 const { mockRes } = require('./helpers.mockDb');
 
 const SCHEMA = `
-CREATE TABLE clans (id INTEGER PRIMARY KEY, clan_name TEXT, history TEXT, hall_address TEXT, tree_style TEXT, genealogy_policy TEXT);
+CREATE TABLE clans (id INTEGER PRIMARY KEY, created_at TEXT, clan_name TEXT, history TEXT, hall_address TEXT, tree_style TEXT, genealogy_policy TEXT);
 CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, first_name TEXT, middle_name TEXT, surname TEXT,
   gender INT, generation INT DEFAULT 1, display_order INT DEFAULT 0, birth_date TEXT, death_date TEXT, is_living INT DEFAULT 1,
   phone TEXT, email TEXT, address TEXT, hometown TEXT, bio TEXT, avatar_url TEXT, avatar_media_id INT, pending_bio TEXT,
@@ -16,7 +16,7 @@ CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, fir
 CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, person_id INT UNIQUE, role_id INT DEFAULT 3,
   status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1, password_changed_at TEXT);
 CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
-  status TEXT DEFAULT 'pending', UNIQUE (account_id, clan_id));
+  status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (account_id, clan_id));
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
   is_default INT DEFAULT 0, updated_at TEXT, UNIQUE (account_id, person_id));
 CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT UNIQUE, archived_by_account_id INT, clan_id INT, archived_reason TEXT,
@@ -42,6 +42,7 @@ CREATE TABLE manager_task_assignments (id INTEGER PRIMARY KEY, task_id INT, memb
   status TEXT DEFAULT 'assigned', assigned_at TEXT, completed_at TEXT);
 CREATE TABLE notifications (id INTEGER PRIMARY KEY, receiver_account_id INT, receiver_person_id INT, type TEXT, title TEXT, message TEXT,
   is_read INT DEFAULT 0, link_url TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE tree_layout_settings (clan_id INTEGER PRIMARY KEY, line_routes TEXT, card_sizes TEXT, updated_at TEXT);
 CREATE TABLE plans (id INTEGER PRIMARY KEY, code TEXT, name TEXT, price_vnd INT, billing_cycle TEXT, is_active INT DEFAULT 1,
   person_limit INT DEFAULT 1000, account_limit INT DEFAULT 1000, can_use_ai INT DEFAULT 0, sort_order INT DEFAULT 0);
 CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, clan_id INT UNIQUE, plan_id INT, status TEXT, started_at TEXT, expires_at TEXT, cancelled_at TEXT);
