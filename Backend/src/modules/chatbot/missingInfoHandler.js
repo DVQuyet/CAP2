@@ -58,16 +58,19 @@ function describeField(people, field, canEdit = false, deceasedOnly = false) {
 }
 
 // Hàm thuần: tổng hợp mọi mục, kể trước người thiếu nhiều mục nhất.
-function describeOverview(people, canEdit = false) {
+function describeOverview(everyone, canEdit = false, deceasedOnly = false) {
+    const people = deceasedOnly ? everyone.filter(deceased) : everyone;
+    const who = deceasedOnly ? 'hồ sơ người đã mất' : 'hồ sơ trên cây';
+    if (deceasedOnly && !people.length) return { answer: 'Gia phả chưa ghi ai đã mất.', people: [] };
     const rows = people.map((person) => ({ person, fields: OVERVIEW_FIELDS.filter((field) => lacks(person, field)) })).filter((row) => row.fields.length);
-    if (!rows.length) return { answer: `Cả ${people.length} người trên cây đều đã có ngày sinh, quê quán, ảnh; người đã mất đều có ngày giỗ.`, people: [] };
+    if (!rows.length) return { answer: `Cả ${people.length} ${deceasedOnly ? 'người đã mất' : 'người trên cây'} đều đã có ngày sinh, quê quán, ảnh; người đã mất đều có ngày giỗ.`, people: [] };
     rows.sort((a, b) => b.fields.length - a.fields.length || byGeneration(a.person, b.person));
     const counts = OVERVIEW_FIELDS.map((field) => [FIELDS[field].label, rows.filter((row) => row.fields.includes(field)).length])
         .filter(([, count]) => count).map(([what, count]) => `${count} người chưa có ${what}`);
     const listed = rows.slice(0, MAX_LISTED);
     const names = listed.map(({ person, fields }) => label(person, `thiếu ${fields.map((field) => FIELDS[field].label).join(', ')}`));
     return {
-        answer: `Có ${rows.length} trong ${people.length} hồ sơ trên cây còn thiếu thông tin: ${counts.join(', ')}. ${rows.length > MAX_LISTED ? 'Thiếu nhiều nhất' : 'Gồm'}: ${names.join('; ')}${moreText(rows.length)}. ${hintFor(canEdit)}`,
+        answer: `Có ${rows.length} trong ${people.length} ${who} còn thiếu thông tin: ${counts.join(', ')}. ${rows.length > MAX_LISTED ? 'Thiếu nhiều nhất' : 'Gồm'}: ${names.join('; ')}${moreText(rows.length)}. ${hintFor(canEdit)}`,
         people: listed.map((row) => row.person),
     };
 }
@@ -95,7 +98,7 @@ async function handleMissingInfo({ clanId, parsed }) {
     const extra = columns.length ? await loadPeopleFields(clanId, visible.map((person) => Number(person.id)), columns) : new Map();
     const people = visible.map((person) => ({ ...person, ...extra.get(Number(person.id)) }));
     const canEdit = relationshipEngine.currentTier() !== 'public';
-    const result = field === 'any' ? describeOverview(people, canEdit) : describeField(people, field, canEdit, deceasedOnly);
+    const result = field === 'any' ? describeOverview(people, canEdit, deceasedOnly) : describeField(people, field, canEdit, deceasedOnly);
     return { success: true, intent: parsed.intent, answer: result.answer, confidence: parsed.confidence || 0.86, people: peopleRefs(result.people, MAX_LISTED) };
 }
 

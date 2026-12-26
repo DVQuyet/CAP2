@@ -36,8 +36,9 @@ function describeGender(people, gender, generation) {
 const MAX_LISTED = 30;
 
 // Hàm thuần: người sinh trong một năm, hoặc trong một tháng (chỉ tính ngày sinh ghi đủ ngày).
-function bornIn(people, { birthYear, birthMonth }) {
+function bornIn(people, { birthYear, birthMonth, living }) {
     return people.filter((person) => {
+        if (living !== undefined && Number(person.is_living) !== Number(living)) return false;
         const parts = person.birth_date_precision === 'unknown' ? null : dateParts(person.birth_date);
         if (!parts) return false;
         if (birthYear) return parts.year === birthYear;
@@ -45,8 +46,9 @@ function bornIn(people, { birthYear, birthMonth }) {
     }).sort((a, b) => isoDate(a.birth_date).localeCompare(isoDate(b.birth_date)) || a.id - b.id);
 }
 
-function describeBornIn(people, { birthYear, birthMonth }) {
-    const when = birthYear ? `năm ${birthYear}` : `tháng ${birthMonth}`;
+function describeBornIn(people, { birthYear, birthMonth, living }) {
+    const state = living === undefined ? '' : living ? ' còn sống' : ' đã mất';
+    const when = `${birthYear ? `năm ${birthYear}` : `tháng ${birthMonth}`}${state}`;
     if (!people.length) return `Gia phả chưa ghi ai sinh ${when}.`;
     const listed = people.slice(0, MAX_LISTED).map((person) => {
         const notes = [birthMonth ? formatDateWithPrecision(person.birth_date, person.birth_date_precision || 'exact') : null, Number(person.is_living) === 0 ? 'đã mất' : null].filter(Boolean);

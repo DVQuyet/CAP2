@@ -22,7 +22,7 @@ const PHOTO_EXPLICIT = words(' (?:đại diện|chân dung|thờ|trong hồ sơ)
 
 const WHAT = '(?:thông tin|dữ liệu|hồ sơ)';
 const OVERVIEW = [
-    words(`^${SCOPE}${WHO}(?: (?:vẫn|còn|đang|bị))* (?:thiếu|(?:chưa|không)(?: có| ghi)? (?:đủ|đầy đủ))(?: ${WHAT})?${END}`),
+    words(`^${SCOPE}${WHO}${DECEASED}(?: (?:vẫn|còn|đang|bị))* (?:thiếu|(?:chưa|không)(?: có| ghi)? (?:đủ|đầy đủ))(?: ${WHAT})?${END}`),
     words(`^(?:gia phả|dòng họ|cây(?: gia phả)?)(?: mình| này| ta)?(?: (?:vẫn|còn|đang))* thiếu (?:${WHAT} )?(?:gì|những gì|nào|của ai|của những ai)${END}`),
 ];
 
@@ -39,7 +39,8 @@ function parseMissingInfo(message) {
         const deceasedOnly = Boolean(found.groups.deceased) && !['anniversary', 'death'].includes(field);
         return intent({ field, ...(deceasedOnly && { deceasedOnly }), ...(unsure && { unsure }) });
     }
-    return OVERVIEW.some((form) => form.test(text)) ? intent({ field: 'any' }) : null;
+    const overview = OVERVIEW.map((form) => form.match(text)).find(Boolean);
+    return overview ? intent({ field: 'any', ...(overview.groups?.deceased && { deceasedOnly: true }) }) : null;
 }
 
 // FORMS: mẫu "ai chưa có ..." dùng chung với intents/profileGaps.js.

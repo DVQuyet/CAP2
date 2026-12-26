@@ -1,8 +1,10 @@
 // Can chi và nạp âm ("mệnh") theo năm sinh âm lịch (intents/birthElement.js). Sinh trước Tết thì thuộc năm âm lịch trước,
 // cùng cách tính với zodiacHandler.js. Chỉ nêu can chi, nạp âm; không diễn giải hợp khắc, không bói toán.
 const relationshipEngine = require('./relationshipEngine');
-const { dateParts, formatDateWithPrecision } = require('./chatbotFormat');
+const { dateParts, formatDateVN, formatDateWithPrecision } = require('./chatbotFormat');
 const { canChiName, canChiOf, solarToLunar } = require('./zodiacHandler');
+const { solarOf } = require('./lunarDateHandler');
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 const { napAmOf } = require('./napAmData');
 const { lunarBirthYear } = require('./lunarBirthYear');
 const { loadAskedPerson, peopleRefs } = require('./askedPerson');
@@ -25,6 +27,19 @@ function describeYear(year) {
     return `Năm âm lịch ${year} là năm ${canChiOf(year)}, ${elementText(year)}. Người sinh trước Tết năm ${year} thì tính theo ${yearText(year - 1)}.`;
 }
 
+// "Năm nay là năm con gì?": theo ngày Việt Nam. Trước Tết thì năm âm lịch vẫn là năm cũ, nói rõ ngày sang năm mới.
+function describeCurrentYear(offset = 0, now = new Date()) {
+    const today = vietnamToday(now);
+    const solarYear = Number(today.slice(0, 4));
+    const tet = (year) => formatDateVN(solarOf(1, 1, year));
+    if (offset || solarToLunar(today).year === solarYear) {
+        const year = solarYear + offset;
+        const label = offset > 0 ? 'Năm sau' : offset < 0 ? 'Năm ngoái' : 'Năm nay';
+        return `${label} (năm âm lịch ${year}) là năm ${canChiOf(year)}, ${elementText(year)}, tính từ Tết ${tet(year)} đến trước Tết ${tet(year + 1)}.`;
+    }
+    return `Hôm nay ${formatDateVN(today)} còn trước Tết nên năm âm lịch vẫn là ${solarYear - 1}, năm ${canChiOf(solarYear - 1)}. Từ Tết ${tet(solarYear)} mới sang năm ${canChiOf(solarYear)}, ${elementText(solarYear)}.`;
+}
+
 // Hàm thuần (toLunar truyền vào được): câu trả lời theo độ chính xác ngày sinh ghi trong gia phả.
 function describeElement(person, { self = false, toLunar = solarToLunar } = {}) {
     const name = relationshipEngine.personName(person);
@@ -43,13 +58,14 @@ function describeElement(person, { self = false, toLunar = solarToLunar } = {}) 
 
 async function handleBirthElement(ctx) {
     const { parsed } = ctx;
-    const { kind, year, person: side } = parsed.entities;
+    const { kind, year, offset, person: side } = parsed.entities;
     const reply = (answer, people = []) => ({ success: true, intent: parsed.intent, answer, confidence: parsed.confidence || 0.86, people: peopleRefs(people) });
     if (kind === 'fortune') return reply(FORTUNE_ANSWER);
+    if (kind === 'current_year') return reply(describeCurrentYear(offset));
     if (kind === 'year') return reply(describeYear(year));
     const asked = await loadAskedPerson(ctx, side);
     if (!asked.person) return asked.payload;
     return reply(describeElement(asked.person, { self: side.self }), [asked.person]);
 }
 
-module.exports = { handleBirthElement, describeElement, describeYear, elementText, FORTUNE_ANSWER };
+module.exports = { handleBirthElement, describeElement, describeYear, describeCurrentYear, elementText, FORTUNE_ANSWER };
