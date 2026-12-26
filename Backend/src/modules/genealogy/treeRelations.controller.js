@@ -126,12 +126,12 @@ const createFamily = async (req, res) => {
         if (lacksTargetClan(req, body)) return res.status(400).json(MISSING_CLAN);
         const clanId = await resolveManagedClanId(req, body);
         if (clanId == null) {
-            return res.status(404).json({ success: false, message: 'Khong xac dinh duoc dong ho' });
+            return res.status(404).json({ success: false, message: 'Không xác định được dòng họ.' });
         }
         const fatherId = parseNullableId(body.father_id ?? body.father_person_id);
         const motherId = parseNullableId(body.mother_id ?? body.mother_person_id);
         if (!fatherId && !motherId) {
-            return res.status(400).json({ success: false, message: 'Can co cha hoac me de tao family' });
+            return res.status(400).json({ success: false, message: 'Cần có cha hoặc mẹ để tạo gia đình.' });
         }
 
         const { familyId, result } = await service.createFamily(
@@ -148,7 +148,7 @@ const createFamily = async (req, res) => {
         if (error instanceof RelationError) return respondRelationError(res, error);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('createFamily error:', error);
-        return res.status(500).json({ success: false, message: 'Loi tao family' });
+        return res.status(500).json({ success: false, message: 'Không tạo được gia đình.' });
     }
 };
 
@@ -157,11 +157,11 @@ const updateFamily = async (req, res) => {
         await ensureFamilyRelationshipColumns();
         const familyId = Number(req.params.familyId);
         if (!Number.isFinite(familyId)) {
-            return res.status(400).json({ success: false, message: 'family_id khong hop le' });
+            return res.status(400).json({ success: false, message: 'Mã gia đình không hợp lệ.' });
         }
 
         const current = await service.familyContext(familyId);
-        if (!current) return res.status(404).json({ success: false, message: 'Khong tim thay family' });
+        if (!current) return res.status(404).json({ success: false, message: 'Không tìm thấy gia đình.' });
 
         const permission = await assertTreeMutationPermission(req, {
             action: 'update_family',
@@ -174,7 +174,7 @@ const updateFamily = async (req, res) => {
         if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (Number(current.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({ success: false, message: 'Chi duoc sua family trong cung dong ho' });
+                return res.status(403).json({ success: false, message: 'Chỉ được sửa gia đình trong cùng dòng họ.' });
             }
         }
 
@@ -193,7 +193,7 @@ const updateFamily = async (req, res) => {
         if (error instanceof RelationError) return respondRelationError(res, error);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updateFamily error:', error);
-        return res.status(500).json({ success: false, message: 'Loi cap nhat family' });
+        return res.status(500).json({ success: false, message: 'Không cập nhật được gia đình.' });
     }
 };
 
@@ -204,7 +204,7 @@ const addFamilyChild = async (req, res) => {
         const body = req.body || {};
         const childId = parseNullableId(body.person_id ?? body.child_id);
         if (!Number.isFinite(familyId) || !childId) {
-            return res.status(400).json({ success: false, message: 'family_id hoac person_id khong hop le' });
+            return res.status(400).json({ success: false, message: 'Mã gia đình hoặc mã người không hợp lệ.' });
         }
         const permission = await assertTreeMutationPermission(req, {
             action: 'add_family_child',
@@ -215,11 +215,11 @@ const addFamilyChild = async (req, res) => {
         }
 
         const family = await service.familyContext(familyId);
-        if (!family) return res.status(404).json({ success: false, message: 'Khong tim thay family' });
+        if (!family) return res.status(404).json({ success: false, message: 'Không tìm thấy gia đình.' });
         if (isManager(req.user)) {
             const managerClanId = await getManagerClanId(req.user.id);
             if (Number(family.clan_id) !== Number(managerClanId)) {
-                return res.status(403).json({ success: false, message: 'Chi duoc sua family trong cung dong ho' });
+                return res.status(403).json({ success: false, message: 'Chỉ được sửa gia đình trong cùng dòng họ.' });
             }
         }
 
@@ -237,7 +237,7 @@ const addFamilyChild = async (req, res) => {
         if (error instanceof RelationError) return respondRelationError(res, error);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('addFamilyChild error:', error);
-        return res.status(500).json({ success: false, message: 'Loi them con vao family' });
+        return res.status(500).json({ success: false, message: 'Không thêm được con vào gia đình.' });
     }
 };
 

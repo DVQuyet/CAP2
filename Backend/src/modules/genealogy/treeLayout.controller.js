@@ -30,7 +30,7 @@ const updatePersonPosition = async (req, res) => {
         if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updatePersonPosition error:', error);
-        res.status(500).json({ success: false, message: 'Loi luu vi tri trong cay' });
+        res.status(500).json({ success: false, message: 'Không lưu được vị trí trong cây.' });
     }
 };
 
@@ -61,7 +61,7 @@ const saveTreeLayout = async (req, res) => {
     } catch (error) {
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('saveTreeLayout error:', error);
-        res.status(500).json({ success: false, message: 'Loi luu bo cuc cay' });
+        res.status(500).json({ success: false, message: 'Không lưu được bố cục cây.' });
     }
 };
 
@@ -91,7 +91,7 @@ const saveTreeLayoutBatch = async (req, res) => {
 
         const clanId = permission.scope === 'limited' ? permission.clanId : await resolveManagedClanId(req, body);
         if (!clanId) {
-            return res.status(400).json({ success: false, message: 'Khong xac dinh duoc dong ho de luu bo cuc.' });
+            return res.status(400).json({ success: false, message: 'Không xác định được dòng họ để lưu bố cục.' });
         }
 
         const updated = await service.saveBatch(clanId, req.user, layout);
@@ -107,7 +107,7 @@ const saveTreeLayoutBatch = async (req, res) => {
         if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('saveTreeLayoutBatch error:', error);
-        return res.status(500).json({ success: false, message: 'Loi luu batch bo cuc cay' });
+        return res.status(500).json({ success: false, message: 'Không lưu được bố cục cây.' });
     }
 };
 
