@@ -1,0 +1,130 @@
+// DB giả chạy SQL thật trong bộ nhớ (node:sqlite), cho test cần kết quả của câu truy vấn chứ không chỉ nội dung câu.
+// Chỉ dịch phần cú pháp MySQL mà module member/me/clan dùng; không thay được lần thử trên MySQL/TiDB.
+const { DatabaseSync } = require('node:sqlite');
+const db = require('../src/config/db');
+const { mockRes } = require('./helpers.mockDb');
+
+const SCHEMA = `
+CREATE TABLE clans (id INTEGER PRIMARY KEY, clan_name TEXT, history TEXT, hall_address TEXT);
+CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, first_name TEXT, middle_name TEXT, surname TEXT,
+  gender INT, generation INT DEFAULT 1, display_order INT DEFAULT 0, birth_date TEXT, death_date TEXT, is_living INT DEFAULT 1,
+  phone TEXT, email TEXT, address TEXT, hometown TEXT, bio TEXT, avatar_url TEXT, avatar_media_id INT, pending_bio TEXT,
+  pending_avatar_url TEXT, pending_avatar_media_id INT, moderation_status TEXT DEFAULT 'none', moderation_reason TEXT);
+CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, person_id INT UNIQUE, role_id INT DEFAULT 3,
+  status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1);
+CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
+  status TEXT DEFAULT 'pending', UNIQUE (account_id, clan_id));
+CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
+  is_default INT DEFAULT 0, UNIQUE (account_id, person_id));
+CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT, person_json TEXT);
+CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public');
+CREATE TABLE children (id INTEGER PRIMARY KEY, family_id INT, person_id INT, sort_order INT DEFAULT 0);
+CREATE TABLE posts (id INTEGER PRIMARY KEY, clan_id INT, author_id INT, description TEXT, content TEXT, status TEXT, rejection_reason TEXT);
+CREATE TABLE family_memories (id INTEGER PRIMARY KEY, clan_id INT, author_account_id INT, author_person_id INT, title TEXT, content TEXT,
+  media_id INT, media_url TEXT, media_type TEXT, mime_type TEXT, original_filename TEXT, visibility TEXT DEFAULT 'clan',
+  scheduled_publish_at TEXT, status TEXT DEFAULT 'approved', rejection_reason TEXT, approved_by_account_id INT, approved_at TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT);
+CREATE TABLE family_memory_readers (id INTEGER PRIMARY KEY, memory_id INT, clan_id INT, reader_account_id INT, reader_person_id INT,
+  UNIQUE (memory_id, reader_account_id), UNIQUE (memory_id, reader_person_id));
+CREATE TABLE events (id INTEGER PRIMARY KEY, clan_id INT, title TEXT, event_date TEXT, description TEXT);
+CREATE TABLE manager_tasks (id INTEGER PRIMARY KEY, manager_account_id INT, clan_id INT, title TEXT, description TEXT, due_date TEXT,
+  event_id INT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE manager_task_assignments (id INTEGER PRIMARY KEY, task_id INT, member_account_id INT, member_person_id INT,
+  status TEXT DEFAULT 'assigned', assigned_at TEXT, completed_at TEXT);
+CREATE TABLE notifications (id INTEGER PRIMARY KEY, receiver_account_id INT, receiver_person_id INT, type TEXT, title TEXT, message TEXT,
+  is_read INT DEFAULT 0, link_url TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE conversations (id INTEGER PRIMARY KEY, account_id INT, title TEXT);
+CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_id INT, sender_type TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+`;
+
+const sqlTime = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
+
+// Cú pháp MySQL -> SQLite. Phép so giờ dùng Date.now() nên test giữ được đồng hồ bằng t.mock.timers.
+const translate = (sql) => sql
+    .replace(/\s+/g, ' ').trim()
+    .replace(/\bFOR UPDATE\b/g, '')
+    .replace(/\bINSERT IGNORE\b/g, 'INSERT OR IGNORE')
+    .replace(/DATE_ADD\((.+?), INTERVAL (\d+) HOUR\)/g, 'ADD_HOURS($1, $2)')
+    .replace(/ON DUPLICATE KEY UPDATE (.+)$/, (_, sets) => `ON CONFLICT DO UPDATE SET ${sets.replace(/VALUES\((\w+)\)/g, 'excluded.$1')}`);
+
+// Như mysql2: mảng trong tham số được trải thành danh sách cho IN (?).
+function expand(sql, params) {
+    const flat = [];
+    let index = 0;
+    const text = sql.replace(/\?/g, () => {
+        const value = params[index++];
+        const list = Array.isArray(value) ? value : [value];
+        flat.push(...list.map((item) => (item === undefined ? null : typeof item === 'boolean' ? Number(item) : item)));
+        return list.map(() => '?').join(', ');
+    });
+    return { text, flat };
+}
+
+// fail: câu SQL khớp mẫu này thì ném lỗi, để thử nhánh ghi hỏng giữa chừng. dbOffsetHours: múi giờ của NOW() phía DB.
+function createSqliteDb({ dbOffsetHours = 0 } = {}) {
+    const sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(SCHEMA);
+    const clock = (hours) => sqlTime(new Date(Date.now() + hours * 3600000));
+    sqlite.function('NOW', () => clock(dbOffsetHours));
+    sqlite.function('UTC_TIMESTAMP', () => clock(0));
+    sqlite.function('ADD_HOURS', (time, hours) => sqlTime(new Date(Date.parse(`${time.replace(' ', 'T')}Z`) + hours * 3600000)));
+    sqlite.function('DATE_FORMAT', (time) => time && `${time.replace(' ', 'T')}+07:00`);
+    sqlite.function('JSON_UNQUOTE', (value) => value);
+
+    const state = { sqlite, fail: null, before: null };
+    const query = async (sql, params = []) => {
+        const plain = translate(sql);
+        await state.before?.(plain);
+        if (state.fail?.test(plain)) throw Object.assign(new Error('lỗi ghi giả lập'), { code: 'ER_TEST' });
+        if (/^SHOW COLUMNS/.test(plain)) {
+            return [['visibility', 'scheduled_publish_at', 'receiver_account_id', 'profile_completed'].map((Field) => ({ Field }))];
+        }
+        if (/^(CREATE|ALTER|SET TRANSACTION)|INFORMATION_SCHEMA/i.test(plain)) return [[{ present: 1 }]];
+        const { text, flat } = expand(plain, params);
+        const statement = sqlite.prepare(text);
+        if (/^SELECT/i.test(text)) return [statement.all(...flat).map((row) => ({ ...row }))];
+        const { changes, lastInsertRowid } = statement.run(...flat);
+        return [{ affectedRows: Number(changes), insertId: Number(lastInsertRowid) }];
+    };
+    db.query = query;
+    db.getConnection = async () => ({
+        query,
+        beginTransaction: async () => sqlite.exec('BEGIN'),
+        commit: async () => sqlite.exec('COMMIT'),
+        rollback: async () => { try { sqlite.exec('ROLLBACK'); } catch { /* chưa BEGIN */ } },
+        release: () => {},
+    });
+
+    state.all = (sql, ...params) => sqlite.prepare(sql).all(...params).map((row) => ({ ...row }));
+    state.insert = (table, ...rows) => rows.forEach((row) => sqlite
+        .prepare(`INSERT INTO ${table} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`)
+        .run(...Object.values(row)));
+    return state;
+}
+
+// Hai họ 3 và 7. Mỗi tài khoản có hồ sơ trùng số với mình cộng 100.
+function seedTwoClans(state) {
+    state.insert('clans', { id: 3, clan_name: 'Họ Ba' }, { id: 7, clan_name: 'Họ Bảy' });
+    const add = (id, clanId, name, roleId = 3) => {
+        state.insert('people', { id: id + 100, clan_id: clanId, display_name: name });
+        state.insert('accounts', { id, email: `tk${id}@example.test`, person_id: id + 100, role_id: roleId });
+        state.insert('account_clans', { account_id: id, clan_id: clanId, person_id: id + 100, status: 'active' });
+    };
+    add(12, 3, 'Người Mười Hai');
+    add(13, 3, 'Người Mười Ba');
+    add(20, 3, 'Quản Lý Ba', 2);
+    add(70, 7, 'Người Bảy Mươi');
+    add(77, 7, 'Quản Lý Bảy', 2);
+    return state;
+}
+
+// Gọi controller như Express gọi; roleId lấy từ bảng accounts giả như verifyToken.
+async function call(state, handler, accountId, { body = {}, params = {}, query = {}, events = [] } = {}) {
+    const [account] = state.all('SELECT id, role_id, email, person_id FROM accounts WHERE id = ?', accountId);
+    const io = { to: (room) => ({ emit: (event, data) => events.push({ room, event, data }) }) };
+    const res = mockRes();
+    await handler({ user: account, body, params, query, headers: {}, app: { locals: { io } } }, res);
+    return res;
+}
+
+module.exports = { createSqliteDb, seedTwoClans, call };

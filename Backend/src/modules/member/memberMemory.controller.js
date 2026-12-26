@@ -4,7 +4,7 @@ const { normalizeMediaId } = require("../../shared/utils/media");
 const { can } = require("../../config/permissions");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
-const { createMemory } = require("./memberMemory.repository");
+const { createMemory, updateMemory } = require("./memberMemory.repository");
 const { listMemoryReaders } = require("./memberMemory.service");
 const {
   ensureFamilyMemoriesSchema,
@@ -32,7 +32,7 @@ exports.getFamilyMemories = async (req, res) => {
           OR EXISTS (
             SELECT 1
             FROM family_memory_readers fmr
-            WHERE fmr.memory_id = fm.id
+            WHERE fm.visibility = 'selected' AND fmr.memory_id = fm.id
               AND (
                 fmr.reader_account_id = ?
                 OR (fmr.reader_person_id IS NOT NULL AND fmr.reader_person_id = ?)
@@ -241,8 +241,7 @@ exports.updateFamilyMemory = async (req, res) => {
       sets.push("status = 'pending'", 'rejection_reason = NULL', 'approved_by_account_id = NULL', 'approved_at = NULL');
     }
 
-    values.push(memoryId);
-    await db.query(`UPDATE family_memories SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, values);
+    await updateMemory(memoryId, sets, values, { clearReaders: visibility !== undefined && visibility !== 'selected' });
     if (backToPending && memory.status !== 'pending') await notifyMemoryEdited(req, memory);
     return res.json({
       success: true,

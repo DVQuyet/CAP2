@@ -45,4 +45,14 @@ function createMemory(memory, readers) {
   });
 }
 
-module.exports = { createMemory, findClanReaders };
+// Rời chế độ "chọn người đọc" thì bỏ luôn danh sách cũ, để lần sau chọn lại không vô tình mở cho người đã bị rút quyền.
+function updateMemory(memoryId, sets, values, { clearReaders }) {
+  return withRelationTransaction(null, async (connection) => {
+    await connection.query(
+      `UPDATE family_memories SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [...values, memoryId]
+    );
+    if (clearReaders) await connection.query("DELETE FROM family_memory_readers WHERE memory_id = ?", [memoryId]);
+  });
+}
+
+module.exports = { createMemory, updateMemory, findClanReaders };
