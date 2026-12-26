@@ -1,9 +1,9 @@
 // Tra theo một từ xưng hô: "Cô tôi là ai?", "Tôi có mấy anh trai?". Chuyển nguyên văn từ intents/legacy/kinship.js (L14).
-// Đọc chữ có dấu qua kinshipTermService (bước L5); có xử lý riêng cho "ba co" không dấu.
+const { words } = require('./accentMatch');
 const { withRegionalSenses, regionalNote } = require('../text/lexicon/regionalSenses');
 const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');
 const { SELF_WORD_PATTERN, stripQuestionNoise } = require('./shared');
-
+const COUNT = words('^{self} có (?:tất cả )?(?:mấy|bao nhiêu) (?:(?:người|đứa) )?(?<kin>.+?)(?: không)?$');
 function parseKinshipLookup(message) {
     const text = normalizeAccented(stripQuestionNoise(message));
     const core = text
@@ -13,9 +13,9 @@ function parseKinshipLookup(message) {
 
     let fragment = null;
     let count = false;
-    const countMatch = core.match(new RegExp(`^${SELF_WORD_PATTERN}\\s+(?:có|co)\\s+(?:mấy|may|bao nhiêu|bao nhieu)\\s+(.+?)(?:\\s+(?:không|khong))?$`));
+    const countMatch = COUNT.match(core);
     if (countMatch) {
-        fragment = countMatch[1];
+        fragment = countMatch.groups.kin;
         count = true;
     } else {
         const ownerMatch = core.match(new RegExp(`^(.+?)\\s+(?:(?:của|cua)\\s+)?${SELF_WORD_PATTERN}$`));
@@ -29,7 +29,7 @@ function parseKinshipLookup(message) {
     if (terms.length !== 1 || rest.length) return null;
     let keys = withRegionalSenses(terms[0].keys); // "mợ" khác nghĩa theo vùng -> ["mợ", "mẹ"] (L12)
     // "ba co" gõ không dấu = "bà cố" (cụ) hoặc "bà cô" (em gái của ông nội): mơ hồ thật, để controller tra dữ liệu rồi hỏi lại.
-    if (!accented && terms[0].text === 'ba co' && !keys.includes('cụ')) keys = ['cụ', ...keys];
+    if (!accented && terms[0].text === 'ba co' && !keys.includes('cụ bà')) keys = ['cụ bà', ...keys];
     return {
         intent: 'find_by_kinship',
         confidence: 0.9,

@@ -1,4 +1,4 @@
-// Tra xưng hô hoặc người thân của người có tên. Hỏi lại khi trùng tên và giữ lựa chọn cho lượt sau.
+const { suggestKinship } = require('./titledKinSuggestion');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const { resolveKinshipReference } = require('./kinshipReferenceService');
@@ -6,7 +6,6 @@ const { buildClarificationResponse } = require('./clarificationService');
 const { normalizeAccented, sentenceMode } = require('./text/vietnameseText');
 const { readingChoicePayload, chosenTermFor } = require('./infoReadingChoice');
 const { orderedChildrenOf } = require('./childOrder');
-
 const sameName = (a, b) => normalizeAccented(a || '') === normalizeAccented(b || '');
 
 // Người chủ: người vừa chọn ở câu hỏi lại (turn.forced, đúng tên đang hỏi), hoặc tìm theo tên.
@@ -23,10 +22,7 @@ async function ownerOf({ clanId, names, turn }) {
 function askWhichOwner(intent, owner, subject) {
     const clarification = buildClarificationResponse({ candidates: owner.candidates, reason: 'ambiguous_person', context: { intent, subject } });
     return {
-        success: true,
-        intent,
-        answer: clarification.answer,
-        confidence: 0.4,
+        success: true, intent, answer: clarification.answer, confidence: 0.4,
         needsClarification: true,
         candidates: clarification.candidates,
         subject,
@@ -63,6 +59,10 @@ async function resolveInfoTarget({ clanId, currentMemberId, names, parsed, turn 
     if (parsed?.relationOf) return resolveRelatedOf({ clanId, names, parsed, turn });
     const kinship = await resolveKinshipReference({ clanId, currentMemberId, names, chosenTerm: chosenTermFor(turn) });
     if (kinship?.expression?.clarification) return { reply: readingChoicePayload(kinship.expression, parsed) };
+    if (parsed.subtype === 'overview' && (!kinship || kinship.status === 'not_found')) {
+        const suggestion = await suggestKinship({ clanId, currentMemberId, names, turn, askWhichOwner });
+        if (suggestion) return suggestion;
+    }
     if (!kinship && names.length > 1 && sentenceMode(names[0]) === 'plain') {
         const owner = await ownerOf({ clanId, names, turn });
         if (owner.status === 'ambiguous') return { reply: askWhichOwner(parsed.intent, owner, names[0]) };

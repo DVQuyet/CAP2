@@ -16,7 +16,7 @@ test('phương ngữ: cách gọi cha mẹ ba miền về đúng key', () => {
     assert.deepEqual(keysOf('mệ'), ['bà']);
     assert.deepEqual(keysOf('ôn'), ['ông']);
     assert.deepEqual(keysOf('o'), ['cô']);
-    assert.deepEqual(keysOf('ông sơ'), ['kỵ']);
+    assert.deepEqual(keysOf('ông sơ'), ['ông sơ']);
 });
 
 test('phương ngữ: dạng không dấu trùng từ thường thì không nhận', () => {

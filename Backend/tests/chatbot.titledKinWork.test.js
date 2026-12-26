@@ -25,7 +25,7 @@ function variant(base, clanId, { people = [], families = [], edit = (row) => row
 
 test('tách danh xưng ghép và tên/thứ bậc, chỉ nhận ông/bà + chú/bác/cô/dì/cậu/thím/mợ/dượng', () => {
     assert.deepEqual(parseTitledName('Bà cô Năm'), { keys: ['bà cô'], kin: 'cô', nameText: 'năm', accented: true });
-    assert.deepEqual(parseTitledName('ba co nam').keys, ['bà cô', 'cụ'], 'không dấu: "ba co" còn là bà cố');
+    assert.deepEqual(parseTitledName('ba co nam').keys, ['bà cô', 'cụ bà'], 'không dấu: "ba co" còn là bà cố');
     assert.equal(parseTitledName('bà thím Nga').kin, 'thím');
     assert.equal(parseTitledName('Bà cô Mai tôi').nameText, 'mai', 'bỏ từ tự xưng');
     for (const name of ['bà cô', 'bà nội Lan', 'chú Nam', 'Bà Mai', 'ông nội tôi']) assert.equal(parseTitledName(name), null, name);

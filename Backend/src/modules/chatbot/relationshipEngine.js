@@ -620,10 +620,9 @@ async function findPeopleByKinshipTerm(sourcePersonId, termKey, options = {}) {
     for (const [personId] of reachable) {
         if (personId === sourceId) continue;
         const structural = describeKinship(graph.kinship, sourceId, personId, { region: graph.region, inLaw: false });
-        const match = matchKinshipLabel(structural, termKey);
-        if (!match) continue;
         const person = graph.people.get(personId);
-        if (!person) continue;
+        const match = matchKinshipLabel(structural, termKey, person?.gender);
+        if (!person || !match) continue;
         matches.push({
             person,
             id: personId,
@@ -632,6 +631,7 @@ async function findPeopleByKinshipTerm(sourcePersonId, termKey, options = {}) {
             uncertain: match.uncertain,
             category: structural.category || null,
             kind: structural.kind || null,
+            siblingKind: structural.siblingKind || null,
             relativeGeneration: Number(structural.relativeGeneration || 0),
         });
     }

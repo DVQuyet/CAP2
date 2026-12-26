@@ -72,14 +72,13 @@ const KEY_EDGES = {
 const FORM_EDGES = new Map([
     ['bác trai', ['parent', 'older_brother']],
     ['bác gái', ['parent', 'older_sister']],
-    ['cụ ông', ['parent', 'parent', 'father']],
-    ['cụ bà', ['parent', 'parent', 'mother']],
+    ...require('./ancestors').ANCESTORS.filter((entry) => entry.edges).map(({ key, edges }) => [key, edges]),
 ]);
 const PLAIN_FORM_EDGES = new Map([...FORM_EDGES].map(([form, edges]) => [stripAll(form), edges]));
 
 // form: cụm đã gõ (có dấu hoặc không dấu). Trả null khi từ không có đường dự phòng.
 function edgesFor(key, form = '') {
-    return FORM_EDGES.get(form) || PLAIN_FORM_EDGES.get(form) || KEY_EDGES[key] || null;
+    return FORM_EDGES.get(form) || PLAIN_FORM_EDGES.get(form) || FORM_EDGES.get(key) || KEY_EDGES[key] || null;
 }
 
 module.exports = { edgesFor };
