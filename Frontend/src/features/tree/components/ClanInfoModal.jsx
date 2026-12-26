@@ -25,7 +25,7 @@ export default function ClanInfoModal({ clan, info, people, families, children }
 
         <label className="clan-info-field">
           <span>{t("tree.page.clanName")}</span>
-          <input value={clanForm.clan_name} onChange={(event) => handleClanFormChange("clan_name", event.target.value)} placeholder={t("tree.page.clanNamePlaceholder")} />
+          <input value={clanForm.clan_name} maxLength={200} onChange={(event) => handleClanFormChange("clan_name", event.target.value)} placeholder={t("tree.page.clanNamePlaceholder")} />
         </label>
         <label className="clan-info-field">
           <span>{t("tree.page.clanHistory")}</span>

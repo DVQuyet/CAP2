@@ -150,7 +150,7 @@ const ClanRegister = () => {
 
             <form onSubmit={handleClanSubmit}>
               <input
-                name="clan_name"
+                name="clan_name" maxLength={200}
                 value={clanName}
                 placeholder={t("clan.register.clanNamePlaceholder")}
                 onChange={(e) => setClanName(e.target.value)}

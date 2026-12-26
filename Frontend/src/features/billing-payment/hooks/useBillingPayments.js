@@ -9,6 +9,7 @@ import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { getPlanPeriodQuantity, getPurchaseQuantity, paymentMatchesPlanPurchase } from "../model/billingPlans.js";
 import { isPaymentExpired } from "../model/billingStatus.js";
+import { reconciliationMessageKey } from "../model/reconciliation.js";
 import { getNewPaymentDialog, getPaymentPayload, getSelectedPaymentDialog } from "../model/paymentDialog.js";
 
 function usePaymentStatus(t, { clanId, paymentDialog, setPaymentDialog, setMessage, loadBillingForClan }) {
@@ -39,17 +40,7 @@ function usePaymentStatus(t, { clanId, paymentDialog, setPaymentDialog, setMessa
       if (!isCurrent(scope)) return;
       setPaymentDialog((prev) => (prev ? { ...prev, status: payment?.status || "pending" } : prev));
 
-      if (payment?.reconciliation?.reason === "missing_api_token") {
-        setMessage(t("billingPayment.messages.missingApiToken"));
-        return;
-      }
-
-      if (payment?.reconciliation?.reason === "api_error") {
-        setMessage(t("billingPayment.messages.reconcileError"));
-        return;
-      }
-
-      setMessage(t("billingPayment.messages.payNotConfirmed"));
+      setMessage(t(reconciliationMessageKey(payment?.reconciliation?.reason)));
     } catch (error) {
       if (isCurrent(scope)) setMessage(friendlyErrorMessage(error, t));
     } finally {

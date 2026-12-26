@@ -1,0 +1,4 @@
+{
+  "contentChanged": "The content was just edited. The list has been refreshed so you can review the latest version.",
+  "ambiguousTransfer": "The transfer description contains multiple order codes, so the system could not match the payment automatically. Please contact an administrator."
+}

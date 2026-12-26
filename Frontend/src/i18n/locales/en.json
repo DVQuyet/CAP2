@@ -1622,7 +1622,7 @@
       "planSaveError": "Could not save the usage plan.",
       "replacePendingConfirm": "You have a pending payment for plan {{pending}}. Cancel the old transaction to create a new QR code for {{plan}} ({{quantity}} {{unit}})?",
       "missingApiToken": "The system cannot confirm this payment automatically. Please contact the system administrator with your order code.",
-      "reconcileError": "The payment cannot be checked right now. Please try again in a few minutes."
+      "reconcileError": "The system could not check with the payment gateway. It will try again."
     },
     "period": {
       "year": "years",

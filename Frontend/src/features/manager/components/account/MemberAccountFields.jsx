@@ -84,7 +84,7 @@ export function ProfileFields({ editing, isAdmin, ...fields }) {
       {!editing && isAdmin && <MemberField {...fields} name="clan_id" type="number" label={t("auth.register.clanId")} />}
       {editing && (
         <>
-          <MemberField {...fields} name="phone" label={t("common.phone")} />
+          <MemberField {...fields} name="phone" maxLength={20} label={t("common.phone")} />
           <MemberField {...fields} name="people_email" type="email" label={t("manager.accounts.form.contactEmail")} />
           <MemberField {...fields} name="address" label={t("common.address")} />
           <MemberField {...fields} name="avatar_url" label={t("tree.inspector.fields.avatarUrl")} />
