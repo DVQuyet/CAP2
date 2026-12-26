@@ -92,29 +92,6 @@ export const changeMemberPassword = async (payload) =>
     i18n.t("apiErrors.member.changePassword"),
   );
 
-export const getMemberChat = async () =>
-  requestJson(
-    "/chat",
-    {
-      headers: getAuthHeaders(),
-    },
-    i18n.t("apiErrors.member.loadChat"),
-  );
-
-export const sendMemberChat = async (message) =>
-  requestJson(
-    "/chat",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getAuthHeaders(),
-      },
-      body: JSON.stringify({ message }),
-    },
-    i18n.t("apiErrors.member.sendMessage"),
-  );
-
 export const createMemberReminder = async (payload) =>
   requestJson(
     "/reminders",

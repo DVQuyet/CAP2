@@ -306,7 +306,6 @@
 
 .member-reminder-form input,
 .member-reminder-form textarea,
-.member-chat-composer input,
 .member-form input,
 .member-form textarea,
 .member-form select {
@@ -374,53 +373,31 @@
   line-height: 1.45;
 }
 
-.member-chat {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.member-chat-list {
-  height: 320px;
-  overflow: auto;
-  padding: 12px;
+.member-assistant {
   display: grid;
-  align-content: start;
-  gap: 10px;
-  background: rgba(2, 6, 23, 0.24);
+  gap: 12px;
+  justify-items: start;
 }
 
-.member-chat-message {
-  display: flex;
+.member-assistant-hint {
+  margin: 0;
+  color: rgba(248, 250, 252, 0.78);
 }
 
-.member-chat-message span {
-  max-width: min(78%, 560px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-lg);
-  padding: 10px 12px;
-  line-height: 1.45;
-  font-weight: 700;
-}
-
-.member-chat-message.is-user {
-  justify-content: flex-end;
-}
-
-.member-chat-message.is-user span {
-  background: rgba(27, 155, 113, 0.34);
-}
-
-.member-chat-message.is-ai span {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.member-chat-composer {
+.member-assistant-prompts {
   display: grid;
-  grid-template-columns: 1fr auto;
   gap: 8px;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-assistant-prompt {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
 }
 
 .member-empty {
@@ -570,10 +547,6 @@
   .member-post-card img {
     width: 100%;
     height: 180px;
-  }
-
-  .member-chat-composer {
-    grid-template-columns: 1fr;
   }
 
   .member-tree-toolbar {
