@@ -3,7 +3,9 @@ import { motionMs } from "../utils/tree-editor/treeFlash";
 import { fitTreeViewport } from "../model/viewportFit.js";
 import { anchorShift } from "../model/viewportFocus.js";
 import { GENERATION_LANE_GUTTER } from "../model/editorGeometry.js";
+import { rescaleAroundCenter } from "../model/viewMemory.js";
 import { useTreeFullscreen } from "./useTreeEditorView.js";
+import { useTreeViewMemory } from "./useTreeViewMemory.js";
 
 const idList = (ids) => [...(ids || [])].sort((a, b) => a - b).join(",");
 
@@ -26,16 +28,14 @@ function useKeepView(editor, view, scene) {
   }, [autoFit, autoLayout, displayNodeByPersonId, selectedId, transformApiRef, viewportRef]);
 }
 
-export function useEditorFit(editor, view, scene, layout, title, drag) {
-  const { clan, loading } = editor;
-  const { viewportRef, transformApiRef, transformReady, autoFit, treeFullscreen, isTreeMobile } = view;
-  const { accountPersonId, treeViewMode, displayNodes, displayNodeByPersonId, generationLanes } = scene;
+// Chữ ký các thứ do người dùng đổi (dòng họ, kiểu xem, nhánh thu gọn...): đổi thì cây tự canh lại.
+function useAutoFitSignature(editor, view, scene, layout) {
+  const { clan } = editor;
+  const { treeFullscreen, isTreeMobile } = view;
+  const { treeViewMode } = scene;
   const { treeStyle } = layout;
-  const { draggingTitleLabel } = title;
-  const { draggingLineId, draggingId } = drag;
   const { collapsedIds, hiddenAncestorIds, revealIds } = treeViewMode;
-
-  const autoFitSignature = useMemo(() => (
+  return useMemo(() => (
     [
       clan?.id || "default",
       treeViewMode.mode,
@@ -49,27 +49,42 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
     clan?.id, collapsedIds, hiddenAncestorIds, isTreeMobile, revealIds, treeFullscreen, treeStyle.cardOrientation,
     treeViewMode.mode, treeViewMode.rootPersonId,
   ]);
+}
+
+export function useEditorFit(editor, view, scene, layout, title, drag) {
+  const { loading } = editor;
+  const { viewportRef, transformApiRef, transformReady, autoFit, isTreeMobile } = view;
+  const { accountPersonId, treeViewMode, displayNodes, displayNodeByPersonId, generationLanes } = scene;
+  const { treeStyle } = layout;
+  const { draggingTitleLabel } = title;
+  const { draggingLineId, draggingId } = drag;
+  const viewMemory = useTreeViewMemory(editor, view);
+  const { noteFit } = viewMemory;
+  const autoFitSignature = useAutoFitSignature(editor, view, scene, layout);
   useLayoutEffect(() => autoFit.track(autoFitSignature, displayNodes.length), [autoFit, autoFitSignature, displayNodes.length]);
   useKeepView(editor, view, scene);
 
-  const fitTreeToScreen = useCallback((duration = 320, { initial, fitAll } = {}) => {
+  const fitTreeToScreen = useCallback((duration = 320, { initial, fitAll, savedScale } = {}) => {
     const api = transformApiRef.current;
     const viewport = viewportRef.current;
     if (!api?.setTransform || !viewport || !displayNodes.length) return false;
     const rect = viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
 
-    const { x, y, scale } = fitTreeViewport(displayNodes, rect, {
+    const fitted = fitTreeViewport(displayNodes, rect, {
       mobile: isTreeMobile, fitAll,
       laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
       fontSize: initial ? treeStyle.fontSize : undefined,
       focusNode: initial || !isTreeMobile
         ? displayNodeByPersonId.get(treeViewMode.toggledId) || displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
     });
+    noteFit(fitted.scale);
+    // Mở lại cây: canh như thường rồi về đúng mức thu phóng đã nhớ của người này, giữ điểm giữa khung.
+    const { x, y, scale } = savedScale ? rescaleAroundCenter(fitted, rect, savedScale) : fitted;
     api.setTransform(x, y, scale, motionMs(duration));
     return scale;
   }, [
-    accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile,
+    accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile, noteFit,
     transformApiRef, treeStyle.fontSize, treeViewMode.rootPersonId, treeViewMode.toggledId, viewportRef,
   ]);
 
@@ -81,8 +96,10 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
     let verifyTimer = 0;
     const timer = window.setTimeout(() => {
       if (replaced()) return;
-      const targetScale = fitTreeToScreen(isTreeMobile ? 0 : 360, { initial: isTreeMobile });
+      const savedScale = viewMemory.savedScale();
+      const targetScale = fitTreeToScreen(isTreeMobile || savedScale ? 0 : 360, { initial: isTreeMobile, savedScale });
       if (!targetScale) return;
+      viewMemory.markRestored();
       autoFit.settle();
       if (isTreeMobile) return;
       // Nếu hoạt ảnh chưa tới đích thì đặt thẳng.
@@ -98,7 +115,7 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
     };
   }, [
     autoFit, autoFitSignature, displayNodes.length, draggingId, draggingLineId, draggingTitleLabel, fitTreeToScreen,
-    isTreeMobile, loading, transformApiRef, transformReady,
+    isTreeMobile, loading, transformApiRef, transformReady, viewMemory,
   ]);
 
   const toggleTreeFullscreen = useTreeFullscreen(view, fitTreeToScreen);
