@@ -128,6 +128,37 @@ test('Google kích hoạt hồ sơ cũ báo đúng họ, lần đăng nhập sau
     assertActivation(state, before, events);
 });
 
+test('Google quay lui khi gắn nhà cung cấp lỗi, thử lại thành công rồi mở link cũ chỉ báo cây một lần', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const events = [];
+    state.fail = /^INSERT INTO user_auth_providers/;
+    await assert.rejects(social(), { code: 'ER_TEST' });
+    assert.deepEqual(state.all('SELECT status, password FROM accounts WHERE id = 12'),
+        [{ status: 'rejected', password: null }]);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'),
+        [{ status: 'pending', accepted_at: null }]);
+    assert.deepEqual(snapshot(), before);
+
+    state.fail = null;
+    await callback(t, events);
+    const [account] = state.all('SELECT password, password_changed_at FROM accounts WHERE id = 12');
+    const replay = await call(state, acceptInvitation, null, { body, events });
+    assert.equal(replay.statusCode, 409);
+    assert.equal(replay.body.token, undefined);
+    assert.deepEqual(state.all('SELECT password, password_changed_at FROM accounts WHERE id = 12'), [account]);
+    assertActivation(state, before, events);
+});
+
+test('đặt mật khẩu rồi gắn Google không kích hoạt lại hồ sơ hay tăng phiên bản cây lần hai', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const events = [];
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 200);
+    await callback(t, events);
+    assertActivation(state, before, events);
+});
+
 test('Google nhận lời mời cho tài khoản cũ thiếu hồ sơ dù cờ hoàn thiện mặc định là 1', async t => {
     const state = fixture(t);
     state.sqlite.exec(`
