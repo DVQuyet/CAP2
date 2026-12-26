@@ -69,11 +69,13 @@ export function lineageControls(people, families, childRows) {
 
 export function bloodLineIds(families, directLineagePersonIds, founderIds) {
   const result = new Set(directLineagePersonIds);
+  const wivesOfFounders = new Set();
+  asArray(families).forEach((family) => {
+    const motherId = Number(family.mother_id);
+    if (!Number.isNaN(motherId) && founderIds.has(Number(family.father_id))) wivesOfFounders.add(motherId);
+  });
   founderIds.forEach((id) => {
-    const isWifeOfFounder = asArray(families).some((family) => (
-      Number(family.mother_id) === Number(id) && founderIds.has(Number(family.father_id))
-    ));
-    if (!isWifeOfFounder) result.add(Number(id));
+    if (!wivesOfFounders.has(Number(id))) result.add(Number(id));
   });
   return result;
 }
