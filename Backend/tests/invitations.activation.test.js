@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const passport = require('passport');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
-const { acceptInvitation } = require('../src/modules/invitations/invitation.controller');
+const mail = require('../src/shared/utils/email');
+const { acceptInvitation, createInvitation, verifyInvitation } = require('../src/modules/invitations/invitation.controller');
 const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
 const { getTreeRevision } = require('../src/modules/genealogy/treeRevision');
 const { mockRes } = require('./helpers.mockDb');
@@ -360,4 +361,44 @@ test('Google vẫn nhận link hợp lệ khi link mới hơn hết hạn ngay l
     assert.equal(events[0].data.previous_revision, before[3]);
     assert.equal(events[0].data.revision, getTreeRevision(3));
     assert.equal(getTreeRevision(7), before[7]);
+});
+
+test('mời lại lỗi gửi thư: cả hai link bị thu hồi, Google và mật khẩu không mở tài khoản cũ', async t => {
+    const state = fixture(t);
+    const events = [];
+    const before = snapshot();
+    let undelivered;
+    t.mock.method(console, 'error', () => {});
+    t.mock.method(mail, 'isSmtpConfigured', () => true);
+    t.mock.method(mail, 'sendMail', async ({ text }) => {
+        undelivered = text.match(/[?&]token=([a-f0-9]+)/)?.[1];
+        throw new Error('SMTP timeout');
+    });
+    const created = await call(state, createInvitation, 20, { body: { email }, events });
+    assert.equal(created.statusCode, 502);
+    assert.equal(created.body.invite_link, undefined);
+    assert.ok(undelivered);
+    assert.notEqual(undelivered, token);
+    for (const key of [token, undelivered]) {
+        const verify = await call(state, verifyInvitation, null, { query: { token: key } });
+        const accept = await call(state, acceptInvitation, null, { body: { ...body, token: key }, events });
+        assert.equal(verify.statusCode, 409);
+        assert.equal(verify.body.message, 'Lời mời đã bị thu hồi.');
+        assert.equal(verify.body.used, false);
+        assert.equal(verify.body.expired, false);
+        assert.equal(accept.statusCode, 409);
+        assert.equal(accept.body.message, verify.body.message);
+        assert.equal(accept.body.token, undefined);
+    }
+    const result = await social();
+    assert.equal(result.accountDisabled, true);
+    assert.equal(result.token, undefined);
+    assert.equal(result.treeClanId, undefined);
+    assert.deepEqual(state.all('SELECT status, password FROM accounts WHERE id = 12'),
+        [{ status: 'rejected', password: null }]);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'),
+        [{ status: 'revoked', accepted_at: null }, { status: 'revoked', accepted_at: null }]);
+    assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+    assert.deepEqual(events, []);
+    assert.deepEqual(snapshot(), before);
 });
