@@ -145,7 +145,7 @@ const processDueReminders = async (clanId = null) => {
   return [...summary, ...(await processRecurringReminders({ today, clanId, limit: MAX_REMINDERS_PER_RUN - summary.length }))];
 };
 
-// Nhắc ngay lúc tạo nếu lịch đã tới hạn nhắc, cùng cách giành quyền gửi với tác vụ nền
+// Nhắc ngay lúc tạo nếu lịch đã tới hạn nhắc, cùng điều kiện và cùng cách giành quyền gửi với tác vụ nền
 // (quét đúng lúc đang tạo cũng không gửi trùng). Lịch đã nằm trong DB nên lỗi gửi không làm hỏng việc tạo:
 // lần quét nền sau nhắc lại. Trả true nếu đã nhắc.
 const remindOnCreate = async (created, { eventDate, reminderDays, repeatYearly }) => {
@@ -158,7 +158,8 @@ const remindOnCreate = async (created, { eventDate, reminderDays, repeatYearly }
     });
     return sent.length > 0;
   }
-  if (addDays(eventDate, -reminderDays) > today) return false;
+  // Ghi lại chuyện đã qua (cũ hơn hôm qua) thì không báo cho dòng họ.
+  if (eventDate < addDays(today, -1) || addDays(eventDate, -reminderDays) > today) return false;
   return Boolean(await tryClaimAndNotify(created));
 };
 

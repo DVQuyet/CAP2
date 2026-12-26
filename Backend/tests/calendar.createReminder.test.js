@@ -68,6 +68,15 @@ test('nhắc lúc tạo bị lỗi: lịch vẫn tạo xong, trả lại quyền
     assert.equal(mock.store[5].reminder_sent_at, null);
 });
 
+test('ghi lại lịch đã qua từ lâu thì không gửi nhắc; lịch hôm qua, hôm nay vẫn nhắc như tác vụ nền', async (t) => {
+    freeze(t);
+    for (const [date, count] of [['2020-05-01', 0], ['2026-12-24', 0], ['2026-12-25', 1], ['2026-12-26', 1], ['2026-12-27', 0]]) {
+        const mock = setup();
+        assert.equal((await create({ date })).statusCode, 201);
+        assert.equal(notified(mock), count, date);
+    }
+});
+
 test('quét nhắc: một lịch lỗi không chặn các lịch sau nó', async (t) => {
     freeze(t);
     t.mock.method(console, 'error', () => {});
