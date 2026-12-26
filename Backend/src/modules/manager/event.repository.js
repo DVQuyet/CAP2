@@ -1,5 +1,8 @@
 const { db } = require('./common.service');
-const { computeManagerEventStatusSql } = require('./event.service');
+const { computeManagerEventStatusSql, eventStatusSql } = require('./event.service');
+
+const eventOrder = alias => `COALESCE(TO_DAYS(COALESCE(${alias}.start_date, ${alias}.event_date)), 0)`;
+const writeStatus = eventStatusSql('?', '?');
 
 function listEvents(clanId, { paged, beforeId, limit }) {
     let sql = `
@@ -28,12 +31,13 @@ function listEvents(clanId, { paged, beforeId, limit }) {
         params.push(clanId);
     }
     if (paged && beforeId) {
-        sql += ' AND (COALESCE(e.start_date, e.event_date), e.id) < (SELECT COALESCE(ec.start_date, ec.event_date), ec.id FROM events ec WHERE ec.id = ?)';
+        const scope = clanId == null ? '' : ' AND ec.clan_id = e.clan_id';
+        sql += ` AND (${eventOrder('e')}, e.id) < (SELECT ${eventOrder('ec')}, ec.id FROM events ec WHERE ec.id = ?${scope})`;
         params.push(beforeId);
     }
     sql += `
             GROUP BY e.id, e.clan_id, e.title, e.event_date, e.start_date, e.end_date, e.description, c.clan_name
-            ORDER BY COALESCE(e.start_date, e.event_date) DESC, e.id DESC
+            ORDER BY ${eventOrder('e')} DESC, e.id DESC
         `;
     if (paged) {
         sql += ' LIMIT ?';
@@ -58,9 +62,9 @@ function insertEvent(clanId, { title, eventDate, startDate, endDate, description
     return db.query(
         `
             INSERT INTO events (clan_id, title, event_date, start_date, end_date, status, description)
-            VALUES (?, ?, ?, ?, ?, 'upcoming', ?)
+            VALUES (?, ?, ?, ?, ?, ${writeStatus}, ?)
             `,
-        [clanId, title, eventDate || startDate, startDate, endDate || startDate, description || null]
+        [clanId, title, eventDate || startDate, startDate, endDate || startDate, endDate || startDate, startDate, description || null]
     );
 }
 
@@ -71,26 +75,13 @@ function updateEvent(eventId, clanId, { title, eventDate, startDate, endDate, de
                 event_date = ?,
                 start_date = ?,
                 end_date = ?,
-                status = CASE
-                    WHEN ? < CURDATE() THEN 'ended'
-                    WHEN ? <= CURDATE() AND ? >= CURDATE() THEN 'ongoing'
-                    ELSE 'upcoming'
-                END,
+                status = ${writeStatus},
                 description = ?
             WHERE id = ?
         `;
     const finalEndDate = endDate || startDate;
-    const params = [
-        title,
-        eventDate || startDate,
-        startDate,
-        finalEndDate,
-        finalEndDate,
-        startDate,
-        finalEndDate,
-        description || null,
-        eventId,
-    ];
+    const params = [title, eventDate || startDate, startDate, finalEndDate,
+        finalEndDate, startDate, description || null, eventId];
     if (clanId != null) {
         sql += ' AND clan_id = ?';
         params.push(clanId);
@@ -100,7 +91,7 @@ function updateEvent(eventId, clanId, { title, eventDate, startDate, endDate, de
 
 function findEvent(conn, eventId, clanFilter) {
     return conn.query(
-        clanFilter != null ? 'SELECT id FROM events WHERE id = ? AND clan_id = ? LIMIT 1' : 'SELECT id FROM events WHERE id = ? LIMIT 1',
+        clanFilter != null ? 'SELECT id FROM events WHERE id = ? AND clan_id = ? LIMIT 1 FOR UPDATE' : 'SELECT id FROM events WHERE id = ? LIMIT 1 FOR UPDATE',
         clanFilter != null ? [eventId, clanFilter] : [eventId]
     );
 }

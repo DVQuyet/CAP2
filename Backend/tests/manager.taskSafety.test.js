@@ -106,7 +106,7 @@ for (const name of ['assignTask', 'bulkAssignTasks']) {
     });
 }
 
-for (const name of ['updateAssignedTask', 'deleteAssignedTask']) {
+for (const name of ['updateAssignedTask', 'deleteAssignedTask', 'deleteManagerEvent']) {
     test(name + ' khóa theo mã và dòng họ, rollback khi bản ghi không còn', async t => {
         const f = fixture(t, { missing: true });
         await manager[name](f.req, f.res);

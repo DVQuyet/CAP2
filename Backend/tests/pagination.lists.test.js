@@ -32,7 +32,7 @@ test('getManagerEvents phân trang keyset theo (ngày bắt đầu, id) và tr�
     assert.strictEqual(res.body.next_before_id, 29);
 
     const query = mock.find(/FROM events e(?!.*COUNT)/)[0];
-    assert.match(query.sql, /\(COALESCE\(e\.start_date, e\.event_date\), e\.id\) < \(SELECT/);
+    assert.match(query.sql, /\(COALESCE\(TO_DAYS\(COALESCE\(e\.start_date, e\.event_date\)\), 0\), e\.id\) < \(SELECT/);
     assert.match(query.sql, /e\.clan_id = \?/);
     assert.deepStrictEqual(query.params, [7, 40, 3]);
 });
