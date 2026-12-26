@@ -89,6 +89,8 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
   const [visibleCount, setVisibleCount] = useState(NOTIFICATION_VISIBLE_STEP);
   // Đã tải thêm trang cũ: polling chỉ làm mới đầu danh sách, không đặt lại con trỏ.
   const loadedMoreRef = useRef(false);
+  // Id đã thấy, để thông báo realtime gửi lặp không cộng huy hiệu hai lần.
+  const knownIdsRef = useRef(new Set());
 
   const visibleNotifications = useMemo(() => notifications.slice(0, visibleCount), [notifications, visibleCount]);
   const hasHiddenLoaded = notifications.length > visibleCount;
@@ -103,11 +105,8 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
       if (!loadedMoreRef.current) setNextBeforeId(nextCursorOf(data));
       setUnreadCount(Number(data.unread_count ?? items.filter((item) => Number(item.is_read) === 0).length));
     } catch (error) {
+      // Giữ danh sách và số chưa đọc đang có; lượt hỏi sau thành công sẽ tự cập nhật.
       setLoadError(error || new Error("load failed"));
-      setNotifications([]);
-      setNextBeforeId(null);
-      loadedMoreRef.current = false;
-      setUnreadCount(0);
     } finally {
       setLoading(false);
     }
@@ -158,26 +157,18 @@ export default function NotificationBell({ role = "member", buttonClassName = ""
   }, [loadNotifications]);
 
   useEffect(() => {
+    notifications.forEach((item) => knownIdsRef.current.add(String(item.id)));
+  }, [notifications]);
+
+  useEffect(() => {
     const cleanupNewNotification = onSocketEvent("new_notification", (notification) => {
       const normalizedNotification = normalizeRealtimeNotification(notification, t);
+      const id = String(normalizedNotification.id);
+      if (knownIdsRef.current.has(id)) return;
+      knownIdsRef.current.add(id);
 
-      let shouldIncreaseUnread = false;
-
-      setNotifications((items) => {
-        const safeItems = Array.isArray(items) ? items : [];
-        const exists = safeItems.some(
-          (item) => String(item.id) === String(normalizedNotification.id)
-        );
-
-        if (exists) {
-          return safeItems;
-        }
-
-        shouldIncreaseUnread = Number(normalizedNotification.is_read) === 0;
-        return [normalizedNotification, ...safeItems];
-      });
-
-      if (shouldIncreaseUnread) {
+      setNotifications((items) => (items.some((item) => String(item.id) === id) ? items : [normalizedNotification, ...items]));
+      if (Number(normalizedNotification.is_read) === 0) {
         setUnreadCount((count) => Number(count || 0) + 1);
       }
     });
