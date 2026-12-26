@@ -2,9 +2,11 @@ const db = require('../../config/db');
 const { createNotification } = require('../../shared/utils/notifications');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
-const { applyYearlyRecurrence } = require('./calendarRecurrence');
+const { applyYearlyRecurrence, PERSON_EVENT_TYPES } = require('./calendarRecurrence');
 const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
 const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDisplay } = require('./lunarConversion');
+const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
+const { buildReminderEmail } = require('./reminderEmail');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { ensureArchivedMembersTable } = require('../manager/archive.service');
@@ -570,32 +572,7 @@ const getEventRecipients = async (event) => {
 const sendReminderEmail = async ({ recipient, event }) => {
   if (!recipient?.email || !isSmtpConfigured()) return { sent: false, skipped: true };
 
-  const eventDate = toDisplayDate(event.event_date || event.date);
-  const subject = `[Gia Phả Việt] Nhắc lịch: ${event.title}`;
-  const text = [
-    `Xin chào ${recipient.display_name || ''},`,
-    '',
-    `Bạn có lịch quan trọng: ${event.title}`,
-    `Ngày: ${eventDate}${event.event_time ? ` lúc ${event.event_time}` : ''}`,
-    event.note ? `Ghi chú: ${event.note}` : '',
-    '',
-    'Vui lòng đăng nhập Gia Phả Việt để xem chi tiết lịch.',
-  ].filter(Boolean).join('\n');
-
-  const html = `
-    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#4b2618">
-      <h2 style="color:#8c281f;margin:0 0 12px">Nhắc lịch Gia Phả Việt</h2>
-      <p>Xin chào <strong>${recipient.display_name || ''}</strong>,</p>
-      <p>Bạn có lịch quan trọng:</p>
-      <div style="padding:14px 16px;border:1px solid #d8b36a;border-radius:12px;background:#fff8ea">
-        <h3 style="margin:0 0 8px;color:#6b2a1d">${event.title}</h3>
-        <p style="margin:0"><strong>Ngày:</strong> ${eventDate}${event.event_time ? ` lúc ${event.event_time}` : ''}</p>
-        ${event.note ? `<p style="margin:8px 0 0"><strong>Ghi chú:</strong> ${event.note}</p>` : ''}
-      </div>
-      <p style="margin-top:16px">Vui lòng đăng nhập Gia Phả Việt để xem chi tiết lịch.</p>
-    </div>
-  `;
-
+  const { subject, text, html } = buildReminderEmail({ recipient, event, eventDate: toDisplayDate(event.event_date || event.date) });
   await sendMail({ to: recipient.email, subject, text, html });
   return { sent: true, skipped: false };
 };
@@ -639,6 +616,75 @@ const notifyEventRecipients = async (eventRow) => {
   return { notificationCount, emailSent, emailSkipped, emailFailed };
 };
 
+// Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler thì chỉ một instance gửi, tránh trùng.
+// windowStart (sự kiện lặp): lần nhắc trước ngày này thuộc về năm trước nên vẫn được giành. Trả null nếu không giành được.
+const claimAndNotify = async (event, windowStart = null) => {
+  const [claim] = await db.query(
+    `UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND ${windowStart ? '(reminder_sent_at IS NULL OR reminder_sent_at < ?)' : 'reminder_sent_at IS NULL'}`,
+    windowStart ? [event.id, windowStart] : [event.id]
+  );
+  if (!claim.affectedRows) return null;
+
+  let result;
+  try {
+    result = await notifyEventRecipients(event);
+  } catch (error) {
+    // Gửi thất bại hoàn toàn: trả lại để lần quét sau thử lại.
+    await db.query('UPDATE calendar_events SET reminder_sent_at = NULL WHERE id = ?', [event.id]);
+    throw error;
+  }
+
+  if (result.emailSent > 0) {
+    await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [event.id]);
+  }
+  return { event_id: event.id, ...result };
+};
+
+// Ngày giỗ/sinh nhật tự tính của những người gắn với sự kiện lặp, khóa `người|loại`: nhắc đúng ngày đang hiện trên lịch.
+const loadAutoDates = async (events, today) => {
+  const peopleByClan = new Map();
+  for (const event of events) {
+    if (!event.person_id || !event.clan_id || !PERSON_EVENT_TYPES.has(event.type)) continue;
+    peopleByClan.set(event.clan_id, (peopleByClan.get(event.clan_id) || new Set()).add(event.person_id));
+  }
+  const dates = new Map();
+  for (const [clanId, personIds] of peopleByClan) {
+    const autoEvents = await buildYearlyPersonEvents({ clanId, from: addDays(today, -1), to: addDays(today, 400), personIds: [...personIds] });
+    for (const auto of autoEvents) {
+      const key = `${auto.person_id}|${auto.type}`;
+      dates.set(key, [...(dates.get(key) || []), auto.event_date]);
+    }
+  }
+  return dates;
+};
+
+// Sự kiện lặp hằng năm có ngày gốc đã qua: nhắc theo lần lặp kế tiếp. eventId: chỉ xét một sự kiện (vừa tạo).
+const processRecurringReminders = async ({ clanId = null, eventId = null, limit = 50 }) => {
+  if (limit <= 0 || !(await hasPersonLinkColumns())) return [];
+  const [events] = await db.query(
+    `SELECT *, DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today_iso, DATE_FORMAT(reminder_sent_at, '%Y-%m-%d') AS sent_on
+    FROM calendar_events
+    WHERE repeat_yearly = 1
+      AND event_date < DATE_SUB(CURDATE(), INTERVAL 1 DAY)${clanId == null ? '' : ' AND clan_id = ?'}${eventId == null ? '' : ' AND id = ?'}
+    ORDER BY id ASC`,
+    [clanId, eventId].filter((value) => value != null)
+  );
+  if (!events.length) return [];
+
+  const today = events[0].today_iso;
+  const autoDates = await loadAutoDates(events, today);
+  const summary = [];
+  for (const event of events) {
+    if (summary.length >= limit) break;
+    const occurrence = nextOccurrence(event, today, autoDates.get(`${event.person_id}|${event.type}`));
+    const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn: event.sent_on });
+    if (!windowStart) continue;
+    const result = await claimAndNotify({ ...event, event_date: occurrence }, windowStart);
+    if (result) summary.push(result);
+  }
+  return summary;
+};
+
 // clanId = null: quét toàn hệ thống (scheduler, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
 const processDueReminders = async (clanId = null) => {
   await ensureCalendarSchema();
@@ -654,30 +700,10 @@ const processDueReminders = async (clanId = null) => {
 
   const summary = [];
   for (const event of events) {
-    // Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler
-    // thì chỉ một instance gửi nhắc cho mỗi sự kiện, tránh email/thông báo trùng.
-    const [claim] = await db.query(
-      'UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND reminder_sent_at IS NULL',
-      [event.id]
-    );
-    if (!claim.affectedRows) continue;
-
-    let result;
-    try {
-      result = await notifyEventRecipients(event);
-    } catch (error) {
-      // Gửi thất bại hoàn toàn: trả lại để lần quét sau thử lại.
-      await db.query('UPDATE calendar_events SET reminder_sent_at = NULL WHERE id = ?', [event.id]);
-      throw error;
-    }
-
-    if (result.emailSent > 0) {
-      await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [event.id]);
-    }
-    summary.push({ event_id: event.id, ...result });
+    const result = await claimAndNotify(event);
+    if (result) summary.push(result);
   }
-
-  return summary;
+  return [...summary, ...(await processRecurringReminders({ clanId, limit: 50 - summary.length }))];
 };
 
 exports.listEvents = async (req, res) => {
@@ -730,6 +756,29 @@ exports.listEvents = async (req, res) => {
   }
 };
 
+const PERSON_NOT_IN_CLAN = 'Người được gắn với lịch không thuộc dòng họ này.';
+
+// Gắn người + lặp hằng năm: chỉ ghi khi DB đã có cột; người phải thuộc đúng dòng họ.
+// Trường không gửi lên thì giữ giá trị của `existing` (khi sửa) hoặc để trống (khi tạo).
+const readPersonLink = async (body, clanId, supported, existing = {}) => {
+  let personId = existing.person_id ?? null;
+  let repeatYearly = Number(existing.repeat_yearly || 0) ? 1 : 0;
+  if (!supported) return { personId, repeatYearly };
+
+  const personInput = body.person_id !== undefined ? body.person_id : body.personId;
+  if (personInput !== undefined) {
+    const requested = Number(personInput);
+    personId = Number.isInteger(requested) && requested > 0 ? requested : null;
+    if (personId && personId !== Number(existing.person_id)) {
+      const [rows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [personId, clanId]);
+      if (!rows.length) return { invalidPerson: true };
+    }
+  }
+  const repeatInput = body.repeat_yearly ?? body.repeatYearly;
+  if (repeatInput !== undefined) repeatYearly = [true, 1, '1', 'true'].includes(repeatInput) ? 1 : 0;
+  return { personId, repeatYearly };
+};
+
 exports.createEvent = async (req, res) => {
   try {
     await ensureCalendarSchema();
@@ -756,22 +805,9 @@ exports.createEvent = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Ngày lịch không hợp lệ.' });
     }
 
-    // Gắn người + lặp hằng năm: chỉ ghi khi DB đã có cột; người phải thuộc đúng dòng họ.
-    let personId = null;
-    let repeatYearly = 0;
     const supportsPersonLink = await hasPersonLinkColumns();
-    if (supportsPersonLink) {
-      const requestedPerson = Number(req.body.person_id ?? req.body.personId);
-      if (Number.isInteger(requestedPerson) && requestedPerson > 0) {
-        const [personRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [requestedPerson, clanId]);
-        if (!personRows.length) {
-          return res.status(400).json({ success: false, message: 'Người được gắn với lịch không thuộc dòng họ này.' });
-        }
-        personId = requestedPerson;
-      }
-      const repeatInput = req.body.repeat_yearly ?? req.body.repeatYearly;
-      repeatYearly = repeatInput === true || repeatInput === 1 || repeatInput === '1' || repeatInput === 'true' ? 1 : 0;
-    }
+    const { personId, repeatYearly, invalidPerson } = await readPersonLink(req.body, clanId, supportsPersonLink);
+    if (invalidPerson) return res.status(400).json({ success: false, message: PERSON_NOT_IN_CLAN });
 
     const [result] = await db.query(
       supportsPersonLink
@@ -798,7 +834,14 @@ exports.createEvent = async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if (reminderDate <= today) {
+    if (repeatYearly && new Date(`${eventDate}T00:00:00`) < today) {
+      // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn. Lỗi thì lần quét nền sau nhắc lại.
+      const sent = await processRecurringReminders({ eventId: created.id }).catch((error) => {
+        console.error('calendar recurring reminder error:', error);
+        return [];
+      });
+      if (sent.length) created.reminder_sent_at = new Date();
+    } else if (reminderDate <= today) {
       const notifyResult = await notifyEventRecipients(created);
       await db.query(
         'UPDATE calendar_events SET reminder_sent_at = NOW(), email_sent_at = CASE WHEN ? > 0 THEN NOW() ELSE email_sent_at END WHERE id = ?',
@@ -851,15 +894,20 @@ exports.updateEvent = async (req, res) => {
     const reminderDays = normalizeReminderDays(req.body.reminder_days ?? req.body.reminderDays ?? existing.reminder_days);
     const shouldResetReminder = eventDate !== toIsoDate(existing.event_date) || reminderDays !== Number(existing.reminder_days || 0);
 
+    const supportsPersonLink = await hasPersonLinkColumns();
+    const { personId, repeatYearly, invalidPerson } = await readPersonLink(req.body, clanId, supportsPersonLink, existing);
+    if (invalidPerson) return res.status(400).json({ success: false, message: PERSON_NOT_IN_CLAN });
+
     await db.query(
       `
       UPDATE calendar_events
       SET title = ?, event_date = ?, event_time = ?, type = ?, note = ?, visibility = ?, reminder_days = ?,
           reminder_sent_at = CASE WHEN ? THEN NULL ELSE reminder_sent_at END,
-          email_sent_at = CASE WHEN ? THEN NULL ELSE email_sent_at END
+          email_sent_at = CASE WHEN ? THEN NULL ELSE email_sent_at END${supportsPersonLink ? ', person_id = ?, repeat_yearly = ?' : ''}
       WHERE id = ?
       `,
-      [title, eventDate, eventTime, type, note, visibility, reminderDays, shouldResetReminder, shouldResetReminder, eventId]
+      [title, eventDate, eventTime, type, note, visibility, reminderDays, shouldResetReminder, shouldResetReminder,
+        ...(supportsPersonLink ? [personId, repeatYearly] : []), eventId]
     );
 
     const [rows] = await db.query('SELECT * FROM calendar_events WHERE id = ? LIMIT 1', [eventId]);
