@@ -5,7 +5,7 @@ const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const db = require('../src/config/db');
 const mail = require('../src/shared/utils/email');
 const { createInvitation, acceptInvitation } = require('../src/modules/invitations/invitation.controller');
-const { getTreeRevision } = require('../src/modules/genealogy/treeRevision');
+const { getTreeRevision, bumpTreeRevision } = require('../src/modules/genealogy/treeRevision');
 
 function fixture(t) {
     const state = seedTwoClans(createSqliteDb());
@@ -271,4 +271,44 @@ test('hai mã trùng cho tài khoản thiếu hồ sơ: lượt thử lại sau 
     assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), [account]);
     assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], before);
     assert.deepEqual(events, []);
+});
+
+test('hai lượt cùng mã hết hạn khi ghi liên kết: hoàn tác tài khoản cũ, giữ phiên bản cây mới nhất', async t => {
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const token = tokenOf(await invite());
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    state.sqlite.exec("UPDATE invitations SET expires_at = '2030-01-01 12:00:00'");
+    state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 12');
+    const before = state.all('SELECT * FROM accounts WHERE id = 12');
+    const otherClan = getTreeRevision(7);
+    const checkLock = await overlapAccepts(t, false);
+    let concurrent;
+    state.before = sql => {
+        if (/^INSERT INTO account_clans/.test(sql)) {
+            concurrent = bumpTreeRevision(3);
+            t.mock.timers.setTime(deadline);
+        }
+    };
+    const results = await Promise.all([accept(token), accept(token, 'Matkhau5298!')]);
+    checkLock();
+    assert.ok(concurrent);
+    assert.deepEqual(results.map(res => res.statusCode), [410, 410]);
+    assert.ok(results.every(res => !res.body.token));
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.equal((await accept(token)).statusCode, 410);
+    assert.deepEqual(statuses(), ['expired']);
+    assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), before);
+    assert.deepEqual(state.all('SELECT * FROM account_clans WHERE account_id = 12'), []);
+    assert.deepEqual(events, []);
+    assert.equal(getTreeRevision(3), concurrent.revision);
+    assert.equal(getTreeRevision(7), otherClan);
+
+    state.before = null;
+    const replacement = tokenOf(await invite());
+    assert.equal((await accept(replacement)).statusCode, 200);
+    assert.equal((await accept(token)).statusCode, 410);
+    assert.deepEqual(statuses(), ['expired', 'accepted']);
+    assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+        [['clan_3', concurrent.revision, getTreeRevision(3)]]);
 });

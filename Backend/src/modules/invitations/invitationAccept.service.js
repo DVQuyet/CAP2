@@ -89,6 +89,9 @@ async function acceptLocked(connection, token, password) {
   const roleId = roleToId(invitation.role);
   const { accountId, personId } = await saveAccount(connection, { existing, email, hashedPassword, roleId });
   await linkClan(connection, accountId, invitation.clan_id, personId);
+  // Ghi tài khoản hoặc liên kết họ có thể chờ khóa đến quá hạn. Hoàn tác cả mật khẩu vừa đổi.
+  const expired = checkExpiry(invitation);
+  if (expired) return { refused: expired };
   await recordAcceptance(connection, invitation);
   return { account: await loadSessionAccount(connection, accountId, invitation) };
 }
