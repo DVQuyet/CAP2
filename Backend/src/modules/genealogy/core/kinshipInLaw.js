@@ -4,12 +4,13 @@
 // Chỉ chạy khi describeKinship của kinshipNaming không gọi tên được.
 const { labelOf } = require('./relationRules');
 const naming = require('./kinshipNaming');
-const { toId, MALE, FEMALE } = require('./kinshipGraph');
+const { toId } = require('./kinshipGraph');
+const { pick } = require('./kinshipTerms');
 
 // Dâu/rể và người cùng làm dâu/rể với mình: người thân của họ được gọi "<quan hệ> của <nhãn này>".
 const IN_LAW_CATEGORIES = new Set(['spouse_of_relative', 'co_in_law']);
 
-const spouseWord = (person) => (person?.gender === MALE ? 'chồng' : person?.gender === FEMALE ? 'vợ' : 'vợ/chồng');
+const spouseWord = (person) => pick(person, 'chồng', 'vợ', 'vợ/chồng');
 
 // Cha mẹ, con, anh chị em (kể cả quan hệ nuôi) của một người.
 const closeKinOf = (graph, personId) => {
@@ -69,7 +70,7 @@ const describeInLawRelative = (graph, sourceId, targetId, options = {}) => {
         };
     }
     // c) Vợ/chồng hoặc con của người thân bên dâu/rể: "vợ của em trai của con rể", "con trai của em trai của anh rể".
-    const childWord = (person) => (person?.gender === MALE ? 'con trai' : person?.gender === FEMALE ? 'con gái' : 'con');
+    const childWord = (person) => pick(person, 'con trai', 'con gái', 'con');
     const hops = [
         ...graph.spouseIds(targetId).map((id) => [id, spouseWord(graph.person(targetId))]),
         ...graph.parentIds(targetId, 'kin').map((id) => [id, childWord(graph.person(targetId))]),

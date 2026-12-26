@@ -5,7 +5,11 @@ const REGIONS = ['north', 'central', 'south'];
 
 const normalizeRegion = (value) => (REGIONS.includes(value) ? value : 'north');
 
-const genderOf = (person) => (person?.gender === MALE ? MALE : person?.gender === FEMALE ? FEMALE : null);
+// Giới tính đã ghi; hồ sơ bỏ trống thì theo vai cha/mẹ trong gia đình (kinshipRows.markRoleGenders).
+const genderOf = (person) => {
+    const gender = person?.gender || person?.roleGender;
+    return gender === MALE || gender === FEMALE ? gender : null;
+};
 
 const pick = (person, male, female, unknown) => {
     const gender = genderOf(person);

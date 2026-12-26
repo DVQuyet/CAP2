@@ -119,8 +119,7 @@ const describeSpouseRelative = (graph, sourceId, targetId, region) => {
         }
         let label;
         if (rel.category === 'ancestor' && rel.depthSource === 1) {
-            const parentWord = genderOf(target) === MALE ? (region === 'north' ? 'bố' : region === 'south' ? 'ba' : 'cha') : 'mẹ';
-            label = `${parentWord} ${side}`;
+            label = `${pick(target, region === 'north' ? 'bố' : region === 'south' ? 'ba' : 'cha', 'mẹ')} ${side}`;
         } else if (rel.category === 'sibling') {
             const head = rel.seniority === 'senior' ? pick(target, 'anh', 'chị', 'anh/chị') : rel.seniority === 'junior' ? 'em' : pick(target, 'anh/em', 'chị/em', 'anh/chị/em');
             label = `${head} ${side}`;

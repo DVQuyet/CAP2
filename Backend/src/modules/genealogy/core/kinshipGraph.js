@@ -18,6 +18,7 @@ const {
     normalizePersonRow,
     normalizeFamilyRow,
     normalizeChildRow,
+    markRoleGenders,
     isBloodLink,
     isAdoptiveLink,
     isFosterLink,
@@ -47,6 +48,8 @@ class KinshipGraph {
                 this.familiesByParent.get(parentId).push(family.id);
             }
         }
+
+        markRoleGenders(this.people, this.families);
 
         this.hasFosterLinks = false;
         const seen = new Set();

@@ -330,12 +330,24 @@ test('biết là anh hoặc chị của mẹ thì không cần đoán giới tí
     assert.equal(core.describeKinship(graph, 4, 2, { region: 'north' }).label, 'bác');
 });
 
-// Nguồn: vietnameseKinshipRuleSet.js parent_in_law giữ bố/mẹ khi chưa rõ giới tính.
-test('cha mẹ vợ chưa rõ giới không tự chuyển thành mẹ vợ', {
-    todo: 'relative_of_spouse coi mọi giá trị khác MALE là mẹ',
-}, () => {
-    const graph = tree([1], [2], [[1, 2], [3, null, [2]]], [3]);
-    assert.equal(core.describeKinship(graph, 1, 3).label, 'bố/mẹ vợ');
+// Nguồn: vietnameseKinshipRuleSet.js parent_in_law giữ bố/mẹ khi chưa rõ giới tính. Codex chờ "bố/mẹ vợ" cho cả ca đầu,
+// nhưng 3 đứng ở vai cha (father_id) nên phải là bố vợ, cùng quy tắc với ca "cha chưa điền giới tính" của file chatbot.
+test('cha mẹ vợ chưa rõ giới: theo vai cha/mẹ trong gia đình, vai trái nhau thì giữ hai khả năng', () => {
+    const father = tree([1], [2], [[1, 2], [3, null, [2]]], [3]);
+    assert.equal(core.describeKinship(father, 1, 3).label, 'bố vợ');
+    const unclearRole = tree([1], [2, 4], [[1, 2], [3, null, [2]], [null, 3, [4]]], [3]);
+    assert.equal(core.describeKinship(unclearRole, 1, 3).label, 'bố/mẹ vợ');
+});
+
+test('hồ sơ thiếu giới tính vẫn xưng hô theo vai cha/mẹ, dữ liệu gốc không đổi', () => {
+    const graph = tree([4], [5], [[1, 2, [3, 4]], [3, 6, [5]]], [1, 2, 3, 6]);
+    const label = (a, b) => core.describeKinship(graph, a, b, { region: 'north' }).label;
+    assert.deepEqual([label(5, 3), label(5, 6), label(5, 1), label(5, 2)], ['cha', 'mẹ', 'ông nội', 'bà nội']);
+    assert.deepEqual([label(3, 6), label(6, 3), label(1, 5)], ['vợ', 'chồng', 'cháu nội']);
+    assert.equal(graph.person(3).gender, null);
+    assert.equal(graph.toRows().people.some((row) => 'roleGender' in row), false);
+    const swapped = tree([1], [], [[2, 1, [3]]], [2, 3]);
+    assert.equal(core.describeKinship(swapped, 3, 2).label, 'cha/mẹ', 'mẹ ghi là nam: có thể nhập đảo vai, không đoán');
 });
 
 // Nguồn: genealogy.kinshipNaming.test.js (giữ các khả năng), kinshipTermService.js labelAlternatives.

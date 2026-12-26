@@ -80,6 +80,23 @@ const normalizeChildRow = (row) => ({
     sortOrder: Math.max(0, Math.round(Number(row.sort_order ?? row.sortOrder) || 0)),
 });
 
+// Hồ sơ thiếu giới tính nhưng đứng ở vai cha hoặc vai mẹ của gia đình: person.roleGender là giới tính theo vai đó, chỉ dùng
+// để xưng hô (kinshipTerms.genderOf). Bỏ qua khi hai vai trái nhau hoặc vợ/chồng đã ghi cùng giới tính (nhập đảo vai).
+// Thuộc tính không liệt kê được, nên không lẫn vào dữ liệu ghi lại và các phép kiểm tra giới tính.
+const markRoleGenders = (people, families) => {
+    const roles = new Map();
+    const mark = (id, gender, spouseId) => {
+        const person = people.get(id);
+        if (!person || person.gender || people.get(spouseId)?.gender === gender) return;
+        roles.set(person, roles.has(person) && roles.get(person) !== gender ? null : gender);
+    };
+    for (const family of families.values()) {
+        mark(family.father_id, MALE, family.mother_id);
+        mark(family.mother_id, FEMALE, family.father_id);
+    }
+    roles.forEach((value, person) => { if (value) Object.defineProperty(person, 'roleGender', { value }); });
+};
+
 const isBloodLink = (link) => BLOOD_CHILD_TYPES.has(link.childType);
 const isAdoptiveLink = (link) => ADOPTIVE_CHILD_TYPES.has(link.childType);
 const isFosterLink = (link) => link.childType === FOSTER_CHILD_TYPE;
@@ -110,6 +127,7 @@ module.exports = {
     normalizePersonRow,
     normalizeFamilyRow,
     normalizeChildRow,
+    markRoleGenders,
     isBloodLink,
     isAdoptiveLink,
     isFosterLink,

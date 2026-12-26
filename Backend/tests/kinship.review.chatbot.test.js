@@ -200,9 +200,7 @@ test('con của hai anh em nuôi không có chung huyết thống trên cây nà
 });
 
 // Nguồn: relationRules.js checkChildLink xác định vai bằng father_id, vietnameseKinshipRuleSet.js paternal_grandfather.
-test('cha chưa điền giới tính nhưng có vai father_id trên cả hai cạnh lên ông nội', {
-    todo: 'sideOfParent bỏ phía nội khi hồ sơ cha thiếu gender',
-}, async () => {
+test('cha chưa điền giới tính nhưng có vai father_id trên cả hai cạnh lên ông nội', async () => {
     const key = variant(9511, 101, (data) => {
         data.people.find((p) => p.id === 10).gender = null;
     });
