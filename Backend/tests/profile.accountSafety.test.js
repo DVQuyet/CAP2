@@ -10,10 +10,13 @@ const account = {
     person_id: 22, account_person_id: 22, clan_id: 5, generation: 7, gender: 2, display_name: 'Đỗ Mai',
 };
 const user = { id: 31, role_id: 3, invite_generation: 2 };
+const PASSWORD = 'Dung#Mat-Khau-2026';
+const passwordHash = require('bcryptjs').hashSync(PASSWORD, 4);
 function fixture(existing = true, completed = 1) {
     return createMockDb(sql => {
         if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null, profile_completed: completed }]];
         if (/FROM accounts a LEFT JOIN/.test(sql)) return [[account]];
+        if (/^SELECT password FROM accounts/.test(sql)) return [[{ password: passwordHash }]];
         if (/FROM account_clans/.test(sql)) return [[{ clan_id: 5 }]];
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 5 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
@@ -84,7 +87,7 @@ test('sửa hồ sơ: quan hệ bị từ chối thì email và họ tên cũng 
     const mock = fixture();
     const res = mockRes();
     await member.updateProfile({
-        user: { id: 31, role_id: 2 }, body: { email: 'moi@example.org', first_name: 'Lan', spouse_id: 99 },
+        user: { id: 31, role_id: 2 }, body: { email: 'moi@example.org', current_password: PASSWORD, first_name: 'Lan', spouse_id: 99 },
     }, res);
     assert.notEqual(res.statusCode, 200, JSON.stringify(res.body));
     const at = (re) => mock.calls.findIndex((call) => re.test(call.sql));
@@ -105,7 +108,7 @@ test('sửa hồ sơ: email bị người khác giành ngay trước lúc ghi th
     };
     db.getConnection = async () => ({ ...(await getConnection()), query: db.query });
     const res = mockRes();
-    await member.updateProfile({ user, body: { email: 'moi@example.org' } }, res);
+    await member.updateProfile({ user, body: { email: 'moi@example.org', current_password: PASSWORD } }, res);
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /Email đã được/);
     assert.equal(base.find(/^COMMIT$/).length, 0);

@@ -22,6 +22,8 @@ const {
   buildProfilePayload,
 } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
+const { checkEmailChange, finishEmailChange, setLoginEmail } = require("./memberEmailChange.service");
+const { disconnectAccountSockets } = require("../../shared/utils/realtime");
 
 exports.getProfile = async (req, res) => {
   try {
@@ -72,7 +74,7 @@ function saveProfile(user, context, body, relationBody) {
   return withRelationTransaction(null, async (conn) => {
     const email = normalizeEmail(body.email);
     if (email && email !== normalizeEmail(context.account_email)) {
-      await conn.query("UPDATE accounts SET email = ? WHERE id = ?", [email, user.id]);
+      await setLoginEmail(conn, user.id, email);
     }
     await updatePersonFields(conn, body, context, user);
     if (!relationBody) return;
@@ -116,12 +118,9 @@ exports.updateProfile = async (req, res) => {
     }
 
     const nextEmail = normalizeEmail(email);
-    if (nextEmail && nextEmail !== normalizeEmail(context.account_email)) {
-      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE LOWER(TRIM(email)) = ? AND id <> ?", [nextEmail, accountId]);
-      if (dupEmail.length > 0) {
-        return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
-      }
-    }
+    const emailChanged = Boolean(nextEmail) && nextEmail !== normalizeEmail(context.account_email);
+    const refusal = emailChanged && await checkEmailChange(accountId, nextEmail, req.body.current_password);
+    if (refusal) return res.status(refusal.status).json(refusal.body);
 
     let relationBody = null;
     if (hasFamilyField || hasSpouseField || hasChildrenField) {
@@ -137,8 +136,9 @@ exports.updateProfile = async (req, res) => {
       if (hasChildrenField) relationBody.children_ids = childrenIds;
     }
     await saveProfile(req.user, context, req.body, relationBody);
-
-    return await sendUpdatedProfile(accountId, req.user, res);
+    if (emailChanged) disconnectAccountSockets(req, accountId);
+    const token = emailChanged ? await finishEmailChange(req.user, context.account_email, nextEmail) : null;
+    return await sendUpdatedProfile(accountId, req.user, res, token);
   } catch (error) {
     if (error instanceof RelationError) {
       return res.status(error.status).json(relationResultPayload(error.relationResult));
@@ -151,12 +151,12 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
-async function sendUpdatedProfile(accountId, user, res) {
+async function sendUpdatedProfile(accountId, user, res, token) {
   const fresh = await getAccountContext(accountId);
   const relations = await getOwnedFamilyRelations(fresh.person_id, user);
   return res.json({
     success: true,
-    message: "Cập nhật thông tin thành công",
+    message: "Cập nhật thông tin thành công", ...(token && { token }),
     profile: {
       account_id: fresh.account_id, person_id: fresh.person_id, role_id: fresh.role_id,
       status: fresh.status, profile_completed: Number(fresh.profile_completed || 0),

@@ -237,6 +237,10 @@ async function prepareAccountUpdate(conn, user, full, body) {
     if (Object.hasOwn(body, 'email')) {
         fields.email = String(body.email || '').trim().toLowerCase();
         if (!fields.email) throw new MemberUpdateError(400, { message: 'Email không được để trống' });
+        // Email của chính mình chỉ đổi ở trang hồ sơ, nơi có hỏi mật khẩu hiện tại.
+        if (Number(full.account_id) === Number(user.id) && fields.email !== String(full.email || '').trim().toLowerCase()) {
+            throw new MemberUpdateError(400, { code: 'EMAIL_CHANGE_NEEDS_PASSWORD', message: 'Email của chính bạn chỉ đổi được ở trang hồ sơ (cần mật khẩu hiện tại).' });
+        }
         const [dup] = await members.findDuplicateEmail(conn, fields.email, full.account_id);
         if (dup.length) throw new MemberUpdateError(400, { message: 'Email đã được tài khoản khác sử dụng' });
     }

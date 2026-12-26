@@ -110,6 +110,8 @@ async function updateSecurity(connection, targetId, selfId, acc, body) {
   let securityChanged = false;
 
   const email = normalizeText(body.email).toLowerCase();
+  // Email của chính mình chỉ đổi ở trang hồ sơ, nơi có hỏi mật khẩu hiện tại.
+  if (email && targetId === selfId && email !== normalizeText(acc.email).toLowerCase()) reject(400, "Email của chính bạn chỉ đổi được ở trang hồ sơ (cần mật khẩu hiện tại).");
   if (email) await repo.setEmail(connection, targetId, email);
 
   if (body.password != null && String(body.password).trim() !== "") {
