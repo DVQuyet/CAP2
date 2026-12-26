@@ -10,6 +10,7 @@ import { buildDrawerForms } from "../../utils/profileDrawerForms.js";
 import useAsyncData from "../../hooks/useAsyncData.js";
 import useProfileDrawerAvatar from "./useProfileDrawerAvatar.js";
 import useProfilePassword from "./useProfilePassword.js";
+import useProfileDrawerClose from "./useProfileDrawerClose.js";
 
 const buildName = (profile) =>
   profile?.display_name ||
@@ -249,15 +250,6 @@ export default function useProfileDrawer({ open, onClose, currentUser, setCurren
 
   const shownMessage = message || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose?.();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
   // Ảnh blob không còn hiển thị (đổi ảnh hoặc đóng drawer) thì giải phóng.
   useEffect(
     () => () => {
@@ -275,10 +267,21 @@ export default function useProfileDrawer({ open, onClose, currentUser, setCurren
   const content = useSubmitProfileContent({
     profile, contentForm, setContentForm, setProfile, avatar, setMessage, loadProfile, t,
   });
-  const password = useProfilePassword(profile, currentUser, setMessage, t);
+  const { resetPasswordForm, ...password } = useProfilePassword(profile, currentUser, setMessage, t);
+
+  // Đồng ý bỏ thay đổi: trả các ô về giá trị đã lưu để lần mở sau không còn chữ gõ dở.
+  const discard = useCallback((savedForms) => {
+    setBasicForm(savedForms.basicForm);
+    setContentForm(savedForms.contentForm);
+    resetPasswordForm();
+  }, [setBasicForm, resetPasswordForm]);
+  const requestClose = useProfileDrawerClose({
+    open, onClose, profile, discard, avatarPending: Boolean(avatarPreview),
+    forms: { basicForm, contentForm, passwordForm: password.passwordForm },
+  });
 
   return {
-    displayName, avatarUrl, savedAvatar, shownMessage, loading, profile, basicForm, setBasicForm,
+    requestClose, displayName, avatarUrl, savedAvatar, shownMessage, loading, profile, basicForm, setBasicForm,
     contentForm, updateContentField, avatar, ...basic, ...content, ...password,
   };
 }

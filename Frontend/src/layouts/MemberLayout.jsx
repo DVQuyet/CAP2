@@ -15,6 +15,7 @@ import "./PortalShell.css";
 import "./MemberLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MEMBER_MENU } from "./portalMenus";
+import { useDocumentTitle } from "./useDocumentTitle";
 
 function getUserName(user, fallback) {
   return user?.name || user?.display_name || user?.email || fallback;
@@ -25,6 +26,7 @@ export default function MemberLayout() {
   const [currentUser, setCurrentUser] = useState(() => getStoredUser() || {});
   const [sidebarOpen, setSidebarOpen] = useResponsiveSidebar(true);
   const [profileOpen, setProfileOpen] = useState(false);
+  useDocumentTitle(MEMBER_MENU);
 
   useEffect(() => {
     if (!isAuthenticated()) {

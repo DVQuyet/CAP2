@@ -14,7 +14,9 @@ test("tìm sự kiện theo tên, mô tả hoặc dòng họ, giữ dấu và th
   assert.equal(filterEvents(events, "  "), events);
   assert.deepEqual(filterEvents(events, " GIỖ "), events.slice(0, 2));
   assert.deepEqual(filterEvents(events, "trần"), [events[2]]);
-  assert.deepEqual(filterEvents(events, "gio"), []);
+  assert.deepEqual(filterEvents(events, "gio"), events.slice(0, 2));
+  assert.deepEqual(filterEvents(events, "ho tran"), [events[2]]);
+  assert.deepEqual(filterEvents(events, "khong co"), []);
   assert.equal(findEvent(events, "2"), events[1]);
   assert.equal(findEvent(events, "3"), null);
 });
@@ -31,6 +33,10 @@ test("tìm thành viên theo tên hiển thị hoặc mã tài khoản", () => {
   assert.equal(filterMembers(members, ""), members);
   assert.deepEqual(filterMembers(members, " AN "), [members[0]]);
   assert.deepEqual(filterMembers(members, "28"), [members[1]]);
+  const dinh = { account_id: 51, surname: "Đinh", first_name: "Hòa" };
+  assert.deepEqual(filterMembers([...members, dinh], "dinh"), [dinh]);
+  assert.deepEqual(filterMembers([...members, dinh], "Đinh hoa"), [dinh]);
+  assert.deepEqual(filterMembers(members, "nguyen"), [members[0]]);
 });
 
 test("mã nhiệm vụ trên liên kết ưu tiên task_id, bộ lọc chấp nhận mã sự kiện dạng chuỗi", () => {

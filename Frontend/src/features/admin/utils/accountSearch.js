@@ -1,4 +1,5 @@
 // Hàm thuần cho trang quản lý tài khoản (MembersPage) để test không cần render.
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 
 export const accountName = (a, t) =>
   a.display_name ||
@@ -6,9 +7,8 @@ export const accountName = (a, t) =>
   a.email ||
   t("admin.accounts.messages.defaultAccountName");
 
-// Khớp ô tìm kiếm với tên, email hoặc tên dòng họ (q đã trim + lowercase).
-export const accountMatchesSearch = (a, q, t) =>
-  !q ||
-  accountName(a, t).toLowerCase().includes(q) ||
-  (a.email || "").toLowerCase().includes(q) ||
-  (a.clan_name || "").toLowerCase().includes(q);
+// Khớp ô tìm kiếm với tên, email hoặc tên dòng họ; gõ không dấu vẫn ra ("dinh" khớp "Đinh").
+export const accountMatchesSearch = (a, q, t) => {
+  const key = normalizeSearchText(q);
+  return !key || [accountName(a, t), a.email, a.clan_name].some((text) => normalizeSearchText(text).includes(key));
+};

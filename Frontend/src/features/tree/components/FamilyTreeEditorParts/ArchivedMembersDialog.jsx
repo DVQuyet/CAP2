@@ -6,6 +6,7 @@ import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 import useAsyncData from "../../../../shared/hooks/useAsyncData";
 import { normalizeSearchText } from "../../../../shared/utils/searchText.js";
+import { formatDateTime } from "../../../../shared/utils/dateFormat.js";
 
 export default function ArchivedMembersDialog({ people, onClose, onReload }) {
   const { t, language } = useLanguage();
@@ -222,7 +223,7 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
                   const accountObj = typeof item.account_json === "string" ? JSON.parse(item.account_json) : item.account_json;
                   const name = personObj ? fullName(personObj) : t("tree.archive.memberFallback");
                   const email = accountObj?.email || item.email || t("tree.archive.noEmail");
-                  const dateStr = item.archived_at ? new Date(item.archived_at).toLocaleString(language === "en" ? "en-US" : "vi-VN") : t("tree.archive.unknownDate");
+                  const dateStr = item.archived_at ? formatDateTime(item.archived_at, { language }) : t("tree.archive.unknownDate");
 
                   return (
                     <div key={item.id} className="fte-archiveItem">

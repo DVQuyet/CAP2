@@ -1,4 +1,5 @@
 import { accountMatchesSearch } from "../utils/accountSearch.js";
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 
 export const emptyForm = {
   account_id: null,
@@ -76,10 +77,10 @@ export function getClanCards(accounts, clans, t) {
 }
 
 export function filterClanCards(clanCards, clanSearchTerm) {
-  const q = clanSearchTerm.trim().toLowerCase();
+  const q = normalizeSearchText(clanSearchTerm);
   if (!q) return clanCards;
   return clanCards.filter((clan) =>
-    (clan.clan_name || "").toLowerCase().includes(q) || String(clan.member_count || 0).includes(q)
+    normalizeSearchText(clan.clan_name).includes(q) || String(clan.member_count || 0).includes(q)
   );
 }
 
@@ -89,7 +90,7 @@ export function paginateClanCards(filteredClanCards, currentFolderPage) {
 }
 
 export function filterAccounts(accounts, searchTerm, filterRole, selectedClan, t) {
-  const q = searchTerm.trim().toLowerCase();
+  const q = normalizeSearchText(searchTerm);
   return accounts.filter((a) => {
     const matchesSearch = accountMatchesSearch(a, q, t);
     const matchesRole = filterRole === "all" || String(a.role_id) === filterRole;
