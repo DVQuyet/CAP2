@@ -17,17 +17,19 @@ const belongsToClan = async (table, id, clanId) => {
     return rows.length > 0;
 };
 
+// Ảnh chuyển khoản có số tài khoản: chỉ trả cho quản lý và người nộp khoản đó.
 function listIncome(clanId, isManager, currentUserPersonId) {
     let incomeQuery = `
             SELECT 
                 ec.id, ec.amount, ec.contribution_date as date, ec.note, ec.method,
-                'income' as type, ec.status, p.display_name as person_name, fc.name as campaign_name
+                'income' as type, ec.status, p.display_name as person_name, fc.name as campaign_name,
+                ${isManager ? 'ec.evidence_media_id' : 'CASE WHEN ec.person_id = ? THEN ec.evidence_media_id END AS evidence_media_id'}
             FROM event_contributions ec
             LEFT JOIN people p ON ec.person_id = p.id
             LEFT JOIN fund_campaigns fc ON ec.campaign_id = fc.id
             WHERE ec.clan_id = ?
         `;
-    let incomeParams = [clanId];
+    const incomeParams = isManager ? [clanId] : [currentUserPersonId, clanId];
 
     if (!isManager) {
         incomeQuery += " AND (ec.status = 'approved' OR ec.person_id = ?)";
@@ -42,7 +44,7 @@ function listExpenses(clanId, isManager) {
             SELECT 
                 ex.id, ex.amount, ex.created_at as date, ex.item_name as note, ex.method,
                 'expense' as type, ex.status, rp.display_name as person_name, fc.name as campaign_name,
-                ex.recipient_note, ex.paid_to_manager
+                ex.recipient_note, ex.paid_to_manager${isManager ? ', ex.evidence_media_id' : ''}
             FROM event_costs ex
             LEFT JOIN fund_campaigns fc ON ex.campaign_id = fc.id
             LEFT JOIN people rp ON ex.recipient_person_id = rp.id
