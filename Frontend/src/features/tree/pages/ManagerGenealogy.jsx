@@ -14,6 +14,8 @@ import { onSocketEvent } from "../../../services/socket";
 import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { getCurrentUser } from "../../../shared/utils/auth";
+import { duplicatesPath } from "../model/managerLinks.js";
 import "../../manager/pages/manager.css";
 import "./ManagerGenealogy.css";
 
@@ -138,7 +140,7 @@ export default function GenealogySection() {
           <Link className="mgr-btnGhost tree-headAction" to="/manager/genealogy-book">
             {t("genealogyBook.entryLink")}
           </Link>
-          <Link className="mgr-btnGhost tree-headAction" to="/manager/duplicates">
+          <Link className="mgr-btnGhost tree-headAction" to={duplicatesPath(clan, getCurrentUser())}>
             {t("duplicates.entryLink")}
           </Link>
           <TreeGedcomActions clan={clan} people={people} loading={loading} onImported={loadTree} />

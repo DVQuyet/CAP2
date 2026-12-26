@@ -2481,6 +2481,8 @@
         "extension": "Choose a .ged file.",
         "size": "The file exceeds 5 MiB.",
         "peopleLimit": "The file exceeds the limit of 5,000 people.",
+        "planLimit": "This clan has reached its plan's limit on the number of people. Merge or skip some people, or upgrade the plan, then import again.",
+        "planLimitCount": "This clan has reached its plan's limit on the number of people: up to {{limit}}, currently {{current}}. Merge or skip some people, or upgrade the plan, then import again.",
         "forbidden": "You do not have permission to import GEDCOM into this tree.",
         "encoding": "The file must use valid UTF-8 encoding.",
         "version": "Supported version: GEDCOM 5.5.1.",
