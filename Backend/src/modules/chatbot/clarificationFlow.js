@@ -13,6 +13,7 @@ const {
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { replacePronounWith } = require('./conversationPronouns');
+const { correction } = require('./conversationCorrection');
 const { pendingAllowed } = require('./currentVisibility');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
@@ -105,7 +106,10 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
-    const picked = choiceId ? null : chooseOption(message, options);
+    const change = pending.kind === 'ambiguous_person' && !choiceId ? correction(message) : null;
+    const picked = choiceId ? null : change?.next === null
+        ? { status: 'ambiguous', options }
+        : chooseOption(change?.next || message, options);
     if ((choiceId || picked.status !== 'none') && !(await pendingAllowed(turn, pending))) {
         await clearPendingClarification(turn);
         return { pending, option: null, message: pending.message || message, restarted: true };
