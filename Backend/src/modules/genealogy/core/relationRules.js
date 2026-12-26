@@ -367,7 +367,7 @@ const checkFamily = (collector, family) => {
 
     for (const other of graph.families.values()) {
         if (other.id === family.id) continue;
-        if (other.father_id === family.father_id && other.mother_id === family.mother_id) {
+        if ((other.father_id === family.father_id && other.mother_id === family.mother_id) || (other.father_id === family.mother_id && other.mother_id === family.father_id)) {
             collector.add({
                 code: 'DUPLICATE_SPOUSE_FAMILY',
                 severity: 'error',

@@ -1608,7 +1608,7 @@ body.fte-bodyFullscreen {
 }
 
 .fte-inspectorActions button {
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 12px;
     font-size: 0.94rem;
 }
@@ -1625,7 +1625,7 @@ body.fte-bodyFullscreen {
 .fte-formGrid input,
 .fte-formGrid select,
 .fte-formGrid textarea {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 10px;
     border-radius: 7px;
 }
@@ -2369,13 +2369,6 @@ body.fte-bodyFullscreen {
 }
 
 /* Export controls (định dạng/độ nét dùng .fte2-segmented). */
-.fte-pdfStub {
-    min-height: 34px;
-    padding: 0 10px;
-    border-radius: var(--radius-xs);
-    font-size: var(--fs-sm-plus);
-}
-
 .fte-lineControl {
     pointer-events: auto;
 }
@@ -2420,7 +2413,6 @@ body.fte-bodyFullscreen {
     font-size: 0.96rem;
 }
 
-.fte-radioRow,
 .fte-checkRow {
     display: flex;
     align-items: center;
@@ -2429,18 +2421,10 @@ body.fte-bodyFullscreen {
     font-weight: 750;
 }
 
-.fte-radioRow input,
 .fte-checkRow input {
     width: 16px;
     height: 16px;
     flex: 0 0 auto;
-}
-
-.fte-pdfStub {
-    justify-self: start;
-    border: 1px dashed #cba756;
-    background: var(--color-white);
-    color: #73512c;
 }
 
 .fte-coupleInspectorChildren {

@@ -1,44 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  MAX_CANVAS_PIXELS,
-  MAX_CANVAS_SIDE,
+  PNG_DENSITY_OFFSET,
   computeContentBounds,
-  decideRasterScale,
   exportFileName,
   exportSlug,
-  normalizeExportScale,
-  widenBoundsToFit,
-} from "../src/features/tree/utils/tree-editor/treeExportMath.js";
+  pngDensityChunk,
+  vietnamDateTime,
+} from "../src/features/tree/model/export/exportMath.js";
 import { initialOf, wrapText } from "../src/features/tree/utils/tree-editor/treeExportTheme.js";
 import { avatarPixelSize, avatarSvg, collectAvatarSources, loadExportAvatars } from "../src/features/tree/utils/tree-editor/treeExportAvatars.js";
-
-test("normalizeExportScale accepts 1-4 and defaults to 3", () => {
-  assert.equal(normalizeExportScale(2), 2);
-  assert.equal(normalizeExportScale("4"), 4);
-  assert.equal(normalizeExportScale(7), 3);
-  assert.equal(normalizeExportScale(undefined), 3);
-});
-
-test("small trees keep the requested scale", () => {
-  const info = decideRasterScale({ width: 2000, height: 1500, scale: 3 });
-  assert.equal(info.scale, 3);
-  assert.equal(info.limited, false);
-  assert.equal(info.pixelWidth, 6000);
-  assert.equal(info.pixelHeight, 4500);
-});
-
-test("huge trees are downscaled under side and area limits", () => {
-  const wide = decideRasterScale({ width: 20000, height: 1000, scale: 4 });
-  assert.equal(wide.limited, true);
-  assert.ok(wide.pixelWidth <= MAX_CANVAS_SIDE);
-  const big = decideRasterScale({ width: 12000, height: 12000, scale: 4 });
-  assert.equal(big.limited, true);
-  assert.ok(big.pixelWidth * big.pixelHeight <= MAX_CANVAS_PIXELS);
-  const enormous = decideRasterScale({ width: 60000, height: 40000, scale: 3 });
-  assert.ok(enormous.scale < 1);
-  assert.ok(enormous.pixelWidth <= MAX_CANVAS_SIDE && enormous.pixelHeight <= MAX_CANVAS_SIDE);
-});
 
 test("content bounds cover cards and line points with padding", () => {
   const bounds = computeContentBounds(
@@ -53,16 +24,25 @@ test("empty content falls back to a default frame", () => {
   assert.deepEqual(computeContentBounds([], []), { x: 0, y: 0, width: 1200, height: 800 });
 });
 
-test("file name is ascii slug with timestamp and extension", () => {
+test("file name keeps clan, branch, paper and Vietnam time whatever the machine time zone", () => {
   assert.equal(exportSlug("Nguyễn Đình / Họ"), "nguyen-dinh-ho");
-  const name = exportFileName("Lê Văn", ".svg", new Date(2026, 0, 5, 9, 7));
-  assert.equal(name, "gia-pha-le-van-20260105-0907.svg");
+  // 17:30 UTC ngày 05/01 là 00:30 ngày 06/01 ở Việt Nam.
+  const date = new Date("2026-01-05T17:30:00Z");
+  assert.equal(exportFileName("Lê Văn", ".svg", { date }), "gia-pha-le-van-20260106-0030.svg");
+  assert.equal(exportFileName("Lê Văn", "png", { date, parts: ["Lê Văn Đức", "", "a3"] }), "gia-pha-le-van-le-van-duc-a3-20260106-0030.png");
+  assert.equal(vietnamDateTime(date).display, "06/01/2026");
 });
 
-test("frame widens evenly for a long title and stays put otherwise", () => {
-  const bounds = { x: 0, y: -10, width: 500, height: 300 };
-  assert.equal(widenBoundsToFit(bounds, 300, 72), bounds);
-  assert.deepEqual(widenBoundsToFit(bounds, 700, 72), { x: -172, y: -10, width: 844, height: 300 });
+test("png density chunk is a valid pHYs chunk", () => {
+  const chunk = pngDensityChunk(384);
+  const view = new DataView(chunk.buffer);
+  assert.equal(view.getUint32(0), 9);
+  assert.equal(String.fromCharCode(...chunk.subarray(4, 8)), "pHYs");
+  assert.equal(view.getUint32(8), 15118);
+  assert.equal(chunk[16], 1);
+  // CRC tính sẵn bằng zlib.crc32 cho đúng nội dung này.
+  assert.equal(view.getUint32(17), 3434520963);
+  assert.equal(PNG_DENSITY_OFFSET, 33);
 });
 
 test("avatar sources: one per person, skips reference cards and people without photo", () => {

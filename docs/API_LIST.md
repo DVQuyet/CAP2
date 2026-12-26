@@ -143,6 +143,7 @@ Prefix: `/api/admin`
 | GET | `/api/admin/gallery` | admin | Danh sách thư viện |
 | DELETE | `/api/admin/gallery/:id` | admin | Xóa item thư viện |
 | GET | `/api/admin/dashboard-stats` | admin | Thống kê dashboard admin |
+| GET | `/api/admin/diagnostics/client-address` | admin | Địa chỉ máy chủ nhận được của người gọi: `{ ip, rateLimitKey, forwardedFor, forwardedHops, trustProxy }`; dùng để chỉnh `TRUST_PROXY` |
 | GET | `/api/admin/posts/clan/:clanId` | admin | Lấy bài viết theo dòng họ |
 | PATCH | `/api/admin/posts/:postId/status` | admin | Cập nhật trạng thái bài viết |
 | DELETE | `/api/admin/posts/:postId` | admin | Xóa bài viết |

@@ -41,7 +41,7 @@ export default function GenealogyManagement() {
     const [initialForm, setInitialForm] = useState("");
     const loadClans = useCallback(() => getAdminClans().then((res) => res.clans || []), []);
     const { data: clans, loading, error: clansError, reload: reloadClans } = useAsyncData(loadClans, { initialData: [] });
-    const [chosenClanId, setSelectedClanId] = useState(null);
+    const [chosenClanId, setSelectedClanId] = useState(() => Number(new URLSearchParams(window.location.search).get("clan")) || null); // ?clan= từ trang thống kê
     // Clan đang chọn bị xoá (hoặc chưa chọn) thì lấy clan đầu tiên.
     const selectedClanId = loading || clans.some((clan) => clan.id === chosenClanId)
         ? chosenClanId

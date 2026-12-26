@@ -483,7 +483,7 @@ const landingSeed = validate({
     },
 });
 
-module.exports = { gedcomCommit: require('./gedcomCommit'), ...require('./managerSchemas'), ...require('./accountSchemas'), ...require('./aiSchemas'),
+module.exports = { gedcomCommit: require('./gedcomCommit'), ...require('./managerSchemas'), ...require('./accountSchemas'), ...require('./aiSchemas'), ...require('./treeSchemas'), ...require('./adminSchemas'),
     landingSectionKey, landingSection, landingReorderSections, landingItemCreate, landingItemUpdate, landingItemId, landingReorderItems, landingSeed,
     generatePostDraft, generateFundSummary, dismissDuplicate,
     createCalendarEvent, updateCalendarEvent, deleteCalendarEvent,

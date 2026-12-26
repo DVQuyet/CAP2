@@ -3,12 +3,13 @@ const { rowsToWorkbookBuffer, readFirstSheetRows } = require('../../shared/utils
 const { sanitizeSpreadsheetRows } = require('../../shared/utils/spreadsheet');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { can, isAdmin } = require('../../config/permissions');
-
+const { vietnamToday, vietnamParts } = require('../../shared/utils/vietnamDate');
 const { ensureEventCostRecipientColumns, campaignTransactions } = require('./fund.repository');
 const { campaignTarget, campaignFigures, internalCalculateContributionUnit } = require('./campaign.service');
 const { prepareImport } = require('./fundImport.service');
 const { insertFundRows } = require('./fundImport.repository');
 
+const expenseYear = (column) => `YEAR(TIMESTAMPADD(SECOND, UNIX_TIMESTAMP(${column}), '1970-01-01 07:00:00'))`;
 // Dòng họ của tài khoản: qua hồ sơ người, nếu chưa liên kết hồ sơ thì qua account_clans
 // (tài khoản quản lý có thể chưa gắn với một người trong cây).
 const getUserClanId = async (accountId) => getManagerClanId(accountId);
@@ -213,7 +214,7 @@ exports.addIncome = async (req, res) => {
                 campaign_id || null,
                 finalPersonId || null,
                 validAmount,
-                date || new Date(),
+                date || vietnamToday(),
                 method || 'Tiền mặt',
                 note,
                 finalStatus
@@ -629,7 +630,7 @@ exports.reportPayment = async (req, res) => {
                 campaign_id,
                 personId,
                 amount,
-                new Date(),
+                vietnamToday(),
                 method || 'Chuyển khoản',
                 note,
                 evidence_media_id || null
@@ -751,20 +752,20 @@ exports.getFundStats = async (req, res) => {
         );
 
         const [expenseByYear] = await db.query(
-            "SELECT YEAR(created_at) as year, SUM(amount) as total FROM event_costs WHERE clan_id = ? AND status = 'approved' GROUP BY year ORDER BY year ASC",
+            `SELECT ${expenseYear('created_at')} as year, SUM(amount) as total FROM event_costs WHERE clan_id = ? AND status = 'approved' GROUP BY year ORDER BY year ASC`,
             [clanId]
         );
 
-        const curYear = new Date().getFullYear();
+        const curYear = vietnamParts().year;
         const prevYear = curYear - 1;
 
         const [categoryStats] = await db.query(`
             SELECT 
                 category,
-                YEAR(created_at) as year,
+                ${expenseYear('created_at')} as year,
                 SUM(amount) as total
             FROM event_costs
-            WHERE clan_id = ? AND status = 'approved' AND YEAR(created_at) IN (?, ?)
+            WHERE clan_id = ? AND status = 'approved' AND ${expenseYear('created_at')} IN (?, ?)
             GROUP BY category, year
         `, [clanId, curYear, prevYear]);
 
@@ -791,7 +792,6 @@ exports.getFundStats = async (req, res) => {
         });
     }
 };
-
 // --- EXCEL EXPORT/IMPORT ---
 
 exports.exportFundExcel = async (req, res) => {
@@ -838,7 +838,7 @@ exports.exportFundExcel = async (req, res) => {
             params.push(campaign_id);
         } else if (year) {
             incomeQuery += " AND YEAR(ec.contribution_date) = ?";
-            expenseQuery += " AND YEAR(ex.created_at) = ?";
+            expenseQuery += ` AND ${expenseYear('ex.created_at')} = ?`;
             params.push(year);
         }
 

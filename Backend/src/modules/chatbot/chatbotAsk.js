@@ -26,7 +26,7 @@ const { resolveViewerPersonId } = require('./viewerPerson');
 //                 lịch sử (GET /history) trả cùng id ở `id`
 //   personIds     mọi id người được nhắc trong câu trả lời, người trọng tâm đứng đầu (cho nút "Xem trên cây"); [] nếu không có
 //   relationshipPath  (câu hỏi quan hệ) mảng bước quan hệ, [] khi không có một đường duy nhất; kèm pathNodes, relationshipLabel,
-//                 pathVisualizer, evidence, sourcePerson/targetPerson khi có
+//                 pathVisualizer, evidence, sourcePerson/targetPerson khi có; pathPeople [{ id, name }] và kinshipReason (relationPathDetails.js)
 exports.ask = withViewer(withKinOrder(async (req, res) => {
     const startedAt = Date.now();
     const timings = {};
@@ -102,7 +102,7 @@ async function resolveQuestion(context, message, memory) {
     if (resolution.clarification) return { response: await narrowedResponse(res, resolution) };
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
     const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
-    if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject };
+    if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
     else if (memory) {
         const followUp = rewriteEllipsis(message, memory);
@@ -113,6 +113,8 @@ async function resolveQuestion(context, message, memory) {
             const rewritten = rewritePronoun(message, memory, (id) => pronounGraph?.people.get(Number(id)) || null, { selfId: currentMemberId });
             if (rewritten?.clarify) return { response: await narrowedResponse(res, rewritten.clarify) };
             if (rewritten) message = rewritten.message;
+            // Đại từ chỉ đúng một người đã nhắc: ghim người đó, kẻo tên trùng thì lại hỏi "người nào".
+            if (rewritten) turn.forced = { personId: rewritten.person.id, subject: rewritten.person.name };
         }
     }
     const order = await resolvePossibleOrder(turn, normalized.possibleOrder, message);

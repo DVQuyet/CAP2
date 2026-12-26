@@ -41,7 +41,7 @@ function ClanPicker({ value, onChange }) {
   );
 }
 
-function StatsBody({ stats, treePath, busy }) {
+function StatsBody({ stats, treePath, listPath, clanId, busy }) {
   return (
     <div className={`cst-body${busy ? " is-busy" : ""}`} aria-busy={busy}>
       <SummaryTiles summary={stats.summary} lifespan={stats.lifespan} />
@@ -52,7 +52,7 @@ function StatsBody({ stats, treePath, busy }) {
         </div>
         <div className="cst-col">
           <AgePyramid pyramid={stats.age_pyramid} />
-          <CompletenessCard completeness={stats.completeness} treePath={treePath} />
+          <CompletenessCard completeness={stats.completeness} treePath={treePath} listPath={listPath} clanId={clanId} />
           <MonthChart kind="birth" counts={stats.months.birth_solar} />
           <MonthChart kind="death" counts={stats.months.death_lunar} />
         </div>
@@ -91,7 +91,9 @@ export default function ClanStatsPage({ role = "member" }) {
           onAction={treePath ? () => navigate(treePath) : undefined}
         />
       ) : null}
-      {data && !error && !isEmpty ? <StatsBody stats={data.stats} treePath={treePath} busy={loading} /> : null}
+      {data && !error && !isEmpty ? (
+        <StatsBody stats={data.stats} treePath={treePath} listPath={treePath || TREE_PATHS[role]} clanId={role === "admin" ? data.clan?.id : null} busy={loading} />
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
 
-export function buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation }) {
+export function buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing }) {
   const { handleFindMe } = navigation;
   const { loading, t, canEditAll, saving } = editor;
   const { treeViewMode } = scene;
@@ -48,6 +48,7 @@ export function buildToolbarActions({ editor, scene, layout, title, drag, creati
       label: t("tree.toolbar.groupData"),
       items: [
         { key: "validate", icon: "rule", label: t("tree.toolbar.validate"), onClick: handleValidateTree, disabled: busy },
+        { key: "missing", icon: "fact_check", label: t("tree.missing.title"), onClick: missing.openList, disabled: busy || !editor.people.length },
         { key: "ai", icon: "auto_awesome", label: t("tree.genealogyAi.open"), onClick: openGenealogyAiDialog, disabled: busy, hidden: !canEditAll },
         { key: "archive", icon: "inventory_2", label: t("tree.toolbar.archive"), onClick: () => setArchiveDialogOpen(true), disabled: busy, hidden: !canEditAll },
       ],

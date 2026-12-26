@@ -10,13 +10,13 @@ const editors = checkRole(['admin', 'manager', 'member']);
 
 module.exports = Object.freeze({
     getFamilyTree: [verifyToken, managers, managerController.getFamilyTree],
-    saveClanTreeLayout: [verifyToken, managers, managerController.saveTreeLayout],
-    saveTreeLayout: [verifyToken, editors, managerController.saveTreeLayout],
+    saveClanTreeLayout: [verifyToken, managers, schemas.saveClanTreeLayout, managerController.saveTreeLayout],
+    saveTreeLayout: [verifyToken, editors, schemas.saveTreeLayout, managerController.saveTreeLayout],
     createPerson: [verifyToken, editors, schemas.createPerson, managerController.createPerson],
     linkRelations: [verifyToken, editors, schemas.linkRelations, managerController.linkRelations],
-    updatePersonPosition: [verifyToken, editors, managerController.updatePersonPosition],
+    updatePersonPosition: [verifyToken, editors, schemas.movePerson, managerController.updatePersonPosition],
     updatePerson: [verifyToken, editors, schemas.updatePerson, managerController.updateTreePerson],
-    deletePerson: [verifyToken, editors, managerController.deleteTreePerson],
+    deletePerson: [verifyToken, editors, schemas.deletePerson, managerController.deleteTreePerson],
     createFamily: [verifyToken, editors, schemas.createFamily, managerController.createFamily],
     addFamilyChild: [verifyToken, editors, schemas.addFamilyChild, managerController.addFamilyChild],
 });

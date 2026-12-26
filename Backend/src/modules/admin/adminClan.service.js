@@ -6,6 +6,7 @@ const { buildDisplayNameFromParts } = require('./adminAccount.service');
 // Không dùng bản của manager/task.service: bản đó còn UPDATE ngày sự kiện của mọi dòng họ.
 const { ensureTaskTables } = require('../member/memberTasks.helpers');
 const bcrypt = require("bcryptjs");
+const { ADMIN, isRoleId } = require("../../config/permissions");
 const { ensureFreeSubscriptionForClan } = require("../billing/billing.service");
 
 async function listClans(period) {
@@ -74,10 +75,20 @@ async function updateClan(clanId, clanName, history, hallAddress) {
   await repo.updateClan(clanId, clanName, history, hallAddress);
 }
 
+// Chỉ tài khoản thuộc riêng dòng họ mới bị xóa theo. Admin và người có hồ sơ (hoặc vai trò) ở họ khác được giữ lại.
+const belongsOnlyTo = (clanId) => (account) => {
+  if (isRoleId(account.role_id, ADMIN)) return false;
+  if (account.person_clan_id != null) return Number(account.person_clan_id) === clanId;
+  return Number(account.other_clans) === 0;
+};
+
 async function deleteClan(clanId) {
   return transaction(async connection => {
     if (!await repo.findClan(clanId, connection)) reject(404, 'Không tìm thấy dòng họ');
-    return repo.deleteClan(connection, clanId);
+    const linked = await repo.accountsLinkedToClan(connection, clanId);
+    const accountIds = linked.filter(belongsOnlyTo(clanId)).map((account) => Number(account.id));
+    await repo.deleteClan(connection, clanId, accountIds);
+    return accountIds;
   });
 }
 

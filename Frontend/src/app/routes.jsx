@@ -49,7 +49,7 @@ const DuplicatesPage = lazy(() => import("../features/duplicates/pages/Duplicate
 const MemberDashboard = lazy(() => import("../features/member/pages/MemberDashboard"));
 const MemberProfile = lazy(() => import("../features/member/pages/MemberProfile"));
 const MemberSubmissions = lazy(() => import("../features/member/pages/MemberSubmissions"));
-const TaskManagementPage = lazy(() => import("../features/events-tasks/pages/TaskManagementPage"));
+const TaskManagementPage = lazy(() => import("./TaskManagementPage"));
 const MemberTaskRedirect = lazy(() => import("../features/events-tasks/pages/MemberTaskRedirect"));
 const GeneralPosts = lazy(() => import("../features/posts/pages/GeneralPosts"));
 const TimeCapsulePage = lazy(() => import("../features/time-capsule/pages/TimeCapsulePage"));

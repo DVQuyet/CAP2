@@ -88,6 +88,7 @@ function restrictedAnswer(reason) {
 }
 
 module.exports = {
+    canViewPerson,
     canAccessRelationship,
     filterEvidenceByPermission,
     restrictedAnswer,

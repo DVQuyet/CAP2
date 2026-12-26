@@ -62,9 +62,12 @@ function chatbotRateLimit(req, res, next) {
     buckets.set(key, bucket);
 
     if (bucket.count > MAX_REQUESTS) {
+        const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - current) / 1000));
+        res.set('Retry-After', String(retryAfterSec));
         return res.status(429).json({
             success: false,
             code: 'CHATBOT_RATE_LIMITED',
+            retryAfterSec,
             message: 'Bạn đang hỏi quá nhanh. Vui lòng thử lại sau ít phút.',
         });
     }

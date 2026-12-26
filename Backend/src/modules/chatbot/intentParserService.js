@@ -14,6 +14,7 @@ const ACCENT_GROUPS = [
     require('./intents/planEvent'),
     require('./intents/calledBy'),
     require('./intents/kinshipCheck'),
+    require('./intents/kinshipWhy'),
     require('./intents/familySide'),
     require('./intents/inLawChain'),
     require('./intents/namedDescendants'),
@@ -25,12 +26,14 @@ const ACCENT_GROUPS = [
     require('./intents/ageCompare'),
     require('./intents/zodiac'),
     require('./intents/birthElement'),
+    require('./intents/elementList'),
     require('./intents/household'),
     require('./intents/ageList'),
     require('./intents/marriageDate'),
     require('./intents/lunarDate'),
     require('./intents/hometown'),
     require('./intents/missingInfo'),
+    require('./intents/profileGaps'),
     require('./intents/memberList'),
     require('./intents/personExtra'),
     require('./intents/siblingRank'),
@@ -45,7 +48,10 @@ const ORDER = [
     'parseLunarDate', // đổi ngày âm/dương: trước câu giỗ và sự kiện "hôm nay"
     'parseHometownList', // "ai cùng quê với tôi", "bao nhiêu người quê X": trước câu đếm và câu tra tên người
     'parseMissingInfo', // "ai chưa có ngày sinh/ảnh/ngày giỗ": trước câu giỗ, câu đếm và câu tra tên người
+    'parseMissingParents', // "ai chưa ghi cha mẹ"
+    'parsePersonGaps', // "hồ sơ của tôi còn thiếu gì": sau parseMissingInfo (câu hỏi cả gia phả)
     'parseMemberList', // quê quán, con nuôi, thọ nhất, chưa có vợ/chồng: trước câu tra tên người
+    'parseElementList', // "những ai mệnh Kim", "ai cùng mệnh với tôi"
     'parseBirthElement', // "X mệnh gì", "sinh năm 1984 tuổi gì", từ chối bói toán: trước câu tra tên người và câu hỏi tuổi
     'parsePersonExtra', // sinh nhật còn bao lâu, mất bao lâu, nghề nghiệp, anh em khác mẹ
     'parseMarriageDate', // "X cưới năm nào": trước câu hỏi cha mẹ, vợ chồng
@@ -63,6 +69,7 @@ const ORDER = [
     'parseAgeCompare', // so tuổi hai người, "là anh hay em của"
     'parseRelatedPersonInfo',
     'parseCalledByQuestion',
+    'parseKinshipWhy', // "vì sao tôi gọi X là chú"
     'parseKinshipCheck',
     'parseFamilySide',
     'parseCompareRelationship',

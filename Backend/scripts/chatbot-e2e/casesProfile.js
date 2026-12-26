@@ -6,6 +6,7 @@ const HOME = 'Quê quán';
 const MISSING = 'Hồ sơ còn thiếu';
 const AGE = 'Tuổi, con giáp, đời';
 const ELEMENT = 'Mệnh theo năm sinh';
+const WHY = 'Vì sao gọi như vậy';
 
 const rows = [
     [HOME, 'Quê của ông Trần Văn Tổ ở đâu?', /Quê quán của Trần Văn Tổ: Điện Bàn, Quảng Nam/],
@@ -29,6 +30,12 @@ const rows = [
     [ELEMENT, 'Sinh năm 1984 là mệnh gì?', /1984 là năm Giáp Tý \(con chuột\), mệnh Kim – Hải Trung Kim/],
     [ELEMENT, 'sinh nam 1984 la menh gi', /mệnh Kim – Hải Trung Kim/, 'không dấu'],
     [ELEMENT, 'Lê Thị Kín mệnh gì?', /chưa tìm thấy/, 'người bị ẩn: không cho biết năm sinh, mệnh', /mệnh (?:Thổ|Kim)|1960/],
+    [ELEMENT, 'Những ai mệnh Kim?', /^Có 3 người thuộc mệnh Kim: Nguyễn Thị Sen \(Ất Sửu 1925, .*Trần Thị Mai \(Giáp Tý 1984, Hải Trung Kim\), Trần Văn Khang \(Giáp Tý 1984.*theo năm sinh âm lịch\. \(2 người chưa ghi năm sinh/, 'Khang sinh trước Tết 1985 nên vẫn Giáp Tý; trước đây báo ngoài phạm vi'],
+    [ELEMENT, 'nhung ai menh kim', /^Có 3 người thuộc mệnh Kim/, 'không dấu'],
+    [ELEMENT, 'Mệnh Hỏa có những ai?', /chưa thấy ai chắc chắn thuộc mệnh Hỏa\. Chưa chắc: Trần Văn Tổ \(sinh 1920\), Trần Văn Đạt \(sinh 1988\)/, 'chỉ ghi năm mà trước Tết thì mệnh khác: để riêng'],
+    [ELEMENT, 'Có bao nhiêu người mệnh Thổ?', /chưa thấy ai chắc chắn thuộc mệnh Thổ/, 'người bị ẩn mệnh Thổ không được đếm; trước đây trả tổng số thành viên', /thành viên trong các đời/],
+    [ELEMENT, 'Ai cùng mệnh với tôi?', /^Có 2 người cùng mệnh Kim với bạn: Nguyễn Thị Sen .*Trần Thị Mai/, '', /Trần Văn Khang/],
+    [ELEMENT, 'ai cung menh voi toi', /^Có 2 người cùng mệnh Kim với bạn/, 'không dấu'],
     [ELEMENT, 'Tôi hợp tuổi gì?', /không xem bói, xem hợp tuổi/, 'không bói toán'],
     [ELEMENT, 'Hôm nay ngày tốt không?', /không xem bói, xem hợp tuổi hay chọn ngày giờ/],
 
@@ -47,6 +54,20 @@ const rows = [
     [MISSING, 'ai da mat ma chua ghi ngay gio', /Có 2 trong 3 người đã mất chưa có ngày giỗ/, 'không dấu'],
     [MISSING, 'Hồ sơ nào còn thiếu thông tin?', /Có 5 trong 8 hồ sơ trên cây còn thiếu thông tin: 2 người chưa có ngày sinh, 1 người chưa có quê quán, 2 người chưa có ngày giỗ, 5 người chưa có ảnh\. Gồm: Trần Văn Vô/],
     [MISSING, 'ho so nao con thieu thong tin', /Có 5 trong 8 hồ sơ/, 'không dấu'],
+    [MISSING, 'Hồ sơ của tôi còn thiếu gì?', /^Hồ sơ của bạn \(Trần Văn Khang\) trên cây đã có ngày sinh, quê quán, ảnh; phần cha mẹ không thiếu\.$/, 'tự xem hồ sơ mình'],
+    [MISSING, 'ho so cua toi con thieu gi', /^Hồ sơ của bạn \(Trần Văn Khang\) trên cây đã có/, 'không dấu'],
+    [MISSING, 'Hồ sơ của ông Tổ còn thiếu gì?', /^Hồ sơ của Trần Văn Tổ trên cây còn thiếu: ảnh, ngày giỗ\./, 'đời đầu: không tính là thiếu cha mẹ', /thiếu[^.]*tên cha/],
+    [MISSING, 'Hồ sơ của Lê Thị Kín còn thiếu gì?', /chưa tìm thấy/, 'người bị ẩn', /còn thiếu:/],
+    [MISSING, 'Ai chưa có cha mẹ?', /^Cả 5 người trên cây đều đã ghi cha và mẹ\. Cách tính: không kể 2 người đời đầu .* và 1 người là dâu, rể/, 'trừ thủy tổ đời đầu, dâu rể và nói rõ cách tính'],
+    [MISSING, 'ai chua co cha me', /^Cả 5 người trên cây đều đã ghi cha và mẹ/, 'không dấu'],
+    [MISSING, 'Ai chưa ghi tên cha, mẹ?', /^Cả 5 người trên cây đều đã ghi cha và mẹ/],
+    [MISSING, 'ai chua ghi ten cha me', /^Cả 5 người trên cây đều đã ghi cha và mẹ/, 'không dấu'],
+
+    [WHY, 'Vì sao tôi gọi Trần Văn Vô là chú?', /^Gọi là chú vì Trần Văn Vô là em trai của Trần Văn Lực \(cha của bạn\)\.$/],
+    [WHY, 'vi sao toi goi tran van vo la chu', /^Gọi là chú vì Trần Văn Vô là em trai/, 'không dấu'],
+    [WHY, 'Tại sao Trần Văn Vô là bác tôi?', /là chú của bạn chứ không phải "bác".*Gọi là chú vì/, 'câu hỏi gọi sai: nói cách gọi đúng'],
+    [WHY, 'Tại sao Trần Văn Lực là bố tôi?', /^Trần Văn Lực là cha của bạn/, 'bố = cha', /chứ không phải/],
+    [WHY, 'Vì sao tôi gọi Lê Thị Kín là dì?', /chưa tìm thấy/, 'người bị ẩn', /Gọi là/],
 
     [AGE, 'Ai thọ nhất trong họ?', /đã mất, thọ nhất là Nguyễn Thị Sen \(1925\), 75 tuổi/, 'đủ năm sinh và năm mất mới tính'],
     [AGE, 'Người thọ nhất dòng họ là ai?', /thọ nhất là Nguyễn Thị Sen/],

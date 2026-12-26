@@ -33,6 +33,14 @@
   line-height: 1.3;
 }
 
+/* Vì sao gọi như vậy: câu phụ dưới tên quan hệ. */
+.ai-relationship-card p.ai-relationship-reason {
+  margin: 0 0 10px;
+  color: var(--ui-ink-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
 /* ---------- Đường quan hệ và hàng người được nhắc: thẻ nhỏ nối bằng mũi tên, bấm được ---------- */
 .ai-trail {
   display: flex;

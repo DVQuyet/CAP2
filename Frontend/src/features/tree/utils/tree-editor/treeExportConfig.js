@@ -78,8 +78,13 @@ export const DEFAULT_TREE_EXPORT_OPTIONS = {
   mode: TREE_EXPORT_MODE.DETAIL,
   format: TREE_EXPORT_FORMAT.PNG,
   quality: 3,
+  scope: "view",
+  personId: null,
+  paper: "fit",
+  orientation: "wide",
   includeBackground: true,
   includeTitle: true,
+  includeFooter: true,
   includeFrame: false,
   includeAvatars: true,
 };

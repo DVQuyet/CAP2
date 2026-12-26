@@ -1,6 +1,8 @@
 // Mệnh (nạp âm) theo năm sinh âm lịch; từ chối câu bói toán, hợp tuổi, xem ngày.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const parser = require('../src/modules/chatbot/intentParserService');
 const { NAP_AM, napAmOf, cycleIndex } = require('../src/modules/chatbot/napAmData');
 const { describeElement, describeYear, FORTUNE_ANSWER } = require('../src/modules/chatbot/birthElementHandler');
@@ -21,6 +23,13 @@ test('bảng nạp âm: 30 mục, mỗi hành 6 mục, chữ cuối đúng hành
         [2000, 'Canh Thìn', 'Bạch Lạp Kim'], [1983, 'Quý Hợi', 'Đại Hải Thủy'], [1924, 'Giáp Tý', 'Hải Trung Kim']];
     for (const [year, name, napAm] of known) assert.deepEqual([canChiName(year), napAmOf(year).napAm], [name, napAm], year);
     assert.equal(cycleIndex(3), 59);
+});
+
+test('bảng nạp âm và can chi của giao diện khớp với trợ lý', async () => {
+    const frontend = (file) => import(pathToFileURL(path.join(__dirname, '..', '..', 'Frontend', 'src', 'shared', file)));
+    assert.deepEqual((await frontend('data/napAm.js')).NAP_AM, NAP_AM);
+    const { canChiName: shownName } = await frontend('utils/canChi.js');
+    for (let year = 1000; year <= 2100; year += 1) assert.equal(shownName(year), canChiName(year), year);
 });
 
 test('nhận câu hỏi mệnh, có dấu và không dấu', () => {

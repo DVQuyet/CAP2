@@ -1,5 +1,6 @@
-const { invalidateAccountCache } = require('../../middleware/authMiddleware');
-const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
+const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const service = require('./adminAccount.service');
 const { AdminInputError } = require('./adminTransaction');
 
@@ -14,6 +15,7 @@ exports.createManagerAccount = async (req, res) => {
     });
   } catch (error) {
     if (error instanceof AdminInputError) return res.status(error.status).json(error.payload);
+    if (isDbInputError(error)) return sendDbInputError(res);
     console.error("createManagerAccount:", error);
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ success: false, message: "Email đã tồn tại trong hệ thống" });
@@ -39,6 +41,7 @@ exports.createAccount = async (req, res) => {
     return res.status(201).json({ success: true, message: "Đã tạo tài khoản", ...ids });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("createAccount:", e);
     if (e.code === "ER_DUP_ENTRY") return res.status(400).json({ success: false, message: "Email đã tồn tại" });
     return res.status(e.status || 500).json({ success: false, message: "Lỗi tạo tài khoản" });
@@ -50,15 +53,13 @@ exports.updateAccountAccess = async (req, res) => {
   const selfId = Number(req.user.id);
   try {
     if (!Number.isFinite(targetId)) return res.status(400).json({ success: false, message: "account_id không hợp lệ" });
-    const securityChanged = await service.updateAccountAccess(targetId, selfId, req.body || {});
-    if (securityChanged) {
-      // Sau commit mới xóa cache/ngắt socket, để lần kết nối lại đọc đúng trạng thái đã lưu.
-      invalidateAccountCache(targetId);
-      disconnectAccountSockets(req, targetId);
-    }
+    const { securityChanged, clanIds } = await service.updateAccountAccess(targetId, selfId, req.body || {});
+    if (securityChanged) refreshAccountSession(req, targetId);
+    clanIds.forEach((clanId) => emitTreeUpdated(req, clanId, { action: 'person_updated' }));
     return res.json({ success: true, message: "Đã cập nhật tài khoản" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateAccountAccess:", e);
     if (e.code === "ER_DUP_ENTRY") return res.status(400).json({ success: false, message: "Email đã tồn tại" });
     return res.status(e.status || 500).json({ success: false, message: "Lỗi cập nhật tài khoản" });
@@ -72,6 +73,8 @@ exports.deleteAccount = async (req, res) => {
     if (!Number.isFinite(targetId)) return res.status(400).json({ success: false, message: "account_id không hợp lệ" });
     if (targetId === selfId) return res.status(400).json({ success: false, message: "Không thể xóa tài khoản đang đăng nhập" });
     const archived = await service.deleteAccount(targetId, req.user.id);
+    refreshAccountSession(req, targetId);
+    if (archived.clan_id) emitTreeUpdated(req, archived.clan_id, { action: 'person_deleted', person_id: archived.person_id });
     return res.json({
       success: true,
       archived: true,

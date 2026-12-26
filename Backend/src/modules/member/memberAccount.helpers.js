@@ -1,6 +1,7 @@
+const { hasTimeZone } = require('../../shared/utils/isoCalendar');
 const db = require("../../config/db");
 const { isAdmin, isManager } = require("../../config/permissions");
-
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 /** Ghép họ + tên đệm + tên → display_name (khoảng trắng gọn) */
 const buildDisplayNameFromParts = (surname, middleName, firstName) => {
   const s = surname == null ? "" : String(surname).trim();
@@ -16,10 +17,9 @@ const fmtSqlDate = (d) => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
   const text = String(d).trim();
-  const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(text) && !hasTimeZone(text)) return text.slice(0, 10);
   const parsed = new Date(text);
-  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  if (!Number.isNaN(parsed.getTime())) return hasTimeZone(text) ? vietnamToday(parsed) : fmtSqlDate(parsed);
   return text.length >= 10 ? text.slice(0, 10) : text || null;
 };
 

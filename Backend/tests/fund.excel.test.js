@@ -97,3 +97,14 @@ test('lỗi ghi chi sau khi ghi thu phải rollback và trả kết nối', asyn
     assert.deepEqual(mock.find(/^(BEGIN|INSERT|COMMIT|ROLLBACK|RELEASE)/).map(c => c.sql.split(' ')[0]),
         ['BEGIN', 'INSERT', 'INSERT', 'ROLLBACK', 'RELEASE']);
 });
+
+test('khoản chi có ghi giờ được hiểu là giờ Việt Nam, chỉ có ngày thì giữ nguyên ngày', async () => {
+    const mock = setup();
+    const dates = ['2026-12-31 20:00:00', new Date('2026-12-31T20:00:00Z'), '2027-01-01T00:30', '2026-12-31', new Date('2026-12-31')];
+    const res = await importRows(dates.map(date => ({ ...expense, date })));
+    assert.equal(res.statusCode, 200);
+    // Thời điểm ghi bằng giây Unix nên không phụ thuộc múi giờ của máy chủ hay của phiên DB.
+    const at = iso => `FROM_UNIXTIME(${Date.parse(iso) / 1000})`;
+    const written = mock.find(/^INSERT INTO event_costs/)[0].params[0].map(row => row[2]?.toSqlString?.() ?? row[2]);
+    assert.deepEqual(written, [at('2026-12-31T13:00Z'), at('2026-12-31T13:00Z'), at('2026-12-31T17:30Z'), '2026-12-31', '2026-12-31']);
+});

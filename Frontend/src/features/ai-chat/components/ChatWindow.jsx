@@ -127,8 +127,7 @@ export default function ChatWindow({ context, contextLoading, contextError, onRe
     chat.sendMessage(trimmed, extra, retryId);
   };
   const handleCandidatePick = (candidate) => {
-    if (candidate.askName) handleSend(t("aiChat.askWho", { name: candidate.askName, lng: "vi" }));
-    else handleSend(t("aiChat.pickLabel", { label: getChoiceLabel(candidate, t) }), { clarificationChoice: candidate.id });
+    handleSend(t("aiChat.pickLabel", { label: getChoiceLabel(candidate, t) }), { clarificationChoice: candidate.id });
   };
   const handleTranscript = (transcript, errorMessage) => {
     if (errorMessage) chat.addAssistantNotice(errorMessage);
