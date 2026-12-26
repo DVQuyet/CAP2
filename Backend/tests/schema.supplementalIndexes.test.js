@@ -114,3 +114,29 @@ test('schema cũ thêm cột trước chỉ mục, giữ chỉ mục đã tạo 
     assert.deepEqual(new Set(simulate(tables)), new Set(expected));
     assert.deepEqual(simulate(tables), []);
 });
+
+test('chỉ mục mới không thừa: không là phần đầu của chỉ mục khác, không chứa cột chữ dài', () => {
+    const existing = {};
+    const types = {};
+    for (const name of listSchemaFiles(path.join(root, 'schema'))) {
+        for (const sql of read('schema', name)) {
+            const table = sql.match(/^CREATE TABLE IF NOT EXISTS `(\w+)`/)?.[1];
+            if (!table) continue;
+            existing[table] = [...sql.matchAll(/^\s*(?:UNIQUE |PRIMARY )?KEY (?:`(\w+)` )?\(([^)]+)\)/gm)]
+                .map(m => ({ name: m[1] || 'PRIMARY', columns: m[2].replace(/`/g, '').split(',') }));
+            types[table] = Object.fromEntries([...sql.matchAll(/^\s*`(\w+)` (\w+)/gm)].map(m => [m[1], m[2]]));
+        }
+    }
+    const added = Object.entries(indexes).map(([name, spec]) => {
+        const [, table, columns] = spec.match(/^(\w+) \((.+)\)$/);
+        return { name, table, columns: columns.split(', ') };
+    });
+    for (const { name, table, columns } of added) {
+        const others = [...existing[table], ...added.filter(item => item.table === table)].filter(item => item.name !== name);
+        assert.ok(others.length > 0, table);
+        for (const other of others) {
+            assert.notDeepEqual(columns, other.columns.slice(0, columns.length), `${name} thừa vì đã có ${other.name}`);
+        }
+        for (const column of columns) assert.match(types[table][column], /^(int|bigint|tinyint|date|timestamp|enum)$/, `${name}.${column}`);
+    }
+});
