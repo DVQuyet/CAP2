@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { askChatbot, clearChatbotHistory, getChatbotHistory, getChatbotSuggestions } from "../../../api/chatbotService";
-import { isNetworkError, normalizeSuggestions, prepareMessagesForRetry } from "../model/chatUx.js";
+import { describeChatError } from "../model/chatError.js";
+import { normalizeSuggestions, prepareMessagesForRetry } from "../model/chatUx.js";
 
 function makeLocalMessage(role, content, extra = {}) {
   return {
@@ -25,13 +26,12 @@ function mapHistoryItem(item) {
 
 function buildErrorMessage(error, messageText, extra, isOnline, t) {
   const data = error?.data || {};
-  const offline = isNetworkError(error, isOnline);
-  const content = data.answer || (offline ? t("aiChat.offlineErrorMessage") : error?.message || t("aiChat.errorFallback"));
-  return makeLocalMessage("assistant", content, {
+  const { kind, text } = describeChatError(error, { isOnline, t });
+  return makeLocalMessage("assistant", data.answer || text, {
     metadata: data,
     candidates: data.candidates || [],
     isError: !data.answer,
-    errorKind: offline ? "offline" : "server",
+    errorKind: kind,
     retryText: data.answer ? null : messageText,
     retryExtra: data.answer ? null : extra,
   });

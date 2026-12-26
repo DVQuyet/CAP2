@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 
 // Nút hành động trợ lý đề xuất (ví dụ "Thêm vào lịch"). Chỉ lưu khi người dùng bấm.
 export function AssistantAction({ action }) {
@@ -20,7 +21,7 @@ export function AssistantAction({ action }) {
       setState("done");
     } catch (actionError) {
       setState("idle");
-      setError(actionError?.message || t("aiChat.calendarFailed"));
+      setError(friendlyErrorMessage(actionError, t));
     }
   };
 
@@ -55,7 +56,7 @@ export function EventChangeCard({ confirm, cancel }) {
       setState("done");
     } catch (actionError) {
       setState("idle");
-      setError(actionError?.message || t("aiChat.eventFailed"));
+      setError(friendlyErrorMessage(actionError, t));
     }
   };
 
