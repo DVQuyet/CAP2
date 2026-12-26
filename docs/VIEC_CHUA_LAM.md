@@ -1525,3 +1525,27 @@ Còn mở:
 - `/api/member/chat` không còn giao diện nào gọi, chưa gỡ route và test.
 - Số phiên bản cây chưa tăng ở các đường ghi không qua `emitTreeUpdated` (duyệt/lưu trữ thành viên, gộp trùng, chuyển họ, lệnh ghi của trợ lý); chống ghi đè khi sửa người cần cột `people.updated_at` (migration).
 - Đăng nhập mạng xã hội: lần đầu gắn Google thì mật khẩu cũ bị vô hiệu cho MỌI tài khoản (chưa có cờ email đã xác minh); Facebook không tự gắn theo email. Chờ chủ dự án quyết có thêm cột `email_verified` không.
+
+## Lượt 26/12/2026 khuya – 10 nhánh `d2612c-f-*` đã gộp
+
+Đã làm trong lượt này (không còn mở): bỏ lệnh tạo/sửa bảng lúc chạy ở sự kiện quản lý, khóa sửa cây, đánh giá và lịch sử chat, thích và bình luận; `RUN_MIGRATIONS_ON_START` chạy cả file .sql; số phiên bản cây tăng ở các đường ghi của quản lý thành viên và hồ sơ tự sửa; lưu bố cục trả `revision`; GEDCOM chạm giới hạn trả `billing` + `over_by`; Sổ gia phả (giao diện và PDF) theo quy tắc còn sống/đã mất chung; tìm trên cây dời khung nhìn tới thẻ; `e2e npm test` dùng lại được LLM giả ở cổng 4010; bản in gập không đặt khối con trước tờ cha; PDF gập có mục lục bấm được; trợ lý hiểu "cháu dâu/cháu rể", "con nuôi/con riêng/cha mẹ nuôi của tôi", "Trong số đó ai còn sống?", "Còn anh trai cô ấy?".
+
+| Việc còn mở | Ghi chú |
+| --- | --- |
+| Chạy `database/migrations/2026_12_27_posts_indexes.sql` trên DB thật | Chỉ thêm 2 chỉ mục cho bảng `posts`; chờ chủ dự án duyệt. `2026_12_27_member_tree_edit_keys.sql` không đổi gì trên DB thật (bảng và cột đã có) |
+| Phiên hết hạn mở `/user/calendar` về trang chủ trên CI | CI chạy bản dev chứ không phải bản build (ghi chú cũ ở trên sai chỗ này); ở máy bài xanh cả dev lẫn build. Cần tải trace của lần CI đỏ. Bài vẫn `test.fixme` |
+| Nút "Thu gọn nhánh con": bài e2e vẫn `test.fixme` | Ở máy bấm được, chưa tái hiện; nghi bài rê chuột lúc cây còn tự canh khi mới mở |
+| Bản in gập cây rất lớn tốn thêm giấy | Sau khi buộc khối con đứng sau tờ cha: cây 2000 người, A4 chữ 10pt từ 45 lên 54 tờ. Muốn giảm phải đổi thứ tự xếp khối |
+| PDF có mục lục: chưa mở thử bằng Acrobat và Chrome | Mới kiểm cấu trúc bằng test |
+| Góc nhìn riêng trên cây: mới nhớ mức thu phóng | Chưa nhớ vị trí khung nhìn, chưa có nút "Về góc nhìn mặc định"; gập/mở nhánh làm mất mức đã nhớ |
+| Trang quản trị chưa theo dõi số phiên bản cây | Cần Backend trả `revision` ở đường tải cây của admin và `GET /api/tree-revision` nhận `clan_id` |
+| Số phiên bản cây ở các đường ghi còn lại | Gộp người trùng, nhập GEDCOM, lệnh ghi của trợ lý, duyệt nội dung: chưa soát |
+| Trợ lý: "con Yến", "thằng Bách"; lọc giới cho "vợ của con tôi", "chồng của em tôi"; "cháu dâu của ông Hòa" | Chưa làm |
+| Trợ lý: "cháu" đang hiểu rộng (cả cháu bên anh chị em, cháu họ) | "Vợ của cháu trai tôi" hỏi lại giữa nhiều người hơn trước; cần chủ dự án chốt |
+| Trợ lý: "con riêng của tôi" trả cả con riêng của vợ/chồng | Cần chốt có tách hai nghĩa không |
+| Trợ lý: câu nối có đại từ mà lượt trước có nhiều người hợp thì nay hỏi lại | Trước đây lấy người đứng đầu; đổi hành vi có chủ ý |
+| Schema kiểm đầu vào cho `/api/chatbot` | Chưa làm |
+| Form "Hồ sơ cần bổ sung": tiêu điểm vào ô còn thiếu, tiêu đề thẻ trình duyệt, hỏi trước khi đóng hồ sơ đang gõ dở | Đã viết, có test hàm thuần, chưa bấm thử trên trình duyệt |
+| `docs/API_LIST.md`, `docs/huong-dan/` | Chưa đối chiếu lại với mã |
+
+Các việc trên (trừ phần cần trình duyệt và phần chờ chốt) đã có đề cho Codex ở `CAP2-wt\codex-ke-hoach` (14 việc).
