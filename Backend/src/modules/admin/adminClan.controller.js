@@ -1,4 +1,5 @@
 const service = require('./adminClan.service');
+const { getTreeRevision } = require('../genealogy/treeRevision');
 const { AdminInputError } = require('./adminTransaction');
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
@@ -108,15 +109,14 @@ exports.deleteClan = async (req, res) => {
 /** Cây phả hệ + thông tin đầy đủ từng người (có account_id nếu có) */
 exports.getClanTree = async (req, res) => {
   try {
-    const clanId = Number(req.params.clanId);
-    const result = await service.loadClanTreeForAdmin(clanId);
+    const result = await service.loadClanTreeForAdmin(Number(req.params.clanId));
     if (result.error === "bad_id") {
       return res.status(400).json({ success: false, message: "clan_id không hợp lệ" });
     }
     if (result.error === "not_found") {
       return res.status(404).json({ success: false, message: "Không tìm thấy dòng họ" });
     }
-    return res.json({ success: true, ...result });
+    return res.json({ success: true, ...result, revision: getTreeRevision(result.clan.id) });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
     console.error("getClanTree:", e);
