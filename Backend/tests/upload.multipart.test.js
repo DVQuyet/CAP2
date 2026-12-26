@@ -133,7 +133,7 @@ function checkUploads() {
         const app = express();
         for (const field of ['image', 'file']) {
             app.post('/' + field, (req, res, next) => { req.user = { id: 41 }; next(); },
-                receiveMedia(field, 96), (req, res) => res.json({ mime: req.file.mimetype }));
+                receiveMedia(field, 96), (req, res) => res.json({ mime: req.file.mimetype, name: req.file.originalname }));
         }
         const s = await new Promise(resolve => { const listener = app.listen(0, '127.0.0.1', () => resolve(listener)); });
         const old = base;
@@ -151,7 +151,11 @@ function checkUploads() {
                 const avatar = await fetch(base + '/' + field, { method: 'POST', body: avatarForm(field, wav, 'a.wav') });
                 assert.equal(avatar.status, 400, 'ảnh đại diện phải là ảnh');
                 const ok = await post('a.png', png, 'text/html');
-                assert.deepEqual(await ok.json(), { mime: 'image/png' });
+                assert.deepEqual(await ok.json(), { mime: 'image/png', name: 'a.png' });
+                const named = async (name) => (await (await post(name, png, 'image/png')).json()).name;
+                assert.equal(await named('Ảnh giỗ cụ.png'), 'Ảnh giỗ cụ.png', 'giữ đúng chữ có dấu');
+                const long = await named('ệ'.repeat(300) + '.png');
+                assert.ok(long.length === 255 && long.endsWith('ệ.png'), 'tên dài cắt vừa cột, giữ đuôi');
             }
         } finally {
             base = old;
