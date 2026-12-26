@@ -182,9 +182,9 @@ async function extractGenealogyAI(user, input) {
     const parsed = raw ? parseModelJson(raw) : null;
     const result = normalizeGenealogyExtractResult(parsed || {}, inputSource);
     if (!raw) {
-        appendWarning(result, 'ai_model_unavailable', 'Chưa cấu hình GROQ_API_KEY hoặc AI tạm thời không phản hồi.', []);
+        appendWarning(result, 'ai_model_unavailable', 'AI gia phả tạm thời không phản hồi. Vui lòng thử lại sau.', []);
     } else if (!Array.isArray(parsed?.members)) {
-        appendWarning(result, 'ai_response_invalid', 'AI trả kết quả dở dang nên chưa trích xuất được. Vui lòng thử lại hoặc chia đoạn mô tả ngắn hơn.', []);
+        appendWarning(result, 'ai_response_invalid', 'Kết quả AI thiếu hoặc sai định dạng. Vui lòng thử lại hoặc chia đoạn mô tả ngắn hơn.', []);
     }
     return success(result);
 }

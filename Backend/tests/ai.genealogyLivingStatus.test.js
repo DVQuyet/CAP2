@@ -31,6 +31,10 @@ test('genealogy extraction preserves all three living statuses', async () => {
         [{ death_year: '1990' }, 0],
         [{ death_date: '1990-03-20' }, 0],
         [{ death_year: true, death_date: 'không rõ' }, null],
+        [{ death_date: '1990-02-30' }, null],
+        [{ is_living: [1], death_year: [1990], death_date: ['1990-03-20'] }, null],
+        [{ living_status: 'alive' }, 1],
+        [{ life_status: 'deceased' }, 0],
     ];
     reply = JSON.stringify({ members: entries.map(([member], i) => ({ full_name: `An ${i}`, ...member })) });
     const result = await extract();

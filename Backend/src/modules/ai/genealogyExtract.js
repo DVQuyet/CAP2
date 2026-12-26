@@ -30,18 +30,25 @@ function normalizeGender(value) {
 }
 
 function normalizeLivingStatus(value, deathYear, deathDate) {
-    const status = normalizeText(value)?.normalize('NFC').toLowerCase();
-    if (value === true || status === '1' || status === 'true' || status === 'còn sống') return 1;
-    if (value === false || value === 0 || status === '0' || status === 'false' || status === 'đã mất') return 0;
+    const status = ['string', 'number', 'boolean'].includes(typeof value) ? String(value).normalize('NFC').trim().toLowerCase() : '';
+    if (['1', 'true', 'living', 'alive', 'sống', 'song', 'còn sống', 'con song'].includes(status)) return 1;
+    if (['0', 'false', 'dead', 'deceased', 'lost', 'passed', 'passed away', 'mất', 'mat', 'đã mất', 'da mat'].includes(status)) return 0;
     return deathYear || deathDate ? 0 : null;
+}
+
+function normalizeDeathDate(value) {
+    const date = typeof value === 'string' ? validIsoDate(value) : null;
+    const timestamp = Date.parse(date);
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date ? date : null;
 }
 
 function normalizeGenealogyMember(member, index) {
     const temporaryId = normalizeText(member.temporary_id, 40) || normalizeText(member.id, 40) || `p${index}`;
-    const year = Number(normalizeText(member.death_year));
+    const year = ['string', 'number'].includes(typeof member.death_year) ? Number(member.death_year) : 0;
     const deathYear = Number.isInteger(year) && year > 0 && year <= 9999 ? year : null;
-    const deathDate = validIsoDate(member.death_date);
-    const isLiving = normalizeLivingStatus(member.is_living, deathYear, deathDate);
+    const deathDate = normalizeDeathDate(member.death_date);
+    const livingStatus = member.is_living ?? member.living_status ?? member.life_status ?? member.status;
+    const isLiving = normalizeLivingStatus(livingStatus, deathYear, deathDate);
     return {
         temporary_id: temporaryId,
         full_name: normalizeText(member.full_name || member.name, 255),
