@@ -78,11 +78,12 @@ trong danh sách giao dịch, khung hỏi nhanh ở trang chính. SQL mới đã
 | Việc | Công sức |
 | --- | --- |
 | Đăng nhập mạng xã hội không dùng `state` (P3). Phải làm cùng Frontend, vì `/auth/callback` vẫn nhận mã và token từ URL; cần thử với Google/Facebook thật | M |
-| `chatbot/viewerPerson.js` đọc `account_people` mà không kiểm người đó nay đã bị ẩn hoặc lưu trữ (phần `me` đã kiểm) | S |
-| `hiddenPeople.service.js`, `ensureArchivedMembersTable` lấy thêm kết nối trong lúc đang giữ một kết nối: hết pool thì chờ nhau | S |
+| ✅ `chatbot/viewerPerson.js` (nhánh `d2612c-be-an-toan`): liên kết `account_people` tới người đã lưu trữ hoặc bị ẩn với vai trò của tài khoản thì không dùng làm người hỏi, giống phần `me` | S |
+| ✅ `withoutHiddenPeople` và `ensureArchivedMembersTable` nhận kết nối người gọi đang giữ (`/api/me`, xóa kho lưu trữ, lưu trữ từ trang admin). Còn mở: `ensureAccountPeopleTable` và `listContextPeople` ở `me.repository.js` vẫn đi qua pool; bản `ensureArchivedMembersTable` riêng trong `auth.controller.js` chưa gộp | S |
 | Admin "xóa ảnh" ở thư viện xóa cả bài; admin xóa bài không báo realtime; sửa hoặc lưu trữ thành viên từ màn quản lý không phát `tree_updated` | S |
 | Admin đổi được mật khẩu và email của admin khác; `GET /api/admin/members` trả mọi cột của bảng `people` | S |
 | Email giao việc dùng đường dẫn tương đối nên bấm từ thư không mở được | S |
+| Soát quyền 26/12 (`private-usage`, duyệt lịch, đổi email): không thấy lỗ. Đã sửa: admin duyệt/từ chối lịch có nêu `clan_id` thì sự kiện phải thuộc họ đó. Còn mở: admin gọi `GET /api/calendar/events/pending` không nêu `clan_id` vẫn nhận danh sách của họ mặc định (`resolveClanIdFor`); muốn bắt buộc nêu họ thì phải sửa cùng Frontend | S |
 | Tên người bị ẩn còn hiện với thành viên trong sổ quỹ (`fundTransactions.repository.js`) | S |
 | Khoản chi không ghi ngày dùng giờ của máy Node, lệch khi khác múi giờ DB | S |
 
@@ -183,8 +184,8 @@ Giờ hẹn đã lưu trước đây là giờ Việt Nam do giao diện gửi, 
 
 | Việc | Cỡ |
 | --- | --- |
-| Tệp tải lên trước rồi mới tạo kỷ niệm: tạo bị từ chối vì hết hạn mức thì tệp nằm lại trong `media_files` (không gắn vào đâu, chỉ người tải và quản lý cùng họ mở được nếu biết id). Dọn bằng `scripts/media-orphans.js`, hoặc cho giao diện kiểm hạn mức trước khi tải | S |
-| Hai yêu cầu tạo cùng lúc có thể cùng lọt qua hạn mức (kiểm và ghi không nằm chung một khóa). Mức vượt tối đa một tệp mỗi yêu cầu chạy song song | S |
+| ✅ Tạo kỷ niệm riêng tư bị từ chối vì hạn mức thì xóa tệp vừa tải (`media/unusedUpload.js`): đúng người gọi, tải trong 1 giờ, chưa bảng nào trong `SOURCES` dùng. Tệp không đủ điều kiện vẫn nằm lại, dọn bằng `scripts/media-orphans.js`. Nơi dùng ngoài `SOURCES` (URL trong cột chữ của bảng khác) không được xét | S |
+| ✅ Hạn mức kiểm trong chính transaction ghi, sau `SELECT ... FOR UPDATE` trên dòng tài khoản (tạo và đổi sang riêng tư). Chưa thử trên TiDB thật với hai yêu cầu song song | S |
 | Kỷ niệm riêng tư không ai gỡ được ngoài chủ: admin cũng không xóa được từng kỷ niệm. Cần chốt cách xử lý khi tài khoản bị xóa hoặc có khiếu nại | Cần quyết |
 | Kỷ niệm "người được chọn" (`selected`): quản lý và admin vẫn đọc được vì phải duyệt. Quyết định 26/12 chỉ nói về riêng tư | Cần quyết |
 | Chưa thử trên trình duyệt và trên TiDB: mới chạy test đơn vị (SQL thật trên SQLite trong bộ nhớ) | S |

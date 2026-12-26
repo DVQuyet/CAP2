@@ -118,8 +118,8 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
 
 Chưa sửa:
 - **N.** Sự kiện socket không giới hạn lượt; mỗi `person_editing_start` là một truy vấn DB (`Backend/src/socket/realtimeServer.js`).
-  Phần token hết hạn mà socket vẫn mở thì nhánh tích hợp đã sửa (`sessionWatch.js`). Chưa có giới hạn riêng: `/api/member/reminders`, tạo lịch, báo đóng quỹ,
-  xuất PDF sổ gia phả. Phần người khác.
+  Phần token hết hạn mà socket vẫn mở thì nhánh tích hợp đã sửa (`sessionWatch.js`). `/api/member/reminders`, tạo lịch, báo đóng quỹ,
+  xuất PDF sổ gia phả đã có giới hạn theo tài khoản ở nhánh `d2612c-be-an-toan` (`middleware/actionRateLimit.js`). Sự kiện socket: phần người khác.
 - **P3.** `Backend/src/modules/auth/auth.routes.js:168,170`: đăng nhập mạng xã hội không dùng `state`; `Frontend/src/features/auth/pages/AuthCallback.jsx:39`
   còn nhận `token` thẳng từ URL. Người khác có thể khiến trình duyệt đăng nhập vào tài khoản của họ mà người dùng không biết.
   Chưa làm ở `d2612c-be-g`: phải sửa cùng Frontend và thử với Google/Facebook thật, chỉ thêm `state` ở backend thì đường `/auth/callback` vẫn hở.
