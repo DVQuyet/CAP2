@@ -2,9 +2,7 @@
     "limit": 400,
     "files": {
         "scripts/chatbot-e2e-check.js": 680,
-        "scripts/load-test-family-tree.js": 403,
         "src/modules/auth/auth.controller.js": 426,
-        "src/modules/auth/socialAuth.service.js": 410,
         "src/modules/billing/billing.controller.js": 569,
         "src/modules/chatbot/dataIntentHandlers.js": 594,
         "src/modules/chatbot/relationshipEngine.js": 765,
@@ -15,8 +13,6 @@
         "src/modules/genealogy/familyRelation.service.js": 540,
         "src/modules/invitations/invitation.controller.js": 422,
         "src/modules/payment/payment.controller.js": 718,
-        "src/modules/site-content/siteContent.service.js": 504,
-        "src/shared/validation/schemas.js": 499,
-        "tests/siteContent.test.js": 415
+        "src/shared/validation/schemas.js": 499
     }
 }
