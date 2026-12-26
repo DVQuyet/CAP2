@@ -9,6 +9,8 @@ const { resolveKinshipReference } = require('../kinshipReferenceService');
 const memberSearch = require('../memberSearchService');
 const relationshipEngine = require('../relationshipEngine');
 const { plainLower } = require('../text/vietnameseText');
+const { addDays } = require('../../../shared/utils/isoCalendar');
+const { vietnamToday } = require('../../../shared/utils/vietnamDate');
 
 const formatIsoVN = (iso) => {
     const match = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -28,11 +30,12 @@ function personEventDate(person, type, now = new Date()) {
     }
     const parts = dateParts(person.birth_date);
     if (!parts || (person.birth_date_precision && person.birth_date_precision !== 'exact')) return null;
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const today = vietnamToday(now);
+    const year = Number(today.slice(0, 4));
     const { sameDayInYear } = require('../../calendar/calendarRecurrence');
     const base = `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
-    const thisYear = sameDayInYear(base, now.getFullYear());
-    return { date: thisYear >= today ? thisYear : sameDayInYear(base, now.getFullYear() + 1), lunarText: null };
+    const thisYear = sameDayInYear(base, year);
+    return { date: thisYear >= today ? thisYear : sameDayInYear(base, year + 1), lunarText: null };
 }
 
 // Tìm người được nhắc trong câu lệnh sự kiện ("giỗ ông nội", "sinh nhật chú út", "giỗ cụ Đinh Văn A") bằng cùng cơ chế
@@ -139,7 +142,6 @@ async function buildEventDraftPayload(message, ctx = null) {
 }
 
 const stripAccents = plainLower;
-const isoOfDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 // Sửa/xóa sự kiện qua chat: chỉ dựng thẻ xác nhận ("Xác nhận"/"Hủy"); việc ghi do giao diện gọi API lịch bằng token của chính người dùng.
 // Chỉ đụng tới sự kiện do chính tài khoản này tạo (kể cả quản lý/admin); sự kiện người khác tạo bị từ chối.
@@ -163,9 +165,8 @@ async function buildEventEditPayload(message, ctx) {
 
     const { hasPersonLinkColumns } = require('../../calendar/calendar.controller');
     const linked = await hasPersonLinkColumns();
-    const now = new Date();
-    const today = isoOfDate(now);
-    const sinceIso = isoOfDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30));
+    const today = vietnamToday();
+    const sinceIso = addDays(today, -30);
     const visible = await queryOptional(
         `SELECT * FROM calendar_events WHERE clan_id = ? AND (visibility = 'global' OR creator_account_id = ?) AND (event_date >= ?${linked ? ' OR repeat_yearly = 1' : ''}) ORDER BY event_date ASC LIMIT 200`,
         [ctx.clanId, ctx.accountId, sinceIso]

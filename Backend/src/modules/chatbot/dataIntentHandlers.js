@@ -9,7 +9,7 @@ const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const { loadVisiblePeople, visiblePersonIds, generationStats, branchCount: countBranches, extremeLiving } = require('./visiblePeople');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
-const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts } = require('./chatbotFormat');
+const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts, isoDate } = require('./chatbotFormat');
 
 function firstEntity(plan) {
     if (Array.isArray(plan?.entities)) return plan.entities.find(Boolean) || null;
@@ -19,15 +19,9 @@ function firstEntity(plan) {
     return null;
 }
 
-function formatDateOnly(value) {
-    if (!value) return null;
-    if (value instanceof Date && !Number.isNaN(value.getTime())) {
-        // mysql2 trả cột DATE là nửa đêm giờ địa phương; toISOString() sẽ lùi 1 ngày ở múi giờ +7.
-        const pad = (number) => String(number).padStart(2, '0');
-        return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-    }
-    return String(value).slice(0, 10);
-}
+// Cột DATE đọc từ DB là một ngày trên lịch (mysql2 trả nửa đêm giờ máy chủ), không phải một thời điểm: isoDate đọc đúng ngày đó
+// ở mọi múi giờ, không đổi sang giờ Việt Nam.
+const formatDateOnly = (value) => isoDate(value) || null;
 
 function formatPersonSummary(person = {}) {
     const details = [
