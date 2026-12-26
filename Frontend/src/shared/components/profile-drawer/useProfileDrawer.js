@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../../../services/api";
 import { uploadImage } from "../../../api/mediaUpload";
-import { getStoredUser } from "../../utils/auth";
+import { getStoredUser, persistAuthSession } from "../../utils/auth";
+import { ensureMediaToken } from "../../../services/mediaToken";
+import { isEmailChange, profileUpdateBody, emailChangeErrorMessage } from "../../utils/profileEmailChange.js";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 import { withMediaAccess } from "../../utils/media";
 import { buildDrawerForms } from "../../utils/profileDrawerForms.js";
@@ -91,7 +93,7 @@ function useProfileData(open, setCurrentUser, setMessage, resetAvatar, setConten
   };
 }
 
-function useSaveBasicInfo({ profile, basicForm, setProfile, setCurrentUser, loadProfile, setMessage, t }) {
+function useSaveBasicInfo({ profile, basicForm, setBasicForm, setProfile, setCurrentUser, loadProfile, setMessage, t }) {
   const [savingBasic, setSavingBasic] = useState(false);
 
   const saveBasicInfo = useCallback(async () => {
@@ -110,33 +112,38 @@ function useSaveBasicInfo({ profile, basicForm, setProfile, setCurrentUser, load
       return;
     }
 
+    // Đổi email đăng nhập thì máy chủ đòi mật khẩu hiện tại.
+    const changingEmail = isEmailChange(profile.email, basicForm.email);
+    if (changingEmail && !basicForm.current_password) {
+      setMessage(t("shared.profile.emailChange.passwordRequired"));
+      return;
+    }
+
     setSavingBasic(true);
 
     try {
       const data = await apiRequest("/api/member/profile", {
         method: "PUT",
-        body: JSON.stringify({
-          display_name: basicForm.display_name,
-          email: basicForm.email,
-          surname: basicForm.surname,
-          middle_name: basicForm.middle_name,
-          first_name: basicForm.first_name,
-          hometown: basicForm.hometown,
-          generation,
-        }),
+        body: JSON.stringify(profileUpdateBody(basicForm, generation, changingEmail)),
       });
 
+      // Đổi email xong máy chủ thu hồi token cũ và trả token mới: lưu trước khi gọi tiếp.
+      if (data?.token) {
+        persistAuthSession({ token: data.token });
+        await ensureMediaToken();
+      }
       syncStoredUser(data.profile, setCurrentUser);
       setProfile((prev) => ({ ...prev, ...(data.profile || {}) }));
-      setMessage(t("shared.profile.basicSaved"));
+      setBasicForm((prev) => ({ ...prev, current_password: "" }));
+      setMessage(t(changingEmail ? "shared.profile.emailChange.saved" : "shared.profile.basicSaved"));
 
       loadProfile();
     } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
+      setMessage(emailChangeErrorMessage(error, t) || friendlyErrorMessage(error, t));
     } finally {
       setSavingBasic(false);
     }
-  }, [profile.person_id, basicForm, setCurrentUser, setProfile, setMessage, loadProfile, t]);
+  }, [profile.person_id, profile.email, basicForm, setBasicForm, setCurrentUser, setProfile, setMessage, loadProfile, t]);
 
   return { savingBasic, saveBasicInfo };
 }
@@ -264,7 +271,7 @@ export default function useProfileDrawer({ open, onClose, currentUser, setCurren
     setContentForm((prev) => ({ ...prev, [name]: value }));
   }, []);
 
-  const basic = useSaveBasicInfo({ profile, basicForm, setProfile, setCurrentUser, loadProfile, setMessage, t });
+  const basic = useSaveBasicInfo({ profile, basicForm, setBasicForm, setProfile, setCurrentUser, loadProfile, setMessage, t });
   const content = useSubmitProfileContent({
     profile, contentForm, setContentForm, setProfile, avatar, setMessage, loadProfile, t,
   });

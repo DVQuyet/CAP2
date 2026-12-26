@@ -831,6 +831,13 @@
       "changePassword": "Đổi mật khẩu",
       "changePasswordHelp": "Mật khẩu mới sẽ được mã hóa và lưu lại trong database.",
       "currentPassword": "Mật khẩu hiện tại",
+      "emailChange": {
+        "passwordLabel": "Mật khẩu hiện tại (cần để đổi email)",
+        "passwordRequired": "Vui lòng nhập mật khẩu hiện tại để đổi email.",
+        "passwordIncorrect": "Mật khẩu hiện tại không đúng. Nếu bạn chỉ đăng nhập bằng Google/Facebook, hãy dùng “Quên mật khẩu” để đặt mật khẩu trước.",
+        "emailInvalid": "Email không hợp lệ. Email chỉ gồm chữ không dấu, số và các ký tự như . _ - @",
+        "saved": "Đã đổi email đăng nhập. Các thiết bị khác đã bị đăng xuất."
+      },
       "newPassword": "Mật khẩu mới",
       "confirmPassword": "Xác nhận mật khẩu mới",
       "changingPassword": "Đang đổi...",

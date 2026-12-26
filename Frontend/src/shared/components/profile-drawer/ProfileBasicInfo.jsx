@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import HometownInput from "../HometownInput";
+import ProfileEmailFields from "./ProfileEmailFields";
 
 function ProfileNameFields({ t, basicForm, setBasicForm, updateBasicField }) {
   const handleFullNameChange = useCallback((event) => {
@@ -75,7 +76,7 @@ function ProfileNameFields({ t, basicForm, setBasicForm, updateBasicField }) {
   );
 }
 
-export default function ProfileBasicInfo({ t, basicForm, setBasicForm, loading, savingBasic, saveBasicInfo }) {
+export default function ProfileBasicInfo({ t, basicForm, setBasicForm, savedEmail, loading, savingBasic, saveBasicInfo }) {
   const updateBasicField = useCallback((event) => {
     const { name, value } = event.target;
     setBasicForm((prev) => ({ ...prev, [name]: value }));
@@ -96,16 +97,7 @@ export default function ProfileBasicInfo({ t, basicForm, setBasicForm, loading, 
           t={t} basicForm={basicForm} setBasicForm={setBasicForm} updateBasicField={updateBasicField}
         />
 
-        <label>
-          <span>{t("auth.login.emailPlaceholder")}</span>
-          <input
-            name="email"
-            type="email"
-            value={basicForm.email}
-            onChange={updateBasicField}
-            placeholder="email@example.com"
-          />
-        </label>
+        <ProfileEmailFields t={t} basicForm={basicForm} savedEmail={savedEmail} updateBasicField={updateBasicField} />
 
         <label>
           <span>{t("common.hometown")}</span>
