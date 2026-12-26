@@ -8,7 +8,7 @@
         "src/modules/auth/socialAuth.service.js": 410,
         "src/modules/billing/billing.controller.js": 569,
         "src/modules/calendar/calendar.controller.js": 991,
-        "src/modules/chatbot/dataIntentHandlers.js": 615,
+        "src/modules/chatbot/dataIntentHandlers.js": 594,
         "src/modules/chatbot/relationshipEngine.js": 765,
         "src/modules/fund/fund.controller.js": 915,
         "src/modules/genealogy/core/kinshipGraph.js": 434,
