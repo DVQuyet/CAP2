@@ -55,3 +55,49 @@ test('quản lý vẫn xóa được thành viên thường và người chưa c
         assert.equal(fake.find(/^INSERT INTO archived_members/)[0].params[0], target ? 9 : -5);
     }
 });
+
+// Trạng thái tài khoản được nhớ đệm và socket chỉ kiểm lúc kết nối: khóa/đổi vai trò phải xóa cả hai.
+const auth = require('../src/middleware/authMiddleware');
+const jwt = require('jsonwebtoken');
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+
+for (const [name, handler, roleId, body] of [
+    ['quản lý xóa khỏi cây', tree.deleteTreePerson, 2, {}],
+    ['admin xóa thành viên', admin.deleteMember, 1, {}],
+    ['admin xóa tài khoản', admin.deleteAccount, 1, {}],
+    ['đổi vai trò từ form sửa người', tree.updateTreePerson, 1, { role_id: 2 }],
+]) {
+    test(`${name}: phiên đang mở của người đó mất quyền ngay`, async () => {
+        auth.invalidateAccountCache();
+        let archived = false;
+        let role = 3;
+        const base = database({ id: 9, role_id: 3 });
+        const inner = require('../src/config/db').query;
+        const query = async (sql, params) => {
+            if (/^\s*INSERT INTO archived_members/.test(sql)) archived = true;
+            if (/^\s*UPDATE accounts SET role_id/.test(sql)) role = params[0];
+            if (/FROM archived_members WHERE/.test(sql)) return [archived ? [{ id: 1 }] : []];
+            if (/FROM accounts WHERE id = \?/.test(sql)) return [[{ id: 9, person_id: 5, email: 'x@example.test', role_id: role, status: 'active' }]];
+            return inner(sql, params);
+        };
+        const db = require('../src/config/db');
+        const { getConnection } = db;
+        db.query = query;
+        db.getConnection = async () => ({ ...(await getConnection()), query });
+        const probe = async () => {
+            const req = { headers: { authorization: `Bearer ${jwt.sign({ id: 9 }, process.env.JWT_SECRET)}` } };
+            const res = mockRes();
+            let passed = false;
+            await auth.verifyToken(req, res, () => { passed = true; });
+            return passed ? req.user.role_id : res.statusCode;
+        };
+        assert.equal(await probe(), 3);
+        const req = request(roleId, body);
+        if (handler === admin.deleteAccount) req.params.id = '9';
+        const res = await call(handler, req);
+        assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+        assert.equal(await probe(), body.role_id || 403);
+        assert.deepEqual(req.disconnected, [9]);
+        assert.ok(base.calls.length > 0);
+    });
+}

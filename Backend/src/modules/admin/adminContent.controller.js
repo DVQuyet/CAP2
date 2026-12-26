@@ -1,3 +1,4 @@
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const service = require('./adminContent.service');
 
 /** Quản lý Thành viên (People + Accounts) */
@@ -35,6 +36,7 @@ exports.deleteMember = async (req, res) => {
       reason: "Admin chuyển thành viên vào kho lưu trữ từ màn hình quản lý phả hệ",
     });
     if (!archived.ok) return res.status(archived.status).json({ success: false, message: archived.message });
+    refreshAccountSession(req, archived.account_id);
     return res.json({
       success: true,
       archived: true,

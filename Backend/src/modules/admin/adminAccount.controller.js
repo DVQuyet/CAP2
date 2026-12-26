@@ -1,5 +1,4 @@
-const { invalidateAccountCache } = require('../../middleware/authMiddleware');
-const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const service = require('./adminAccount.service');
 const { AdminInputError } = require('./adminTransaction');
 
@@ -51,11 +50,7 @@ exports.updateAccountAccess = async (req, res) => {
   try {
     if (!Number.isFinite(targetId)) return res.status(400).json({ success: false, message: "account_id không hợp lệ" });
     const securityChanged = await service.updateAccountAccess(targetId, selfId, req.body || {});
-    if (securityChanged) {
-      // Sau commit mới xóa cache/ngắt socket, để lần kết nối lại đọc đúng trạng thái đã lưu.
-      invalidateAccountCache(targetId);
-      disconnectAccountSockets(req, targetId);
-    }
+    if (securityChanged) refreshAccountSession(req, targetId);
     return res.json({ success: true, message: "Đã cập nhật tài khoản" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
@@ -72,6 +67,7 @@ exports.deleteAccount = async (req, res) => {
     if (!Number.isFinite(targetId)) return res.status(400).json({ success: false, message: "account_id không hợp lệ" });
     if (targetId === selfId) return res.status(400).json({ success: false, message: "Không thể xóa tài khoản đang đăng nhập" });
     const archived = await service.deleteAccount(targetId, req.user.id);
+    refreshAccountSession(req, targetId);
     return res.json({
       success: true,
       archived: true,

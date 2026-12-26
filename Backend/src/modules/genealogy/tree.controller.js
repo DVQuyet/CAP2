@@ -7,6 +7,7 @@ const people = require('./treePerson.service');
 const { linkRelations, previewRelations, createFamily, updateFamily, addFamilyChild } = require('./treeRelations.controller');
 const { updatePersonPosition, saveTreeLayout, saveTreeLayoutBatch } = require('./treeLayout.controller');
 const { getMediaUrlById } = require('../../shared/utils/media');
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 
 function inputError(res, error) {
@@ -85,9 +86,10 @@ const updateTreePerson = async (req, res) => {
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
 
-        const { updated, nextClanId, relationResult } = await people.update(
+        const { updated, nextClanId, relationResult, roleChangedAccountId } = await people.update(
             personId, req.body || {}, req.user, permission.scope, id => getMediaUrlById(req, id)
         );
+        refreshAccountSession(req, roleChangedAccountId);
         emitTreeUpdated(req, nextClanId, {
             action: 'person_updated',
             person_id: personId,
@@ -124,7 +126,8 @@ const deleteTreePerson = async (req, res) => {
         }
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const clanId = await people.archive(personId, req.user);
+        const { clanId, accountId } = await people.archive(personId, req.user);
+        refreshAccountSession(req, accountId);
 
         emitTreeUpdated(req, clanId, {
             action: 'person_deleted',

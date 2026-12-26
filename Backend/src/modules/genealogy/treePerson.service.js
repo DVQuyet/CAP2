@@ -266,7 +266,10 @@ async function update(personId, body, user, scope, mediaUrl) {
         }
         return result;
     });
-    return { updated: await repo.updatedPerson(personId), nextClanId: person.clan_id, relationResult };
+    return {
+        updated: await repo.updatedPerson(personId), nextClanId: person.clan_id, relationResult,
+        roleChangedAccountId: account?.accountId || null,
+    };
 }
 
 // Lưu trữ một người là khóa luôn tài khoản của họ, nên cùng giới hạn với màn hình quản lý thành viên.
@@ -287,7 +290,7 @@ async function archive(personId, user) {
     const { ensureArchivedMembersTable } = require('../manager/archive.service');
     await ensureArchivedMembersTable();
     await repo.saveArchive(person, personId, account, user.id);
-    return person.clan_id || null;
+    return { clanId: person.clan_id || null, accountId: account?.id || null };
 }
 
 module.exports = { create, update, archive };
