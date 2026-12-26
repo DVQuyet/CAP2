@@ -61,6 +61,8 @@ test.before(async () => {
 
 test.after(async () => {
     if (server) await server.stop();
+    // Tài khoản của memberB bị xóa khi lưu trữ nên cleanupAll không còn thấy id: dọn riêng thông báo duyệt bài của người này.
+    if (ctx.memberB) await db.query('DELETE FROM notifications WHERE receiver_account_id = ?', [ctx.memberB.id]);
     await cleanupAll();
     await db.end();
 });
