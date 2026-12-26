@@ -29,12 +29,15 @@ function occupy(page, rect) {
 
 // items: [{ width, height }] theo thứ tự muốn đọc; mỗi hình vào tờ sớm nhất còn chỗ, nhưng không lùi quá lookBack tờ
 // so với tờ mới nhất để thứ tự đọc không xáo trộn. firstTop: phần đầu tờ thứ nhất chừa cho tiêu đề.
+// after: after[i] là chỉ số của hình đứng trước mà hình i không được nằm ở tờ sớm hơn (bỏ trống hoặc -1 = tự do).
 // Trả { pages, spots }: số tờ và [{ page, x, y }] cùng thứ tự với items.
-export function packRects(items, { width, height, gap = 0, firstTop = 0, lookBack = Infinity }) {
+export function packRects(items, { width, height, gap = 0, firstTop = 0, lookBack = Infinity, after = null }) {
   const pages = [];
-  const spots = items.map((item) => {
+  const spots = [];
+  items.forEach((item, at) => {
     const size = { width: Math.min(item.width, width), height: Math.min(item.height, height) };
-    for (let index = Math.max(0, pages.length - 1 - lookBack); ; index += 1) {
+    const floor = spots[after?.[at]]?.page || 0;
+    for (let index = Math.max(floor, pages.length - 1 - lookBack); ; index += 1) {
       if (!pages[index]) {
         const top = index ? 0 : firstTop;
         pages.push({ free: [{ x: 0, y: top, width: width + gap, height: height + gap - top }] });
@@ -42,7 +45,8 @@ export function packRects(items, { width, height, gap = 0, firstTop = 0, lookBac
       const spot = findSpot(pages[index], { width: size.width + gap, height: size.height + gap });
       if (spot) {
         occupy(pages[index], { x: spot.x, y: spot.y, width: size.width + gap, height: size.height + gap });
-        return { page: index, x: spot.x, y: spot.y };
+        spots.push({ page: index, x: spot.x, y: spot.y });
+        return;
       }
     }
   });

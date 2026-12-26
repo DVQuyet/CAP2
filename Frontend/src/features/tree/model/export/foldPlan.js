@@ -100,6 +100,17 @@ function splitBlocks(source, ctx, limit, splitGeneration) {
   return [...blocks, ...looseBoxes(loose, cards, limit).map((box) => ({ item: null, box, loose: true }))];
 }
 
+// Với mỗi khối: chỉ số của khối chứa thẻ "xem khối" trỏ tới nó (-1 = khối gốc, không ai trỏ tới).
+function sourceIndexes(blocks) {
+  const holder = new Map();
+  const visit = (box, index) => {
+    if (box.card?.kind === CARD_KIND.STUB) holder.set(box.card.person.id, index);
+    box.parts.forEach((part) => visit(part.box, index));
+  };
+  blocks.forEach((block, index) => visit(block.box, index));
+  return blocks.map((block) => (block.item ? holder.get(block.item.person.id) ?? -1 : -1));
+}
+
 const panelSize = ({ box }) => ({ width: Math.max(PANEL.minWidth, box.width + PANEL.pad * 2), height: box.height + PANEL.pad * 2 + PANEL.head });
 
 function planAt(source, ctx, { area, scale, titleHeight, share, splitGeneration }) {
@@ -113,7 +124,9 @@ function planAt(source, ctx, { area, scale, titleHeight, share, splitGeneration 
   const shrink = Math.max(1, ...sizes.map((size) => Math.max(size.width / sheet.width, size.height / (sheet.height - firstTop))));
   if (shrink > 1.0001) return planAt(source, ctx, { area, scale: scale / (shrink * 1.01), titleHeight, share, splitGeneration });
   // Lấp chỗ trống của tờ liền trước là đủ thì không đưa khối của đời sau lên các tờ đầu.
-  const [near, anywhere] = [1, Infinity].map((lookBack) => packRects(sizes, { ...sheet, gap: PANEL.gap, firstTop, lookBack }));
+  // Khối tách ra không lùi về tờ đứng trước khối trỏ tới nó: người đọc chỉ lật tới, không lật ngược.
+  const after = sourceIndexes(blocks);
+  const [near, anywhere] = [1, Infinity].map((lookBack) => packRects(sizes, { ...sheet, gap: PANEL.gap, firstTop, lookBack, after }));
   const { pages, spots } = near.pages <= anywhere.pages ? near : anywhere;
   return { blocks: blocks.map((block, index) => ({ ...block, ...sizes[index], ...spots[index] })), pages, scale, share, cost: pages + blocks.length * BLOCK_COST };
 }
