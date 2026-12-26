@@ -56,4 +56,13 @@ function correctPending(change, pending, options) {
     return reviseLookup(change, { lastQuestion: pending.message, lastFocusText: pending.subject });
 }
 
-module.exports = { correction, correctQuestion, correctPending };
+// Chỉ mở lại danh sách khi người dùng sửa lựa chọn ngay sau câu trả lời, không dùng cho số rời.
+function retryChoice(message, memory) {
+    const pending = memory?.lastLookupChoice;
+    if (!pending || pending.message !== memory.lastQuestion) return null;
+    const change = correction(message);
+    if (!change || (change.next && !CHOICE.match(change.next) && !/^\d{1,4}$/.test(change.next))) return null;
+    return pending;
+}
+
+module.exports = { correction, correctQuestion, correctPending, retryChoice };

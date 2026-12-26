@@ -90,3 +90,26 @@ test('Hỏi lại sau khi phủ định vẫn phân biệt được hai người
     const { body } = await ask('Không phải người thứ hai', session);
     assert.match(body.answer, /1\. Đinh Văn Hùng .*1960.*\n2\. Đinh Văn Hùng .*1965/);
 });
+
+for (const [i, reply] of ['Tôi chọn nhầm, ý tôi là người thứ hai', 'Không phải số 1 mà là số 2',
+    'Ý tôi là người sinh 1965', 'Không phải 1960, mà là 1965', 'y toi la so 2'].entries()) {
+    test('Đổi lựa chọn sau khi đã nhận đáp án: ' + reply, () =>
+        dialogue('retry-choice-' + i, [wife, both], ['1', first], [reply, second],
+            ['Mẹ của Đinh Văn Hùng là ai?', /Lê Thị Cúc/]));
+}
+
+test('Cho chọn lại nhiều lần theo đúng thứ tự cũ', () =>
+    dialogue('retry-twice', [wife, both], ['1', first], ['Ý tôi là số 2', second], ['Ý mình là số 1', first]));
+
+test('Không rõ chọn lại ai thì hỏi lại, không đoán người còn lại', () =>
+    dialogue('retry-rejected', [wife, both], ['1', first], ['Không phải người đó', /Ý bạn là người nào/], ['2', second]));
+
+test('Số mới ngoài danh sách vẫn cho chọn lại', () =>
+    dialogue('retry-missing', [wife, both], ['1', first], ['Ý tôi là số 3', /Ý bạn là người nào/], ['2', second]));
+
+test('Không tái dùng thứ tự khi câu hỏi đã chuyển sang người khác', async () => {
+    const session = 'retry-expired';
+    await dialogue(session, [wife, both], ['1', first], father);
+    const { body } = await ask('Ý tôi là số 2', session);
+    assert.doesNotMatch(body.answer, /Đinh Văn Hùng/);
+});

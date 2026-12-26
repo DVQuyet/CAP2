@@ -101,14 +101,14 @@ async function resolveQuestion(context, message, memory) {
     const { res, body, normalized, clanId, currentMemberId, memorySessionId, turn } = context;
     // Đang hỏi lại (trùng tên, từ mơ hồ, thứ bậc Nam/Bắc): nhận lựa chọn (chip, "1", "người thứ hai", "sinh 1965", chữ có dấu).
     const resolution = await resolvePendingClarification({
-        turn, message, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
+        turn, message, memory, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
     });
     if (resolution.clarification) return { response: await narrowedResponse(res, resolution) };
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
     if (resolution.restarted) message = resolution.message;
     memory = await visibleMemory(memory, { clanId, currentMemberId });
     const corrected = !resolution.option && !resolution.restarted && correctQuestion(message, memory);
-    const remembered = resolution.option || corrected ? null : rememberedPersonFor(memorySessionId, message);
+    const remembered = resolution.option || resolution.restarted || corrected ? null : rememberedPersonFor(memorySessionId, message);
     if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
     else if (memory) {

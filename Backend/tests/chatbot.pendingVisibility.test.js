@@ -81,3 +81,15 @@ test('đại từ: người nay bị ẩn không được nêu lại làm lựa 
         assert.doesNotMatch(JSON.stringify(await ask(question, 'dai-tu')), /Lê Thị Cúc/, question);
     }
 });
+
+test('chọn lại sau khi đã trả lời phải kiểm tra quyền trước khi dùng thứ tự cũ', async () => {
+    const session = 'doi-lai-quyen';
+    const first = await ask('Chồng của Cúc là ai?', session);
+    const hidden = first.clarification.options.findIndex((item) => item.label === 'Lê Thị Cúc');
+    assert.ok(hidden >= 0);
+    assert.match((await ask('Phạm Thị Cúc', session)).answer, /Bùi Văn Sáu/);
+    change({ secret: 'managers' });
+    const next = await ask('Ý tôi là số ' + (hidden + 1), session);
+    assert.doesNotMatch(JSON.stringify(next), /Lê Thị Cúc/);
+    assert.match(next.answer, /Trần Thị Cúc[\s\S]*Bạn muốn hỏi/);
+});

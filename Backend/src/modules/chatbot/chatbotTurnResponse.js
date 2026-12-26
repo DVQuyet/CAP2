@@ -155,6 +155,7 @@ async function rememberAnswer(context, message, parsed, responsePayload) {
     updateConversationMemory(memorySessionId, {
         lastQuestion: message,
         lastFocusText: focusText,
+        lastLookupChoice: subject && !turnInfo.pending ? res.locals.chatbotTurn.lookupChoice || null : null,
         lastSubject: subject,
         lastAnswerPeople: answerPeople,
         ...listToRemember(responsePayload.intent, parsed.entities, answerPeople),
