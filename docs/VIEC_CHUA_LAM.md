@@ -6,15 +6,27 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – phần hỏi quan hệ và hồ sơ của trợ lý (nhánh `d2612-chat-4`)
+
+Đã làm: `pathPeople` cho mọi câu có đường quan hệ (`relationPathDetails.js`), câu giải thích "Gọi là ... vì ..." (`kinshipReason.js`);
+"X là ai" khớp nhiều người thì hỏi lại kèm `candidates` (`personInfoTarget.js`); 429 có `retryAfterSec` và `Retry-After`;
+"những ai mệnh Kim", "ai cùng mệnh với tôi", "hồ sơ của tôi còn thiếu gì", "ai chưa có cha mẹ", "vì sao tôi gọi X là chú";
+ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `treeFocusParams` nằm ở `shared/utils`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Tra tên gần đúng bỏ qua họ khác hẳn: hỏi "Đỗ Thị Hóa" mà gia phả chỉ có "Ngô Thị Hoa" thì trả luôn Ngô Thị Hoa, không nói là tên gần giống (có từ trước) | S |
+| "Vợ của ông Tổ là gì của Trần Văn Quản?" (người thứ nhất là một cụm quan hệ, người thứ hai là tên) chưa hiểu, báo không tìm thấy | S |
+| "Ai chưa có con?" đi tìm người tên "Ai chưa" (có từ trước) | S |
+| Hàng nút tên người dưới câu trả lời danh sách: hai người trùng hệt họ tên thì hai nút giống nhau (chữ trong câu đã có năm sinh) | S |
+| "Hồ sơ của tôi còn thiếu gì" chỉ nêu tên trang Hồ sơ cá nhân, chưa có nút mở trang | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Backend: trả `pathPeople: [{ id, name }]` ở `answerViewerKinshipChain` và nhánh "tôi và X" của `handleCompareRelationship` (đang thiếu `evidence`), để thẻ người ở giữa đường có tên | S |
-| Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
-| Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
 | Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)

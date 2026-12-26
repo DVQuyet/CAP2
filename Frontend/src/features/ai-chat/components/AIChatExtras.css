@@ -254,7 +254,7 @@
   }
 
   .ai-relationship-head,
-  .ai-relationship-reason {
+  .ai-relationship-card p.ai-relationship-reason {
     margin-inline: 12px;
   }
 

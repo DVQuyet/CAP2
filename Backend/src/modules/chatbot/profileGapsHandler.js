@@ -47,7 +47,10 @@ const byGeneration = (left, right) => (Number(left.generation) || 999) - (Number
 
 function namesOf(people) {
     const rest = people.length - MAX_LISTED;
-    const names = people.slice(0, MAX_LISTED).map((person) => `${personName(person)}${person.generation ? ` (đời ${person.generation})` : ''}`);
+    const names = people.slice(0, MAX_LISTED).map((person) => {
+        const notes = [person.generation ? `đời ${person.generation}` : null, birthYearOf(person) ? `sinh ${birthYearOf(person)}` : null].filter(Boolean);
+        return `${personName(person)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+    });
     return `${names.join(', ')}${rest > 0 ? ` và ${rest} người khác` : ''}`;
 }
 

@@ -27,13 +27,13 @@ async function handleKinshipWhy(ctx) {
         return { ...base, answer: `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy đường quan hệ giữa bạn và ${name} nên không giải thích được cách gọi này.`, confidence: 0.35, people: peopleRefs([person]) };
     }
     const label = relation.relationshipLabel;
-    const why = kinshipReason({ graph, pathNodes: relation.pathNodes, viewerId: currentMemberId }) || explanationService.explainRelationship(relation);
+    const reason = kinshipReason({ graph, pathNodes: relation.pathNodes, viewerId: currentMemberId });
     const { term, termKeys } = parsed.entities;
     const differs = relation.relationshipPath.length > 0 && !isRightTerm(graph, currentMemberId, person, termKeys);
     const called = termKeys.length === 1 && !hasVietnameseDiacritics(term) ? termKeys[0] : term;
     return {
         ...base,
-        answer: differs ? `Theo gia phả, ${name} là ${label} của bạn chứ không phải "${called}" (cách gọi có thể khác theo vùng miền). ${why}` : why,
+        answer: differs ? `Theo gia phả, ${name} là ${label} của bạn chứ không phải "${called}" (cách gọi có thể khác theo vùng miền).${reason ? ` ${reason}` : ''}` : reason || explanationService.explainRelationship(relation),
         confidence: parsed.confidence || 0.86,
         relationshipPath: relation.relationshipPath,
         pathNodes: relation.pathNodes,

@@ -34,7 +34,7 @@
 }
 
 /* Vì sao gọi như vậy: câu phụ dưới tên quan hệ. */
-.ai-relationship-reason {
+.ai-relationship-card p.ai-relationship-reason {
   margin: 0 0 10px;
   color: var(--ui-ink-muted);
   font-size: var(--fs-sm);
