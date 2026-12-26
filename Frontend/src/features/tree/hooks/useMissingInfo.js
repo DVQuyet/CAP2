@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ALL_MISSING, filterMissingRows, missingInfoReport, nextMissingRow, parseMissingParam } from "../model/missingInfo.js";
+import { ALL_MISSING, filterMissingRows, missingFieldFor, missingInfoReport, nextMissingRow, parseMissingParam } from "../model/missingInfo.js";
 import { TREE_FOCUS_EVENT } from "../utils/treeFocusParams.js";
 
 // Bỏ ?missing= sau khi đã đọc để tải lại cây không mở lại hộp thoại.
@@ -43,9 +43,14 @@ export function useMissingInfo(editor, view, person) {
     if (canEditPerson(id)) openPersonEditor(people.find((item) => Number(item.id) === id));
   };
   const next = session ? nextMissingRow(rows, session.queue, session.currentId) : null;
+  // Ô còn thiếu của người đang điền trong lượt này; form mở cho người khác (bấm thẻ khác) thì không đánh dấu.
+  const focusField = useMemo(() => {
+    if (!session || !report || Number(selectedId) !== session.currentId) return null;
+    return missingFieldFor(report.rows.find((row) => row.id === session.currentId)?.missing, filter);
+  }, [filter, report, selectedId, session]);
 
   return {
-    open, filter, setFilter, report, rows, next, canEditPerson,
+    open, filter, setFilter, report, rows, next, canEditPerson, focusField,
     barVisible: Boolean(session) && !open && !selectedId,
     openList: () => { setFilter(ALL_MISSING); setOpen(true); },
     reopenList: () => setOpen(true),

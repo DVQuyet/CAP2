@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName, personToForm } from "../../utils/tree-editor/treePersonUtils";
 import ImageUpload from "../../../../shared/components/ImageUpload";
@@ -7,6 +7,9 @@ import { isKnownDeceased } from "../../model/livingStatus.js";
 import HistoricalPersonFields from "./HistoricalPersonFields";
 import BiographyDraftDialog from "../../../../shared/components/BiographyDraftDialog";
 import { PASSWORD_MIN_LENGTH } from "../../../../shared/utils/passwordPolicy";
+
+// Ô nhập thật trong nhóm đang thiếu: bỏ ô chọn tệp ẩn và ô đánh dấu.
+const MISSING_INPUT_SELECTOR = "input:not([type='file']):not([type='checkbox']):not([hidden]):not([disabled])";
 
 export default function PersonInspector({
   person,
@@ -22,6 +25,7 @@ export default function PersonInspector({
   canDelete = false,
   notice = "",
   facts = null,
+  focusField = null,
 }) {
   const { t } = useLanguage();
   const [form, setForm] = useState(() => personToForm(person));
@@ -36,9 +40,28 @@ export default function PersonInspector({
     if (formSource.personId !== person?.id || canEdit) setForm(personToForm(person));
   }
 
+  // Mở từ "Hồ sơ cần bổ sung": đưa tiêu điểm tới ô còn thiếu, mỗi người một lần (gõ chữ hay lưu xong không giật lại).
+  // Chờ một nhịp vì hộp thoại danh sách vừa đóng có thể trả tiêu điểm về nút đã mở nó.
+  const panelRef = useRef(null);
+  const focusedForRef = useRef(null);
+  const personId = person?.id ?? null;
+  useEffect(() => {
+    if (personId === null) focusedForRef.current = null;
+    if (personId === null || !focusField || focusedForRef.current === personId) return undefined;
+    focusedForRef.current = personId;
+    const timer = window.setTimeout(() => {
+      const holder = panelRef.current?.querySelector("[data-missing-field='true']");
+      const target = holder?.querySelector(MISSING_INPUT_SELECTOR) || holder?.querySelector("select:not([disabled])");
+      (target || holder)?.scrollIntoView({ block: "nearest" });
+      target?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [focusField, personId]);
+
   if (!person) {
     return null;
   }
+  const markMissing = (field) => (focusField === field ? "true" : undefined);
 
   const setField = (field, value) =>
     setForm((current) => {
@@ -84,7 +107,7 @@ export default function PersonInspector({
 
   return (
     <div className="fte-modalOverlay fte-inspectorOverlay" role="presentation" onMouseDown={onClose}>
-      <aside className="fte-inspector" role="dialog" aria-modal="true" aria-labelledby="fte-inspector-name" onMouseDown={(event) => event.stopPropagation()}>
+      <aside ref={panelRef} className="fte-inspector" role="dialog" aria-modal="true" aria-labelledby="fte-inspector-name" onMouseDown={(event) => event.stopPropagation()}>
         <div className="fte-inspectorHeader">
           <div>
             <span>{t("tree.inspector.title")}</span>
@@ -141,7 +164,7 @@ export default function PersonInspector({
             <input value={form.first_name} onChange={(event) => setField("first_name", event.target.value)} disabled={!canEdit} />
           </label>
 
-          <label>
+          <label data-missing-field={markMissing("gender")}>
             {t("tree.inspector.fields.gender")}
             <select value={form.gender} onChange={(event) => setField("gender", event.target.value)} disabled={!canEdit}>
               <option value="">{t("tree.inspector.fields.genderOptions.unknown")}</option>
@@ -163,7 +186,7 @@ export default function PersonInspector({
             </select>
           </label>
 
-          <HistoricalPersonFields form={form} setField={setField} disabled={!canEdit} />
+          <HistoricalPersonFields form={form} setField={setField} disabled={!canEdit} missingField={focusField} />
 
           <label>
             {t("tree.inspector.fields.generation")}
@@ -194,7 +217,7 @@ export default function PersonInspector({
             <input value={form.branch} onChange={(event) => setField("branch", event.target.value)} disabled={!canEdit} />
           </label>
 
-          <label className="is-wide">
+          <label className="is-wide" data-missing-field={markMissing("hometown")}>
             {t("tree.inspector.fields.hometown")}
             <HometownInput value={form.hometown} onChange={(event) => setField("hometown", event.target.value)} disabled={!canEdit} />
           </label>
@@ -248,7 +271,7 @@ export default function PersonInspector({
           ) : null}
 
           {canEdit ? (
-            <div className="fte-fieldGroup is-wide">
+            <div className="fte-fieldGroup is-wide" data-missing-field={markMissing("avatar_url")}>
               <span className="fte-fieldLabel">{t("tree.inspector.fields.avatarUrl")}</span>
               <ImageUpload value={form.avatar_url} onUploadSuccess={(url) => setField("avatar_url", url)} usageType="avatar" />
             </div>

@@ -83,7 +83,7 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person, exporting
   );
 }
 
-function EditorPersonInspector({ editor, scene, person, creation, exporting }) {
+function EditorPersonInspector({ editor, scene, person, creation, exporting, missing }) {
   const { t, clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
   const { treeRealtime, accountPersonId } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
@@ -100,6 +100,7 @@ function EditorPersonInspector({ editor, scene, person, creation, exporting }) {
       canEditRelations={canEditAll && selectedCanEdit}
       canDelete={canEditAll && selectedCanEdit}
       notice={selectedNotice}
+      focusField={missing?.focusField || null}
       facts={selectedPerson ? (
         <>
           <PersonFacts person={selectedPerson} people={people} families={canonicalTree.families} childRows={canonicalTree.childRows} kinship={kinship} />
@@ -235,7 +236,7 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
       ) : null}
 
       {genealogyAiOpen && <GenealogyAiDialog ai={ai} t={t} VoiceRecorder={VoiceRecorder} />}
-      <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} exporting={exporting} />
+      <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} exporting={exporting} missing={missing} />
       {/* Sau bảng thông tin người để nằm trên bảng đó: xuất xong quay lại bảng, chữ đang sửa dở vẫn còn. */}
       {exporting.exportDialogOpen && <TreeExportDialog exporting={exporting} treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} />}
       <RelationDialogs editor={editor} dialogs={dialogs} creation={creation} relations={relations} />

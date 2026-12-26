@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 
 import { missingListPath } from "../src/features/stats/model/statsView.js";
 import {
-  ALL_MISSING, filterMissingRows, isDeceased, missingInfoReport, nextMissingRow, parseMissingParam,
+  ALL_MISSING, MISSING_FORM_FIELD, MISSING_KEYS, filterMissingRows, isDeceased, missingFieldFor, missingInfoReport, nextMissingRow,
+  parseMissingParam,
 } from "../src/features/tree/model/missingInfo.js";
 
 const TODAY = "2026-12-26";
@@ -117,4 +118,26 @@ test("liên kết từ trang thống kê mở đúng bộ lọc trên cây", () 
   const filterOf = (key) => parseMissingParam(missingListPath("/t", key).slice(2));
   assert.deepEqual(["birth_date", "photo", "hometown", "death_date"].map(filterOf), ["birth", "photo", "hometown", "death"]);
   assert.equal(missingListPath("/dashboard/genealogy", "photo", 5), "/dashboard/genealogy?clan=5&missing=photo");
+});
+
+// Tên trường lấy từ form sửa người (PersonInspector.jsx, HistoricalPersonFields.jsx): gender, hometown, avatar_url,
+// birth_date, death_date.
+test("ô cần điền: theo mục đang lọc nếu người đó thiếu đúng mục ấy, không thì mục thiếu đầu tiên có ô trong form", () => {
+  assert.equal(missingFieldFor(["birth", "hometown"], "hometown"), "hometown");
+  assert.equal(missingFieldFor(["death", "photo"], ALL_MISSING), "death_date");
+  assert.equal(missingFieldFor(["photo", "death"]), "death_date");
+  assert.equal(missingFieldFor(["gender", "photo"], "hometown"), "gender");
+  assert.equal(missingFieldFor(["photo"], "photo"), "avatar_url");
+  assert.equal(missingFieldFor(["parents"], ALL_MISSING), null);
+  assert.equal(missingFieldFor(["parents", "gender"], "parents"), "gender");
+  assert.equal(missingFieldFor(["birthPartial"], ALL_MISSING), missingFieldFor(["birth"], ALL_MISSING));
+  assert.equal(missingFieldFor(["birthPartial"], "birthPartial"), "birth_date");
+  assert.equal(missingFieldFor(["deathPartial"], ALL_MISSING), "death_date");
+  assert.equal(missingFieldFor([], ALL_MISSING), null);
+  assert.equal(missingFieldFor(undefined, "gender"), null);
+});
+
+test("ô cần điền: mọi mục thiếu trừ cha mẹ đều có ô, không có khóa lạ", () => {
+  assert.deepEqual(MISSING_KEYS.filter((key) => !MISSING_FORM_FIELD[key]), ["parents"]);
+  assert.deepEqual(Object.keys(MISSING_FORM_FIELD).filter((key) => !MISSING_KEYS.includes(key)), []);
 });
