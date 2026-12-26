@@ -55,8 +55,12 @@ function merge(pending, person, target, conflicts) {
 // Dòng họ đã khóa ở repo.reserve. Trả 409 chứ không 403: client coi 403 ở màn hình này là "không có quyền".
 async function assertRoomForNewPeople(conn, clanId, people, decisions) {
     const count = people.filter(({ importRef }) => !['merge', 'skip'].includes(decisions.get(importRef)?.action)).length;
-    const { ok, code, message } = await checkAddPeople(conn, clanId, count);
-    if (!ok) throw new GedcomError(code, message, null, 409);
+    const { ok, code, message, overBy, billing } = await checkAddPeople(conn, clanId, count);
+    if (ok) return;
+    const error = new GedcomError(code, message, null, 409);
+    // Kèm số của gói như các phản hồi chạm giới hạn khác, để giao diện nêu được đang có bao nhiêu, tối đa bao nhiêu.
+    Object.assign(error.problem, { billing: billing ?? null, over_by: overBy ?? null });
+    throw error;
 }
 
 async function writePeople(conn, clanId, preview, targets, decisions, result) {
