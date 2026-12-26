@@ -917,3 +917,16 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Nhánh `d2312-quet`** (chưa push, chưa gộp vào `tu-dong-2026-12-11`): Đợt 1–4 của `docs/KE_HOACH_SUA_GIAO_DIEN.md` đã sửa và kiểm trên trình duyệt; số đo và danh sách còn mở ở mục 6 của file đó.
 - **Chưa làm:** Đợt 5 (sửa bộ dò, dữ liệu thử lớn cho `cap2_test`); chụp lại bộ ảnh mẫu `docs/anh/cay-0112`; thử điện thoại thật, Safari, Firefox.
 
+## Module quản lý: việc còn mở sau đợt sửa 26/12 (nhánh `d2612-cx-mgrbug`)
+
+Đã sửa: thông báo gửi sau commit, tạo thành viên trong một transaction, phạm vi dòng họ khi giao/hoàn thành việc và ở kho lưu trữ, ngày Việt Nam cho sự kiện, `READ COMMITTED` cho transaction quan hệ (TiDB đọc theo ảnh chụp lúc BEGIN nên khóa dòng họ trước đây không có tác dụng). Test SQL thật: `tests-integration/manager-safety.test.js`.
+
+- **Duyệt tài khoản (`moderation.approveUser`) kiểm giới hạn gói ngoài khóa:** hai quản lý duyệt cùng lúc khi còn một chỗ thì cả hai đều lọt. Làm như `lockClanCapacity` ở `member.service.js`. **S**
+- **`treePerson.service.js` `create`/`newAccount` cũng kiểm giới hạn trước khi mở transaction:** cùng lỗi vượt gói khi thêm người từ cây. **S**
+- **`archived_members` ở `cap2_test` không có khóa duy nhất `account_id`** (mã `ensureArchivedMembersTable` có khai báo): `ON DUPLICATE KEY UPDATE` không chạy, lưu trữ hai lần sinh hai bản ghi, phục hồi một bản thì người đó vẫn bị ẩn. Cần kiểm bản thật rồi thêm migration. **S**
+- **Admin sửa thông tin dòng họ (`PUT /api/manager/clan-info`) không gửi `clan_id` trên query thì sửa dòng họ có id nhỏ nhất** (`resolveManagedClanId`). Giao diện hiện chỉ quản lý dùng. **S**
+- **Admin chuyển thành viên sang dòng họ khác** (`updateMemberByManager`) không kiểm giới hạn gói của họ đích, và quan hệ gia đình ở họ cũ vẫn giữ. Cần quyết định nghiệp vụ. **M**
+- **Khóa sửa cây tạm thời:** cấp cho nhiều người không chung transaction (lỗi giữa chừng thì người đứng trước mất khóa cũ mà client không nhận khóa mới); danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
+- **Quản lý chỉ xác nhận hoàn thành được việc do chính mình giao**, nhưng sửa/xóa được mọi việc trong họ. Giữ nguyên hành vi cũ, cần chốt. **S**
+- **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
+- **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**
