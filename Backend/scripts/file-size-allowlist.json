@@ -7,7 +7,6 @@
         "src/modules/chatbot/relationshipEngine.js": 749,
         "src/modules/genealogy/core/kinshipGraph.js": 434,
         "src/modules/genealogy/core/kinshipNaming.js": 451,
-        "src/modules/genealogy/core/relationRules.js": 594,
         "src/modules/genealogy/familyRelation.service.js": 540,
         "src/modules/invitations/invitation.controller.js": 421,
         "src/shared/validation/schemas.js": 499
