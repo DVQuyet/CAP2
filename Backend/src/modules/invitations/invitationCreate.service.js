@@ -4,7 +4,7 @@ const { isSmtpConfigured } = require("../../shared/utils/email");
 const { getManagerClanId, assertClanExists } = require("../manager/managerClan.service");
 const { MEMBER, isManager, isRoleId } = require("../../config/permissions");
 const {
-  createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
+  createRawInviteToken, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
 const { beginCapacityTransaction } = require("./invitationGate.service");
@@ -51,7 +51,11 @@ async function saveInvitation(invite, tokenHash, expiresAt) {
   const connection = await db.getConnection();
   try {
     await beginCapacityTransaction(connection);
-    await findClan(connection, invite.clanId);
+    const [clans] = await findClan(connection, invite.clanId);
+    if (!clans.length) {
+      await connection.rollback();
+      return { refused: refuse(400, "Dòng họ không tồn tại.") };
+    }
     // Lần nhận trước có thể vừa kích hoạt tài khoản trong lúc yêu cầu mời lại chờ khóa cùng họ.
     const [accounts] = await connection.query(
       "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [invite.email]
@@ -93,7 +97,6 @@ async function revokeUndelivered(id) {
 }
 
 async function createInvitation(user, body) {
-  await ensureInvitationSchema();
   await markExpiredInvitations();
 
   const { refused, invite } = await readInvite(user, body);

@@ -62,3 +62,18 @@ test('tài khoản vừa kích hoạt trước khi lấy khóa dòng họ thì k
     assert.equal(sent.length, 0);
     assert.equal(state.sqlite.isTransaction, false);
 });
+
+test('họ đã bị xóa trước khi khóa thì không thu hồi link cũ hay gửi thư mới', async t => {
+    const sent = [];
+    const state = setup(t, async message => sent.push(message));
+    t.after(() => state.sqlite.close());
+    state.insert('invitations', { email: EMAIL, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' });
+    state.before = sql => {
+        if (/^SET TRANSACTION/.test(sql)) state.sqlite.exec('DELETE FROM clans WHERE id = 3');
+    };
+    const res = await invite(state);
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(statuses(state), ['pending']);
+    assert.equal(sent.length, 0);
+    assert.equal(state.sqlite.isTransaction, false);
+});
