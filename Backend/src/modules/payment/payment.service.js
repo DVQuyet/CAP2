@@ -12,6 +12,7 @@ const {
   extractSepayAmount,
   getTransferType,
   getWebhookSecret,
+  removeSecretFields,
   fetchSepayTransactionForPayment,
 } = require('./sepay.service');
 
@@ -148,9 +149,9 @@ function createdPaymentResult(purchase, orderCode) {
   };
 }
 
-async function handleSepayWebhook(headers, payload) {
+async function handleSepayWebhook(headers, rawPayload) {
   const configuredSecret = process.env.SEPAY_WEBHOOK_SECRET;
-  const receivedSecret = getWebhookSecret(headers, payload);
+  const receivedSecret = getWebhookSecret(headers, rawPayload);
 
   // Bắt buộc có secret: thiếu cấu hình hoặc request không gửi secret đều bị từ chối.
   if (!isValidWebhookSecret(configuredSecret, receivedSecret)) {
@@ -162,6 +163,9 @@ async function handleSepayWebhook(headers, payload) {
       },
     };
   }
+
+  // Từ đây chỉ dùng bản đã bỏ khóa bí mật: nội dung này được lưu vào raw_response.
+  const payload = removeSecretFields(rawPayload);
 
   // Chỉ tiền vào mới xác nhận đơn. Tiền ra trả 200 để SePay không gửi lại.
   const transferType = getTransferType(payload);

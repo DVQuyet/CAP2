@@ -88,3 +88,25 @@ test('số tiền 0, âm hoặc không phải số bị từ chối', async () =
         assert.equal(activations(mock), 0);
     }
 });
+
+for (const [label, fields] of [['khớp tiền', {}], ['lệch tiền', { transferAmount: 1000 }]]) {
+    test(`khóa bí mật trong nội dung webhook không được lưu vào raw_response, ${label}`, async () => {
+        const mock = setup();
+        const res = mockRes();
+        const sent = { ...body, ...fields };
+        await payment.handleSepayWebhook({
+            headers: {},
+            body: {
+                ...sent, secret: SECRET, API_KEY: 'k1', secretKey: 'k2', access_token: 'k3', Authorization: 'k4',
+                extra: { Secret: 'k5', 'api-key': 'k6', reference: 'giữ lại' }, items: [{ token: 'k7', id: 1 }],
+            },
+        }, res);
+        assert.equal(res.statusCode, fields.transferAmount ? 400 : 200);
+        const [write] = mock.find(/^UPDATE payments .*raw_response/);
+        const saved = write.params.map((param) => { try { return JSON.parse(param); } catch (_) { return null; } })
+            .find((param) => param && typeof param === 'object' && !(param instanceof Date));
+        assert.deepEqual(saved.sepay_payload || saved, {
+            ...sent, extra: { reference: 'giữ lại' }, items: [{ id: 1 }],
+        });
+    });
+}

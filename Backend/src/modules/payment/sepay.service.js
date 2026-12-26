@@ -78,6 +78,18 @@ function getWebhookSecret(headers, payload = {}) {
   ).trim();
 }
 
+// Bỏ mọi trường mang tên khóa bí mật (kể cả lồng bên trong) trước khi lưu nội dung webhook để đối soát.
+const SECRET_FIELD = /secret|token|authorization|password|api[\s_-]*key/i;
+function removeSecretFields(value) {
+  if (Array.isArray(value)) return value.map(removeSecretFields);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([field]) => !SECRET_FIELD.test(field))
+      .map(([field, content]) => [field, removeSecretFields(content)])
+  );
+}
+
 function getSepayApiToken() {
   return (
     process.env.SEPAY_API_TOKEN ||
@@ -188,6 +200,7 @@ module.exports = {
   extractSepayAmount,
   getTransferType,
   getWebhookSecret,
+  removeSecretFields,
   normalizeTransactionContent,
   getTransactionAmountIn,
   fetchSepayTransactionForPayment,
