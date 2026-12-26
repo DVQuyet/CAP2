@@ -1,3 +1,4 @@
+const { tryDelivery } = require('./notification.service');
 const {
     db,
     createNotification,
@@ -133,19 +134,15 @@ const notifyClanAboutManagerEvent = async(req, { clanId, eventId, title, descrip
     const emailSummary = { sent: 0, skipped: 0, failed: 0 };
 
     for (const member of recipients) {
-        try {
-            await createNotification({
-                receiverAccountId: member.account_id,
-                receiverPersonId: member.person_id,
-                type: 'manager_event_created',
-                title: `Sự kiện mới: ${title}`,
-                message,
-                linkUrl,
-            });
-            notificationCount += 1;
-        } catch (error) {
-            console.error('manager event notification error:', error);
-        }
+        const id = await tryDelivery('thông báo sự kiện', () => createNotification({
+            receiverAccountId: member.account_id,
+            receiverPersonId: member.person_id,
+            type: 'manager_event_created',
+            title: `Sự kiện mới: ${title}`,
+            message,
+            linkUrl,
+        }));
+        if (id != null) notificationCount++;
 
         try {
             const mailResult = await sendManagerEventEmail({ member, title, description, startDate, endDate });
@@ -160,12 +157,12 @@ const notifyClanAboutManagerEvent = async(req, { clanId, eventId, title, descrip
     const io = req.app?.get?.('io') || req.app?.locals?.io;
     if (io) {
         for (const member of recipients) {
-            io.to(`account_${member.account_id}`).emit('notification', {
+            await tryDelivery('sự kiện qua socket', () => io.to(`account_${member.account_id}`).emit('notification', {
                 type: 'manager_event_created',
                 title: `Sự kiện mới: ${title}`,
                 message,
                 event_id: eventId,
-            });
+            }));
         }
     }
 

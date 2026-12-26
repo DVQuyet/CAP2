@@ -3,11 +3,9 @@
 //  - Mất ngày 30 mà năm đó tháng ấy thiếu (29 ngày): giỗ vào ngày 29, ngày cuối tháng, không đẩy sang mùng 1 tháng sau.
 //  - Mất trong tháng nhuận: giỗ theo tháng thường cùng tên, năm nào cũng có, không chờ năm nhuận đúng tháng đó.
 
-// Lấy hàm đổi lịch lúc gọi để tránh vòng require với calendar.controller.
-const defaultConverters = () => {
-    const calendar = require('./calendar.controller');
-    return { toSolar: calendar.convertLunar2SolarDate, toLunar: calendar.solarIsoToLunar };
-};
+const { convertLunar2SolarDate, solarIsoToLunar } = require('./lunarConversion');
+
+const defaultConverters = { toSolar: convertLunar2SolarDate, toLunar: solarIsoToLunar };
 
 const validLunar = (day, month) => Number.isInteger(day) && Number.isInteger(month) && day >= 1 && day <= 30 && month >= 1 && month <= 12;
 
@@ -22,7 +20,7 @@ function parseLunarMonthDay(value) {
 
 // { day, month } âm lịch gốc + năm âm -> { iso, day, month, lunarYear, shiftedFromDay } hoặc null.
 // shiftedFromDay khác null khi phải lùi về ngày cuối tháng thiếu (ví dụ 30 -> 29).
-function anniversaryInLunarYear(original, lunarYear, converters = defaultConverters()) {
+function anniversaryInLunarYear(original, lunarYear, converters = defaultConverters) {
     const day = Number(original?.day);
     const month = Number(original?.month);
     if (!validLunar(day, month) || !Number.isInteger(Number(lunarYear))) return null;
@@ -41,7 +39,7 @@ function anniversaryInLunarYear(original, lunarYear, converters = defaultConvert
 }
 
 // Lần giỗ gần nhất chưa qua tính từ ngày ISO "YYYY-MM-DD" (kể cả chính hôm đó).
-function nextAnniversary(original, todayIso, converters = defaultConverters()) {
+function nextAnniversary(original, todayIso, converters = defaultConverters) {
     const baseYear = Number(String(todayIso).slice(0, 4));
     if (!Number.isInteger(baseYear)) return null;
     for (const lunarYear of [baseYear - 1, baseYear, baseYear + 1]) {

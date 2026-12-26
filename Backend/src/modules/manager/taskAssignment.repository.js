@@ -4,7 +4,7 @@ function findEvent(connection, normalizedEventId) {
                 SELECT id, title, clan_id
                 FROM events
                 WHERE id = ?
-                LIMIT 1
+                LIMIT 1 FOR UPDATE
                 `,
         [normalizedEventId]
     );
@@ -16,7 +16,7 @@ function findBulkEvent(connection, eventId) {
                 SELECT id, clan_id, title, event_date, description
                 FROM events
                 WHERE id = ?
-                LIMIT 1
+                LIMIT 1 FOR UPDATE
                 `,
         [eventId]
     );
@@ -29,7 +29,7 @@ function findManagerClan(connection, managerAccountId) {
                 FROM accounts a
                 LEFT JOIN people p ON p.id = a.person_id
                 WHERE a.id = ?
-                LIMIT 1
+                LIMIT 1 FOR UPDATE
                 `,
         [managerAccountId]
     );
@@ -55,35 +55,9 @@ function findAssignees(connection, assigneeIds) {
             WHERE a.id IN (${assigneeIds.map(() => '?').join(',')})
               AND a.status = 'active'
               AND COALESCE(p.is_living, 1) = 1
-              AND p.death_date IS NULL
+              AND p.death_date IS NULL FOR UPDATE
             `,
         assigneeIds
-    );
-}
-
-function findBulkAssignees(connection, allAssigneeIds) {
-    return connection.query(
-        `
-            SELECT
-                a.id AS account_id,
-                a.email,
-                a.status,
-                a.person_id,
-                p.display_name,
-                p.surname,
-                p.middle_name,
-                p.first_name,
-                p.clan_id,
-                p.is_living,
-                p.death_date
-            FROM accounts a
-            INNER JOIN people p ON p.id = a.person_id
-            WHERE a.id IN (${allAssigneeIds.map(() => '?').join(',')})
-              AND a.status = 'active'
-              AND COALESCE(p.is_living, 1) = 1
-              AND p.death_date IS NULL
-            `,
-        allAssigneeIds
     );
 }
 
@@ -155,7 +129,6 @@ module.exports = {
     findBulkEvent,
     findManagerClan,
     findAssignees,
-    findBulkAssignees,
     insertTask,
     insertAssignment,
     insertBulkTask,

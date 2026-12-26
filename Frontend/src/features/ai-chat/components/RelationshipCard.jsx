@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { buildRelationPath, getMentionedPeople } from "../model/relationPath.js";
 import { MentionedPeople, RelationTrail } from "./PersonTrail";
 
-// Thẻ trả lời quan hệ kiểu trang sổ: "Quan hệ: ông nội" rồi đường quan hệ có tên từng người, bấm được để mở trên cây.
+// Thẻ trả lời quan hệ kiểu trang sổ: "Quan hệ: ông nội", vì sao gọi như vậy, rồi đường quan hệ có tên từng người, bấm được để mở trên cây.
 // Câu trả lời dạng danh sách người (không có đường quan hệ) thì hiện hàng thẻ người.
 export default function RelationshipCard({ message, currentMemberId, onOpenPerson, hidePeople = false }) {
   const { t } = useTranslation();
@@ -17,6 +17,7 @@ export default function RelationshipCard({ message, currentMemberId, onOpenPerso
           <strong className="ai-relationship-title">{path.label}</strong>
         </header>
       ) : null}
+      {path.reason ? <p className="ai-relationship-reason">{path.reason}</p> : null}
       <RelationTrail items={path.items} onOpen={onOpenPerson} />
     </section>
   );
