@@ -1463,3 +1463,24 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Tài khoản không có hồ sơ chính mà nối với hai họ thì chỉ hỏi được họ của liên kết đầu tiên, giống các trang thành viên khác | M |
 
 **Chưa kiểm:** hỏi trên trình duyệt và trên DB thật; câu đi qua Groq (bộ đo tắt Groq).
+
+## Cây nhiều người cùng sửa – việc tiếp theo (nhánh `d2612c-dong-bo-cay`, 26/12)
+
+**Đã có:** số phiên bản cây giữ trong bộ nhớ (`Backend/src/modules/genealogy/treeRevision.js`), tăng trong `emitTreeUpdated`;
+`GET /api/tree-revision`; đáp ứng tải cây (`/api/manager/tree`, `/api/member/dashboard`) trả kèm `revision`; sự kiện socket
+`tree_updated` kèm `revision` và `previous_revision`. Trình duyệt hỏi số khi tab được mở lại/được focus và mỗi 50 giây khi tab
+đang hiện (`useTreeRevisionWatch`); đang mở form, đang lưu, đang kéo hoặc còn bố cục chưa gửi thì hoãn tải lại và hiện dòng báo.
+
+| Việc | Cỡ |
+|---|---|
+| Chống ghi đè khi sửa người (409 `PERSON_CHANGED`): bảng `people` chưa có `updated_at`. Cần migration thêm cột `updated_at TIMESTAMP ... ON UPDATE CURRENT_TIMESTAMP`, trả cột này khi tải cây, form sửa gửi kèm, `treePerson.service.update` từ chối khi không khớp, giao diện báo "người khác vừa sửa, đã tải bản mới" | M |
+| Đường ghi chưa làm số tăng vì không gọi `emitTreeUpdated`: quản lý duyệt/sửa/lưu trữ/khôi phục thành viên (`manager/member.controller`), thành viên tự sửa hồ sơ, gộp người trùng, chuyển dòng họ, lệnh ghi của trợ lý. Trước đây các đường này cũng không báo socket. Thêm `emitTreeUpdated` (hoặc `bumpTreeRevision`) ở từng controller | M |
+| Số phiên bản mất khi tiến trình khởi động lại (Render ngủ rồi dậy): mỗi trình duyệt đang mở tải lại cây đúng một lần. Muốn bỏ lần tải thừa này thì lưu số vào DB (cần migration) | S |
+| Lưu bố cục khi socket rớt: phản hồi lưu chưa trả `revision`, nên lần hỏi kế tiếp thấy số đổi và tải lại cây một lần dù chỉ có mình sửa. Trả `revision` + `previous_revision` trong phản hồi lưu bố cục để trình duyệt ghi nhận luôn | S |
+| Góc nhìn riêng của từng người (vị trí khung nhìn, mức thu phóng, nhánh đang gập, chế độ hiển thị) lưu ở trình duyệt theo tài khoản + dòng họ, không gửi lên máy chủ và không phát cho người khác | M |
+| Bố cục chung chỉ quản lý lưu, và chỉ khi bấm "Lưu bố cục": bỏ tự lưu sau 10 giây cho bố cục chung; người khác kéo thẻ chỉ đổi trên máy mình (bố cục nháp cục bộ), có nút "Về bố cục chung" | L |
+| Sửa theo từng ô: form sửa người chỉ gửi các ô đã đổi (PATCH từng trường), máy chủ so từng ô với bản gốc; hai người sửa hai ô khác nhau của cùng một người thì cả hai đều được giữ, cùng một ô thì mới báo 409 | L |
+| Trang quản trị (`GenealogyManagement.jsx`) chưa dùng `useTreeRevisionWatch`: vẫn tải lại ngay khi có socket, không hỏi định kỳ | S |
+| Người đang mở form mà chọn "Tải lại" trên dòng báo: chưa giữ lại chữ đang gõ để so với bản mới | M |
+
+**Chưa kiểm:** chưa chạy trên trình duyệt với hai tài khoản thật và chưa chụp ảnh dòng báo ở 390x844 / 1280x800; mới có unit test.
