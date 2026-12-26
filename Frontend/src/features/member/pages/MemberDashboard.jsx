@@ -4,15 +4,8 @@ import { Link } from "react-router-dom";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import {
-  createMemberReminder,
-  getGeneralPosts,
-  getMemberChat,
-  getMemberDashboard,
-  sendMemberChat,
-  updateMemberTaskStatus,
-} from "../../../api/memberService";
-
+import { createMemberReminder, getGeneralPosts, getMemberChat, getMemberDashboard, sendMemberChat, updateMemberTaskStatus } from "../../../api/memberService";
+import UpcomingAnniversaries from "../components/UpcomingAnniversaries";
 import DateInput from "../../../shared/components/DateInput";
 import { getSocket } from "../../../services/socket";
 import { formatDateTimeVN, formatDateVN, vietnamDateToIso } from "../../../shared/utils/dateFormat";
@@ -336,6 +329,8 @@ export default function MemberDashboard() {
           </Link>
         </div>
       </section>
+
+      <UpcomingAnniversaries />
 
       <section className="member-stats-grid" aria-label={t("member.dashboard.stats.ariaLabel")}>
         {stats.map((card) => (

@@ -1630,6 +1630,15 @@
       "clanNotConnected": "Tài khoản chưa được gắn với dòng họ nào.",
       "viewTree": "Xem cây gia phả",
       "updateProfile": "Cập nhật hồ sơ",
+      "upcoming": {
+        "title": "Giỗ và sinh nhật sắp tới",
+        "subtitle": "Trong 30 ngày tới, tính từ ngày sinh, ngày mất ghi trong gia phả.",
+        "viewCalendar": "Xem lịch",
+        "today": "Hôm nay",
+        "tomorrow": "Ngày mai",
+        "inDays": "Còn {{count}} ngày",
+        "lunar": "{{date}} âm lịch"
+      },
       "stats": {
         "treeMembers": "Thành viên trong dòng họ",
         "generations": "Số đời đã ghi nhận",

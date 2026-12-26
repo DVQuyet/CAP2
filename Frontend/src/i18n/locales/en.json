@@ -1630,6 +1630,15 @@
       "clanNotConnected": "Account not associated with any clan.",
       "viewTree": "View Family Tree",
       "updateProfile": "Update Profile",
+      "upcoming": {
+        "title": "Upcoming death anniversaries and birthdays",
+        "subtitle": "In the next 30 days, from the birth and death dates recorded in the family tree.",
+        "viewCalendar": "Open calendar",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "inDays": "In {{count}} days",
+        "lunar": "{{date}} lunar"
+      },
       "stats": {
         "treeMembers": "Clan Members",
         "generations": "Generations Recorded",
