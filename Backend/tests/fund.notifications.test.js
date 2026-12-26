@@ -43,3 +43,10 @@ test('đợt thu mới: thành viên được dẫn tới trang quỹ của mìn
     assert.deepEqual(links(mock), expected);
     assert.deepEqual(events, expected.map(([id, link]) => [`account_${id}`, link]));
 });
+
+test('báo cáo nộp quỹ: link lưu trong thông báo giống link của tin tức thời', async () => {
+    const mock = setup((sql) => (/a\.role_id = 2/.test(sql) ? [[{ id: 8 }]] : /FROM fund_campaigns WHERE id/.test(sql) ? [[{ 1: 1 }]] : null));
+    const events = await call('reportPayment', { id: 9, role_id: 3 }, { amount: 1000, campaign_id: 4 });
+    assert.deepEqual(links(mock), [[8, '/manager/fund']]);
+    assert.deepEqual(events, [['account_8', '/manager/fund']]);
+});

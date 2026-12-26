@@ -162,12 +162,13 @@ function listManagers(clan_id) {
 
 function insertPaymentNotification(accountId, title, message) {
     return db.query(
-        "INSERT INTO notifications (receiver_account_id, type, title, message) VALUES (?, ?, ?, ?)",
+        "INSERT INTO notifications (receiver_account_id, type, title, message, link_url) VALUES (?, ?, ?, ?, ?)",
         [
             accountId,
             'payment_report',
             title,
-            message
+            message,
+            '/manager/fund'
         ]
     );
 }
