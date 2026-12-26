@@ -11,7 +11,7 @@ router.get("/health", (req, res) => {
 });
 
 router.get("/verify", invitationVerifyRateLimit, invitationController.verifyInvitation);
-router.post("/accept", invitationController.acceptInvitation);
+router.post("/accept", schemas.acceptInvitation, invitationController.acceptInvitation);
 
 router.get(
   "/",

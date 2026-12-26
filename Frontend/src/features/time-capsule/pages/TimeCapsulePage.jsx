@@ -717,8 +717,8 @@ export default function TimeCapsulePage() {
                       <label className={selected ? "memory-reader-option is-selected" : "memory-reader-option"} key={getReaderKey(reader)}>
                         <input type="checkbox" checked={selected} onChange={() => toggleReader(reader)} />
                         <span>
-                          <strong>{reader.display_name || reader.email || t("timeCapsule.defaultAuthor")}</strong>
-                          <small>{reader.email || t("timeCapsule.postMemory.readerPersonId", { id: reader.person_id })}</small>
+                          <strong>{reader.display_name || t("timeCapsule.defaultAuthor")}</strong>
+                          <small>{[reader.generation ? t("timeCapsule.postMemory.readerGeneration", { generation: reader.generation }) : t("timeCapsule.postMemory.readerPersonId", { id: reader.person_id }), reader.email].filter(Boolean).join(" · ")}</small>
                         </span>
                       </label>
                     );

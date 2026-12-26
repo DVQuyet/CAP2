@@ -879,6 +879,7 @@
       "accessTitle": "Who can read this memory",
       "accessDescription": "Choose who can see it after approval and the scheduled time.",
       "readerPersonId": "Member #{{id}}",
+      "readerGeneration": "Generation {{generation}}",
       "readerEmpty": "No member list is available to choose from.",
       "scheduleLabel": "Send / publish time",
       "scheduleHelp": "Leave blank to show it right after approval.",

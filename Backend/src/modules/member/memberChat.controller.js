@@ -37,8 +37,13 @@ exports.getChatMessages = async (req, res) => {
     const [rows] = await db.query(
       `
       SELECT id, sender_type, content, created_at
-      FROM messages
-      WHERE conversation_id = ?
+      FROM (
+        SELECT id, sender_type, content, created_at
+        FROM messages
+        WHERE conversation_id = ?
+        ORDER BY id DESC
+        LIMIT 200
+      ) recent
       ORDER BY id ASC
       `,
       [conversationId]
