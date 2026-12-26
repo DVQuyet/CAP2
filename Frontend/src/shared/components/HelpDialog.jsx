@@ -30,6 +30,9 @@ export default function HelpDialog({ open, onClose }) {
           </button>
         </header>
         <p className="help-dialog-intro">{t("help.intro")}</p>
+        <p className="help-dialog-guide-link">
+          <a href="/docs/huong-dan/README.md">{t("help.fullGuide")}</a>
+        </p>
         <dl className="help-dialog-list">
           {SECTIONS.map((key) => (
             <div key={key}>

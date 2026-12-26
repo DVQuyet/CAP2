@@ -3977,6 +3977,7 @@
   "help": {
     "title": "Quick help",
     "intro": "A few common actions in the family-tree system.",
+    "fullGuide": "Open the full user guide",
     "tree": {
       "title": "Family tree",
       "text": "Select a person to open their profile; use the + on a card to add a parent, spouse or child. Use \"Check genealogy\" to review unusual relationships and fix generations."

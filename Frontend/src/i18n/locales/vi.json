@@ -3977,6 +3977,7 @@
   "help": {
     "title": "Trợ giúp nhanh",
     "intro": "Một số thao tác thường dùng trong hệ thống gia phả.",
+    "fullGuide": "Mở hướng dẫn sử dụng đầy đủ",
     "tree": {
       "title": "Cây gia phả",
       "text": "Chọn một người để xem hồ sơ; bấm dấu + trên thẻ để thêm cha mẹ, vợ chồng hoặc con. Dùng \"Kiểm tra gia phả\" để rà soát các quan hệ bất thường và sửa đời."
