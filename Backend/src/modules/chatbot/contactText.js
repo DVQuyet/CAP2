@@ -7,8 +7,9 @@ const { oncePerRequest } = require('./requestMemo');
 
 const HIDDEN = '[đã ẩn thông tin liên hệ]';
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
-// Số điện thoại: 9–13 chữ số, cho phép +, khoảng trắng, dấu chấm, gạch nối, ngoặc giữa các nhóm số.
-const PHONE = /(?<![\p{L}\p{N}])\+?\(?\d(?:[\s.()-]?\d){8,12}(?![\p{L}\p{N}])/gu;
+// Số điện thoại: 9–13 chữ số, cho phép +, khoảng trắng, dấu chấm, gạch nối, ngoặc giữa các nhóm số; hoặc mã vùng trong ngoặc
+// "(024) 1234 5678", "(+84) 912 345 678" (chỉ nhận 0.. và 84 để "(1950) 12.03.1999" không bị coi là số điện thoại).
+const PHONE = /(?<![\p{L}\p{N}])(?:\(\+?(?:0|84)\d{0,3}\)[\s.-]?\d(?:[\s.-]?\d){5,9}|\+?\(?\d(?:[\s.()-]?\d){8,12})(?![\p{L}\p{N}])/gu;
 
 function escapeRegExp(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

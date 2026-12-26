@@ -59,6 +59,35 @@ test('dữ kiện tiểu sử không thể tự đóng khối <du_lieu>', () => 
     assert.ok(content.trimEnd().endsWith('</du_lieu>'));
 });
 
+async function auditOf(planned, question) {
+    const mock = createMockDb(async () => [[]]);
+    const original = chatbotAI.planChatbotQuery;
+    chatbotAI.planChatbotQuery = async () => planned;
+    delete require.cache[require.resolve('../src/modules/chatbot/queryPlannerService')];
+    const { planQuery } = require('../src/modules/chatbot/queryPlannerService');
+    try {
+        await planQuery({ clanId: 13, currentMemberId: 4, forceAI: true, ...question });
+    } finally {
+        chatbotAI.planChatbotQuery = original;
+        delete require.cache[require.resolve('../src/modules/chatbot/queryPlannerService')];
+    }
+    return mock.find(/INSERT INTO chatbot_ai_audit_logs/)[0].params;
+}
+
+test('nhật ký kế hoạch LLM luôn là JSON đọc được: độ tin cậy, mã số dài không bị che nhầm thành số điện thoại', async () => {
+    const params = await auditOf(
+        { success: true, data: { intent: 'person_info', confidence: 0.857142857, entities: { note: 'gọi (024) 1234 5678', phone: 912345678 } } },
+        { userId: 300001234, message: 'xyzzy gọi (024) 1234 5678' },
+    );
+    assert.strictEqual(params[0], 300001234);
+    assert.match(JSON.parse(params[2]).message, /^xyzzy gọi \[/);
+    assert.strictEqual(JSON.parse(params[3]).confidence, 0.857142857);
+    assert.doesNotMatch(params.slice(2).join(' '), /1234 5678|912345678/);
+    const rejected = await auditOf({ success: true, data: { intent: 'relationship_expression', steps: ['a@example.org'] } }, { userId: 9, message: 'xyzzy' });
+    assert.match(rejected[5], /^invalid_edge:/);
+    assert.doesNotMatch(rejected.join(' '), /example\.org/);
+});
+
 test('nhật ký kế hoạch LLM không lưu lịch sử chat, hồ sơ người hỏi, và che email/số điện thoại', async () => {
     const mock = createMockDb(async () => [[]]);
     const original = chatbotAI.planChatbotQuery;
