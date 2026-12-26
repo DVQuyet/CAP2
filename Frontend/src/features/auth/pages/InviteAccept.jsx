@@ -100,11 +100,17 @@ export default function InviteAccept() {
         <div className="invite-auth-header">
           <span className="material-symbols-outlined">mail_lock</span>
           <h1>{t("auth.invite.title")}</h1>
-          <p>{t("auth.invite.subtitle")}</p>
+          {state.error && !state.invitation ? null : <p>{t("auth.invite.subtitle")}</p>}
         </div>
 
         {state.loading ? <div className="invite-alert">{t("auth.invite.checking")}</div> : null}
         {state.error ? <div className="invite-alert is-error">{state.error}</div> : null}
+        {state.error && !state.invitation ? (
+          <>
+            <p>{t("auth.invite.askNewLink")}</p>
+            <Link to="/login" style={{ color: "var(--color-rust)", fontWeight: 700 }}>{t("auth.callback.backToLogin")}</Link>
+          </>
+        ) : null}
 
         {!state.loading && state.invitation ? (
           <form className="invite-form" onSubmit={handleSubmit}>

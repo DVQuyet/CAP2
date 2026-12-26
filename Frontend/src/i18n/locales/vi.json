@@ -746,16 +746,17 @@
       "submit": "Hoàn tất và vào hệ thống"
     },
     "invite": {
-      "missingToken": "Liên kết lời mời thiếu token.",
+      "missingToken": "Liên kết lời mời không đầy đủ. Hãy mở lại đúng đường dẫn trong email mời.",
       "passwordMismatch": "Mật khẩu xác nhận không khớp.",
       "title": "Chấp nhận lời mời",
-      "subtitle": "Tạo mật khẩu cho tài khoản được mời vào CAP2/Gia phả Việt.",
+      "subtitle": "Tạo mật khẩu cho tài khoản được mời vào Gia Phả Việt.",
       "checking": "Đang kiểm tra lời mời...",
       "email": "Email được mời",
       "password": "Mật khẩu",
       "confirmPassword": "Xác nhận mật khẩu",
       "creating": "Đang tạo tài khoản...",
-      "createPassword": "Tạo mật khẩu"
+      "createPassword": "Tạo mật khẩu",
+      "askNewLink": "Nếu liên kết đã hết hạn hoặc đã dùng, hãy nhờ người mời gửi lại lời mời mới."
     }
   },
   "shared": {

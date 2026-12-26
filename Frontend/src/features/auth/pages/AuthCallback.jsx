@@ -106,7 +106,7 @@ export default function AuthCallback() {
       <div className="login-box">
         <div className="login-header">
           <h2>{t("auth.callback.title")}</h2>
-          <p>{t("auth.callback.completing")}</p>
+          {!error && <p>{t("auth.callback.completing")}</p>}
         </div>
 
         {error ? (

@@ -746,16 +746,17 @@
       "submit": "Finish and enter"
     },
     "invite": {
-      "missingToken": "The invitation link is missing its token.",
+      "missingToken": "The invitation link is incomplete. Please open the full link from your invitation email.",
       "passwordMismatch": "The confirmation password does not match.",
       "title": "Accept invitation",
-      "subtitle": "Create a password for the account you were invited to on CAP2/Gia Pha Viet.",
+      "subtitle": "Create a password for the account you were invited to on Gia Phả Việt.",
       "checking": "Checking the invitation...",
       "email": "Invited email",
       "password": "Password",
       "confirmPassword": "Confirm password",
       "creating": "Creating account...",
-      "createPassword": "Create password"
+      "createPassword": "Create password",
+      "askNewLink": "If the link has expired or was already used, ask the person who invited you to send a new one."
     }
   },
   "shared": {
