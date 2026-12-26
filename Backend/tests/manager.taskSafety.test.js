@@ -28,8 +28,9 @@ function fixture(t, options = {}) {
         if (/^INSERT INTO notifications/.test(sql) && options.notify && params[0] === 8) throw Error('thông báo');
         if (/^INSERT INTO manager_tasks /.test(sql) && options.write) throw options.write;
         if (/^UPDATE manager_task_assignments/.test(sql)) {
-            const scoped = /t\.manager_account_id = \?/.test(sql) && /t\.clan_id = \?/.test(sql)
-                && params.includes(4) && params.includes(7);
+            const scoped = /t\.clan_id = \?/.test(sql) && params.includes(7);
+            // Việc trong họ nhưng do quản lý khác giao: điều kiện theo người giao sẽ không trúng.
+            if (options.otherManager && /t\.manager_account_id/.test(sql)) return [{ affectedRows: 0 }];
             return [{ affectedRows: scoped && options.otherClan ? 0 : 1 }];
         }
         if (/^(INSERT|UPDATE|DELETE)/.test(sql)) return [{ insertId: 5, affectedRows: 1 }];
@@ -152,6 +153,13 @@ test('xác nhận hoàn thành không thể sửa việc đã giao ở họ cũ'
     await manager.completeTask(f.req, f.res);
     assert.equal(f.res.statusCode, 404);
     assert.equal(f.find(/^SELECT .*FROM manager_task_assignments/).length, 0);
+});
+
+test('quản lý xác nhận hoàn thành được việc trong họ do quản lý khác giao', async t => {
+    const f = fixture(t, { otherManager: true });
+    await manager.completeTask(f.req, f.res);
+    assert.equal(f.res.statusCode, 200, JSON.stringify(f.res.body));
+    assert.ok(f.find(/^UPDATE manager_task_assignments/)[0].params.includes(7));
 });
 
 test('xác nhận hoàn thành nhiều lần giữ mốc hoàn thành đầu tiên', async t => {

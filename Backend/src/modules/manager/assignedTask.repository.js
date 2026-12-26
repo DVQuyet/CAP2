@@ -77,13 +77,13 @@ function deleteTask(conn, task) {
     return conn.query('DELETE FROM manager_tasks WHERE id = ? AND clan_id <=> ?', [task.id, task.clan_id]);
 }
 
-function completeAssignment(assignmentId, managerId, clanId) {
-    const scope = managerId == null ? '' : ' AND t.manager_account_id = ? AND t.clan_id = ?';
+// clanId null: admin, không giới hạn dòng họ. Quản lý xác nhận được mọi việc trong họ, như khi sửa/xóa việc.
+function completeAssignment(assignmentId, clanId) {
     return db.query(
         `UPDATE manager_task_assignments a INNER JOIN manager_tasks t ON t.id = a.task_id
          SET a.status = 'completed', a.completed_at = COALESCE(a.completed_at, CURRENT_TIMESTAMP)
-         WHERE a.id = ?` + scope,
-        managerId == null ? [assignmentId] : [assignmentId, managerId, clanId]
+         WHERE a.id = ?${clanId == null ? '' : ' AND t.clan_id = ?'}`,
+        clanId == null ? [assignmentId] : [assignmentId, clanId]
     );
 }
 

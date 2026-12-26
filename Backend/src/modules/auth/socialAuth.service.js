@@ -5,6 +5,7 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
+const { beginCapacityTransaction } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
 
@@ -121,7 +122,7 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
   const connection = await db.getConnection();
 
   try {
-    await connection.beginTransaction();
+    await beginCapacityTransaction(connection);
 
     const result = await resolveSocialLogin(connection, {
       provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,

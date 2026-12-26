@@ -46,7 +46,7 @@ exports.getProfile = async (req, res) => {
   }
 };
 
-async function updatePersonFields(body, context, user) {
+async function updatePersonFields(connection, body, context, user) {
   const fields = {};
   for (const key of ["surname", "middle_name", "first_name"]) {
     if (body[key] != null) fields[key] = String(body[key]).trim();
@@ -62,8 +62,24 @@ async function updatePersonFields(body, context, user) {
   }
   const assignments = Object.keys(fields).map(key => `${key} = ?`);
   if (assignments.length) {
-    await db.query(`UPDATE people SET ${assignments.join(", ")} WHERE id = ?`, [...Object.values(fields), context.person_id]);
+    await connection.query(`UPDATE people SET ${assignments.join(", ")} WHERE id = ?`, [...Object.values(fields), context.person_id]);
   }
+}
+
+// Email, hồ sơ và quan hệ ghi cùng một transaction: quan hệ bị từ chối thì hai phần kia cũng không đổi.
+function saveProfile(user, context, body, relationBody) {
+  return withRelationTransaction(null, async (conn) => {
+    const email = String(body.email || "").trim();
+    if (email && email !== String(context.account_email || "").trim()) {
+      await conn.query("UPDATE accounts SET email = ? WHERE id = ?", [email, user.id]);
+    }
+    await updatePersonFields(conn, body, context, user);
+    if (!relationBody) return;
+    // Quan hệ gia đình đi qua cùng bộ kiểm tra như cây gia phả.
+    const draft = await RelationDraft.load(conn, context.clan_id);
+    applyMarriageToDraft(draft, { person_id: context.person_id }, relationBody);
+    await evaluateAndCommit(draft, readOverrideOptions(body, user, "all"), "update_profile");
+  });
 }
 
 exports.updateProfile = async (req, res) => {
@@ -106,11 +122,9 @@ exports.updateProfile = async (req, res) => {
       if (dupEmail.length > 0) {
         return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
       }
-      await db.query("UPDATE accounts SET email = ? WHERE id = ?", [String(email).trim(), accountId]);
     }
 
-    await updatePersonFields(req.body, context, req.user);
-    // Quan hệ gia đình đi qua cùng bộ kiểm tra và transaction như cây gia phả.
+    let relationBody = null;
     if (hasFamilyField || hasSpouseField || hasChildrenField) {
       if (!context.clan_id) {
         return res.status(400).json({
@@ -118,21 +132,20 @@ exports.updateProfile = async (req, res) => {
           message: "Tài khoản chưa liên kết dòng họ nên chưa thể khai báo quan hệ vợ/chồng/con",
         });
       }
-      const relationBody = {};
+      relationBody = {};
       if (hasFamilyField) relationBody.family_id = familyIdInput;
       if (hasSpouseField) relationBody.spouse_id = spouseId;
       if (hasChildrenField) relationBody.children_ids = childrenIds;
-      await withRelationTransaction(null, async (conn) => {
-        const draft = await RelationDraft.load(conn, context.clan_id);
-        applyMarriageToDraft(draft, { person_id: context.person_id }, relationBody);
-        await evaluateAndCommit(draft, readOverrideOptions(req.body, req.user, "all"), "update_profile");
-      });
     }
+    await saveProfile(req.user, context, req.body, relationBody);
 
     return await sendUpdatedProfile(accountId, res);
   } catch (error) {
     if (error instanceof RelationError) {
       return res.status(error.status).json(relationResultPayload(error.relationResult));
+    }
+    if (error?.code === "ER_DUP_ENTRY") {
+      return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
     }
     console.error("updateProfile error:", error);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật thông tin" });

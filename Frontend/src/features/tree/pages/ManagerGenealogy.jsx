@@ -267,7 +267,7 @@ export default function GenealogySection() {
     setClanError("");
     setClanMessage("");
     try {
-      const response = await updateManagerClanInfo(clanForm);
+      const response = await updateManagerClanInfo({ ...clanForm, clan_id: activeClanId });
       setTree((current) => ({ ...current, clan: response?.clan || { ...current.clan, ...clanForm } }));
       setClanMessage(response?.message || t("tree.page.messages.saveClanSuccess"));
       loadTree();

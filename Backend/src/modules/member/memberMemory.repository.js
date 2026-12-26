@@ -1,4 +1,6 @@
 const db = require("../../config/db");
+const { withRelationTransaction } = require("../genealogy/relationCommand.service");
+const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
 
 // Ưu tiên tài khoản liên kết trực tiếp. Chọn một ID trước khi lấy email của tài khoản đó.
 async function findClanReaders(clanId) {
@@ -10,7 +12,7 @@ async function findClanReaders(clanId) {
        FROM people p
        LEFT JOIN accounts a ON a.person_id = p.id
        LEFT JOIN account_clans ac ON ac.person_id = p.id AND ac.status = 'active'
-       WHERE p.clan_id = ?
+       WHERE p.clan_id = ? AND ${NOT_ARCHIVED_SQL}
          AND COALESCE(CAST(p.is_living AS CHAR), '1') <> '0'
        GROUP BY p.id, p.display_name, p.generation, p.clan_id
      ) r
@@ -22,4 +24,25 @@ async function findClanReaders(clanId) {
   return rows;
 }
 
-module.exports = { findClanReaders };
+// Kỷ niệm và danh sách người được đọc ghi cùng nhau: thiếu danh sách thì kỷ niệm "chọn người" không ai mở được.
+function createMemory(memory, readers) {
+  return withRelationTransaction(null, async (connection) => {
+    const columns = Object.keys(memory);
+    const approvedAt = memory.status === "approved" ? "CURRENT_TIMESTAMP" : "NULL";
+    const [created] = await connection.query(
+      `INSERT INTO family_memories (${columns.join(", ")}, approved_at)
+       VALUES (${columns.map(() => "?").join(", ")}, ${approvedAt})`,
+      Object.values(memory)
+    );
+    if (readers.length) {
+      await connection.query(
+        `INSERT IGNORE INTO family_memory_readers (memory_id, clan_id, reader_account_id, reader_person_id)
+         VALUES ${readers.map(() => "(?, ?, ?, ?)").join(", ")}`,
+        readers.flatMap((reader) => [created.insertId, memory.clan_id, reader.account_id, reader.person_id])
+      );
+    }
+    return created.insertId;
+  });
+}
+
+module.exports = { createMemory, findClanReaders };

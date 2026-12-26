@@ -90,22 +90,39 @@ test('bulkAssignTasks: dữ liệu sai trả 400 và vẫn trả kết nối', a
     assert.deepStrictEqual(log, ['RELEASE']);
 });
 
-const runStatus = async (status) => {
+const runStatus = async (status, { raced = false, failNotification = false } = {}) => {
     const emitted = [];
     const mock = createMockDb((sql, params) => {
         if (/FROM manager_task_assignments a INNER JOIN manager_tasks t/.test(sql)) {
             return [[{ id: 7, status: 'assigned', member_account_id: 5, member_person_id: 50, task_id: 3, title: 'Dọn nhà thờ', manager_account_id: 9 }]];
         }
         if (/FROM accounts/.test(sql)) return [[{ account_id: params[0], id: params[0], display_name: 'Đinh Văn A', clan_id: 1 }]];
-        if (/^INSERT INTO notifications/.test(sql)) return [{ insertId: 1 }];
+        if (/^UPDATE manager_task_assignments/.test(sql)) return [{ affectedRows: raced && /status <> 'completed'/.test(sql) ? 0 : 1 }];
+        if (/^SHOW COLUMNS FROM notifications/.test(sql)) return [[{ Field: 'receiver_account_id' }]];
+        if (/^INSERT INTO notifications/.test(sql)) {
+            if (failNotification) throw new Error('lỗi ghi thông báo');
+            return [{ insertId: 1 }];
+        }
         return [[]];
     });
     const io = { to: (room) => ({ emit: (name) => emitted.push(`${room} ${name}`) }) };
     const res = mockRes();
     await updateTaskStatus({ params: { id: '7' }, body: { status }, user: { id: 5 }, app: { locals: { io, onlineUsers: { 9: 'sock9' } } } }, res);
     assert.strictEqual(res.statusCode, 200);
-    return { emitted, notifications: mock.find(/^INSERT INTO notifications/).length };
+    return { emitted, notifications: mock.find(/^INSERT INTO notifications/).length, body: res.body };
 };
+
+test('updateTaskStatus: quản lý vừa xác nhận xong thì không kéo việc về "đang làm" và không báo gì', async () => {
+    const { emitted, notifications, body } = await runStatus('in_progress', { raced: true });
+    assert.match(body.message, /đã hoàn thành trước đó/);
+    assert.deepStrictEqual([emitted, notifications], [[], 0]);
+});
+
+test('updateTaskStatus: đã ghi trạng thái mà lỗi lưu thông báo thì vẫn trả 200', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { emitted } = await runStatus('completed', { failNotification: true });
+    assert.ok(emitted.includes('account_9 task_status_updated'));
+});
 
 test('updateTaskStatus: hoàn thành thì manager nhận đúng một thông báo và một sự kiện socket mỗi loại', async () => {
     const { emitted, notifications } = await runStatus('completed');

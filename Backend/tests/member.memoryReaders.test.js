@@ -48,3 +48,32 @@ test('tài khoản chưa liên kết dòng họ không được truy vấn danh 
     assert.equal(res.statusCode, 400);
     assert.equal(mock.find(/FROM people p/).length, 0);
 });
+
+test('gửi kỷ niệm cho người chọn riêng: lưu danh sách người đọc lỗi thì không để lại kỷ niệm', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { createFamilyMemory } = require('../src/modules/member/memberMemory.controller');
+    for (const fail of [true, false]) {
+        const mock = createMockDb(sql => {
+            if (/^SHOW COLUMNS/.test(sql)) return [[{ Field: 'visibility' }, { Field: 'scheduled_publish_at' }]];
+            if (sql.includes('AS account_email')) return [[{ account_id: 12, clan_id: 3, person_id: 7 }]];
+            if (/^INSERT INTO family_memories/.test(sql)) return [{ insertId: 40 }];
+            if (/^INSERT IGNORE INTO family_memory_readers/.test(sql) && fail) throw new Error('mất kết nối');
+            return [[]];
+        });
+        const res = mockRes();
+        await createFamilyMemory({
+            user: { id: 12, role_id: 3 }, app: { locals: {} },
+            body: { title: 'Ảnh cũ', visibility: 'selected', readers: [{ account_id: 13, person_id: 8 }] },
+        }, res);
+        const steps = mock.find(/^(BEGIN|COMMIT|ROLLBACK|INSERT)/).map(({ sql }) => sql.split(' (')[0]).filter(sql => !/notifications/.test(sql));
+        const writes = ['BEGIN', 'INSERT INTO family_memories', 'INSERT IGNORE INTO family_memory_readers'];
+        assert.deepEqual(steps, [...writes, fail ? 'ROLLBACK' : 'COMMIT']);
+        assert.equal(res.statusCode, fail ? 500 : 200, JSON.stringify(res.body));
+        if (fail) continue;
+        assert.equal(res.body.memory_id, 40);
+        const [{ sql, params }] = mock.find(/^INSERT INTO family_memories/);
+        assert.match(sql, /approved_at\) VALUES \((\?, ){14}NULL\)/);
+        assert.equal(params.length, 14);
+        assert.deepEqual(mock.find(/^INSERT IGNORE/)[0].params, [40, 3, 13, 8]);
+    }
+});

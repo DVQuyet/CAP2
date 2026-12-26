@@ -1,4 +1,5 @@
 const db = require("../../config/db");
+const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
 
 let hasEnsuredAccountPeopleTable = false;
 async function ensureAccountPeopleTable(connection = db) {
@@ -124,7 +125,7 @@ async function listContextPeople(clanId, search, limit) {
       p.birth_date,
       p.death_date
     FROM people p
-    WHERE p.clan_id = ?
+    WHERE p.clan_id = ? AND ${NOT_ARCHIVED_SQL}
       AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.person_id = p.id AND a.status = 'pending')
       ${whereSearch}
     ORDER BY p.generation ASC, p.display_order ASC, p.surname ASC, p.middle_name ASC, p.first_name ASC, p.id ASC

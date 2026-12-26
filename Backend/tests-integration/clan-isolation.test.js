@@ -29,12 +29,12 @@ test.before(async () => {
     ctx.personB2 = await createTempPerson({ clanId: clanB, name: 'SpouseB', gender: 2, generation: 2 });
     const [post] = await db.query(
         "INSERT INTO posts (clan_id, author_id, description, content, status) VALUES (?, ?, 'ITEST mô tả', 'ITEST nội dung', 'approved')",
-        [clanB, ctx.memberB.personId]
+        [clanB, ctx.memberB.id] // posts.author_id là id tài khoản
     );
     ctx.postB = post.insertId;
     const [pendingPost] = await db.query(
         "INSERT INTO posts (clan_id, author_id, description, content, status) VALUES (?, ?, 'ITEST chờ duyệt', 'ITEST chờ duyệt', 'pending')",
-        [clanB, ctx.memberB.personId]
+        [clanB, ctx.memberB.id]
     );
     ctx.pendingPostB = pendingPost.insertId;
     const [event] = await db.query(
@@ -61,6 +61,8 @@ test.before(async () => {
 
 test.after(async () => {
     if (server) await server.stop();
+    // Tài khoản của memberB bị xóa khi lưu trữ nên cleanupAll không còn thấy id: dọn riêng thông báo duyệt bài của người này.
+    if (ctx.memberB) await db.query('DELETE FROM notifications WHERE receiver_account_id = ?', [ctx.memberB.id]);
     await cleanupAll();
     await db.end();
 });

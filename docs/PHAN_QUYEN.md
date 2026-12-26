@@ -30,11 +30,30 @@ Vai trò lấy theo [roles.js](../Backend/src/config/roles.js#L5). Backend xác 
 | `content.autoApprove` — nội dung/hồ sơ được duyệt tự động | — | ✓ | ✓ |
 | `system.admin` — tài khoản admin, gói cước, thanh toán và ghi âm toàn hệ thống | — | — | ✓ |
 
+Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành mọi việc trong dòng họ mình, kể cả việc do quản lý khác giao
+(trước 26/12/2026 chỉ người giao mới xác nhận hoàn thành được). Admin không giới hạn dòng họ. Quản lý không thao tác được việc đã giao ở dòng họ cũ.
+[assignedTask.repository.js](../Backend/src/modules/manager/assignedTask.repository.js)
+
 ### Khóa sửa tạm và liên hệ
 
 - Admin/manager cấp khóa cho member. Khóa gắn tài khoản, hồ sơ và dòng họ, có hạn 60 phút từ lúc cấp. Cấp khóa mới thay khóa trước của tài khoản. Backend kiểm khóa còn hạn và kiểm các hồ sơ bị tác động. Phạm vi là cùng đời, đời trên và đời dưới trong cùng họ, hoặc chỉ hồ sơ của member nếu thiếu số đời. [manager.routes.js](../Backend/src/modules/manager/manager.routes.js#L19) · [treeEditPermissions.js](../Backend/src/shared/utils/treeEditPermissions.js#L58) · [phạm vi và kiểm khóa](../Backend/src/shared/utils/treeEditPermissions.js#L169)
 - Member có khóa chỉ sửa thông tin và vị trí trong phạm vi. Backend chặn thêm/xóa người, nối quan hệ, tạo/sửa gia đình và thêm con; cập nhật hồ sơ giới hạn cũng chặn trường quan hệ. Khi lưu bố cục, backend lấy dòng họ từ khóa. Các API bí danh dùng chung chuỗi xác thực và schema ở các route tương ứng. [treeEditPermissions.js](../Backend/src/shared/utils/treeEditPermissions.js#L245) · [tree.controller.js](../Backend/src/modules/genealogy/tree.controller.js#L798) · [lưu bố cục](../Backend/src/modules/genealogy/tree.controller.js#L1006) · [treeRouteChains.js](../Backend/src/modules/genealogy/treeRouteChains.js#L8)
 - Trên cây, admin/manager thấy SĐT, email và địa chỉ trong phạm vi đọc. Member thấy liên hệ của chính mình và hồ sơ nằm trong phạm vi khóa hợp lệ đang dùng. Các trường liên hệ còn lại trả `null`. [contactPrivacy.js](../Backend/src/modules/genealogy/contactPrivacy.js#L1) · [member.controller.js](../Backend/src/modules/member/member.controller.js#L709)
+
+- Hiện trạng chưa chốt: member có khóa còn hạn vẫn lưu được thiết lập bố cục và kiểu cây dùng chung cho cả họ (test `genealogy.editKeyScope.test.js` khóa hành vi này). Chờ người quyết, xem `VIEC_CHUA_LAM.md`.
+- Phản hồi sửa người trả cho member dùng khóa không có email đăng nhập, trạng thái tài khoản, tiểu sử chờ duyệt và lý do từ chối.
+
+### Người và gia đình bị ẩn
+
+- Gia đình `visibility = managers`: member chỉ nhận khung gia đình với giá trị trung tính ở loại quan hệ, thứ bậc vợ chồng, tình trạng, độ chính xác ngày và nguồn (`genealogy/treeVisibility.js`).
+- Danh sách chọn người đọc kỷ niệm và chọn hồ sơ (`/api/me/context/people`) bỏ người bị ẩn với member, bỏ người đã lưu trữ với mọi vai trò (`genealogy/hiddenPeople.service.js`).
+
+### Duyệt, lời mời và giới hạn gói
+
+- Duyệt tài khoản chỉ mở khóa, giữ vai trò đang có. Người gửi nhận thông báo lưu lại khi tài khoản, bài viết, kỷ niệm hoặc hồ sơ được duyệt hay bị từ chối.
+- Lời mời của một họ không mở khóa được tài khoản đang chờ duyệt hoặc bị từ chối ở họ khác.
+- Member đã hoàn thiện hồ sơ đổi tiểu sử, ảnh đại diện phải qua duyệt, kể cả khi gọi `/api/me/profile`.
+- Thêm người, duyệt, nhận lời mời, chuyển họ và nhập GEDCOM đều đếm giới hạn gói của họ nhận sau khi khóa dòng họ (`manager/clanCapacity.service.js`), kể cả với admin.
 
 ### Trợ lý gia phả
 

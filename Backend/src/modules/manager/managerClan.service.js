@@ -131,6 +131,12 @@ const resolveManagedClanId = async(req, source = {}) => {
     return rows[0]?.id ?? null;
 };
 
+const MISSING_CLAN = { success: false, message: 'Vui lòng chọn dòng họ (thiếu clan_id)' };
+
+// Khi ghi, admin phải nêu rõ dòng họ: mặc định "họ có id nhỏ nhất" của resolveManagedClanId chỉ hợp để xem.
+const lacksTargetClan = (req, source = {}) => !isManager(req.user)
+    && !(Number(source.clan_id ?? req.params?.clanId ?? req.query?.clan_id) > 0);
+
 const assertCanManagePersonId = async(req, personId) => {
     const pid = Number(personId);
     if (!Number.isFinite(pid) || pid <= 0) {
@@ -213,6 +219,8 @@ module.exports = {
     getManagerClanId,
     assertClanExists,
     resolveManagedClanId,
+    MISSING_CLAN,
+    lacksTargetClan,
     assertCanManagePersonId,
     loadTreeEditKeyTargets,
 };

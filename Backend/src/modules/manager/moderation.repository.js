@@ -14,9 +14,10 @@ function listPendingUsers(clanId) {
     return db.query(sql, params);
 }
 
-function approveUser(accountId, roleId) {
-    return db.query(
-        "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
+// Giữ nguyên vai trò: quản lý đang chờ duyệt (admin tạo hoặc mời) được duyệt vẫn là quản lý.
+function approveUser(conn, accountId, roleId) {
+    return conn.query(
+        "UPDATE accounts SET status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
         [accountId, roleId]
     );
 }
@@ -141,17 +142,6 @@ function rejectProfileUpdate(personId, rejectReason) {
     );
 }
 
-function insertNotification(accountId, payload) {
-    return db.query(
-        `
-        INSERT INTO notifications
-          (receiver_account_id, type, title, message, link_url)
-        VALUES (?, ?, ?, ?, ?)
-        `,
-        [accountId, payload.type, payload.title, payload.message, payload.link_url]
-    );
-}
-
 function listPendingMemories(clanId) {
     const values = [];
     let where = "fm.status = 'pending'";
@@ -217,6 +207,5 @@ module.exports = {
     listPendingUsers, approveUser, rejectUser,
     listPendingPosts, findPostForApproval, findPostForRejection, approvePost, rejectPost,
     listPendingProfileUpdates, findProfile, approveProfileUpdate, rejectProfileUpdate,
-    insertNotification,
     listPendingMemories, findMemory, approveMemory, rejectMemory,
 };

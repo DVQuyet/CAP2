@@ -11,24 +11,24 @@ async function getMembers() {
   return rows;
 }
 
-async function findPerson(personId) {
-  const [rows] = await db.query(
-    "SELECT id, clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1", [personId]
+async function findPerson(personId, connection) {
+  const [rows] = await connection.query(
+    "SELECT id, clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1 FOR UPDATE", [personId]
   );
   return rows[0];
 }
 
 // Tên cột lấy từ danh sách cố định của service, không lấy từ body.
-async function updateColumns(table, id, changes) {
+async function updateColumns(table, id, changes, connection = db) {
   const columns = Object.keys(changes);
   if (!columns.length) return;
-  await db.query(
+  await connection.query(
     `UPDATE ${table} SET ${columns.map((column) => `${column} = ?`).join(', ')} WHERE id = ?`,
     [...columns.map((column) => changes[column]), id]
   );
 }
 
-const updateMember = (personId, changes) => updateColumns('people', personId, changes);
+const updateMember = (personId, changes, connection) => updateColumns('people', personId, changes, connection);
 
 async function getEvents() {
   const [rows] = await db.query(`

@@ -143,7 +143,7 @@ async function saveProfile(connection, account, personPayload) {
   return personId;
 }
 
-async function insertManager(person, email, hashedPassword, connection = db) {
+async function insertManager(person, email, hashedPassword, connection) {
   const clanId = person[0];
   let personId;
   if (person.length === 5) {
@@ -192,7 +192,7 @@ function clearClans(connection, targetId) {
 }
 
 async function getAccount(connection, targetId) {
-  const [rows] = await connection.query("SELECT id, person_id, role_id, email FROM accounts WHERE id = ? LIMIT 1", [targetId]);
+  const [rows] = await connection.query("SELECT id, person_id, role_id, email, status FROM accounts WHERE id = ? LIMIT 1", [targetId]);
   return rows[0];
 }
 

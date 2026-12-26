@@ -4,6 +4,8 @@ const db = require("../../config/db");
 const { getAccountContext } = require("./memberAccount.helpers");
 const { ensureTaskTables } = require("./memberTasks.helpers");
 const { emitNotificationToAccount } = require("./memberRealtime.helpers");
+const { createNotification } = require("../../shared/utils/notifications");
+const { tryDelivery } = require("../manager/notification.service");
 
 exports.getAssignedTasks = async (req, res) => {
   try {
@@ -111,6 +113,35 @@ exports.getAssignedEvents = async (req, res) => {
   }
 };
 
+async function notifyTaskStatus(req, task, assignmentId, status) {
+  const member = await getAccountContext(req.user.id);
+  const memberName = member?.display_name
+    || [member?.surname, member?.middle_name, member?.first_name].filter(Boolean).join(" ")
+    || `Thành viên #${task.member_account_id}`;
+
+  req.app?.locals?.io?.to(`account_${task.manager_account_id}`).emit("task_status_updated", {
+    task_id: task.task_id,
+    assignment_id: assignmentId,
+    status,
+    completed_at: status === "completed" ? new Date().toISOString() : null,
+    member_account_id: task.member_account_id,
+    member_name: memberName,
+  });
+  if (status !== "completed") return;
+
+  const manager = await getAccountContext(task.manager_account_id);
+  if (!manager?.account_id) return;
+  const notice = {
+    type: "task_completed",
+    title: "Công việc đã hoàn thành",
+    message: `${memberName} đã hoàn thành công việc: "${task.title}"`,
+    link_url: `/manager/tasks/${task.task_id}`,
+  };
+  const id = await createNotification({ accountId: task.manager_account_id, ...notice });
+  await emitNotificationToAccount(req, task.manager_account_id, {
+    id, ...notice, is_read: 0, created_at: new Date().toISOString(), taskId: task.task_id,
+  });
+}
 
 exports.updateTaskStatus = async (req, res) => {
   try {
@@ -149,67 +180,21 @@ exports.updateTaskStatus = async (req, res) => {
       return res.json({ success: true, message: "Công việc này đã hoàn thành trước đó" });
     }
 
-    await db.query(
+    // Quản lý có thể vừa xác nhận hoàn thành: không kéo việc đã xong về "đang làm".
+    const [result] = await db.query(
       `
         UPDATE manager_task_assignments
         SET status = ?, completed_at = CASE WHEN ? = 'completed' THEN CURRENT_TIMESTAMP ELSE completed_at END
-        WHERE id = ?
+        WHERE id = ? AND status <> 'completed'
       `,
       [nextStatus, nextStatus, assignmentId]
     );
+    if (!result.affectedRows) {
+      return res.json({ success: true, message: "Công việc này đã hoàn thành trước đó" });
+    }
 
-    const memberContext = await getAccountContext(req.user.id);
-const memberName =
-  memberContext?.display_name ||
-  [memberContext?.surname, memberContext?.middle_name, memberContext?.first_name].filter(Boolean).join(" ") ||
-  `Thanh vien #${task.member_account_id}`;
-
-const io = req.app?.locals?.io;
-
-if (io) {
-  io.to(`account_${task.manager_account_id}`).emit("task_status_updated", {
-    task_id: task.task_id,
-    assignment_id: assignmentId,
-    status: nextStatus,
-    completed_at: nextStatus === "completed" ? new Date().toISOString() : null,
-    member_account_id: task.member_account_id,
-    member_name: memberName,
-  });
-
-}
-
-if (nextStatus === "completed") {
-  const managerContext = await getAccountContext(task.manager_account_id);
-
-  if (managerContext?.account_id) {
-    const notificationTitle = "Công việc đã hoàn thành";
-    const notificationMessage = `${memberName} đã hoàn thành công việc: "${task.title}"`;
-    const notificationLink = `/manager/tasks/${task.task_id}`;
-
-    const [notificationResult] = await db.query(
-      "INSERT INTO notifications (receiver_account_id, type, title, message, link_url) VALUES (?, ?, ?, ?, ?)",
-      [
-        task.manager_account_id,
-        "task_completed",
-        notificationTitle,
-        notificationMessage,
-        notificationLink,
-      ]
-    );
-
-    await emitNotificationToAccount(req, task.manager_account_id, {
-      id: notificationResult.insertId,
-      type: "task_completed",
-      title: notificationTitle,
-      message: notificationMessage,
-      link_url: notificationLink,
-      is_read: 0,
-      created_at: new Date().toISOString(),
-      taskId: task.task_id,
-    });
-  }
-}
-
+    // Trạng thái đã ghi: lỗi báo cho quản lý không được biến thành lỗi cập nhật.
+    await tryDelivery("trạng thái công việc", () => notifyTaskStatus(req, task, assignmentId, nextStatus));
     return res.json({ success: true, message: "Đã cập nhật trạng thái công việc" });
   } catch (error) {
     console.error("updateTaskStatus error:", error);

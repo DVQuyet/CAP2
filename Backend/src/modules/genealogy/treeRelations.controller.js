@@ -1,5 +1,5 @@
 const { assertTreeMutationPermission, parseNullableId } = require('../manager/common.service');
-const { getManagerClanId, resolveManagedClanId } = require('../manager/managerClan.service');
+const { MISSING_CLAN, getManagerClanId, lacksTargetClan, resolveManagedClanId } = require('../manager/managerClan.service');
 const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
 const { isManager } = require('../../config/permissions');
 const { RelationError, readOverrideOptions, relationResultPayload, successExtras } = require('./relationCommand.service');
@@ -123,6 +123,7 @@ const createFamily = async (req, res) => {
             return res.status(permission.status).json({ success: false, message: permission.message });
         }
         const body = req.body || {};
+        if (lacksTargetClan(req, body)) return res.status(400).json(MISSING_CLAN);
         const clanId = await resolveManagedClanId(req, body);
         if (clanId == null) {
             return res.status(404).json({ success: false, message: 'Khong xac dinh duoc dong ho' });

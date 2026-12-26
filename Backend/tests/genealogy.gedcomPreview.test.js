@@ -9,6 +9,7 @@ const router = require('../src/modules/manager/manager.routes');
 
 test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và chỉ SELECT', async (t) => {
     process.env.JWT_SECRET = 'gedcom-preview-test-only';
+    const usage = { people: 3 };
     const fake = createMockDb((sql, params) => {
         assert.match(sql, /^SELECT /);
         if (sql.includes('FROM accounts WHERE id')) return [[{ id: params[0], role_id: params[0], status: 'active' }]];
@@ -16,6 +17,8 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
         if (sql.includes('SELECT p.clan_id FROM accounts')) return [[{ clan_id: 8 }]];
         if (sql.includes('FROM clans WHERE')) return [params[0] === 8 ? [{ id: 8 }] : []];
         if (sql.includes('FROM people p WHERE') || sql.includes('FROM families WHERE') || sql.includes('FROM children c')) return [[]];
+        if (sql.includes('FROM subscriptions')) return [[{ status: 'free', person_limit: 20, account_limit: 10, plan_name: 'Free' }]];
+        if (/COUNT\(/.test(sql)) return [[{ current_people: usage.people, current_accounts: 0 }]];
         assert.match(sql, /WHERE p.clan_id = \? AND am.id IS NULL/);
         assert.deepEqual(params, [8]);
         return [[{ id: 1, display_name: 'Đinh Văn Ba' }]];
@@ -63,6 +66,14 @@ test('HTTP multipart: quyền, giới hạn, UTF-8, ứng viên cùng họ và c
         const row = body.duplicates.find((d) => d.importRef === '@I1@');
         assert.ok(row.candidates.some((c) => c.id === 1));
         assert.ok(row.candidates.some((c) => c.importRef === '@I2@'));
+        assert.deepEqual(body.plan_limit, { ok: true, code: null, incoming: 2, over_by: 0, plan_name: 'Free', person_limit: 20, current_people: 3 });
     }
+    // Tệp hai người, gói chỉ còn một chỗ: vẫn xem trước được, báo rõ vượt một người và không đổi mã xem trước.
+    const before = (await (await post(1, valid, '8')).json()).preview_hash;
+    usage.people = 19;
+    const full = await (await post(1, valid, '8')).json();
+    assert.deepEqual([full.plan_limit.ok, full.plan_limit.over_by, full.plan_limit.code], [false, 1, 'PERSON_LIMIT_REACHED']);
+    assert.match(full.warnings[0].message, /tối đa 20 người.*đang có 19 người.*vượt 1 người/);
+    assert.equal(full.preview_hash, before);
     assert.ok(fake.calls.every(({ sql }) => sql.startsWith('SELECT ') || ['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)));
 });

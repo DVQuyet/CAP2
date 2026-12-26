@@ -1,11 +1,12 @@
-const { bcrypt, ensureCanAddAccount } = require('../manager/common.service');
+const { bcrypt } = require('../manager/common.service');
 const { weakPasswordBody } = require('../../shared/validation/passwordPolicy');
 const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isAdmin, isManager, isRoleId } = require('../../config/permissions');
 const repo = require('./treePerson.repository');
 
-const { TreeInputError, reject, checkLimit } = require('./treeInput');
+const { TreeInputError, reject } = require('./treeInput');
 
-async function newAccount(clanId, email, password, creatingPerson) {
+// Giới hạn gói do người gọi kiểm trong transaction, sau khi khóa dòng họ.
+async function newAccount(email, password, creatingPerson) {
     if (!email) reject(400, creatingPerson
         ? 'Người còn sống cần có email để tạo tài khoản'
         : 'Can nhap email de tao tai khoan thanh vien.');
@@ -14,7 +15,6 @@ async function newAccount(clanId, email, password, creatingPerson) {
     if (await repo.emailTaken(email)) reject(400, creatingPerson
         ? 'Email này đã tồn tại trong hệ thống'
         : 'Email nay da ton tai trong he thong.');
-    checkLimit(await ensureCanAddAccount(clanId));
     return { email, password, roleId: ROLE_IDS[MEMBER] };
 }
 
@@ -33,7 +33,7 @@ async function planAccountUpdate(personId, person, body, user, scope) {
         }
         if (person.is_living !== 1) reject(400, 'Chi tao tai khoan cho thanh vien con song.');
         const email = String(body.account_email || '').trim().toLowerCase();
-        return newAccount(person.clan_id, email, String(body.account_password || ''), false);
+        return newAccount(email, String(body.account_password || ''), false);
     }
     // Như màn hình tài khoản: vai trò Admin không đổi ở đây, kể cả bởi admin.
     if (isRoleId(target.role_id, ADMIN)) reject(403, 'Khong doi duoc vai tro cua tai khoan Admin.');

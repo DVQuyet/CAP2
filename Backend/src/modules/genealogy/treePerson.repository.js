@@ -62,6 +62,13 @@ async function hasRelations(personId, connection = db) {
     return rows.length > 0;
 }
 
+async function hasActiveAccount(personId, connection = db) {
+    const [rows] = await connection.query(
+        "SELECT id FROM accounts WHERE person_id = ? AND status = 'active' LIMIT 1", [personId]
+    );
+    return rows.length > 0;
+}
+
 async function emailTaken(email) {
     const [rows] = await db.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
     return rows.length > 0;
@@ -127,6 +134,6 @@ async function saveArchive(person, personId, account, archivedBy) {
 }
 
 module.exports = {
-    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, emailTaken,
+    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, hasActiveAccount, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };

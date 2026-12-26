@@ -3,7 +3,10 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
-const { isAdmin: isAdminRole } = require('../../config/permissions');
+const { can, isAdmin: isAdminRole } = require('../../config/permissions');
+const { beginCapacityTransaction, checkNewMember } = require("../invitations/invitationGate.service");
+const { withoutHiddenPeople } = require("../genealogy/hiddenPeople.service");
+const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const repository = require("./me.repository");
 
 const success = body => ({ body });
@@ -174,7 +177,7 @@ async function saveProfilePerson(connection, account, clanId, fields, jwtGenerat
 
 async function updateMyProfile(connection, accountId, user, body) {
   await ensureProfileCompletedColumn();
-  await connection.beginTransaction();
+  await beginCapacityTransaction(connection);
   const account = await repository.findAccountForUpdate(connection, accountId);
   if (!account) {
     await connection.rollback();
@@ -191,10 +194,24 @@ async function updateMyProfile(connection, accountId, user, body) {
     await connection.rollback();
     return failure(400, "Vui long chon gioi tinh.");
   }
+  // Hồ sơ đã hoàn thiện: tiểu sử và ảnh đại diện của thành viên phải qua duyệt, như khi gửi ở trang hồ sơ.
+  if (!completing && !can({ role_id: account.role_id }, "content.autoApprove")) {
+    if (fields.bio || fields.avatar_url) {
+      await connection.rollback();
+      return failure(403, "Tiểu sử và ảnh đại diện cần quản lý duyệt. Hãy gửi yêu cầu cập nhật ở trang hồ sơ.");
+    }
+    delete fields.bio;
+    delete fields.avatar_url;
+  }
   const clanId = await resolveClanId(connection, accountId, user?.invite_clan_id);
   if (!clanId) {
     await connection.rollback();
     return failure(400, "Khong xac dinh duoc dong ho cua loi moi.");
+  }
+  const refused = account.person_id ? null : await checkNewMember(connection, clanId);
+  if (refused) {
+    await connection.rollback();
+    return refused;
   }
 
   const personId = await saveProfilePerson(connection, account, clanId, fields, user?.invite_generation);
@@ -256,7 +273,9 @@ async function listContextPeople(user, query) {
 
   const search = normalizeText(query.search || query.q).toLowerCase();
   const limit = Math.min(Math.max(Number(query.limit || 80), 1), 200);
-  const rows = await repository.listContextPeople(context.clanId, search, limit);
+  await ensureArchivedMembersTable();
+  const found = await repository.listContextPeople(context.clanId, search, limit);
+  const rows = await withoutHiddenPeople(context.clanId, user, found, person => person.id);
 
   return success({
     success: true,
