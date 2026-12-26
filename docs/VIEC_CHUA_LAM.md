@@ -6,6 +6,40 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Tổng hợp 26/12/2026 – lưu ý triển khai và việc cần người quyết (nhánh tích hợp `d2612-gop`, chưa đẩy)
+
+Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới. Mục này gom những gì người triển khai và người quyết định cần đọc trước.
+
+### Thứ tự triển khai
+
+1. Sao lưu DB, rồi chạy `npm run migrate` **trước** khi đưa mã mới lên. Migration mới: `2026_12_26_archived_members_account_json.sql` (bỏ mật khẩu băm khỏi kho lưu trữ), `2026_12_26_archived_members_unique_account.sql` (**xóa dòng lưu trữ trùng**, sao lưu bảng `archived_members` trước), `2026_12_26_calendar_runtime_schema.sql` (cột và chỉ mục mà module lịch trước đây tự ALTER lúc chạy; thiếu thì mở lịch báo 500). `2026_12_02_gedcom_imports.sql` nếu môi trường chưa chạy. Chưa migration nào trong ba file 26/12 được chạy trên DB thật.
+2. Nếu `archived_members_account_json` đã chạy từ trước khi mã mới lên: chạy lại câu `UPDATE` trong file đó một lần (mã cũ có thể đã ghi thêm mật khẩu băm trong khoảng giữa).
+3. Backend và Frontend lên **cùng lúc**: ảnh nội bộ nay cần token trên URL, Frontend cũ không gắn token nên ảnh sẽ trống.
+4. Sau khi lên: gọi `GET /api/admin/diagnostics/client-address` (admin) để kiểm `TRUST_PROXY` đúng số lớp proxy; sai thì giới hạn lượt gọi theo IP tính nhầm.
+5. Nhắc lịch nền chỉ gửi từ 7h sáng giờ Việt Nam (`REMINDER_START_HOUR`, 0–23). Giữ nguyên `time_zone` của DB khi triển khai. Kiểm phiên bản Node trên máy chủ có đủ ICU (múi giờ `Asia/Ho_Chi_Minh`).
+
+### Cần người quyết
+
+| Việc | Hiện trạng |
+| --- | --- |
+| Tệp tải lên lớn hơn khoảng 6 MB | TiDB không nhận dù cấu hình ghi 50 MB; hiện trả 413 có hướng dẫn. Chọn: hạ giới hạn, nén video, hay lưu theo mảnh |
+| Sinh nhật 29/02 ở năm thường | Lịch tính 28/02, trợ lý tính 01/03. Đề xuất theo lịch |
+| Nhật ký LLM có lưu nguyên câu hỏi không | Đang lưu (đã che số điện thoại, email); địa chỉ gõ tự do không che được |
+| Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
+| Duyệt tài khoản luôn đặt vai trò thành viên | Admin duyệt một quản lý đang chờ sẽ hạ người đó xuống thành viên |
+| Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
+| Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
+
+### Chưa kiểm được trong đợt này
+
+MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gửi email thật, SePay thật (webhook đơn đã hủy nay trả 200 và ghi nhận chuyển khoản; schema chỉ kiểm trường văn bản), Safari/iOS và Firefox (xuất ảnh, phát video, ghi âm), in giấy, realtime hai người cùng sửa cây, dữ liệu bản thật (số tệp cũ không ghi dòng họ).
+
+### Nợ kỹ thuật lớn còn lại
+
+- `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
+- Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
+- Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
+
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
