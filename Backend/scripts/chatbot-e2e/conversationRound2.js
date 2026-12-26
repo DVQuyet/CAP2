@@ -15,4 +15,11 @@ module.exports = [
     ['Đinh Công Thành có mấy con?', /Đinh Văn Hòa, Đinh Thị Mai, Đinh Văn Bình/],
     ['Trong số đó ai còn sống?', /có 2 người còn sống: Đinh Thị Mai, Đinh Văn Bình/, /Đinh Văn Hòa/],
     ['Trong số đó ai đã mất?', /có 1 người đã mất: Đinh Văn Hòa/, /Đinh Thị Mai|Đinh Văn Bình/],
+    // Câu nối "Còn <quan hệ> <đại từ>?"; hai người vợ cùng hợp "bà ấy" thì hỏi lại rồi chọn bằng số.
+    ['Bố tôi là ai?', /Đinh Văn Hùng/],
+    ['Còn em gái ông ấy?', /em gái của Đinh Văn Hùng là: Đinh Thị Hạnh/],
+    ['Còn anh trai cô ấy?', /anh trai của Đinh Thị Hạnh là: Đinh Văn Hùng/, /chưa tìm thấy/],
+    ['Vợ của Đinh Văn Hòa là ai?', /Trần Thị Lan, Lê Thị Cúc/],
+    ['Còn anh trai bà ấy?', /2 người hợp với “bà ấy”: Trần Thị Lan, Lê Thị Cúc/, /chưa có thông tin|chưa tìm thấy/],
+    ['2', /anh trai của Lê Thị Cúc/, /Trần Thị Lan/],
 ];
