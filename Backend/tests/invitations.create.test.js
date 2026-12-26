@@ -91,3 +91,42 @@ test('mời lại khi link cũ vừa hết hạn trong lúc chờ khóa vẫn gi
     assert.equal(Date.now(), deadline);
     assert.deepEqual(statuses(state), ['expired', 'pending']);
 });
+
+test('lỗi gửi thư sau hạn không biến link hết hạn thành link bị thu hồi', async t => {
+    const state = setup(t, async () => {
+        state.sqlite.exec("UPDATE invitations SET expires_at = '2020-01-01 00:00:00'");
+        throw new Error('SMTP timeout');
+    });
+    t.after(() => state.sqlite.close());
+    const res = await invite(state);
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(statuses(state), ['expired']);
+    assert.doesNotMatch(res.body.message, /đã được thu hồi/);
+});
+
+test('lỗi gửi thư khi lời mời đã được nhận không báo nhầm đã thu hồi', async t => {
+    const state = setup(t, async () => {
+        state.sqlite.exec("UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP");
+        throw new Error('SMTP timeout');
+    });
+    t.after(() => state.sqlite.close());
+    const res = await invite(state);
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(statuses(state), ['accepted']);
+    assert.doesNotMatch(res.body.message, /đã được thu hồi/);
+    assert.equal(res.body.invite_link, undefined);
+});
+
+test('gửi thư và thu hồi cùng lỗi phải cảnh báo lời mời có thể còn hiệu lực', async t => {
+    const state = setup(t, async () => {
+        state.fail = /^UPDATE invitations/;
+        throw new Error('SMTP down');
+    });
+    t.after(() => state.sqlite.close());
+    const res = await invite(state);
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.body.code, 'INVITE_EMAIL_FAILED');
+    assert.deepEqual(statuses(state), ['pending']);
+    assert.match(res.body.message, /có thể vẫn còn hiệu lực/);
+    assert.equal(res.body.invite_link, undefined);
+});

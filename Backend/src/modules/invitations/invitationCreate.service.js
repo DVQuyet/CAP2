@@ -86,13 +86,21 @@ async function replaceInvitation(connection, { email, role, generation, clanId, 
   return result.insertId;
 }
 
-// Thư không tới tay người nhận thì không ai có đường dẫn: thu hồi để lời mời này không còn dùng được theo cách khác
-// (đăng nhập Google/Facebook tự nhận lời mời đang chờ theo email).
+// Trong lúc chờ SMTP, lời mời có thể hết hạn hoặc đã được nhận qua Google.
 async function revokeUndelivered(id) {
   try {
-    await db.query("UPDATE invitations SET status = 'revoked' WHERE id = ? AND status = 'pending' AND accepted_at IS NULL", [id]);
+    const [result] = await db.query(
+      `UPDATE invitations
+       SET status = CASE WHEN expires_at <= ? THEN 'expired' ELSE 'revoked' END
+       WHERE id = ? AND status = 'pending' AND accepted_at IS NULL`,
+      [new Date(), id]
+    );
+    return result.affectedRows
+      ? "Chưa gửi được thư mời. Đường dẫn này không còn hiệu lực. Vui lòng kiểm tra địa chỉ email và thử lại."
+      : "Chưa gửi được thư mời. Vui lòng kiểm tra trạng thái lời mời trước khi gửi lại.";
   } catch (error) {
     console.error("revoke undelivered invitation error:", error);
+    return "Chưa gửi được thư mời. Lời mời có thể vẫn còn hiệu lực. Vui lòng kiểm tra trạng thái trước khi gửi lại.";
   }
 }
 
@@ -112,13 +120,13 @@ async function createInvitation(user, body) {
     mail = await sendInviteEmail({ to: invite.email, inviteLink, expiresAt });
   } catch (error) {
     console.error("send invite email error:", error);
-    await revokeUndelivered(id);
+    const message = await revokeUndelivered(id);
     return {
       status: 502,
       body: {
         success: false,
         code: "INVITE_EMAIL_FAILED",
-        message: "Chưa gửi được thư mời nên lời mời đã được thu hồi. Vui lòng kiểm tra địa chỉ email và thử lại.",
+        message,
       },
     };
   }
