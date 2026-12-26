@@ -144,3 +144,24 @@ test('Chọn nhầm cha hoặc bà, hỏi lại đúng danh sách cách gọi', 
     assert.match((await reply(session, '2')).answer, /Trần Thị Lan/);
     assert.match((await reply(session, 'Bà ấy sinh năm nào?')).answer, /chưa ghi ngày sinh của Trần Thị Lan/);
 });
+
+for (const [i, [field, choice, follow, expected]] of [
+    ['nam', '1', 'Còn con dâu?', /Ngô Thị Hoa sinh ngày 14.02.1972/],
+    ['ngay', '2', 'Còn con đầu?'.normalize('NFD'), /Đinh Văn Lâm sinh ngày 07.07.1970/],
+    ['nam', '2', 'Con cả thì sao?', /Đinh Văn Lâm sinh ngày 07.07.1970/],
+].entries()) {
+    test('Hỏi tiếp cùng trường sinh ' + field + ' sau chọn ' + choice + ' → ' + follow, async () => {
+        const session = 'numeric-birth-field-' + i;
+        await reply(session, 'con dau cua ong binh sinh ' + field + ' nao');
+        await reply(session, choice);
+        assert.match((await reply(session, follow)).answer, expected);
+    });
+}
+
+test('Cách gọi vẫn mơ hồ khi hỏi tiếp năm sinh thì giữ nguyên hai cách đọc', async () => {
+    const session = 'numeric-birth-field-plain';
+    await reply(session, 'con dau cua ong binh sinh nam nao');
+    await reply(session, '1');
+    assert.equal((await reply(session, 'con con dau thi sao')).clarification?.kind, 'ambiguous_term');
+    assert.match((await reply(session, '2')).answer, /Ngô Thị Hoa sinh ngày 14.02.1972/);
+});

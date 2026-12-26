@@ -1,7 +1,8 @@
 // Luồng hỏi lại quanh một lượt chat: dựng câu chờ trả lời từ kết quả của handler, hiểu câu trả lời ở lượt sau,
 // nhớ lựa chọn (cùng hội thoại: không hỏi lại cùng một từ; theo tài khoản: cách hiểu "chú năm" Nam/Bắc).
 const { buildClarification, chooseOption } = require('./clarificationService');
-const { normalizeAccented, sentenceMode, stripAll } = require('./text/vietnameseText');
+const { detectEllipsis } = require('./conversationFlowService');
+const { normalizeAccented, sentenceMode, stripAll, matchLevel } = require('./text/vietnameseText');
 const {
     savePendingClarification,
     loadPendingClarification,
@@ -105,6 +106,22 @@ function pickReply(answer, options) {
     return option ? { status: 'chosen', option, reason: 'selected_by_index' } : { status: 'invalid_index' };
 }
 
+// “Còn con dâu?” sau khi chọn con đầu: dùng câu hỏi đã có đủ tên và trường ngày/năm sinh.
+function childReading(message, recent) {
+    if (recent?.kind !== 'ambiguous_term' || recent.intent !== 'list_children') return null;
+    const rest = detectEllipsis(message);
+    if (!rest) return null;
+    const term = normalizeAccented(rest) === 'con cả' ? 'con đầu' : rest;
+    const plain = sentenceMode(term) === 'plain';
+    const matches = recent.options.filter(({ label }) => {
+        const level = matchLevel(term, label);
+        return level === 1 || (plain && level > 0);
+    });
+    if (!matches.length) return null;
+    if (matches.length > 1) return { status: 'ambiguous', options: matches };
+    return { status: 'chosen', option: matches[0] };
+}
+
 // Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
 // Nhiều lựa chọn cùng khớp: trả clarification để hỏi tiếp. Không khớp: xử lý message như câu mới.
 // Quyền xem đã đổi từ lúc hỏi: bỏ danh sách cũ, trả lời câu gốc từ đầu theo quyền hiện tại (restarted).
@@ -115,11 +132,12 @@ async function resolvePendingClarification({ turn, message, memory, choiceId, ki
     const change = !choiceId && (kind === 'ambiguous_person' || kind === 'ambiguous_term') ? correction(message) : null;
     const retry = isChoiceCorrection(change);
     const lastLookup = recent?.selectedMessage || recent?.message;
-    const pending = active || (retry && lastLookup === memory?.lastQuestion && recent);
+    const reading = !active && !choiceId && childReading(message, recent);
+    const pending = active || ((retry || reading) && lastLookup === memory?.lastQuestion && recent);
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
-    const picked = choiceId || change?.next === null ? null : pickReply(change?.next || message, options);
+    const picked = choiceId || change?.next === null ? null : reading || pickReply(change?.next || message, options);
     const retryMiss = retry && (!picked || picked.status === 'none');
     const revised = kind === 'ambiguous_person' && picked?.reason !== 'selected_by_index' && correctPending(change, pending, options);
     if ((choiceId || retryMiss || revised || picked?.status !== 'none') && !(await pendingAllowed(turn, pending))) {
