@@ -8,6 +8,7 @@ const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDis
 const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
 const { buildReminderEmail } = require('./reminderEmail');
 const { findClanName } = require('./calendar.repository');
+const { visibleEvents } = require('./visibleEvents');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { ensureArchivedMembersTable } = require('../manager/archive.service');
@@ -341,7 +342,7 @@ const mapEventRow = (row, req = null) => {
     id: row.id,
     clan_id: row.clan_id,
     creator_account_id: row.creator_account_id,
-    creator_name: row.creator_name || row.creator_email || 'Thành viên',
+    creator_name: row.creator_name || 'Thành viên',
     title: row.title,
     date: toIsoDate(row.event_date),
     event_date: toIsoDate(row.event_date),
@@ -725,8 +726,7 @@ exports.listEvents = async (req, res) => {
       `
       SELECT
         e.*,
-        a.email AS creator_email,
-        COALESCE(NULLIF(p.display_name, ''), CONCAT_WS(' ', p.surname, p.middle_name, p.first_name), a.email) AS creator_name
+        COALESCE(NULLIF(p.display_name, ''), CONCAT_WS(' ', p.surname, p.middle_name, p.first_name)) AS creator_name
       FROM calendar_events e
       LEFT JOIN accounts a ON a.id = e.creator_account_id
       LEFT JOIN people p ON p.id = a.person_id
@@ -743,7 +743,7 @@ exports.listEvents = async (req, res) => {
     // Lặp hằng năm cho sự kiện gắn người, đồng thời không trùng ngày giỗ/sinh nhật tự tính (theo người + loại + năm).
     const { userEvents, autoEvents: personEvents } = applyYearlyRecurrence({ userEvents: dbEvents, autoEvents: autoPersonEvents, from, to });
     const managerEvents = await buildManagerEventsForCalendar({ clanId, from, to });
-    const events = [...userEvents, ...personEvents, ...managerEvents].sort((a, b) => {
+    const events = (await visibleEvents(clanId, req.user, [...userEvents, ...personEvents, ...managerEvents])).sort((a, b) => {
       const dateCompare = String(a.event_date || a.date).localeCompare(String(b.event_date || b.date));
       if (dateCompare !== 0) return dateCompare;
       return String(a.title || '').localeCompare(String(b.title || ''), 'vi');
