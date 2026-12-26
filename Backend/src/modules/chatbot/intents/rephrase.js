@@ -19,11 +19,15 @@ const CALL = '(?:gọi|kêu|xưng hô(?: với)?)';
 const RULES = [
     [words(`^{self}${MUST} xưng hô(?: với)? (?<x>.+?)(?: là| bằng)? (?:gì|thế nào|như thế nào|ra sao|sao)(?: cho (?:đúng|phải(?: phép)?))?$`),
         ({ x }) => `tôi gọi ${x} là gì`],
+    [words('^{self}(?: thì| nên| phải| cần| sẽ| có thể| hay)+ (?:gọi|kêu) (?<x>.+?)(?: là| bằng)? (?:gì|thế nào|như thế nào|ra sao|sao)(?: cho (?:đúng|phải(?: phép)?))?$'),
+        ({ x }) => `tôi gọi ${x} là gì`],
     // Người hỏi tự xưng "cháu/em/con" ở đầu câu: "Cháu gọi bà Năm bằng gì ạ?".
     [words(`^(?:cháu|em|con)${MUST} ${CALL} (?<x>.+?)(?: là| bằng)? (?:gì|thế nào|như thế nào|ra sao|sao)(?: cho (?:đúng|phải(?: phép)?))?$`),
         ({ x }) => (isSelf(x) ? null : `tôi gọi ${x} là gì`)],
     [words(`^(?<x>.+?) có phải (?:là |ở |có )?vai (?:anh|chị|em|trên|dưới) (?:của|với|so với) (?<y>.+?) (?:không|hay không)$`), ({ x, y }) => `${x} và ${y} là gì của nhau`],
     [words('^bà (?<rank>cả|hai|ba|tư|lẽ|trưởng) của (?<y>(?:ông|cụ|bố|cha|chú|bác|cậu|anh) .+?)(?: là ai| tên (?:là )?gì)?$'), ({ rank, y }) => `vợ ${rank} của ${y} là ai`],
+    // Chữ trên bia không có trong gia phả: trả tuổi thọ theo gia phả.
+    [words('^(?:trên )?(?:bia mộ|bia đá|bia|mộ)(?: có)? (?:khắc|ghi)(?: số)? tuổi (?:của |cho )?(?<x>.+?)(?: là)? (?:bao nhiêu|mấy)(?: tuổi)?$'), ({ x }) => `${x} thọ bao nhiêu tuổi`],
     [words('^ai (?:là )?(?:người )?(?:đứng đầu|cầm đầu) (?:cả )?(?:dòng họ|họ|họ tộc)(?: {self})?$'), () => 'ai là trưởng họ'],
     [words('^(?<x>.+?) là (?:ai|người nào|họ hàng gì|bà con gì|người thân gì) (?:của|với) (?<y>.+)$'), ({ x, y }) => `${x} là gì của ${y}`],
     [words(`^(?<x>.+?) là (?<left>${ROLE}) hay(?: là)? (?<right>${ROLE}) (?:của|với) (?<y>.+)$`), rolePair],
