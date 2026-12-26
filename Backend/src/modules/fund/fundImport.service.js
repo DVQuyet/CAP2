@@ -7,6 +7,13 @@ function validDate(value) {
     const date = new Date(day);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
+// created_at là thời điểm: giờ ghi trong file là giờ Việt Nam (exceljs trả ô ngày giờ bằng giờ UTC). Chỉ có ngày thì giữ ngày.
+function expenseMoment(value) {
+    const text = value instanceof Date ? value.toISOString().slice(0, 19) : value.replace(' ', 'T');
+    const [day, time] = text.split('T');
+    return !time || /^00:00(:00)?$/.test(time) ? day : new Date(`${text}+07:00`);
+}
+
 function prepareImport(clanId, data) {
     const income = [];
     const expenses = [];
@@ -26,7 +33,7 @@ function prepareImport(clanId, data) {
         } else {
             const category = String(row.category || 'Khác');
             if (!note?.trim() || note.length > 255 || category.length > 100) return null;
-            expenses.push([clanId, amount, date, note, category]);
+            expenses.push([clanId, amount, row.date == null ? date : expenseMoment(date), note, category]);
         }
     }
     return { income, expenses };
