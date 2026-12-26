@@ -263,30 +263,75 @@ async function resolveInviteGeneration(connection, accountId, jwtGeneration) {
   return Number.isInteger(generation) && generation > 0 ? generation : null;
 }
 
-exports.updateMyProfile = async (req, res) => {
-  const connection = await db.getConnection();
+function profileFields(body) {
+  const fields = {};
+  if ("full_name" in body || "display_name" in body) {
+    fields.display_name = normalizeText(body.full_name || body.display_name);
+    Object.assign(fields, splitFullName(fields.display_name));
+  }
+  if ("gender" in body) fields.gender = normalizeGender(body.gender);
+  if ("birth_date" in body) fields.birth_date = normalizeDate(body.birth_date);
+  for (const key of ["phone", "address", "hometown", "bio", "avatar_url"]) {
+    if (Object.hasOwn(body, key)) fields[key] = normalizeText(body[key]) || null;
+  }
+  return fields;
+}
 
+async function saveProfilePerson(connection, account, clanId, fields, jwtGeneration) {
+  if (account.person_id) {
+    // Chỉ dùng tên cột từ danh sách cố định trong profileFields.
+    const assignments = Object.keys(fields).map(key => `${key} = ?`);
+    if (assignments.length) {
+      await connection.query(`UPDATE people SET ${assignments.join(", ")} WHERE id = ?`,
+        [...Object.values(fields), account.person_id]);
+    }
+    return account.person_id;
+  }
+
+  const generation = await resolveInviteGeneration(connection, account.id, jwtGeneration);
+  const [created] = await connection.query(
+    `INSERT INTO people
+      (clan_id, display_name, surname, middle_name, first_name, gender, birth_date,
+       phone, address, hometown, bio, avatar_url, email, generation, is_living)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    [clanId, fields.display_name, fields.surname, fields.middle_name, fields.first_name, fields.gender,
+      fields.birth_date ?? null, fields.phone ?? null, fields.address ?? null, fields.hometown ?? null,
+      fields.bio ?? null, fields.avatar_url ?? null, account.email, generation || 1]
+  );
+  await connection.query("UPDATE accounts SET person_id = ? WHERE id = ?", [created.insertId, account.id]);
+  return created.insertId;
+}
+
+async function completeProfile(connection, accountId, clanId, personId) {
+  await connection.query("UPDATE accounts SET profile_completed = 1 WHERE id = ?", [accountId]);
+  try {
+    await connection.query(
+      `INSERT INTO account_clans (account_id, clan_id, person_id, status)
+       VALUES (?, ?, ?, 'active')
+       ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
+      [accountId, clanId, personId]
+    );
+  } catch (error) {
+    if (error?.code !== "ER_NO_SUCH_TABLE") throw error;
+  }
+
+  const [rows] = await connection.query(
+    `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed, p.display_name, p.gender, p.generation
+     FROM accounts a LEFT JOIN people p ON p.id = a.person_id
+     WHERE a.id = ? LIMIT 1`, [accountId]
+  );
+  return rows[0];
+}
+
+exports.updateMyProfile = async (req, res) => {
+  const accountId = toPositiveId(req.user?.id || req.user?.account_id);
+  if (!accountId) return res.status(401).json({ success: false, message: "Chua dang nhap." });
+  const connection = await db.getConnection();
   try {
     await ensureProfileCompletedColumn();
-
-    const accountId = Number(req.user?.id || req.user?.account_id);
-    if (!Number.isFinite(accountId) || accountId <= 0) {
-      return res.status(401).json({ success: false, message: "Chua dang nhap." });
-    }
-
-    const fullName = normalizeText(req.body?.full_name || req.body?.display_name);
-    const gender = normalizeGender(req.body?.gender);
-    if (!fullName) {
-      return res.status(400).json({ success: false, message: "Vui long nhap ho va ten." });
-    }
-    if (gender === undefined) {
-      return res.status(400).json({ success: false, message: "Vui long chon gioi tinh." });
-    }
-
     await connection.beginTransaction();
-
     const [accountRows] = await connection.query(
-      "SELECT id, email, person_id, role_id, status FROM accounts WHERE id = ? LIMIT 1 FOR UPDATE",
+      "SELECT id, email, person_id, role_id, status, profile_completed FROM accounts WHERE id = ? LIMIT 1 FOR UPDATE",
       [accountId]
     );
     const account = accountRows[0];
@@ -295,98 +340,24 @@ exports.updateMyProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: "Khong tim thay tai khoan." });
     }
 
+    const fields = profileFields(req.body || {});
+    const completing = !account.person_id || Number(account.profile_completed) === 0;
+    if ((completing || "display_name" in fields) && !fields.display_name) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: "Vui long nhap ho va ten." });
+    }
+    if ((completing || "gender" in fields) && fields.gender === undefined) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: "Vui long chon gioi tinh." });
+    }
     const clanId = await resolveClanId(connection, accountId, req.user?.invite_clan_id);
     if (!clanId) {
       await connection.rollback();
       return res.status(400).json({ success: false, message: "Khong xac dinh duoc dong ho cua loi moi." });
     }
 
-    const nameParts = splitFullName(fullName);
-    const inviteGeneration = await resolveInviteGeneration(connection, accountId, req.user?.invite_generation);
-    const birthDate = normalizeDate(req.body?.birth_date);
-    const phone = normalizeText(req.body?.phone) || null;
-    const address = normalizeText(req.body?.address) || null;
-    const hometown = normalizeText(req.body?.hometown) || null;
-    const bio = normalizeText(req.body?.bio) || null;
-    const avatarUrl = normalizeText(req.body?.avatar_url) || null;
-
-    let personId = account.person_id || null;
-    if (personId) {
-      await connection.query(
-        `UPDATE people
-         SET clan_id = ?, display_name = ?, surname = ?, middle_name = ?, first_name = ?,
-             gender = ?, birth_date = COALESCE(?, birth_date), phone = ?, address = ?,
-             hometown = ?, bio = ?, avatar_url = COALESCE(?, avatar_url), email = COALESCE(email, ?),
-             generation = COALESCE(?, generation)
-         WHERE id = ?`,
-        [
-          clanId,
-          fullName,
-          nameParts.surname,
-          nameParts.middle_name,
-          nameParts.first_name,
-          gender,
-          birthDate,
-          phone,
-          address,
-          hometown,
-          bio,
-          avatarUrl,
-          account.email,
-          inviteGeneration,
-          personId,
-        ]
-      );
-    } else {
-      const [created] = await connection.query(
-        `INSERT INTO people
-          (clan_id, display_name, surname, middle_name, first_name, gender, birth_date,
-           phone, address, hometown, bio, avatar_url, email, generation, is_living)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-        [
-          clanId,
-          fullName,
-          nameParts.surname,
-          nameParts.middle_name,
-          nameParts.first_name,
-          gender,
-          birthDate,
-          phone,
-          address,
-          hometown,
-          bio,
-          avatarUrl,
-          account.email,
-          inviteGeneration || 1,
-        ]
-      );
-      personId = created.insertId;
-      await connection.query("UPDATE accounts SET person_id = ? WHERE id = ?", [personId, accountId]);
-    }
-
-    await connection.query("UPDATE accounts SET profile_completed = 1 WHERE id = ?", [accountId]);
-
-    try {
-      await connection.query(
-        `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-         VALUES (?, ?, ?, 'active')
-         ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-        [accountId, clanId, personId]
-      );
-    } catch (membershipError) {
-      if (membershipError?.code !== "ER_NO_SUCH_TABLE") throw membershipError;
-    }
-
-    const [freshRows] = await connection.query(
-      `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed, p.display_name
-       FROM accounts a
-       LEFT JOIN people p ON p.id = a.person_id
-       WHERE a.id = ?
-       LIMIT 1`,
-      [accountId]
-    );
-    const fresh = freshRows[0];
-
+    const personId = await saveProfilePerson(connection, account, clanId, fields, req.user?.invite_generation);
+    const fresh = await completeProfile(connection, accountId, clanId, personId);
     await connection.commit();
 
     return res.json({
@@ -400,8 +371,8 @@ exports.updateMyProfile = async (req, res) => {
         email: fresh.email,
         display_name: fresh.display_name,
         full_name: fresh.display_name,
-        gender,
-        generation: inviteGeneration || null,
+        gender: fresh.gender,
+        generation: fresh.generation,
         clan_id: clanId,
         profile_completed: 1,
       },
@@ -485,6 +456,7 @@ exports.listContextPeople = async (req, res) => {
         p.death_date
       FROM people p
       WHERE p.clan_id = ?
+        AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.person_id = p.id AND a.status = 'pending')
         ${whereSearch}
       ORDER BY p.generation ASC, p.display_order ASC, p.surname ASC, p.middle_name ASC, p.first_name ASC, p.id ASC
       LIMIT ?

@@ -46,12 +46,31 @@ exports.getProfile = async (req, res) => {
   }
 };
 
+async function updatePersonFields(body, context, user) {
+  const fields = {};
+  for (const key of ["surname", "middle_name", "first_name"]) {
+    if (body[key] != null) fields[key] = String(body[key]).trim();
+  }
+  if (Object.keys(fields).length) {
+    const name = { ...context, ...fields };
+    fields.display_name = buildDisplayNameFromParts(name.surname, name.middle_name, name.first_name)
+      || (context.display_name || "").trim();
+  }
+  if (body.hometown != null) fields.hometown = String(body.hometown).trim();
+  if (can(user, "tree.editAll") && String(body.generation ?? "").trim() && Number.isFinite(Number(body.generation))) {
+    fields.generation = Number(body.generation);
+  }
+  const assignments = Object.keys(fields).map(key => `${key} = ?`);
+  if (assignments.length) {
+    await db.query(`UPDATE people SET ${assignments.join(", ")} WHERE id = ?`, [...Object.values(fields), context.person_id]);
+  }
+}
+
 exports.updateProfile = async (req, res) => {
   try {
     await ensureProfileCompletedColumn();
     const accountId = req.user.id;
-    const { surname, middle_name, first_name, email, hometown, generation, family_id, spouse_id, children_ids } =
-      req.body;
+    const { email, family_id, spouse_id, children_ids } = req.body;
     const hasFamilyField = Object.prototype.hasOwnProperty.call(req.body, "family_id");
     const hasSpouseField = Object.prototype.hasOwnProperty.call(req.body, "spouse_id");
     const hasChildrenField = Object.prototype.hasOwnProperty.call(req.body, "children_ids");
@@ -73,11 +92,6 @@ exports.updateProfile = async (req, res) => {
     const familyIdInput = parseNullableId(family_id);
     const spouseId = parseNullableId(spouse_id);
     const childrenIds = parseChildrenIds(children_ids);
-    const generationNumber =
-      generation === undefined || generation === null || String(generation).trim() === ""
-        ? null
-        : Number(generation);
-
     const relationIdsToValidate = [spouseId, ...childrenIds].filter((v) => v !== null);
     const allRelationsOk = await ensurePeopleExist(relationIdsToValidate);
     if (!allRelationsOk) {
@@ -95,26 +109,7 @@ exports.updateProfile = async (req, res) => {
       await db.query("UPDATE accounts SET email = ? WHERE id = ?", [String(email).trim(), accountId]);
     }
 
-    const nextSurname = surname !== undefined && surname !== null ? String(surname).trim() : (context.surname || "") || "";
-    const nextMiddle =
-      middle_name !== undefined && middle_name !== null ? String(middle_name).trim() : (context.middle_name || "") || "";
-    const nextFirst =
-      first_name !== undefined && first_name !== null ? String(first_name).trim() : (context.first_name || "") || "";
-    const nextDisplay =
-      buildDisplayNameFromParts(nextSurname, nextMiddle, nextFirst) || (context.display_name || "").trim() || "";
-
-    await db.query(
-      "UPDATE people SET surname = ?, middle_name = ?, first_name = ?, display_name = ?, hometown = ?, generation = ? WHERE id = ?",
-      [
-        nextSurname,
-        nextMiddle,
-        nextFirst,
-        nextDisplay,
-        hometown !== undefined && hometown !== null ? String(hometown).trim() : context.hometown || "",
-        Number.isFinite(generationNumber) ? generationNumber : context.generation || 1,
-        context.person_id,
-      ]
-    );
+    await updatePersonFields(req.body, context, req.user);
     // Quan hệ gia đình đi qua cùng bộ kiểm tra và transaction như cây gia phả.
     if (hasFamilyField || hasSpouseField || hasChildrenField) {
       if (!context.clan_id) {
@@ -134,29 +129,7 @@ exports.updateProfile = async (req, res) => {
       });
     }
 
-    const fresh = await getAccountContext(accountId);
-    const relations = await getOwnedFamilyRelations(fresh.person_id);
-    return res.json({
-      success: true,
-      message: "Cập nhật thông tin thành công",
-      profile: {
-        account_id: fresh.account_id,
-        person_id: fresh.person_id,
-        role_id: fresh.role_id,
-        status: fresh.status,
-        profile_completed: Number(fresh.profile_completed || 0),
-        email: fresh.account_email,
-        display_name: fresh.display_name,
-        surname: fresh.surname,
-        middle_name: fresh.middle_name,
-        first_name: fresh.first_name,
-        hometown: fresh.hometown,
-        generation: fresh.generation,
-        family_id: relations.family_id,
-        spouse_id: relations.spouse_id,
-        children_ids: relations.children_ids,
-      },
-    });
+    return await sendUpdatedProfile(accountId, res);
   } catch (error) {
     if (error instanceof RelationError) {
       return res.status(error.status).json(relationResultPayload(error.relationResult));
@@ -165,6 +138,23 @@ exports.updateProfile = async (req, res) => {
     return res.status(500).json({ success: false, message: "Lỗi cập nhật thông tin" });
   }
 };
+
+async function sendUpdatedProfile(accountId, res) {
+  const fresh = await getAccountContext(accountId);
+  const relations = await getOwnedFamilyRelations(fresh.person_id);
+  return res.json({
+    success: true,
+    message: "Cập nhật thông tin thành công",
+    profile: {
+      account_id: fresh.account_id, person_id: fresh.person_id, role_id: fresh.role_id,
+      status: fresh.status, profile_completed: Number(fresh.profile_completed || 0),
+      email: fresh.account_email, display_name: fresh.display_name,
+      surname: fresh.surname, middle_name: fresh.middle_name, first_name: fresh.first_name,
+      hometown: fresh.hometown, generation: fresh.generation,
+      family_id: relations.family_id, spouse_id: relations.spouse_id, children_ids: relations.children_ids,
+    },
+  });
+}
 
 exports.proposeProfileUpdate = async (req, res) => {
   try {

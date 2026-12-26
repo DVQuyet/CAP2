@@ -142,6 +142,7 @@ function oauthCallback(provider) {
                     message: 'Dang nhap mang xa hoi that bai.',
                 }));
             }
+            if (result?.accountPending) return res.redirect(buildOAuthRedirectUrl(result));
             if (!result?.token) {
                 if (result?.requiresRegistration && result?.socialRegistrationToken) {
                     return res.redirect(buildOAuthRedirectUrl({
@@ -155,10 +156,7 @@ function oauthCallback(provider) {
                         message: result.message || 'Tai khoan khong the dang nhap.',
                     }));
                 }
-                return res.redirect(buildOAuthRedirectUrl({
-                    error: 'oauth_failed',
-                    message: 'Dang nhap mang xa hoi that bai.',
-                }));
+                return res.redirect(buildOAuthRedirectUrl({ error: 'oauth_failed', message: 'Dang nhap mang xa hoi that bai.' }));
             }
             return res.redirect(buildOAuthRedirectUrl({ code: createOAuthCode(result.token) }));
         })(req, res, next);
@@ -177,7 +175,8 @@ router.get('/me', authController.me);
 router.get('/social-registration', authController.getSocialRegistrationProfile);
 router.post('/forgot-password', forgotPasswordRateLimit, schemas.forgotPassword, authController.requestPasswordReset);
 router.post('/reset-password', resetPasswordRateLimit, schemas.resetPassword, authController.resetPasswordWithCode);
-router.post('/register-clan', registerRateLimit, schemas.registerClan, clanController.registerClan);
+// Client cũ không được chỉ định tài khoản có sẵn làm trưởng họ.
+router.post('/register-clan', (_req, res) => res.status(410).json({ success: false, code: 'ROUTE_GONE' }));
 router.post('/register-clan-manager', registerRateLimit, schemas.registerClanWithManager, clanController.registerClanWithManager);
 
 module.exports = router;

@@ -23,7 +23,7 @@ function readHeader(init, input, name) {
 }
 
 // Bọc window.fetch: mọi response 401 / 403 TOKEN_INVALID của request có gửi token đều đưa về đăng nhập.
-// ACCOUNT_DISABLED/ACCOUNT_NOT_FOUND vẫn được chuyển tới /account-disabled như trước.
+// ACCOUNT_DISABLED/ACCOUNT_NOT_FOUND chuyển tới /account-disabled; ACCOUNT_PENDING (chờ duyệt) chuyển tới /waiting.
 export function installSessionGuard(apiBaseUrl) {
   if (typeof window === "undefined" || window.__sessionGuardInstalled) return;
   window.__sessionGuardInstalled = true;
@@ -38,10 +38,11 @@ export function installSessionGuard(apiBaseUrl) {
       const hadToken = Boolean(readHeader(init, input, "Authorization"));
       const data = await response.clone().json().catch(() => ({}));
       const code = data?.code || null;
-      if (hadToken && (code === "ACCOUNT_DISABLED" || code === "ACCOUNT_NOT_FOUND") && !/\/api\/auth\//.test(url)) {
+      const blocked = { ACCOUNT_DISABLED: "/account-disabled", ACCOUNT_NOT_FOUND: "/account-disabled", ACCOUNT_PENDING: "/waiting" }[code];
+      if (hadToken && blocked && !/\/api\/auth\//.test(url)) {
         handled = true;
         logout();
-        if (window.location.pathname !== "/account-disabled") window.location.assign("/account-disabled");
+        if (window.location.pathname !== blocked) window.location.assign(blocked);
         return response;
       }
       if (shouldRedirectToLogin({ status: response.status, data, hadToken, url, pathname: window.location.pathname })) {
