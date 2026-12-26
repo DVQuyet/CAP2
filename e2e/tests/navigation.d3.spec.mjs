@@ -14,12 +14,13 @@ for (const path of ["/manager/account", "/dashboard/members"]) {
   });
 }
 
-// Cần xác nhận đích đến mong muốn. ProtectedRoute hiện đưa khách về /, chỉ phiên hết hạn mới về /login.
-test.fixme("khách vào trang trong được chuyển thẳng đến đăng nhập", async ({ page }) => {
-  await page.goto("/user/calendar");
-  await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.locator('input[name="email"]')).toBeVisible();
-});
+for (const path of ["/user/calendar", "/user/dashboard", "/manager/dashboard", "/dashboard"]) {
+  test(`khách vào ${path} được chuyển thẳng đến đăng nhập`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL("/login");
+    await expect(page.locator('input[name="email"]')).toBeVisible();
+  });
+}
 
 // Còn mở: trên CI (Linux, MySQL; vẫn là vite dev, không phải bản build) bài này về "/" cả hai lượt chạy (run 51963808362).
 // Ở máy 26/12 đêm: xanh trên bản dev và cả bản build (E2E_FRONTEND=build), chưa tái hiện được. Xem docs/VIEC_CHUA_LAM.md.
