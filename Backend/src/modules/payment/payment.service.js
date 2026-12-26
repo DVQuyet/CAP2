@@ -317,6 +317,8 @@ async function getPaymentStatus(user, params) {
         transaction_id: reconciliation.transaction.id || null,
       };
     } else {
+      // Webhook có thể đã xác nhận đơn trong lúc chờ SePay trả lời.
+      Object.assign(payment, await paymentsRepo.latestStatus(payment.id));
       payment.reconciliation = {
         checked: reconciliation.checked,
         matched: false,
