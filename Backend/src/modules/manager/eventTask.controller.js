@@ -570,6 +570,8 @@ const assignTask = async(req, res) => {
 
 const bulkAssignTasks = async(req, res) => {
     const connection = await db.getConnection();
+    let released = false;
+    const releaseOnce = () => { if (!released) connection.release(); released = true; };
 
     try {
         await ensureTaskTables();
@@ -827,19 +829,6 @@ const bulkAssignTasks = async(req, res) => {
                     [taskId, member.account_id, member.person_id]
                 );
 
-                await createNotification({
-                    accountId: member.account_id,
-                    type: 'task_assigned',
-                    title: 'Bạn có công việc mới',
-                    message: `Bạn được phân công công việc: ${task.title}`,
-                    data: {
-                        task_id: taskId,
-                        event_id: eventId || null,
-                        link_url: `/user/tasks?taskId=${taskId}`,
-                    },
-                    connection,
-                });
-
                 notificationJobs.push({
                     member,
                     taskId,
@@ -850,9 +839,21 @@ const bulkAssignTasks = async(req, res) => {
             }
         }
 
+        await connection.commit();
+        releaseOnce(); // Gửi mail có thể lâu, không giữ kết nối.
+
 const io = req.app?.locals?.io;
 
 for (const job of notificationJobs) {
+    // Việc đã ghi: lỗi thông báo chỉ ghi log, không trả 500 khiến người dùng giao lại lần nữa.
+    await createNotification({
+        accountId: job.member.account_id,
+        type: 'task_assigned',
+        title: 'Bạn có công việc mới',
+        message: `Bạn được phân công công việc: ${job.title}`,
+        data: { link_url: `/user/tasks?taskId=${job.taskId}` },
+    }).catch((error) => console.error('bulkAssignTasks notification error:', error));
+
     await emitNotificationToAccount(req, job.member.account_id, {
         type: 'task_assigned',
         title: 'Bạn có công việc mới',
@@ -920,9 +921,7 @@ for (const job of notificationJobs) {
             email: emailSummary,
         });
     } catch (error) {
-        try {
-            await connection.rollback();
-        } catch (_) {}
+        if (!released) await connection.rollback().catch(() => {});
 
         console.error('bulkAssignTasks error:', error);
 
@@ -932,7 +931,7 @@ for (const job of notificationJobs) {
             error: process.env.NODE_ENV === 'development' ? error.message : undefined,
         });
     } finally {
-        connection.release();
+        releaseOnce();
     }
 };
 
