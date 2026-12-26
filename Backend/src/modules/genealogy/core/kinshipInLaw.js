@@ -107,19 +107,25 @@ const describeWithin = (graph, sourceId, targetId, options, kinOf) => {
     return null;
 };
 
-// d) Cha mẹ kế, anh em kế của cha mẹ mình ("cha dượng của cha", không phải ông nội) và người thân của cha mẹ kế, con riêng.
+// d) Qua liên kết kế, theo thứ tự: cha mẹ kế, anh em kế của cha mẹ mình ("cha dượng của cha", không phải ông nội);
+// con riêng của họ hàng mình ("con riêng của em trai"); người thân của cha mẹ kế, con riêng ("em trai của cha dượng").
 const viaStep = (graph, sourceId, targetId, options) => {
-    for (const parentId of graph.parentIds(sourceId, 'kin')) {
-        const inner = naming.describeKinship(graph, parentId, targetId, options);
-        if (!STEP_CATEGORIES.has(inner?.category)) continue;
-        const own = naming.describeKinship(graph, sourceId, parentId, options);
+    const middle = [
+        ...graph.parentIds(sourceId, 'kin').map((id) => [id, STEP_CATEGORIES]),
+        ...graph.parentIds(targetId, 'any').map((id) => [id, new Set(['step_child'])]),
+    ];
+    for (const [personId, categories] of middle) {
+        if (personId === sourceId || personId === targetId) continue;
+        const inner = naming.describeKinship(graph, personId, targetId, options);
+        const own = categories.has(inner?.category) && naming.describeConsanguine(graph, sourceId, personId, naming.normalizeRegion(options.region));
+        if (!own) continue;
         return {
             kind: 'affinal',
             category: 'in_law_relative',
-            relativeGeneration: inner.relativeGeneration - 1,
+            relativeGeneration: own.relativeGeneration + inner.relativeGeneration,
             label: `${inner.label} của ${own.label}`,
-            genealogyLabel: `${inner.label} của ${own.label} ${labelOf(graph.person(parentId))}`,
-            viaPersonId: parentId,
+            genealogyLabel: `${inner.label} của ${own.label} ${labelOf(graph.person(personId))}`,
+            viaPersonId: personId,
             confidence: 0.8,
         };
     }

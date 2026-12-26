@@ -84,4 +84,5 @@ test('người thân của cha dượng và cha dượng của cha: mô tả, kh
     assert.deepEqual([label(graph, 5, 1), label(graph, 1, 5)], ['cha dượng của cha', 'con gái của con riêng']);
     assert.deepEqual([label(graph, 5, 2), label(graph, 5, 3)], ['mẹ kế của cha', 'anh kế của cha']);
     assert.deepEqual([label(graph, 4, 6), label(graph, 4, 7)], ['em trai của cha dượng', 'cha của cha dượng']);
+    assert.deepEqual([label(graph, 6, 4), label(graph, 7, 4)], ['con riêng của anh trai', 'con riêng của con trai']);
 });
