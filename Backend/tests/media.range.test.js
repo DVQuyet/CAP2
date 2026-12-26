@@ -104,7 +104,7 @@ test('ảnh bài viết: cùng họ chưa đủ, thành viên phải thấy bài
     const query = db.find(/FROM posts/)[0];
     assert.match(query.sql, /\(r\.status = 'approved' OR r\.author_id = \?\)$/);
     assert.equal(query.params.at(-1), 40);
-    assert.match(db.find(/FROM family_memories/)[0].sql, /r\.visibility = 'selected' AND EXISTS \(/, 'danh sách người đọc cũ không mở được kỷ niệm riêng tư');
+    assert.match(db.find(/FROM family_memories r WHERE r\.clan_id IN/)[0].sql, /r\.visibility = 'selected' AND EXISTS \(/, 'danh sách người đọc cũ không mở được kỷ niệm riêng tư');
     assert.equal(await canRead({ id: 40, role_id: 3 }, { mediaId: 7 }, { owner_account_id: 21, clan_id: 9, usage_type: 'avatar' }), true);
 });
 

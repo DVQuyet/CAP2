@@ -46,6 +46,8 @@
     router.get('/pending-memories', verifyToken, checkRole(['admin', 'manager']), managerController.getPendingMemories);
     router.post('/approve-memory/:id', verifyToken, checkRole(['admin', 'manager']), schemas.approveItem, managerController.approveMemory);
     router.post('/reject-memory/:id', verifyToken, checkRole(['admin', 'manager']), schemas.rejectWithLongReason, managerController.rejectMemory);
+    // Kỷ niệm riêng tư: quản lý chỉ xem mức dùng (số tệp, dung lượng) của từng thành viên, không xem nội dung.
+    router.get('/memories/private-usage', verifyToken, checkRole(['admin', 'manager']), managerController.getPrivateMemoryUsage);
 
     // Route Quản lý Đa phương tiện (Media Management)
     router.get('/media', verifyToken, checkRole(['admin', 'manager']), managerController.getMedia);

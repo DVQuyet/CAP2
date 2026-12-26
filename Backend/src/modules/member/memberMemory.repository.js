@@ -55,4 +55,38 @@ function updateMemory(memoryId, sets, values, { clearReaders }) {
   });
 }
 
-module.exports = { createMemory, updateMemory, findClanReaders };
+// Tệp đính kèm của kỷ niệm riêng tư: mỗi kỷ niệm một tệp. Tệp chỉ có URL (không nằm trong media_files) tính 1 tệp, 0 byte.
+const PRIVATE_ATTACHMENT_SQL = `FROM family_memories fm
+     LEFT JOIN media_files mf ON mf.id = fm.media_id
+     WHERE fm.visibility = 'private' AND (fm.media_id IS NOT NULL OR COALESCE(fm.media_url, '') <> '')`;
+
+async function privateAttachmentUsage(accountId) {
+  const [[row]] = await db.query(
+    `SELECT COUNT(*) AS files, COALESCE(SUM(mf.file_size_bytes), 0) AS bytes ${PRIVATE_ATTACHMENT_SQL} AND fm.author_account_id = ?`,
+    [accountId]
+  );
+  return { files: Number(row?.files || 0), bytes: Number(row?.bytes || 0) };
+}
+
+// Chỉ số đếm theo từng tài khoản trong một họ; không lấy tiêu đề, nội dung hay tên tệp.
+async function privateAttachmentUsageByClan(clanId) {
+  const [rows] = await db.query(
+    `SELECT fm.author_account_id AS account_id, MAX(fm.author_person_id) AS person_id, MAX(p.display_name) AS display_name,
+            COUNT(*) AS files, COALESCE(SUM(mf.file_size_bytes), 0) AS bytes
+     ${PRIVATE_ATTACHMENT_SQL.replace('WHERE', 'LEFT JOIN people p ON p.id = fm.author_person_id WHERE')} AND fm.clan_id = ?
+     GROUP BY fm.author_account_id
+     ORDER BY bytes DESC, files DESC, account_id ASC`,
+    [clanId]
+  );
+  return rows;
+}
+
+async function mediaFileSize(mediaId) {
+  const [[row]] = await db.query('SELECT file_size_bytes FROM media_files WHERE id = ? LIMIT 1', [mediaId]);
+  return Number(row?.file_size_bytes || 0);
+}
+
+module.exports = {
+  createMemory, updateMemory, findClanReaders,
+  privateAttachmentUsage, privateAttachmentUsageByClan, mediaFileSize,
+};

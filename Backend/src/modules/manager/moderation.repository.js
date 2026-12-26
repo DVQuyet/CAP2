@@ -154,7 +154,8 @@ function rejectProfileUpdate(personId, clanId, rejectReason) {
 
 function listPendingMemories(clanId) {
     const values = [];
-    let where = "fm.status = 'pending'";
+    // Riêng tư không qua duyệt; dòng riêng tư còn 'pending' từ trước cũng không đưa cho người duyệt đọc.
+    let where = "fm.status = 'pending' AND COALESCE(fm.visibility, 'clan') <> 'private'";
     if (clanId) {
         where += ' AND fm.clan_id = ?';
         values.push(clanId);
@@ -173,7 +174,7 @@ function listPendingMemories(clanId) {
 
 function memoryFilter(memoryId, clanId) {
     const values = [memoryId];
-    let where = 'id = ?';
+    let where = "id = ? AND COALESCE(visibility, 'clan') <> 'private'";
     if (clanId) {
         where += ' AND clan_id = ?';
         values.push(clanId);
