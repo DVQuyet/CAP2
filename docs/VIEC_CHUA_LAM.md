@@ -1,5 +1,7 @@
 # Việc chưa làm — CAP2 (Gia Phả Việt)
 
+Bản lọc mới nhất: [VIEC_CON_MO.md](VIEC_CON_MO.md); hướng dẫn triển khai: [TRIEN_KHAI_2026_12.md](TRIEN_KHAI_2026_12.md).
+
 Cập nhật 26/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
 `nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
 Các file đó giữ làm nhật ký; việc mới thêm vào đây.
