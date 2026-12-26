@@ -333,3 +333,31 @@ test('link trùng hết hạn trong lúc chờ khóa vẫn báo 410 sau khi kíc
     assert.equal(events[0].data.revision, getTreeRevision(3));
     assert.equal(getTreeRevision(7), before[7]);
 });
+
+test('Google vẫn nhận link hợp lệ khi link mới hơn hết hạn ngay lúc đọc lời mời', async t => {
+    const state = fixture(t);
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    const expired = 'f'.repeat(40);
+    state.insert('invitations', {
+        email, clan_id: 3, status: 'pending', expires_at: '2030-01-01 12:00:00',
+        token_hash: hashInviteToken(expired), role: 'manager',
+    });
+    state.before = sql => {
+        if (/^SELECT .* FROM invitations/.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    const before = snapshot();
+    const events = [];
+    await callback(t, events);
+    assert.equal(Date.now(), deadline);
+    assert.deepEqual(state.all('SELECT status, role_id FROM accounts WHERE id = 12'), [{ status: 'active', role_id: 3 }]);
+    assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id'),
+        [{ status: 'accepted' }, { status: 'expired' }]);
+    const retry = await call(state, acceptInvitation, null, { body: { ...body, token: expired }, events });
+    assert.equal(retry.statusCode, 410);
+    assert.equal(retry.body.message, 'Lời mời đã hết hạn.');
+    assert.deepEqual(events.map(event => event.room), ['clan_3']);
+    assert.equal(events[0].data.previous_revision, before[3]);
+    assert.equal(events[0].data.revision, getTreeRevision(3));
+    assert.equal(getTreeRevision(7), before[7]);
+});

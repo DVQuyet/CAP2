@@ -13,7 +13,7 @@ function roleToId(role) {
   return 3;
 }
 
-async function findPendingInvitation(connection, email) {
+async function latestPendingInvitation(connection, email) {
   const [rows] = await connection.query(
     `SELECT *
      FROM invitations
@@ -25,7 +25,17 @@ async function findPendingInvitation(connection, email) {
      FOR UPDATE`,
     [email, new Date()]
   );
-  return rows[0] && !checkExpiry(rows[0]) ? rows[0] : null;
+  return rows[0];
+}
+
+async function findPendingInvitation(connection, email) {
+  let invitation = await latestPendingInvitation(connection, email);
+  // Mốc giờ truyền cho SQL có trước lúc chờ khóa. Tìm lại với giờ mới để
+  // không bỏ sót link còn hạn nếu link mới nhất vừa hết hạn trong lúc chờ.
+  if (invitation && checkExpiry(invitation)) {
+    invitation = await latestPendingInvitation(connection, email);
+  }
+  return invitation && !checkExpiry(invitation) ? invitation : null;
 }
 
 async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }) {
