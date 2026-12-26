@@ -21,12 +21,11 @@ test('danh sách con dạng mảng và chuỗi giữ thứ tự lần đầu sau
     assert.deepEqual(parseChildrenIds(null), []);
 });
 
-// Đường của quản lý (normalizeChildRelationItems) đã bỏ ô trống; đường hồ sơ thành viên thì sinh id 0 và PUT /profile trả 400.
-test('ô trống giữa các mã con không được sinh id 0', {
-    todo: 'parseChildrenIds chuyển chuỗi rỗng thành số 0',
-}, () => {
+// Id 0 làm PUT /profile trả 400 "ID quan hệ không tồn tại".
+test('ô trống giữa các mã con không được sinh id 0', () => {
     assert.deepEqual(parseChildrenIds('5, ,3'), [5, 3]);
     assert.deepEqual(parseChildrenIds(''), []);
+    assert.deepEqual(parseChildrenIds(['5', '', null, 3]), [5, 3]);
 });
 
 test('hồ sơ lấy quan hệ được cấp, tách nội dung chờ duyệt và không trả mật khẩu', () => {

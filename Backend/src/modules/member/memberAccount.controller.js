@@ -59,17 +59,8 @@ exports.changePassword = async (req, res) => {
       return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
     }
 
-    const stored = rows[0].password;
-    let match = false;
-    try {
-      match = await bcrypt.compare(cur, stored);
-    } catch {
-      match = false;
-    }
-    if (!match && stored === cur) {
-      match = true;
-    }
-
+    // Chỉ so mã băm: so thẳng với giá trị trong cột thì ai đọc được mã băm dùng luôn nó làm mật khẩu hiện tại.
+    const match = await bcrypt.compare(cur, String(rows[0].password)).catch(() => false);
     if (!match) {
       // Không dùng 401: frontend coi mọi 401 có token là phiên hết hạn và đăng xuất.
       return res.status(400).json({ success: false, message: "Mật khẩu hiện tại không đúng" });

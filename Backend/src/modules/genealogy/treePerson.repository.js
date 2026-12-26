@@ -8,9 +8,15 @@ const editableFields = [
     'death_date_precision', 'death_calendar', 'death_anniversary_lunar', 'source_type', 'source_note',
 ];
 
-async function forEdit(id) {
-    const [[person]] = await db.query(
-        `SELECT ${editableFields.join(', ')} FROM people WHERE id = ? LIMIT 1`, [id]
+async function clanOf(connection, id) {
+    const [[person]] = await connection.query('SELECT clan_id FROM people WHERE id = ? LIMIT 1', [id]);
+    return person;
+}
+
+// Khóa dòng để người khác không ghi xen giữa lúc đọc và lúc ghi.
+async function forEdit(connection, id) {
+    const [[person]] = await connection.query(
+        `SELECT ${editableFields.join(', ')} FROM people WHERE id = ? LIMIT 1 FOR UPDATE`, [id]
     );
     return person;
 }
@@ -46,9 +52,9 @@ async function updatedPerson(personId) {
     return updatedRows[0] || null;
 }
 
-async function accountForPerson(personId) {
-    const [[account]] = await db.query(
-        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
+async function accountForPerson(personId, connection) {
+    const [[account]] = await connection.query(
+        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1 FOR UPDATE', [personId]
     );
     return account;
 }
@@ -62,6 +68,32 @@ async function hasRelations(personId, connection = db) {
     return rows.length > 0;
 }
 
+// Người chuyển dòng họ thì liên kết tài khoản - dòng họ đi theo: liên kết cũ còn lại sẽ cho xem ảnh, nhận thông báo của họ cũ.
+// Mỗi người chỉ có một dòng (uk_person_once); liên kết của cùng tài khoản qua hồ sơ khác ở hai họ này thì bỏ (uk_account_clan).
+async function moveAccountClan(connection, personId, fromClanId, toClanId) {
+    if (Number(fromClanId ?? 0) === Number(toClanId ?? 0)) return;
+    if (toClanId == null) {
+        await connection.query('DELETE FROM account_clans WHERE person_id = ?', [personId]);
+        return;
+    }
+    await connection.query(
+        `DELETE FROM account_clans WHERE account_id IN (SELECT id FROM accounts WHERE person_id = ?)
+         AND clan_id IN (?, ?) AND person_id <> ?`,
+        [personId, fromClanId ?? toClanId, toClanId, personId]
+    );
+    // created_at là lúc vào dòng họ hiện tại: thông báo có từ trước đó thuộc họ cũ (memberNotification.scope.js).
+    const [moved] = await connection.query(
+        'UPDATE account_clans SET clan_id = ?, created_at = CURRENT_TIMESTAMP WHERE person_id = ?', [toClanId, personId]
+    );
+    // Tài khoản do quản trị tạo có thể chưa có dòng liên kết.
+    if (!moved.affectedRows) {
+        await connection.query(
+            "INSERT INTO account_clans (account_id, clan_id, person_id, status) SELECT id, ?, person_id, 'active' FROM accounts WHERE person_id = ?",
+            [toClanId, personId]
+        );
+    }
+}
+
 async function hasActiveAccount(personId, connection = db) {
     const [rows] = await connection.query(
         "SELECT id FROM accounts WHERE person_id = ? AND status = 'active' LIMIT 1", [personId]
@@ -69,8 +101,8 @@ async function hasActiveAccount(personId, connection = db) {
     return rows.length > 0;
 }
 
-async function emailTaken(email) {
-    const [rows] = await db.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
+async function emailTaken(email, connection = db) {
+    const [rows] = await connection.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
     return rows.length > 0;
 }
 
@@ -97,22 +129,22 @@ function updateEmail(connection, personId, email) {
 }
 
 // Giữ nguyên toàn bộ hồ sơ người để có thể phục hồi từ kho lưu trữ.
-async function archivePerson(personId) {
-    const [personRows] = await db.query(
-        'SELECT * FROM people WHERE id = ? LIMIT 1',
+async function archivePerson(connection, personId) {
+    const [personRows] = await connection.query(
+        'SELECT * FROM people WHERE id = ? LIMIT 1 FOR UPDATE',
         [personId]
     );
     return personRows[0];
 }
 
-async function saveArchive(person, personId, account, archivedBy) {
+async function saveArchive(connection, person, personId, account, archivedBy) {
     const clanId = person.clan_id || null;
     const targetAccountId = account ? account.id : -personId;
     // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts (phục hồi không cần tới).
     const accountJson = JSON.stringify(account ? { email: account.email } : {});
     const reason = 'Tự động lưu trữ khi xóa khỏi sơ đồ cây gia phả';
 
-    await db.query(
+    await connection.query(
         `INSERT INTO archived_members
          (account_id, archived_by_account_id, clan_id, archived_reason, account_json, person_json)
          VALUES (?, ?, ?, ?, ?, ?)
@@ -134,6 +166,6 @@ async function saveArchive(person, personId, account, archivedBy) {
 }
 
 module.exports = {
-    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, hasActiveAccount, emailTaken,
+    clanOf, forEdit, insert, update, updatedPerson, accountForPerson, moveAccountClan, hasRelations, hasActiveAccount, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };

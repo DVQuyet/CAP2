@@ -2,6 +2,8 @@ const repo = require('./adminContent.repository');
 const { archivePersonOrAccountForAdmin, buildDisplayNameFromParts } = require('./adminAccount.service');
 const { clanExists } = require('./adminAccount.repository');
 const { checkClanMove } = require('../genealogy/clanMove.service');
+const { moveAccountClan } = require('../genealogy/treePerson.repository');
+const { announcePostResult, emitPendingChange } = require('../manager/approvalNotice.service');
 const { assertAllowed, reject, transaction } = require('./adminTransaction');
 
 const NAME_PARTS = ['surname', 'middle_name', 'first_name'];
@@ -26,8 +28,11 @@ const updateMember = (personId, data) => transaction(async (connection) => {
   }
   if ('clan_id' in changes) assertAllowed(await checkClanMove(connection, personId, current.clan_id, changes.clan_id));
   await repo.updateMember(personId, changes, connection);
+  if ('clan_id' in changes) await moveAccountClan(connection, personId, current.clan_id, changes.clan_id);
   return [...new Set([current.clan_id, changes.clan_id].filter(Boolean).map(Number))];
 });
+
+const archiveMember = (options) => transaction((connection) => archivePersonOrAccountForAdmin({ ...options, connection }));
 
 async function createEvent(clanId, title, eventDate, description) {
   if (!await clanExists(clanId)) reject(400, 'Dòng họ không tồn tại');
@@ -49,10 +54,17 @@ async function deleteGalleryItem(postId) {
   if (!await repo.deletePost(postId)) reject(404, 'Không tìm thấy ảnh');
 }
 
-async function updatePostStatus(postId, status) {
-  const rows = await repo.findPost(postId);
-  if (!rows.length) return false;
-  await repo.updatePostStatus(postId, status);
+const POST_MESSAGES = {
+  approved: 'Bài viết của bạn đã được quản trị viên duyệt.',
+  rejected: 'Bài viết của bạn đã bị quản trị viên từ chối.',
+};
+
+async function updatePostStatus(postId, status, { actor, realtime }) {
+  const [post] = await repo.findPost(postId);
+  if (!post) return false;
+  if (!await repo.updatePostStatus(postId, status)) return true; // không đổi gì thì không báo lại tác giả
+  if (POST_MESSAGES[status]) await announcePostResult(realtime, post, status, { actor, message: POST_MESSAGES[status] });
+  else await emitPendingChange(realtime, post.clan_id, 'post', status, postId);
   return true;
 }
 
@@ -64,7 +76,7 @@ async function deletePost(postId) {
 }
 
 module.exports = {
-  getMembers: repo.getMembers, updateMember, archivePersonOrAccountForAdmin,
+  getMembers: repo.getMembers, updateMember, archiveMember,
   getEvents: repo.getEvents, createEvent, updateEvent, deleteEvent, getGallery: repo.getGallery, deleteGalleryItem,
   getPostsByClan: repo.getPostsByClan, updatePostStatus, deletePost,
 };

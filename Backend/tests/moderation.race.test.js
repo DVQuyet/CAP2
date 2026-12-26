@@ -27,6 +27,7 @@ function fixture(initial = 'pending', { failNotification = false } = {}) {
         if (/^SELECT p.clan_id FROM accounts/.test(sql)) return [[{ clan_id: 7 }]];
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 7 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', account_limit: 10 }]];
+        if (/^SELECT DISTINCT a.id AS account_id/.test(sql)) return [[]]; // quản lý nhận tin "chờ duyệt đã đổi"
         if (/^SELECT .*FROM (accounts|posts|people|family_memories)/.test(sql)) return [[{ ...TARGET }]];
         return [[]];
     });

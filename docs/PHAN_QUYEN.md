@@ -66,7 +66,7 @@ Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành m
 - Quyền tính theo **dòng họ hiện tại** của tài khoản. Tác giả đã chuyển họ không sửa, xóa được bài viết và kỷ niệm ở họ cũ; quản lý cũng chỉ thao tác trong họ mình đang quản lý. Admin không giới hạn dòng họ (`member/memberAccount.helpers.js`).
 - Việc được giao chỉ hiện và cập nhật được khi việc thuộc họ hiện tại. Tên người giao không lùi về email (`member/memberTask.repository.js`).
 - Tin "chờ duyệt" chỉ gửi cho quản lý đang ở họ đó (`member/memberRealtime.helpers.js`).
-- Góc nhìn đã chọn (`account_people`) chỉ dùng khi người đó còn trong họ hiện tại, trừ admin. Member không chọn được người bị ẩn hoặc đã lưu trữ, kể cả khi gửi thẳng id (`me/me.service.js`).
+- Góc nhìn đã chọn (`account_people`) chỉ dùng khi người đó còn trong họ hiện tại, trừ admin. Member không chọn được người bị ẩn hoặc đã lưu trữ, kể cả khi gửi thẳng id; người đang chọn mà sau đó bị ẩn hoặc lưu trữ thì quay về hồ sơ của mình (`me/me.service.js`).
 - Hồ sơ và trang tổng quan của member không trả vợ/chồng, con của gia đình bị ẩn.
 - Kỷ niệm đã duyệt: tác giả luôn xem được. Người trong danh sách đọc chỉ xem được khi phạm vi là `selected`; rời phạm vi này thì danh sách bị xóa. Kỷ niệm hẹn giờ mở theo giờ Việt Nam (`shared/utils/vietnamDateTime.js`), trước giờ đó chỉ tác giả thấy.
 - Hiện trạng chưa chốt: quản lý (trong họ mình) và admin xem được kỷ niệm **riêng tư** đã duyệt của thành viên. Chờ người quyết, xem `VIEC_CON_MO.md`.
@@ -90,7 +90,7 @@ Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành m
 | Kỷ niệm chọn người đọc | ✓ | Chỉ người được chọn | ✓ | như trên |
 | Kỷ niệm riêng tư | ✓ | — | ✓ (chưa chốt) | như trên |
 | Kỷ niệm hẹn giờ, chưa tới giờ | ✓ | — | Chỉ lúc duyệt | như trên |
-| Ảnh đại diện, giới thiệu đang chờ duyệt | ✓ | **Đang thấy ảnh** (lỗi còn mở) | ✓ | `member/memberDashboard.controller.js` |
+| Ảnh đại diện, giới thiệu đang chờ duyệt | ✓ | — | ✓ | `member/memberDashboard.controller.js`, `member/memberTree.service.js` |
 | Khoản đóng quỹ đã duyệt (tên, số tiền) | ✓ | ✓ | ✓ | `fund/fundTransactions.repository.js` |
 | Khoản đóng quỹ chờ duyệt, bị từ chối | ✓ | — | ✓ | như trên |
 | Minh chứng đóng quỹ | ✓ | — | ✓ | `shared/utils/mediaReferences.js` |

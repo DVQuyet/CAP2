@@ -22,6 +22,7 @@ const pick = (sql, row) => {
 const database = (withAccount = true) => createMockDb((sql) => {
     if (/^SELECT .* FROM accounts WHERE/.test(sql)) return [withAccount ? [pick(sql, account)] : []];
     if (/^SELECT .* FROM people WHERE/.test(sql)) return [[pick(sql, person)]];
+    if (/^SELECT .* FROM clans WHERE/.test(sql)) return [[{ id: 3 }]];
     return [[]];
 });
 const request = (id) => ({ params: { id: String(id) }, body: {}, user: { id: 1, role_id: 1, role_name: 'admin' } });
@@ -52,6 +53,22 @@ for (const [name, handler] of [['xóa người khỏi cây', tree.deleteTreePers
         const [insert] = fake.find(/^INSERT INTO archived_members/);
         assert.equal(insert.params[0], -5);
         assert.equal(insert.params[4], '{}');
+    });
+}
+
+for (const [name, handler, id, body] of [
+    ['xóa tài khoản', admin.deleteAccount, 9, {}], ['xóa thành viên', admin.deleteMember, 5, {}],
+    ['sửa tài khoản', admin.updateAccountAccess, 9, { first_name: 'Bình' }],
+]) {
+    test(`admin ${name}: khóa tài khoản rồi tới hồ sơ trong transaction trước khi ghi`, async () => {
+        const fake = database();
+        const res = mockRes();
+        await handler({ ...request(id), body }, res);
+        assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+        const at = (re) => fake.calls.findIndex((step) => re.test(step.sql));
+        const steps = [/^BEGIN/, /FROM accounts .*FOR UPDATE$/, /FROM people .*FOR UPDATE$/, /^(INSERT INTO archived_members|UPDATE people)/, /^COMMIT/].map(at);
+        assert.ok(steps.every((index) => index >= 0), String(steps));
+        assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
     });
 }
 

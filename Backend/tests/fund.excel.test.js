@@ -55,6 +55,21 @@ test('xuất Excel chỉ lấy thu chi đã duyệt và giữ bộ lọc chiến
     }
 });
 
+test('tên tệp xuất chỉ nhận số từ địa chỉ, chữ lạ không lọt vào header', async () => {
+    setup();
+    for (const [query, name] of [
+        [{ campaign_id: '50' }, 'Bao_Cao_Chien_Dich_50.xlsx'], [{ year: '2026' }, 'Bao_Cao_Nam_2026.xlsx'], [{}, 'Bao_Cao_Nam_Tat_Ca.xlsx'],
+        [{ campaign_id: '5"; filename="x.exe' }, 'Bao_Cao_Chien_Dich_0.xlsx'], [{ year: 'năm\r\nnay' }, 'Bao_Cao_Nam_Tat_Ca.xlsx'],
+    ]) {
+        const res = mockRes();
+        const headers = {};
+        res.setHeader = (key, value) => { headers[key] = value; };
+        res.type = res.send = () => {};
+        await fund.exportFundExcel({ user, query }, res);
+        assert.equal(headers['Content-Disposition'], `attachment; filename="${name}"`);
+    }
+});
+
 test('nhập theo lô trong một transaction, không tính dòng bị bỏ', async () => {
     const mock = setup();
     const res = await importRows([income, { type: 'other' }, expense, { ...income, amount: '150' }]);

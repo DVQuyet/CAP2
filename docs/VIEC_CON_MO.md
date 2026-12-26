@@ -8,6 +8,12 @@ Kiểm lúc 17:25–19:00 ngày 26/12/2026, trên mã ở commit `a4d4f82` (nhá
 - Ưu tiên: **1** nên làm trước khi mời thêm người dùng · **2** làm khi rảnh tay · **3** có thì tốt.
 - Công sức: **S** dưới 2 giờ · **M** nửa ngày đến một ngày · **L** nhiều ngày.
 
+**Đã xong sau mốc này**, ở nhánh `d2612c-be-g` (chi tiết: mục "backend đợt 2" trong `VIEC_CHUA_LAM.md`):
+
+- B1: chuyển họ và liên kết tài khoản, ảnh đại diện chưa duyệt, lời mời gửi thư lỗi (phần trả link khi chưa cấu hình gửi thư còn chờ quyết), hai người cùng sửa hồ sơ, duyệt đúng lúc đang sửa
+  (Frontend còn phải gửi `review_version`), thứ tự vợ, hạn khóa sửa cây và lời mời, mốc đổi mật khẩu, chọn hồ sơ, email chữ thường, ngày sinh sai, gửi riêng ảnh, báo tác giả, lý do từ chối, thông báo họ cũ.
+- B5: giờ hẹn ở màn duyệt kỷ niệm và ghi âm. B7: ba việc của SePay và đơn hàng.
+
 Việc phải làm khi đưa lên bản thật nằm ở `TRIEN_KHAI_2026_12.md`, không lặp lại ở đây.
 
 ## A. Cần chủ dự án quyết

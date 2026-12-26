@@ -63,3 +63,10 @@ test('kỷ niệm: chỉ đổi phạm vi xem thì không phải duyệt lại',
     const { update } = await edit(KINDS[1], { body: { visibility: 'private' } });
     assert.doesNotMatch(update.sql, /status =/);
 });
+
+// posts.content là NOT NULL: ghi null thì cả lần sửa lỗi 500.
+test('updatePost: bài chỉ có ảnh lưu nội dung trống bằng chuỗi rỗng', async () => {
+    const { update } = await edit(KINDS[0], { body: { description: 'chú thích ảnh', content: '' } });
+    assert.match(update.sql, /description = \?, content = \?/);
+    assert.deepEqual(update.params.slice(0, 2), ['chú thích ảnh', '']);
+});

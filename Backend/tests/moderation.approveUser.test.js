@@ -54,3 +54,31 @@ test('gói hết chỗ tài khoản: trả 403 kèm mã, không kích hoạt', a
     assert.equal(res.body.code, 'ACCOUNT_LIMIT_REACHED');
     assert.equal(base.find(/^UPDATE accounts/).length, 0);
 });
+
+test('từ chối tài khoản: khóa tài khoản khi xét quyền, ghi trong cùng transaction', async () => {
+    const mock = fixture(pending);
+    const res = mockRes();
+    await moderation.rejectUser({ user: { id: 4, role_id: 2 }, params: { id: '8' }, body: {}, app: { locals: {} } }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    const at = (re) => mock.calls.findIndex((call) => re.test(call.sql));
+    const order = [at(/^BEGIN$/), at(/FROM accounts a .*FOR UPDATE/), at(/^UPDATE accounts SET status = 'rejected'/), at(/^COMMIT$/)];
+    assert.ok(order.every((position, index) => position > (order[index - 1] ?? -1)), JSON.stringify(order));
+});
+
+const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
+
+for (const handler of [moderation.approveProfileUpdate, moderation.rejectProfileUpdate]) {
+    test(`${handler.name}: hồ sơ bị chuyển sang họ khác ngay trước khi ghi thì quản lý họ cũ nhận 409`, async () => {
+        const state = seedTwoClans(createSqliteDb());
+        state.sqlite.exec("UPDATE people SET pending_bio = 'Tiểu sử mới', moderation_status = 'pending' WHERE id = 112");
+        const body = { reason: 'Chưa phù hợp' };
+        state.before = (sql) => {
+            if (/^UPDATE people/.test(sql)) state.sqlite.exec('UPDATE people SET clan_id = 7 WHERE id = 112');
+        };
+        assert.equal((await call(state, handler, 20, { params: { id: '112' }, body })).statusCode, 409);
+        assert.deepEqual(state.all('SELECT bio, pending_bio, moderation_status FROM people WHERE id = 112'),
+            [{ bio: null, pending_bio: 'Tiểu sử mới', moderation_status: 'pending' }]);
+        state.before = null;
+        assert.equal((await call(state, handler, 77, { params: { id: '112' }, body })).statusCode, 200, 'quản lý họ mới vẫn xử lý được');
+    });
+}

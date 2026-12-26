@@ -1,5 +1,7 @@
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
+const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 
 function roleToId(role) {
@@ -15,11 +17,11 @@ async function findPendingInvitation(connection, email) {
      FROM invitations
      WHERE LOWER(TRIM(email)) = ?
        AND status = 'pending'
-       AND expires_at > NOW()
+       AND expires_at > ?
      ORDER BY id DESC
      LIMIT 1
      FOR UPDATE`,
-    [email]
+    [email, new Date()]
   );
   return rows[0] || null;
 }
@@ -66,15 +68,9 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
 
   if (invitation.clan_id) {
     try {
-      await connection.query(
-        `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-         VALUES (?, ?, ?, 'active')
-         ON DUPLICATE KEY UPDATE
-           clan_id = VALUES(clan_id),
-           person_id = VALUES(person_id),
-           status = 'active'`,
-        [account.id, invitation.clan_id, account.person_id || null]
-      );
+      await linkAccountClan(connection, {
+        accountId: account.id, clanId: invitation.clan_id, personId: account.person_id || null,
+      });
     } catch (error) {
       if (error?.code !== "ER_BAD_NULL_ERROR" && error?.code !== "ER_NO_SUCH_TABLE") throw error;
     }
@@ -133,7 +129,7 @@ async function resolveSocialLogin(connection, profile) {
     [linked ? linked.user_id : email]
   );
   const account = accounts[0];
-  if (linked && !account) throw new Error("Tai khoan lien ket OAuth khong ton tai.");
+  if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
   const invitation = linked ? null : await findPendingInvitation(connection, email);
   if (!account) return socialRegistration(profile, invitation);
 
@@ -141,7 +137,7 @@ async function resolveSocialLogin(connection, profile) {
     return {
       accountDisabled: true,
       code: "ACCOUNT_ARCHIVED",
-      message: "Tai khoan cua ban da bi vo hieu hoa. Vui long lien he quan tri vien.",
+      message: "Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.",
     };
   }
 
@@ -158,7 +154,9 @@ async function resolveSocialLogin(connection, profile) {
     return {
       accountDisabled: true,
       code: "ACCOUNT_BLOCKED",
-      message: "Tai khoan cua ban da bi khoa hoac tu choi.",
+      message: fresh.status === "rejected"
+        ? rejectedMessage(await findRejectionReason(account.id, connection))
+        : "Tài khoản của bạn đã bị khóa hoặc bị từ chối.",
     };
   }
   await linkProvider(connection, { ...profile, accountId: account.id });

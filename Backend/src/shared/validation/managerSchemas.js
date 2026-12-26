@@ -71,7 +71,7 @@ const createTreeEditKeys = validate({
 const archivedMemberId = validate({ params: idParam('archive_id') });
 
 // ---- Duyệt / từ chối ----
-const approveItem = validate({ params: idParam('ID') });
+const approveItem = validate({ params: idParam('ID'), body: { review_version: text('phiên bản nội dung', 64) } });
 // Bài viết và hồ sơ lưu lý do ở cột VARCHAR(255); kỷ niệm lưu TEXT, tài khoản chỉ gửi thông báo.
 const rejectItem = validate({ params: idParam('ID'), body: { reason: text('lý do') } });
 const rejectWithLongReason = validate({ params: idParam('ID'), body: { reason: text('lý do', 1000) } });

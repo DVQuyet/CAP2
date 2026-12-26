@@ -18,7 +18,7 @@ test('Đổi vai trò đồng bộ dòng họ, chỉ ngắt socket sau commit', 
     assert.deepEqual(res.body, { success: true, message: 'Đã cập nhật tài khoản' });
     assert.deepEqual(disconnects, [[7, 'COMMIT']]);
     assert.equal(mock.find(/FROM accounts WHERE id/).length, 1);
-    assert.deepEqual(mock.find(/^INSERT INTO account_clans/)[0].params, [7, 5, 12]);
+    assert.deepEqual(mock.find(/^INSERT INTO account_clans/)[0].params, [7, 5, 12, null]);
 });
 
 test('Tự đổi quyền bị từ chối và hoàn tác cả thay đổi email', async () => {

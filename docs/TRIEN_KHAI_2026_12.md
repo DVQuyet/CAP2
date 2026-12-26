@@ -31,7 +31,7 @@ FROM (SELECT COUNT(*) AS so_dong FROM archived_members WHERE account_id IS NOT N
 
 Bản sao lưu là đường duy nhất để lấy lại dữ liệu mà migration 3 và 4 bỏ đi.
 
-### A2. Năm migration mới so với `main`
+### A2. Bảy migration mới so với `main`
 
 Thư mục `database/migrations/`. Cột "khóa bảng" là ước lượng, **chưa đo**: dữ liệu thật ghi nhận ngày 25/11 còn nhỏ (119 người, 2 tài khoản), nên mỗi file dự kiến tính bằng giây.
 
@@ -42,6 +42,8 @@ Thư mục `database/migrations/`. Cột "khóa bảng" là ước lượng, **c
 | 3 | `2026_12_26_archived_members_account_json.sql` | Kho lưu trữ chỉ giữ lại email của tài khoản, bỏ mật khẩu băm và các trường khác | **Có, sửa mọi dòng; không hoàn lại được** | Được | Khóa các dòng của `archived_members` trong lúc chạy | Mật khẩu băm cũ còn nằm trong kho |
 | 4 | `2026_12_26_archived_members_unique_account.sql` | Mỗi tài khoản chỉ giữ dòng lưu trữ mới nhất, rồi tạo khóa duy nhất | **Có, xóa dòng trùng** | Được | Đọc cả bảng và tạo chỉ mục trên `archived_members` | Xóa người hai lần sinh hai dòng; phục hồi một dòng thì người đó vẫn bị ẩn |
 | 5 | `2026_12_26_calendar_runtime_schema.sql` | Thêm cột và chỉ mục cho lịch, điền ngày bắt đầu/kết thúc còn trống | Có, chỉ điền chỗ trống trong `events` | Được | Tạo chỉ mục trên `calendar_events` và `events` | Thiếu cột thì mở lịch lỗi 500 |
+| 6 | `2026_12_26_bo_sung_cot_va_chi_muc.sql` | Thêm 2 cột nếu thiếu và 9 chỉ mục | Không | Được | Tạo chỉ mục đọc hết bảng | Chạy được nhưng chậm hơn khi dữ liệu lớn |
+| 7 | `2026_12_26_password_reset_failed_attempts.sql` | Thêm cột đếm sai mã đặt lại mật khẩu nếu thiếu | Không | Được | Không đáng kể | DB cũ thiếu cột mà bật `DISABLE_RUNTIME_DDL` thì quên mật khẩu lỗi |
 
 Phục hồi thành viên không cần dữ liệu mà migration 3 bỏ: lưu trữ không xóa dòng trong bảng `accounts`.
 
@@ -62,7 +64,7 @@ npm run migrate   # node scripts/migrate.js
 ### A4. Kiểm sau khi chạy
 
 ```sql
-SELECT filename, applied_at FROM schema_migrations ORDER BY filename;   -- phải có đủ 5 file ở trên
+SELECT filename, applied_at FROM schema_migrations ORDER BY filename;   -- phải có đủ 7 file ở trên
 SELECT account_id, COUNT(*) FROM archived_members WHERE account_id IS NOT NULL GROUP BY account_id HAVING COUNT(*) > 1;   -- không có dòng nào
 SELECT COUNT(*) FROM archived_members WHERE JSON_LENGTH(account_json) > 1;   -- 0
 SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
