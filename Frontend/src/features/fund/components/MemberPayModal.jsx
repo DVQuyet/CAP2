@@ -61,15 +61,15 @@ function PayForm({ t, formData, setFormData, submitting, uploading, handleUpload
 }
 
 export default function MemberPayModal({
-  t, setShowPayModal, selectedCampaign, successMsg, formData, setFormData,
+  t, onClose, selectedCampaign, successMsg, formData, setFormData,
   submitting, uploading, handleUploadBill, handleSubmit
 }) {
   return (
-    <div className="fund-modal-v2" onClick={() => setShowPayModal(false)}>
+    <div className="fund-modal-v2" onClick={onClose}>
       <div className="modal-glass" style={{ maxWidth: '850px' }} onClick={e => e.stopPropagation()}>
         <div className="modal-header-v2">
           <h3>{t("fund.member.modal.payTitle")}</h3>
-          <FundModalClose onClose={() => setShowPayModal(false)} />
+          <FundModalClose onClose={onClose} />
         </div>
         <div className="modal-body-v2">
           {successMsg ? (

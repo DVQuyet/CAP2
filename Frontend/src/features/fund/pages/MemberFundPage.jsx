@@ -8,10 +8,11 @@ import useMemberFund from "../hooks/useMemberFund.js";
 export default function MemberFundPage() {
   const {
     t, campaigns, loading, loadError, loadData, mainLedgerTransactions,
-    showPayModal, setShowPayModal, showGeneralForm, setShowGeneralForm,
-    selectedCampaign, selectedTransaction, setSelectedTransaction,
-    formData, setFormData, generalData, setGeneralData, submitting, uploading, successMsg,
-    openPayModal, handleUploadBill, handleSubmit, handleGeneralSubmit
+    selectedTransaction, setSelectedTransaction,
+    selectedCampaign, openPayModal, closePayModal, formData, setFormData,
+    uploading, submitting, successMsg, handleUploadBill, handleSubmit,
+    showGeneralForm, setShowGeneralForm, generalData, setGeneralData,
+    generalSubmitting, generalSuccess, handleGeneralSubmit
   } = useMemberFund();
 
   return (
@@ -34,9 +35,9 @@ export default function MemberFundPage() {
       </div>
 
       {/* Payment Modal */}
-      {showPayModal && selectedCampaign && (
+      {selectedCampaign && (
         <MemberPayModal
-          t={t} setShowPayModal={setShowPayModal} selectedCampaign={selectedCampaign} successMsg={successMsg}
+          t={t} onClose={closePayModal} selectedCampaign={selectedCampaign} successMsg={successMsg}
           formData={formData} setFormData={setFormData} submitting={submitting} uploading={uploading}
           handleUploadBill={handleUploadBill} handleSubmit={handleSubmit}
         />
@@ -45,8 +46,8 @@ export default function MemberFundPage() {
       {/* General Modal */}
       {showGeneralForm && (
         <MemberContributionModal
-          t={t} setShowGeneralForm={setShowGeneralForm} successMsg={successMsg}
-          generalData={generalData} setGeneralData={setGeneralData} submitting={submitting}
+          t={t} setShowGeneralForm={setShowGeneralForm} successMsg={generalSuccess}
+          generalData={generalData} setGeneralData={setGeneralData} submitting={generalSubmitting}
           handleGeneralSubmit={handleGeneralSubmit}
         />
       )}
