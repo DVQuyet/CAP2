@@ -38,3 +38,16 @@ test('quản lý vẫn sửa, xóa được lịch chung và lịch cá nhân c�
         assert.equal((await call(method, 2)).statusCode, 200);
     }
 });
+
+test('người tạo chưa có tên trên cây: thành viên khác thấy "Thành viên", không thấy email; quản lý và chính người đó vẫn thấy', async () => {
+    const event = row({ visibility: 'global', creator_name: '', creator_email: 'quantri@example.test' });
+    const nameFor = async (roleId, creator = 50) => {
+        const mock = setup({ ...event, creator_account_id: creator });
+        const res = await call('listEvents', roleId);
+        assert.doesNotMatch(mock.find(/FROM calendar_events e/)[0].sql, /p\.first_name\), a\.email\)/);
+        return res.body.events[0].creator_name;
+    };
+    assert.equal(await nameFor(3), 'Thành viên');
+    assert.equal(await nameFor(2), 'quantri@example.test');
+    assert.equal(await nameFor(3, 9), 'quantri@example.test');
+});

@@ -49,7 +49,8 @@ const mapEventRow = (row, user = null) => {
     id: row.id,
     clan_id: row.clan_id,
     creator_account_id: row.creator_account_id,
-    creator_name: row.creator_name || row.creator_email || 'Thành viên',
+    // Email chỉ cho người quản được lịch này thấy; thành viên khác thấy tên chung.
+    creator_name: row.creator_name || (manageable && row.creator_email) || 'Thành viên',
     title: row.title,
     date: toIsoDate(row.event_date),
     event_date: toIsoDate(row.event_date),

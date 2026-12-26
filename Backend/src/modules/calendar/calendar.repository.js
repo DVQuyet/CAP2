@@ -71,7 +71,7 @@ async function listVisibleEvents({ clanId, from, to, accountId, withRecurrence }
     SELECT
       e.*,
       a.email AS creator_email,
-      COALESCE(NULLIF(p.display_name, ''), CONCAT_WS(' ', p.surname, p.middle_name, p.first_name), a.email) AS creator_name
+      COALESCE(NULLIF(p.display_name, ''), CONCAT_WS(' ', p.surname, p.middle_name, p.first_name)) AS creator_name
     FROM calendar_events e
     LEFT JOIN accounts a ON a.id = e.creator_account_id
     LEFT JOIN people p ON p.id = a.person_id
