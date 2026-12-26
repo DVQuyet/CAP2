@@ -5,13 +5,12 @@
 const { pattern } = require('./text/pattern');
 const { sentenceMode } = require('./text/vietnameseText');
 
-const MALE = 1;
-const FEMALE = 2;
+const MALE = 1, FEMALE = 2;
 const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
+const RECENT = '(?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)';
 const MAX_OPTIONS = 5;
 const KIN_ONLY = pattern('^{kin}$');
-
 // Cách nói gộp của miền Nam: "ổng" (ông ấy), "bả" (bà ấy). Khớp đúng chữ có dấu, và "bả" phải đứng ngay trước phần hỏi hay
 // ở cuối câu: "bả Lan", "bả nội" là gõ sai thanh của "bà".
 const PREDICATE = '(?=\\s+(?:sinh|mất|tên|là|còn|có|bao|mấy|quê|ở|năm|thọ|đã|làm|gọi|kêu|lấy|cưới|đời)(?![\\p{L}\\p{M}])|\\s*[?.!,]|\\s*$)';
@@ -23,7 +22,6 @@ const CONTRACTED = [
     { gender: 'male', label: 'ông', matcher: exactWord('ổng') },
     { gender: 'female', label: 'bà', matcher: exactWord(`bả${PREDICATE}`) },
 ];
-
 // { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
 const PRONOUNS = [
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
@@ -42,7 +40,9 @@ const PRONOUNS = [
     // "Nó sinh năm nào?", "Vợ nó tên gì?": chỉ đầu câu hoặc ngay sau một cách gọi họ hàng.
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
-    { source: '(?:người|ông|bà|anh|chị) (?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)', gender: null, recent: true, label: 'người' },
+    { source: `người ${RECENT}`, gender: null, recent: true, label: 'người' },
+    { source: `(?:ông|anh) ${RECENT}`, gender: 'male', recent: true, label: 'nam' },
+    { source: `(?:bà|chị) ${RECENT}`, gender: 'female', recent: true, label: 'nữ' },
     // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
     { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
 ].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED);
