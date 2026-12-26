@@ -3,6 +3,7 @@ const db = require('../../config/db');
 const { ensurePaymentPurchaseColumns, normalizePurchaseQuantity, buildPurchaseSummary } = require('../billing/billing.service');
 const { getManagerClanId } = require('../manager/managerClan.service');
 const { isAdmin, isManager } = require('../../config/permissions');
+const paymentsRepo = require('./payment.repository');
 const PAYMENT_PREFIX = 'DH';
 
 function buildOrderCode(clanId) {
@@ -37,6 +38,13 @@ function isPaymentOlderThan24Hours(payment) {
   }
 
   return Date.now() - createdAt > 24 * 60 * 60 * 1000;
+}
+
+async function refreshExpiredPayment(payment) {
+  if (payment.status !== 'pending' || !isPaymentOlderThan24Hours(payment)) return payment;
+  if (await paymentsRepo.cancelIfPending(payment.id)) return { ...payment, status: 'cancelled' };
+  const current = await paymentsRepo.latestStatus(payment.id);
+  return current ? { ...payment, ...current } : null;
 }
 
 function isValidWebhookSecret(configuredSecret, receivedSecret) {
@@ -258,6 +266,25 @@ async function fetchSepayTransactionForPayment(payment = {}) {
   };
 }
 
+async function recordLateTransfer(connection, payment, payload) {
+  const transfer = {
+    id: payload.id,
+    reference: payload.referenceCode || payload.reference_number || payload.reference,
+    amount: extractSepayAmount(payload) || getTransactionAmountIn(payload),
+    content: extractSepayContent(payload) || normalizeTransactionContent(payload),
+    transactionDate: payload.transactionDate || payload.transaction_date,
+    transferType: payload.transferType || payload.transfer_type,
+    gateway: payload.gateway,
+  };
+  const key = transfer.id || transfer.reference ||
+    crypto.createHash('sha256').update(JSON.stringify(transfer)).digest('hex');
+  await paymentsRepo.recordCancelledTransfer(connection, payment.id, String(key), transfer);
+}
+
+function acknowledgeLateTransfer(res) {
+  return res.json({ success: true, message: 'Đã ghi nhận giao dịch của đơn đã hủy để đối soát.' });
+}
+
 async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_webhook_paid') {
   const purchase = buildPurchaseFromPayment(payment);
   const connection = await db.getConnection();
@@ -273,6 +300,12 @@ async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_
     if (!lockedRows.length || lockedRows[0].status === 'paid') {
       await connection.rollback();
       return purchase;
+    }
+
+    if (lockedRows[0].status === 'cancelled') {
+      await recordLateTransfer(connection, payment, rawPayload);
+      await connection.commit();
+      return null;
     }
 
     // Mua tiếp cùng gói khi gói còn hạn thì cộng dồn vào hạn hiện tại thay vì tính lại từ bây giờ.
@@ -317,35 +350,7 @@ async function markPaymentAsPaid(payment = {}, rawPayload = {}, source = 'sepay_
       ]
     );
 
-    await connection.query(
-      `
-      INSERT INTO subscriptions (clan_id, plan_id, status, started_at, expires_at)
-      VALUES (
-        ?,
-        ?,
-        'active',
-        NOW(),
-        CASE
-          WHEN ? IS NULL THEN NULL
-          ELSE DATE_ADD(?, INTERVAL ? MONTH)
-        END
-      )
-      ON DUPLICATE KEY UPDATE
-        plan_id = VALUES(plan_id),
-        status = VALUES(status),
-        started_at = IF(?, started_at, VALUES(started_at)),
-        expires_at = VALUES(expires_at),
-        cancelled_at = NULL
-      `,
-      [
-        payment.clan_id,
-        payment.plan_id,
-        purchase.periodMonths,
-        baseTime,
-        purchase.periodMonths,
-        canExtend ? 1 : 0,
-      ]
-    );
+    await paymentsRepo.saveSubscription(connection, payment, purchase, baseTime, canExtend);
 
     await connection.commit();
     return purchase;
@@ -530,27 +535,7 @@ async function handleSepayWebhook(req, res) {
       });
     }
 
-    const [payments] = await db.query(
-      `
-      SELECT
-        pay.*,
-        pl.code AS plan_code,
-        pl.name AS plan_name,
-        pl.description AS plan_description,
-        pl.price_vnd AS plan_price_vnd,
-        pl.billing_cycle AS plan_billing_cycle,
-        pl.person_limit AS plan_person_limit,
-        pl.account_limit AS plan_account_limit
-      FROM payments pay
-      INNER JOIN plans pl ON pl.id = pay.plan_id
-      WHERE ? LIKE CONCAT('%', pay.order_code, '%')
-        AND pay.provider = 'sepay'
-      ORDER BY pay.id DESC
-      LIMIT 1
-      `,
-      [content]
-    );
-
+    const payments = await paymentsRepo.findWebhookPayments(content);
     if (!payments.length) {
       return res.status(404).json({
         success: false,
@@ -558,62 +543,29 @@ async function handleSepayWebhook(req, res) {
       });
     }
 
-    const payment = payments[0];
-    const purchase = buildPurchaseFromPayment(payment);
-
-if (payment.status === 'paid') {
-  return res.json({
-    success: true,
-    message: 'Payment đã được xác nhận trước đó.',
-  });
-}
-
-if (payment.status === 'cancelled') {
-  return res.status(400).json({
-    success: false,
-    message: 'Giao dịch đã bị hủy hoặc quá hạn, không thể xác nhận thanh toán.',
-  });
-}
-
-if (isPaymentOlderThan24Hours(payment)) {
-  await db.query(
-    `
-    UPDATE payments
-    SET status = 'cancelled',
-        raw_response = ?
-    WHERE id = ?
-    `,
-    [
-      JSON.stringify({
-        type: 'auto_cancel_after_24h',
-        webhook_payload: payload,
-      }),
-      payment.id,
-    ]
-  );
-
-  return res.status(400).json({
-    success: false,
-    message: 'Giao dịch đã quá 24 giờ, hệ thống đã tự động hủy giao dịch.',
-  });
-}
+    const payment = await refreshExpiredPayment(payments[0]);
+    if (!payment) return res.status(404).json({ success: false, message: 'Không tìm thấy payment.' });
+    if (payment.status === 'paid') {
+      return res.json({ success: true, message: 'Payment đã được xác nhận trước đó.' });
+    }
+    if (payment.status === 'cancelled') {
+      await recordLateTransfer(db, payment, payload);
+      return acknowledgeLateTransfer(res);
+    }
     if (Number(payment.amount_vnd) !== Number(amount)) {
-      await db.query(
-        `
-        UPDATE payments
-        SET raw_response = ?
-        WHERE id = ?
-        `,
-        [JSON.stringify(payload), payment.id]
-      );
-
+      const saved = await paymentsRepo.recordMismatch(payment.id, payload);
+      if (!saved && (await paymentsRepo.latestStatus(payment.id))?.status === 'cancelled') {
+        await recordLateTransfer(db, payment, payload);
+        return acknowledgeLateTransfer(res);
+      }
       return res.status(400).json({
         success: false,
         message: 'Số tiền chuyển khoản không khớp payment.',
       });
     }
 
-    await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
+    const purchase = await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
+    if (!purchase) return acknowledgeLateTransfer(res);
 
     return res.json({
       success: true,
@@ -638,8 +590,8 @@ if (isPaymentOlderThan24Hours(payment)) {
 
 async function getPaymentStatus(req, res) {
   try {
-     await ensurePaymentPurchaseColumns();
-     await cancelExpiredPendingPayments();
+    await ensurePaymentPurchaseColumns();
+    await cancelExpiredPendingPayments();
     const orderCode = String(req.params.orderCode || '').trim();
 
     if (!orderCode) {
@@ -649,41 +601,7 @@ async function getPaymentStatus(req, res) {
       });
     }
 
-    const [rows] = await db.query(
-      `
-      SELECT
-        pay.id,
-        pay.clan_id,
-        pay.plan_id,
-        pl.code AS plan_code,
-        pl.name AS plan_name,
-        pl.description AS plan_description,
-        pl.price_vnd AS plan_price_vnd,
-        pl.billing_cycle AS plan_billing_cycle,
-        pl.person_limit AS plan_person_limit,
-        pl.account_limit AS plan_account_limit,
-        pay.provider,
-        pay.order_code,
-        pay.amount_vnd,
-        pay.unit_amount_vnd,
-        pay.period_quantity,
-        pay.period_unit,
-        pay.period_months,
-        pay.billing_cycle,
-        pay.period_started_at,
-        pay.period_expires_at,
-        pay.plan_snapshot_json,
-        pay.status,
-        pay.paid_at,
-        pay.created_at
-      FROM payments pay
-      LEFT JOIN plans pl ON pl.id = pay.plan_id
-      WHERE pay.order_code = ?
-      LIMIT 1
-      `,
-      [orderCode]
-    );
-
+    const rows = await paymentsRepo.findByOrderCode(orderCode);
     if (!rows.length) {
       return res.status(404).json({
         success: false,
@@ -691,36 +609,23 @@ async function getPaymentStatus(req, res) {
       });
     }
 
-    const payment = rows[0];
-
-    if (!(await canAccessPaymentClan(req, payment.clan_id))) {
+    if (!(await canAccessPaymentClan(req, rows[0].clan_id))) {
       return res.status(403).json({
         success: false,
         message: 'Bạn không có quyền với giao dịch này.',
       });
     }
 
-    if (payment.status === 'pending' && isPaymentOlderThan24Hours(payment)) {
-      await db.query(
-        `
-        UPDATE payments
-        SET status = 'cancelled'
-        WHERE id = ?
-        `,
-        [payment.id]
-      );
-
-      payment.status = 'cancelled';
-    }
+    const payment = await refreshExpiredPayment(rows[0]);
+    if (!payment) return res.status(404).json({ success: false, message: 'Không tìm thấy payment.' });
 
     if (payment.status === 'pending' && String(payment.provider || '').toLowerCase() === 'sepay') {
       const reconciliation = await fetchSepayTransactionForPayment(payment);
 
       if (reconciliation.transaction) {
-        await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
-
-        payment.status = 'paid';
-        payment.paid_at = new Date();
+        const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
+        payment.status = purchase ? 'paid' : 'cancelled';
+        if (purchase) payment.paid_at = new Date();
         payment.reconciliation = {
           checked: true,
           matched: true,
@@ -782,34 +687,13 @@ async function cancelPendingPayment(req, res) {
         message: 'Bạn không có quyền với giao dịch này.',
       });
     }
-    if (payment.status === 'pending' && isPaymentOlderThan24Hours(payment)) {
-  await db.query(
-    `
-    UPDATE payments
-    SET status = 'cancelled'
-    WHERE id = ?
-    `,
-    [payment.id]
-  );
-
-  payment.status = 'cancelled';
-}
-
-    if (String(payment.status || '').toLowerCase() !== 'pending') {
+    const cancelled = payment.status === 'pending' && await paymentsRepo.cancelIfPending(payment.id);
+    if (!cancelled || isPaymentOlderThan24Hours(payment)) {
       return res.status(400).json({
         success: false,
         message: 'Chỉ có thể hủy giao dịch đang chờ thanh toán.',
       });
     }
-
-    await db.query(
-      `
-      UPDATE payments
-      SET status = 'cancelled'
-      WHERE id = ?
-      `,
-      [paymentId]
-    );
 
     return res.json({
       success: true,
