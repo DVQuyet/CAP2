@@ -14,7 +14,6 @@
         "src/modules/genealogy/core/relationRules.js": 594,
         "src/modules/genealogy/familyRelation.service.js": 540,
         "src/modules/invitations/invitation.controller.js": 422,
-        "src/modules/manager/moderation.controller.js": 788,
         "src/modules/payment/payment.controller.js": 718,
         "src/modules/site-content/siteContent.service.js": 504,
         "src/shared/validation/schemas.js": 499,
