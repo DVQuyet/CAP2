@@ -1,5 +1,5 @@
 const { assertTreeMutationPermission, fmtSqlDate } = require('../manager/common.service');
-const { assertCanManagePersonId, resolveManagedClanId } = require('../manager/managerClan.service');
+const { MISSING_CLAN, assertCanManagePersonId, lacksTargetClan, resolveManagedClanId } = require('../manager/managerClan.service');
 const { ensurePeopleTreeLayoutColumns } = require('./familyRelation.service');
 const { RelationError, relationResultPayload, successExtras } = require('./relationCommand.service');
 const { TreeInputError } = require('./treeInput');
@@ -29,10 +29,9 @@ const createPerson = async (req, res) => {
             });
         }
 
-        await ensurePeopleTreeLayoutColumns();
-
         const body = req.body || {};
-
+        if (lacksTargetClan(req, body)) return res.status(400).json(MISSING_CLAN);
+        await ensurePeopleTreeLayoutColumns();
         const clanId = await resolveManagedClanId(req, body);
 
         if (clanId == null) {
