@@ -56,11 +56,10 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
 
 function formatKinshipMatches({ parsed, term, termText, found, readingNote }) {
     const { entities } = parsed;
-    // "chú ruột": chỉ giữ nhãn đúng bằng từ hỏi (bỏ "chú họ").
+    // "chú ruột", "con ruột", "em ruột": chỉ giữ người cùng huyết thống, bỏ nhánh họ, con nuôi, anh em khác cha/mẹ.
     const matches = entities.strict
-        ? found.filter((item) => term === 'anh chị em'
-            ? item.siblingKind === 'full'
-            : String(item.label).replace(/\s*\(.*?\)\s*/g, ' ').trim() === term)
+        ? found.filter((item) => item.kind === 'blood' && !/ họ$/u.test(String(item.label).replace(/\s*\(.*?\)\s*/g, ' ').trim())
+            && (item.category !== 'sibling' || item.siblingKind === 'full'))
         : found;
     const countScope = entities.count && term === 'cháu'
         ? ' Tôi tính cả cháu nội, cháu ngoại, cháu bên anh chị em và cháu họ.' : '';

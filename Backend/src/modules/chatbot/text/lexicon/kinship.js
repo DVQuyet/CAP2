@@ -39,15 +39,15 @@ const KINSHIP_TERMS = [
     { key: 'bác', forms: ['bác', 'bác ruột'], qualifiers: ['họ', 'trai', 'gái', 'ruột'] },
     ...['bác trai', 'bác gái'].map((key, i) => ({ key, forms: [key], gender: i + 1, labels: ['bác', key], qualifiers: ['họ'] })),
     { key: 'chú', forms: ['chú', 'chú ruột'], qualifiers: ['họ', 'ruột'] },
-    { key: 'cô', forms: ['cô', 'cô ruột', 'o'], noPlain: ['o'], qualifiers: ['họ', 'ruột'] },
+    { key: 'cô', forms: ['cô', 'cô ruột', 'o'], noPlain: ['o'], labels: ['cô', 'o'], qualifiers: ['họ', 'ruột'] },
     { key: 'cậu', forms: ['cậu', 'cậu ruột'], qualifiers: ['họ', 'ruột'] },
     { key: 'dì', forms: ['dì', 'dì ruột'], qualifiers: ['họ', 'ruột'] },
     { key: 'thím', forms: ['thím'], qualifiers: ['họ'] },
-    { key: 'mợ', forms: ['mợ'], qualifiers: ['họ'] },
+    { key: 'mợ', forms: ['mợ'], labels: ['mợ', 'mự'], qualifiers: ['họ'] },
     { key: 'dượng', forms: ['dượng'], qualifiers: ['họ'] },
     { key: 'chú họ', forms: ['chú họ'] },
     { key: 'bác họ', forms: ['bác họ'] },
-    { key: 'cô họ', forms: ['cô họ'] },
+    { key: 'cô họ', forms: ['cô họ'], labels: ['cô họ', 'o họ'] },
     { key: 'cậu họ', forms: ['cậu họ'] },
     { key: 'dì họ', forms: ['dì họ'] },
     // Anh chị em
@@ -85,8 +85,8 @@ const KINSHIP_TERMS = [
     // Dâu rể, nhà chồng/vợ
     { key: 'chị dâu', forms: ['chị dâu'] }, { key: 'em dâu', forms: ['em dâu'] },
     { key: 'anh rể', forms: ['anh rể'] }, { key: 'em rể', forms: ['em rể'] },
-    { key: 'cha chồng', forms: ['cha chồng', 'bố chồng'], labels: ['cha chồng', 'bố chồng'] }, { key: 'mẹ chồng', forms: ['mẹ chồng'] },
-    { key: 'cha vợ', forms: ['cha vợ', 'bố vợ'], labels: ['cha vợ', 'bố vợ'] },
+    { key: 'cha chồng', forms: ['cha chồng', 'bố chồng'], labels: ['cha chồng', 'bố chồng', 'ba chồng'] }, { key: 'mẹ chồng', forms: ['mẹ chồng'] },
+    { key: 'cha vợ', forms: ['cha vợ', 'bố vợ'], labels: ['cha vợ', 'bố vợ', 'ba vợ'] },
     { key: 'mẹ vợ', forms: ['mẹ vợ'] },
 ];
 

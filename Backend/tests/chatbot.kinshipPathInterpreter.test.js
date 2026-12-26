@@ -44,8 +44,9 @@ const maleInterpreted = interpretKinshipPath({
     targetPerson: maleTarget,
 });
 assert.strictEqual(maleInterpreted.genealogyLabel, 'chắt của em ông/bà cố của bạn');
-assert.strictEqual(maleInterpreted.addressLabel, 'chú họ xa');
-assert.strictEqual(maleInterpreted.shortLabel, 'chú họ');
+// Lên ba đời, xuống ba đời là cùng đời với người hỏi: nhánh em thì là em họ, không nâng thành chú vì đường đi xa.
+assert.strictEqual(maleInterpreted.addressLabel, 'em họ');
+assert.strictEqual(maleInterpreted.shortLabel, 'em họ');
 
 const sameGeneration = interpretKinshipPath({
     path: cousinPath,

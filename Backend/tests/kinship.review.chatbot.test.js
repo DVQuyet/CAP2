@@ -86,9 +86,7 @@ test('chính mình khác với hồ sơ trong họ không có đường nối', 
 });
 
 // Nguồn: kinshipNaming.js parentSiblingTerm và text/lexicon/kinship.js (o là cách viết của cô).
-test('miền Trung · tra tên và tra vai phải nhận ra cùng người', {
-    todo: 'GET trả o nhưng hỏi Cô tôi là ai lại không có kết quả',
-}, async () => {
+test('miền Trung · tra tên và tra vai phải nhận ra cùng người', async () => {
     const key = variant(9502, 101, (data) => {
         data.clan.genealogy_policy = JSON.stringify({ region: 'central' });
     });
@@ -99,9 +97,7 @@ test('miền Trung · tra tên và tra vai phải nhận ra cùng người', {
 });
 
 // Nguồn: kinshipGraph.js compareSiblingSeniority và genealogy.kinshipNaming.test.js (giữ các khả năng).
-test('chưa rõ thứ bậc thì lời giải thích cũng không chốt là em gái hay chị gái', {
-    todo: 'compareSiblingOrder dùng display_order hoặc id để gán vai',
-}, async () => {
+test('chưa rõ thứ bậc thì lời giải thích cũng không chốt là em gái hay chị gái', async () => {
     const key = variant(9503, 101, (data) => {
         for (const id of [10, 11]) {
             data.people.find((p) => p.id === id).birth_date = null;
@@ -124,9 +120,7 @@ async function childRelation(clanId, type, from, to) {
     return res.body.relationship;
 }
 
-test('con nuôi gọi cha nuôi, đường giải thích phải giữ quan hệ nuôi', {
-    todo: 'Đảo adopted_son thành father, nhãn đúng nhưng dẫn chứng sai',
-}, async () => {
+test('con nuôi gọi cha nuôi, đường giải thích phải giữ quan hệ nuôi', async () => {
     const rel = await childRelation(9504, 'adopted', 17, 5);
     assert.equal(rel.relationshipLabel, 'cha nuôi');
     assert.deepEqual(rel.relationshipPath, ['adopted_parent']);
@@ -151,17 +145,13 @@ for (const [clanId, from, to, label] of [
 }
 
 // Nguồn: kinshipNaming.js ancestorTerm và customs/knowledgeKin.js cu_ky (kỵ cách bốn đời).
-test('đường dự phòng bốn lần lên cha phải đúng đời', {
-    todo: 'describeAncestor gọi kỵ là cụ',
-}, () => {
+test('đường dự phòng bốn lần lên cha phải đúng đời', () => {
     const path = Array(4).fill('father');
     assert.equal(describeRelationshipPath(path, { region: 'north', targetPerson: { gender: 1 } }), 'kỵ ông');
 });
 
 // Nguồn: kinshipNaming.js dA === dB và vietnameseKinshipRuleSet.js junior_branch_cousin.
-test('cùng đời, nhánh em, không tăng vai vì đường đi xa', {
-    todo: 'kinshipPathInterpreter đổi độ lệch từ 0 thành -1',
-}, () => {
+test('cùng đời, nhánh em, không tăng vai vì đường đi xa', () => {
     const path = ['father', 'father', 'father', 'younger_brother', 'son', 'son', 'son'];
     assert.equal(describeRelationshipPath(path, { targetPerson: { gender: 1 } }), 'em họ');
 });
@@ -184,9 +174,7 @@ test('đường thẳng chín đời còn trong lõi, tra được nếu cho ph�
 });
 
 // Nguồn: kinshipCheckHandler.js viaAdoption, quan hệ qua con nuôi không được kết luận cùng huyết thống.
-test('con của hai anh em nuôi không có chung huyết thống trên cây này', {
-    todo: 'Cạnh anh em rút gọn làm mất liên kết nuôi giữa Phúc và cha mẹ',
-}, async () => {
+test('con của hai anh em nuôi không có chung huyết thống trên cây này', async () => {
     const key = variant(9510, 21, (data) => {
         // Nam (21) là con Lâm (14). Cho Linh (18) làm con Phúc (17), em nuôi của Lâm.
         data.families.push({ id: 99, clan_id: data.clanId, father_id: 17, mother_id: null });
@@ -214,7 +202,7 @@ for (const [clanId, me, question, expected] of [
     [9512, 10, 'Con ruột của tôi là ai?', [18, 101]],
     [9513, 101, 'Em ruột của tôi là ai?', [18]],
 ]) {
-    test(question, { todo: 'Lọc strict loại cả nhãn có phần trai/gái' }, async () => {
+    test(question, async () => {
         const key = variant(clanId, me, () => {});
         const { body } = await ask(question, key, key);
         assert.equal(body.intent, 'find_by_kinship');

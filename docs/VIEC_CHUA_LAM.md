@@ -1419,18 +1419,23 @@ Nhánh `d2612c-cay-3`, chưa push.
 
 Đã sửa ở lõi (`genealogy/core`): con nuôi dưỡng, liên kết con riêng, hồ sơ thiếu giới tính, anh chị của cha mẹ chưa rõ giới, anh em họ qua hai nhánh trái vai, họ hàng của dâu rể và của cha mẹ kế. Test: `tests/kinship.*.test.js`, `genealogy.kinshipInLaw.test.js`.
 
-**Lỗi thật còn ở `modules/chatbot`** (13 ca `todo` trong `kinship.review*.test.js`; làm sau khi tách `relationshipEngine.js`):
+**Lỗi ở `modules/chatbot` đã sửa** (nhánh `d2612c-xungho-chat`, 13 ca `todo` trong `kinship.review*.test.js` đã bỏ `todo`):
 
-| Lỗi | Chỗ sửa |
+| Lỗi | Đã sửa ở |
 | --- | --- |
-| "Con ruột/Em ruột của tôi là ai?" trả không tìm thấy | `handlers/kinshipHandlers.js` `formatKinshipMatches`: nhánh `strict` so nguyên nhãn với `con`/`em`. Thay bằng `item.kind === 'blood'`, nhãn không kết thúc bằng " họ", và `siblingKind === 'full'` nếu là anh chị em. **S** |
-| Con của hai anh em nuôi bị nói "cùng huyết thống" | `relationshipEngine.js` `buildRelationshipResult` trả thêm `kinshipKind: structural?.kind`; `kinshipCheckHandler.js` `viaAdoption` xét `kinshipKind === 'adoptive'` trước. **S** |
-| Con nuôi, con riêng: nhãn đúng nhưng đường giải thích ghi "cha" | `relationshipEngine.js` `reverseEdgeType`: cạnh `adopted_*` đảo thành `adopted_parent`, `step_*` thành `step_father`/`step_mother`. Khi hồ sơ thiếu giới tính cần vai cha/mẹ từ `familyId` của cạnh. **S** |
-| Chưa rõ thứ bậc nhưng giải thích chốt "em gái"/"chị gái" | `relationshipEngine.js` `compareSiblingOrder` lùi về `display_order` rồi `id`. Dùng `graph.kinship.compareSiblingSeniority`; null thì cạnh `sibling` (nhãn đã có ở `edgeToVietnamese`). Phải thêm `sibling` vào các tập cạnh anh em. **M** |
-| "Cô/mợ/cha vợ" không ra người khi vùng gọi "o/mự/ba vợ" | `text/lexicon/kinship.js`: thêm `labels` `['cô','o']`, `['mợ','mự']`, `['cha vợ','bố vợ','ba vợ']`, tương tự cha chồng, cô họ. "Mự tôi là ai?" cũng chưa được nhận. **S** |
-| "Anh trai/Chị gái tôi" bỏ sót người có nhãn "anh/em trai", "chị/em gái" | `kinshipTermService.js` `labelAlternatives`: hậu tố ` trai`/` gái` của phần cuối phải áp cho mọi phần như ` họ`. **S** |
-| Đường dự phòng: 4 đời gọi "cụ ông"; họ xa cùng đời gọi "chú họ xa" | `vietnameseKinshipRules.js` `describeAncestor` (4 bậc là kỵ, miền Nam là sơ); `kinshipPathInterpreter.js` `buildAddressLabel` bỏ nhánh đổi độ lệch 0 thành -1 (test `chatbot.kinshipPathInterpreter` cần xem lại). **S** |
+| "Con ruột/Em ruột của tôi là ai?" trả không tìm thấy | `handlers/kinshipHandlers.js` `formatKinshipMatches`: nhánh `strict` lọc theo `kind === 'blood'`, nhãn không kết thúc bằng " họ", anh chị em phải `siblingKind === 'full'` |
+| Con của hai anh em nuôi bị nói "cùng huyết thống" | `engine/relationshipPaths.js` trả thêm `kinshipKind`; `kinshipCheckHandler.js` `viaAdoption` xét trường này |
+| Con nuôi, con riêng: nhãn đúng nhưng đường giải thích ghi "cha" | `engine/edgeLabels.js` `reverseEdgeType`: cạnh `adopted_*` đảo thành `adopted_parent`, `step_*` thành `step_father`/`step_mother`; thiếu giới tính thì lấy vai từ gia đình của cạnh |
+| Chưa rõ thứ bậc nhưng giải thích chốt "em gái"/"chị gái" | `engine/clanGraph.js` `addSiblingEdges` dùng `graph.kinship.compareSiblingSeniority`; chưa đủ dữ liệu thì cạnh `sibling` (giải thích ghi "anh/chị/em"). Đã bỏ `compareSiblingOrder` (lùi về `display_order`, `id`) |
+| "Cô/mợ/cha vợ" không ra người khi vùng gọi "o/mự/ba vợ" | `text/lexicon/kinship.js`: thêm `labels` cho cô, mợ, cô họ, cha vợ, cha chồng |
+| "Anh trai/Chị gái tôi" bỏ sót người có nhãn "anh/em trai", "chị/em gái" | `kinshipTermService.js` `labelAlternatives`: hậu tố " trai"/" gái" áp cho mọi phần như " họ" |
+| Đường dự phòng: 4 đời gọi "cụ ông"; họ xa cùng đời gọi "chú họ xa" | `vietnameseKinshipRules.js` `describeAncestor` (kỵ ông/kỵ bà, miền Nam ông sơ/bà sơ); `kinshipPathInterpreter.js` bỏ nhánh đổi độ lệch 0 thành -1 (test `chatbot.kinshipPathInterpreter` sửa theo: "em họ") |
 
+Còn mở sau lượt này:
+
+- **"Mự tôi là ai?" chưa được nhận** (mới thêm nhãn, chưa thêm cách viết "mự" vào `forms`). "Anh của X" khi thứ bậc chưa rõ (cạnh `sibling`) chưa được `relationshipExpressionResolver.js` chấp nhận: giữ vậy để không đoán. **S**
+- **"Cha ruột/Mẹ ruột của tôi là ai?"** đi vào `find_parents` và trả 'chưa tìm thấy thành viên khớp với "ruột của tôi"'. **S**
+- **Test `member.privateMemory.test.js` đỏ từ trước** (ca "AI viết tiểu sử và ngữ cảnh trợ lý không đọc kỷ niệm riêng tư"): bài test tìm câu SQL trong `chatbotContext.js`, nhưng câu đó đã chuyển sang `chatbot/openMemories.js` (vẫn lọc `visibility = 'clan'`). Cần sửa bài test trỏ đúng file. **S**
 - **Đường dự phòng theo chuỗi cạnh vẫn gọi người ngoài huyết thống bằng nhãn ruột** khi lõi trả null (nhiều liên kết kế/nuôi nối tiếp: "ông nội" cho cha dượng của cha dượng). Nên thay bằng mô tả đường đi. **M**
 - **Trợ lý chưa hiểu** "Con riêng của tôi", "Con nuôi của tôi", "Cha nuôi của tôi là ai". **S**
 - **Một chiều có nhãn, chiều ngược trống:** người thân của vợ khác của chồng ("bố vợ của chồng") và vài quan hệ dâu rể qua ba cuộc hôn nhân. **M**
