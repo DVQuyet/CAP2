@@ -76,7 +76,7 @@ function deceasedTag({ x, y, width }, ctx) {
 function personContent(person, box, ctx) {
   const { x, y, width, height } = box;
   const { palette, nameSize, overview } = ctx;
-  const deceased = Number(person?.is_living) === 0;
+  const deceased = person?.is_living == null || person.is_living === "" ? Boolean(person?.death_date) : Number(person.is_living) === 0;
   const color = genderColor(person, palette);
   const name = fullName(person, ctx.tr("tree.card.fallbackName", undefined, "Thành viên"));
   const centerY = y + height / 2;
