@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { getAdminDashboardStats } from "../../../api/adminService";
+import { localizedPlanName } from "../../../shared/utils/planName.js";
 import {
     Area,
     AreaChart,
@@ -49,7 +50,7 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 function planLabel(item, t) {
-    return item.plan_code?.toLowerCase() === "free" ? t("billingPayment.admin.cycleFree") : item.plan_name;
+    return localizedPlanName(item, t);
 }
 
 function PlanTooltip({ active, payload, t }) {

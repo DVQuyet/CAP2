@@ -12,6 +12,7 @@ import { Trans } from "react-i18next";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
+import { localizedPlanName } from "../../../shared/utils/planName.js";
 import "./ManagerDashboard.css";
 import "./ManagerDashboardCharts.css";
 
@@ -70,9 +71,7 @@ export default function ManagerDashboard() {
   );
 
   const billingUsage = stats?.billing_usage || null;
-  const planName = billingUsage?.plan_code?.toLowerCase() === "free"
-    ? t("billingPayment.admin.cycleFree")
-    : billingUsage?.plan_name || t("manager.dashboard.usage.noPlan");
+  const planName = localizedPlanName(billingUsage, t) || t("manager.dashboard.usage.noPlan");
   const formatLimit = (current, limit) => {
     const numericLimit = Number(limit || 0);
     return numericLimit > 0 ? `${Number(current || 0).toLocaleString("vi-VN")} / ${numericLimit.toLocaleString("vi-VN")}` : `${Number(current || 0).toLocaleString("vi-VN")} / ${t("manager.dashboard.usage.unlimited")}`;

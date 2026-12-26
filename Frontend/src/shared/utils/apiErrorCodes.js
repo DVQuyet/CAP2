@@ -1,5 +1,6 @@
 // Câu theo ngôn ngữ giao diện cho các mã lỗi nghiệp vụ của máy chủ (error.code). Mã không có ở đây thì trả "",
 // nơi gọi giữ câu của máy chủ. Khóa i18n: shared.apiErrorCodes.*
+import { localizedPlanName } from "./planName.js";
 import { formatBytes } from "./uploadLimits.js";
 
 const pageLanguage = () => (typeof document === "undefined" ? "vi" : document.documentElement.lang || "vi");
@@ -8,7 +9,7 @@ function planLimit(name, limitField, currentField) {
   return (t, data) => {
     const billing = data.billing;
     if (billing?.[limitField] == null) return t(`shared.apiErrorCodes.${name}Plain`);
-    return t(`shared.apiErrorCodes.${name}`, { plan: billing.plan_name, limit: billing[limitField], current: billing[currentField] });
+    return t(`shared.apiErrorCodes.${name}`, { plan: localizedPlanName(billing, t), limit: billing[limitField], current: billing[currentField] });
   };
 }
 
