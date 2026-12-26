@@ -37,8 +37,12 @@ test('khoảng tuổi bao cả sai số hai đầu, thiếu ngày mất không t
 });
 
 // Cùng cặp ngày hợp lệ và không hợp lệ với validation.test.js.
-test('không nhận 29/02 năm thường làm ngày chính xác', {
-    todo: 'parseHistoricalDate giữ nhãn 29/02 nhưng Date.UTC chuyển mốc so sánh sang 01/03',
-}, () => {
+test('không nhận 29/02 năm thường làm ngày chính xác', () => {
     assert.equal(parseHistoricalDate('2023-02-29'), null);
+    assert.equal(sameExactDay(parseHistoricalDate('2023-02-29'), parseHistoricalDate('2023-03-01')), false);
+});
+
+test('chỉ biết tháng hoặc năm thì phần ngày thừa không làm mất thông tin', () => {
+    assert.equal(parseHistoricalDate('2023-02-29', 'month').end, parseHistoricalDate('2023-02').end);
+    assert.equal(parseHistoricalDate('2023-02-29', 'year').start, parseHistoricalDate('2023').start);
 });

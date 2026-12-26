@@ -3,6 +3,7 @@
 const db = require('../../config/db');
 const { extractMediaIdFromUrl } = require('./media');
 const { uploadRelativePath } = require('./uploadPaths');
+const { VIETNAM_NOW_SQL } = require('./vietnamDateTime');
 
 // File mà một URL trỏ tới: { mediaId } hoặc { upload } (đường dẫn con trong /uploads); URL ngoài trả null.
 function resourceOf(url) {
@@ -14,17 +15,21 @@ function resourceOf(url) {
 
 const same = (a, b) => Boolean(a && b) && (a.mediaId ? a.mediaId === b.mediaId : a.upload === b.upload);
 
-// Khớp với danh sách kỷ niệm mà người này đọc được (memberMemory.controller getFamilyMemories).
+// Danh sách người đọc chỉ có tác dụng khi visibility = 'selected': đổi sang riêng tư mà danh sách cũ còn trong bảng thì
+// người từng được chọn không mở được tệp nữa. Quản lý không qua luật này (xem sourceQuery).
+// Giờ hẹn lưu theo giờ Việt Nam nên so với VIETNAM_NOW_SQL như bảng tin, không so với NOW() (DB chạy UTC, tệp sẽ mở trễ 7 giờ).
 const MEMORY_RULE = `(r.author_account_id = ? OR (r.status = 'approved'
-    AND (r.scheduled_publish_at IS NULL OR r.scheduled_publish_at <= NOW())
-    AND (COALESCE(r.visibility, 'clan') = 'clan' OR EXISTS (
+    AND (r.scheduled_publish_at IS NULL OR r.scheduled_publish_at <= ${VIETNAM_NOW_SQL})
+    AND (COALESCE(r.visibility, 'clan') = 'clan' OR (r.visibility = 'selected' AND EXISTS (
         SELECT 1 FROM family_memory_readers m WHERE m.memory_id = r.id
-        AND (m.reader_account_id = ? OR m.reader_person_id = ?)))))`;
+        AND (m.reader_account_id = ? OR m.reader_person_id = ?))))))`;
 
 // rule: điều kiện thêm cho thành viên thường; quản lý thấy mọi dòng trong họ mình.
 const SOURCES = [
     { table: 'people', ids: ['avatar_media_id', 'pending_avatar_media_id'], urls: ['avatar_url', 'pending_avatar_url'] },
-    { table: 'posts', ids: ['image_media_id'], urls: ['image_url'] },
+    // author_id là id tài khoản. Bài chờ duyệt, bị từ chối: chỉ tác giả (và quản lý).
+    { table: 'posts', ids: ['image_media_id'], urls: ['image_url'], rule: "(r.status = 'approved' OR r.author_id = ?)",
+        params: (who) => [who.accountId] },
     { table: 'family_memories', ids: ['media_id'], urls: ['media_url'], rule: MEMORY_RULE,
         params: (who) => [who.accountId, who.accountId, who.personId] },
     { table: 'fund_campaigns', ids: ['qr_code_media_id'], urls: [] },
@@ -70,4 +75,4 @@ async function isReferencedFor(resource, who) {
     return false;
 }
 
-module.exports = { resourceOf, isReferencedFor };
+module.exports = { SOURCES, resourceOf, isReferencedFor };

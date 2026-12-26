@@ -299,7 +299,7 @@ Validate dữ liệu cây ở frontend:
 - Parent/child thiếu người.
 - Vòng lặp parent-child.
 - Ngày sinh con trước cha/mẹ bất hợp lý.
-- Trả `Map` lỗi theo person id để UI highlight.
+- Trả `Map` lỗi theo person id để UI highlight; câu lỗi dịch qua hàm `t` truyền vào.
 
 Backend vẫn là lớp validate cuối cùng. File này giúp cảnh báo sớm trên UI.
 

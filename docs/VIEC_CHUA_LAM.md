@@ -22,7 +22,7 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 
 | Việc | Hiện trạng |
 | --- | --- |
-| Tệp tải lên lớn hơn khoảng 6 MB | TiDB không nhận dù cấu hình ghi 50 MB; hiện trả 413 có hướng dẫn. Chọn: hạ giới hạn, nén video, hay lưu theo mảnh |
+| Tệp tải lên lớn hơn khoảng 6 MB | **Đã chốt 26/12:** ảnh tự thu nhỏ ở trình duyệt trước khi tải; mọi tệp tối đa 5,9 MB, báo trước khi gửi; không thêm nơi lưu trữ mới, video và ghi âm vẫn lưu trong DB. Chi tiết ở mục "tải tệp, lượt 2" |
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
@@ -39,8 +39,7 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 ### Nợ kỹ thuật lớn còn lại
 
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
-- Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
-- Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
+- Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
 
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
@@ -159,6 +158,52 @@ cho đúng các `id` vừa tìm được. Chưa chạy câu nào trên DB thật
 | Chuyển sai số tiền nhiều lần: mỗi lần ghi đè `raw_response`, chỉ còn lần cuối | S |
 | Admin tạo đơn cho dòng họ không tồn tại nhận 500 (lỗi khóa ngoại) thay vì 404 | S |
 
+## Lượt 26/12/2026 – cây lớn và khung nhìn của cây (nhánh `d2612c-cay-lon`)
+
+Đã làm:
+
+- Lưu bố cục chỉ gửi `{id, tree_x, tree_y, display_order}`. 1.500 người: 2,12 MB (413) còn 96 KB; 3.000 người: 4,25 MB còn 194 KB; 20.000 người (mức tối đa): 1,37 MB, dưới `BODY_LIMIT` 2 MB nên không chia lô.
+  Máy chủ ghi vị trí, đường nối, cỡ thẻ, kiểu cây trong một giao dịch: một lô lỗi thì hoàn tác hết. Thân yêu cầu kiểu cũ (`people`) vẫn nhận.
+- Tải lại không thay cây bằng khung chờ (thành viên, quản lý, quản trị); cây xếp rộng ra thì khung nhìn đi theo người đang chọn hoặc thẻ ở giữa. Quyền sửa bằng khóa tạm chỉ mở khi dữ liệu kèm liên hệ đã về.
+- Tự canh cây nhường lệnh đưa tới người (`utils/tree-editor/autoFitGuard.js`), và không canh lại khi chỉ thêm vài người. Phép căn chừa khung trợ lý (`visibleViewport`); khung nổi mới chỉ cần gắn `data-tree-cover`.
+- Mở cây rộng quá mức thu nhỏ nhất thì căn vào một thẻ có thật; trước đây có thể mở ra khoảng trống giữa hai nhánh.
+- Ô tìm người dùng chung `shared/utils/searchText.js` (gõ "dinh" ra "Đinh"); câu lỗi "Kiểm tra cây" qua i18n.
+
+Số đo (trang xem thử, bản dev, Chrome không GPU, cùng máy):
+
+| | 1.500 người trước → sau | 3.000 người trước → sau |
+| --- | --- | --- |
+| Lần React dựng cây đầu tiên | khoảng 1.100 → 290 ms | khoảng 1.950 → 450 ms |
+| Bộ nhớ JS lúc mở (sau khi dọn) | 45 (18) → 15 (15) MB | 65 (26) → 26 (19) MB |
+| Khựng khi thả thẻ (commit lâu nhất) | 159 → 109 ms | 248 → 151 ms |
+| Chọn một người (commit lâu nhất) | 112 → 94 ms | 97 → 100 ms |
+| Kéo thẻ, kéo nền | 52–60 khung/giây, kéo nền không commit | như bên trái |
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây lớn chưa ai kéo tay, mở mặc định 3 đời: các thẻ vẫn đặt theo chỗ của cả cây (1.000 người rộng khoảng 130.000 px) nên khung chỉ thấy 1–2 thẻ. Nên xếp riêng phần đang hiện khi cây chưa có vị trí kéo tay; đổi cách vẽ nên cần chạy lại `treeSceneUpdate.js` | M |
+| Đường quan hệ giữa hai người ở rất xa nhau: thu tới mức nhỏ nhất (30%) vẫn không vừa khung, nhất là khi khung trợ lý đang mở | S |
+| Chọn một thẻ làm mọi thẻ trong khung (khoảng 100) vẽ lại vì đổi trạng thái mờ; có thể đổi sang đánh dấu bằng CSS ở lớp cha | S |
+| Khung trợ lý nên gắn `data-tree-cover` để bỏ `.ai-chat-window` khỏi `useTreeNavigation.js` (chưa sửa vì `features/ai-chat` đang có người làm) | S |
+| `shared/utils/treeLayoutSettings.js`: `saveTreeLayoutSettings` không còn nơi gọi; xóa cùng dòng export ở `manager/common.service.js` | S |
+| Vượt giới hạn thân yêu cầu, máy chủ trả nguyên câu tiếng Anh "request entity too large" (`server.js`) | S |
+| Các ô tìm khác vẫn phải gõ đúng dấu: tìm dòng họ và tài khoản ở trang quản trị, sự kiện/người ở `events-tasks/model/taskView.js`, `ai-chat/components/PersonContextSelector.jsx`; nên dùng `normalizeSearchText` | S |
+| Ảnh mẫu `1280_*_chon-nguoi`, `chon-nua-the`, `duong-quan-he` ở `docs/anh/` chụp lúc tự canh còn ghi đè; ảnh mới đưa đúng tới người nên lệch, cần chụp lại bộ mẫu | S |
+
+## Lượt 26/12/2026 tối – socket, AI soạn bài, giao diện (nhánh `d2612c-socket-fe`)
+
+Đã sửa các lỗi #4, #5, #6, #14–17, #23–29 của đợt soát và một số lỗi cùng loại (xem từng commit). Còn mở:
+
+| Việc | Hiện trạng | Công sức |
+| --- | --- | --- |
+| Socket chậm biết tài khoản bị khóa, đổi mật khẩu, đổi họ | Máy chủ chỉ kiểm lại phiên theo chu kỳ (`SOCKET_RECHECK_MS`, mặc định 5 phút), nên trong khoảng đó vẫn nhận sự kiện của họ cũ. Muốn ngắt ngay thì nơi khóa/đổi họ (admin, manager, member) phải báo cho socket | S |
+| `onlineUsers` giữ một socket cho mỗi tài khoản | Mở hai tab rồi đóng một tab có thể báo sai trạng thái trực tuyến. Mới đọc mã | S |
+| `MemberProfile.jsx`: lưu một form thì tải lại cả hồ sơ | Nội dung chưa lưu ở form khác trên cùng trang bị mất. Mới đọc mã | S |
+| `MemberProfile.jsx`: `updateStoredUser` chạy khi phản hồi về muộn | Đăng nhập tài khoản khác trong lúc chờ thì tên người cũ có thể ghi vào phiên mới. Mới đọc mã | S |
+| `useMemberDashboard.js`: form nhắc việc | Chữ gõ thêm trong lúc đang lưu bị xóa khi lưu xong; tải nền có thể tạm thay khung chat khi đang gửi. Mới đọc mã | S |
+| `Login`, `InviteAccept`, `CompleteProfile`: rời trang khi đang gửi | Phản hồi về muộn vẫn lưu phiên và chuyển trang. Mới đọc mã; cần chốt hành vi mong muốn | S |
+| Lịch: xóa đúng sự kiện đang sửa | Form không đóng mà thành form tạo mới trống (có từ trước) | S |
+
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
@@ -169,6 +214,34 @@ cửa sổ, ngón thứ hai; gỡ listener khi rời cây); hàng đợi lưu b�
 | `pages/UserFamilyTree.jsx`: mỗi lần tải lại (kể cả realtime có người khác sửa cây) trang thay cả cây bằng khung chờ, nên thành viên mất mức thu phóng, thẻ đang chọn và form đang mở; nên chỉ hiện khung chờ khi chưa có dữ liệu | S |
 | `utils/treeValidation.js`: câu lỗi "Kiểm tra cây" (thiếu tên, sai giới tính, tuổi cha mẹ...) còn viết cứng tiếng Việt, bản tiếng Anh chưa dịch; vài câu đã có sẵn ở `tree.ageConstraint.*` | S |
 | `pages/ManagerGenealogy.jsx`: `normalizeSearchText` riêng không đổi "đ" thành "d", tìm "dinh" không ra "Đinh"; nên dùng hàm ở `hooks/useTreeSearch.js` | S |
+
+## Lượt 26/12/2026 – tải tệp, lượt 2: thu nhỏ ảnh, giới hạn thật, phát theo đoạn (nhánh `d2612c-tai-file-2`)
+
+**Giới hạn thật, đo trên TiDB 8.5.3 serverless (`cap2_test`):**
+
+| Tầng | Mức |
+| --- | --- |
+| Cột `media_files.image_data` | LONGBLOB, 4 GB: không phải chỗ chặn |
+| Một dòng của TiDB (`txn-entry-size-limit`) | 6.291.456 byte gồm mọi cột, vượt thì lỗi 8025. Tệp lớn nhất lưu được 6.290.526 byte với tên tệp dài nhất |
+| `max_allowed_packet` | 64 MB. Dữ liệu gửi dạng hex gấp đôi nên tệp trên khoảng 32 MB làm DB ngắt kết nối (trước đây thành lỗi 500) |
+| multer (tệp nằm trong RAM) | theo `Backend/src/config/uploadLimits.js`: 5,9 MB, ảnh đại diện 5 MB, ghi âm giọng nói 25 MB (nằm trên đĩa) |
+| Thân JSON/form của Express | `BODY_LIMIT` 2 MB, không áp dụng cho tệp |
+
+Đã làm: một nguồn giới hạn ở backend, giao diện đọc qua `GET /api/media/limits`; ảnh được thu nhỏ ở trình duyệt (cạnh dài 1920px, ảnh đại diện 768px;
+xoay theo EXIF, bỏ GPS, giữ nền trong suốt, không đụng GIF/ảnh động); `/api/media/:id` trả theo đoạn; lệnh `scripts/media-orphans.js` báo cáo tệp bỏ dở;
+từ chối ảnh chỉ có vài byte chữ ký và MP4 có hình gửi vào đường ghi âm. Mã tải tệp dùng chung: `Frontend/src/api/mediaUpload.js` (`uploadImage`).
+
+Lưu ý khi triển khai: không cần migration. Biến 50 MB cũ trên máy chủ không cần xóa, mã tự hạ về 5,9 MB. Nên đưa Backend lên trước hoặc cùng lúc Frontend.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nối `uploadImage(file, { usageType: "other" })` thay cho `apiRequest("/api/upload")` ở `ClanFundPage.jsx` (`handleQRUpload`) và `MemberFundPage.jsx` (`handleUploadBill`), hiện lỗi bằng `friendlyErrorMessage`. Hiện ảnh chụp bill/QR trên 5,9 MB vẫn bị máy chủ từ chối, và trang quỹ chỉ báo câu lỗi chung | S |
+| `TimeCapsulePage.jsx`: ảnh đã tự thu nhỏ vì trang gọi `uploadImage`. Còn thiếu lúc quay video: đặt `videoBitsPerSecond`, cộng `event.data.size` trong `ondataavailable` và tự dừng khi gần `limits.video` (`loadUploadLimits()`). Nay quay quá dài chỉ bị báo sau khi bấm dùng video | S |
+| Thử trên iPhone/Safari và Firefox thật: chọn ảnh HEIC, phát video và ghi âm. Mới thử Chromium, gồm cả giả lập trình duyệt thiếu OffscreenCanvas và WebP | S |
+| Chạy `media-orphans.js` ở chế độ báo cáo trên bản thật rồi quyết có xóa không | S |
+| MP4 gửi vào đường ghi âm mà không đọc được `moov` thì vẫn nhận như cũ vì không đủ căn cứ từ chối | S |
+| Tệp GEDCOM vẫn khai 5 MB ở hai nơi (`gedcomParser.js`, `gedcomImport.js`); có thể gộp vào `uploadLimits.js` | S |
+| Test tích hợp dọn mọi dữ liệu `ITEST_` trên `cap2_test`: hai người chạy cùng lúc sẽ xóa dữ liệu của nhau. Nên gắn mã riêng cho mỗi lượt chạy | S |
 
 ## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
 
@@ -185,11 +258,7 @@ Lưu ý khi triển khai:
 | Việc còn mở | Công sức |
 | --- | --- |
 | Trước khi lên bản thật: đếm ảnh mà không dữ liệu nào dùng và không ghi dòng họ (`media_files.clan_id IS NULL`), chỉ admin và người tải lên xem được. Chưa chạy vì không đụng DB thật | S |
-| TiDB chỉ nhận mỗi dòng 6 MB nên ảnh/video trên khoảng 6 MB không lưu được dù giới hạn cấu hình là 50 MB (nay báo 413 rõ ràng thay vì 500). Cần chốt: hạ giới hạn, nén video ở trình duyệt, hay lưu theo mảnh | M |
-| Video/ghi âm trong `media_files` chưa trả theo đoạn (`Range`), iPhone có thể không phát được; `/uploads` và ghi âm giọng nói đã có | S |
 | Token xem ảnh nằm trên URL, sống 24 giờ và mở được mọi ảnh người đó có quyền xem: chép địa chỉ ảnh gửi cho người khác là gửi cả quyền xem. Token không gọi được API, bị thu hồi khi đổi mật khẩu. Có thể rút ngắn hạn hoặc ký theo từng tệp | M |
-| Tệp tải lên rồi bỏ dở (không lưu bài) nằm lại trong `media_files`; cần tác vụ dọn tệp không ai dùng | S |
-| Thành viên cùng họ vẫn xem được ảnh của bài viết đang chờ duyệt nếu đoán đúng số id | S |
 
 ## Lượt 26/12/2026 – bảng thông tin người trên cây (nhánh `d2612-cay-1`)
 
@@ -198,8 +267,6 @@ can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Cây: ở 1280px khung chat che thẻ vừa được đưa vào giữa (`?focus=&highlight=`). Phép căn giữa nằm ở `features/tree/hooks/useTreeNavigation.js` (`usePersonFocus` dùng `rect.width / 2`, `useFitPath` dùng `rect.width / 2` và `rect.width - padding * 2`), chưa sửa vì hooks đang được dọn. Đề xuất: thêm hàm thuần `visibleViewport(rect, coverRect)` ở `model/viewportFocus.js`, trả vùng còn trống bên trái khung chat (khung chat gắn thuộc tính `data-tree-cover`, đọc `getBoundingClientRect()` một lần lúc căn; không giao nhau hoặc vùng trống hẹp hơn một thẻ thì dùng cả `rect`), rồi thay `rect` bằng vùng đó ở cả hai chỗ | S |
-| `utils/treeValidation.js`: 10 thông báo lỗi dữ liệu còn viết cứng tiếng Việt, bản tiếng Anh vẫn hiện tiếng Việt. Nên trả mã lỗi và dịch lúc hiển thị (`EditorWorkspace`, `GenealogyAuditDialog`, `useTreeAudit`); chưa sửa vì nằm trong phần rà soát hồ sơ | S |
 | Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
 
 ## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
@@ -209,9 +276,7 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Cây máy tính: `useEditorFit` tự canh lại sau khi mở nhánh thu gọn và ghi đè lệnh đưa tới người (tìm người, "Xem trên cây" của trợ lý). `useMissingInfo` đang tránh bằng cách đưa tới lần nữa sau 800 ms; sửa gốc thì bỏ `useRefocusHidden` | S |
 | Form sửa người (`PersonInspector`) chưa đánh dấu hay cuộn tới đúng ô còn thiếu khi mở từ danh sách | S |
-| Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
 | Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
 
 ## Lượt 26/12/2026 – phần hỏi quan hệ và hồ sơ của trợ lý (nhánh `d2612-chat-4`)
@@ -261,7 +326,6 @@ Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Lưu toàn bộ bố cục gửi cả `people` lẫn `positions` trong một yêu cầu, `BODY_LIMIT` là 2 MB: cây khoảng hơn 1.400 người (ước tính, chưa đo) sẽ bị 413. Nên cho giao diện chỉ gửi `positions` | S |
 | Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
 | `manager/event.service.js` (`ensureManagerEventScheduleColumns`) còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy (phần của lịch đã bỏ 26/12; migration `2026_12_26_calendar_runtime_schema.sql` đã phủ đúng các cột đó nên xóa được); hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
 
@@ -1178,12 +1242,15 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 ## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
 
 - **Đã xong:** khổ A4/A3/A2 và vừa cây, tiêu đề và chân ảnh, xuất theo nhánh, xem trước bố cục, cảnh báo chữ quá nhỏ, tự lùi độ nét theo giới hạn canvas, nén PNG trong worker. Phần tính ở `features/tree/model/export/`, phần vẽ ở `features/tree/utils/tree-editor/treeExport*.js`.
-- **In cây lớn ra giấy:** cây 400 người xếp ngang rộng khoảng 57.000 px, in lên A2 tên chỉ còn 0,4pt. Hiện chỉ gợi ý xuất theo nhánh. Cần chia một cây ra nhiều tờ (có mép dán) hoặc kiểu xếp gọn riêng cho bản in. **M**
-- **Xuất PDF thật:** đã bỏ nút "PDF (sắp có)". PNG có ghi dpi và SVG có cỡ mm nên in đúng khổ, nhưng chưa có file PDF. **S**
-- **Nút "Xuất ảnh nhánh này" ngay trên thẻ hoặc trong bảng thông tin người:** hiện phải đóng bảng rồi bấm Xuất ảnh, hộp thoại tự chọn người vừa bấm. **S**
-- **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
+- **Đợt 2 (nhánh `d2612c-xuat-2`):** in ghép nhiều tờ, PDF tự viết, cây ít người phóng đầy trang, chiều giấy tự chọn, nút "Xuất nhánh này" trong bảng thông tin người, hủy được khi đang xuất, CSP cho font.
+  - Chia tờ (`posterCuts.js`, `posterPlan.js`): hàng giấy cắt giữa hai đời; mỗi hàng tự chọn đường cắt dọc bằng quy hoạch động, ưu tiên ít thẻ bị cắt, rồi ít tờ. Mỗi tờ dùng ít nhất 55% bề rộng, nên thẻ nằm quá sát nhau vẫn có thể bị cắt (có đếm và báo). Các hàng cắt lệch nhau: dán xong từng hàng rồi mới dán hàng với hàng. Tối đa 150 tờ.
+  - PDF (`pdfWriter.js`): mỗi trang là một ảnh. Có CompressionStream thì ảnh không mất nét (FlateDecode), không có hoặc worker hỏng thì dùng JPEG 0,92.
+  - Worker nén ảnh có thời hạn chờ (15 giây cộng 1,5 giây mỗi triệu điểm ảnh); hỏng thì vẽ lại và nén trên trang.
+- **Cây rất rộng vẫn tốn nhiều giấy:** 400 người trên A3 là 26 tờ (dài 8,5 m), 1.000 người là 59 tờ (gần 20 m) vì cách xếp hiện tại trải ngang. Cần kiểu xếp gọn riêng cho bản in (con xếp dọc, hoặc tách mỗi chi một phần). **M**
+- **Chữ trong PDF là ảnh** nên không tìm hay chép được. Muốn có chữ thật phải nhúng font TTF vào PDF. **M**
+- **Bảng cặp vợ chồng và hộp "Chọn thao tác"** chưa có nút "Xuất nhánh này"; phải mở "Thông tin" của một người. **S**
 - **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
-- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
+- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy và ghép thật, mở PDF bằng Acrobat, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
 
 ## Soát lỗi độc lập (nhánh `d2612-cx-soat2`, 26/12)
 

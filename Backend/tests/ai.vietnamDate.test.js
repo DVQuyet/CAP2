@@ -15,7 +15,7 @@ test('dữ kiện sự kiện: cột DATE (mysql2 trả nửa đêm giờ địa
         if (/FROM events WHERE id/.test(sql)) return [[{ title: 'Giỗ tổ', start_date: new Date(2026, 10, 15), end_date: new Date(2026, 10, 16) }]];
         return [[]];
     });
-    const scope = { clanId: 1, userId: 9 };
+    const scope = { clanId: 1, user: { id: 9, role_id: 3 } };
     assert.strictEqual((await postDraft.loadEventFacts('3', scope)).date, '15/11/2026');
     assert.strictEqual((await postDraft.loadEventFacts('manager-event-3-2026-11-15', scope)).date, '15/11/2026 đến 16/11/2026');
 });

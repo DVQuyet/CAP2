@@ -11,7 +11,7 @@ const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cap2-upload-
 process.env.JWT_SECRET ||= 'test-secret';
 let base, server, mock, fail, recording;
 const wav = Buffer.from('524946462400000057415645666d7420', 'hex');
-const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const files = () => fs.readdirSync(path.join(root, 'recordings'));
 
 function voiceRouter() {
@@ -133,7 +133,7 @@ function checkUploads() {
         const app = express();
         for (const field of ['image', 'file']) {
             app.post('/' + field, (req, res, next) => { req.user = { id: 41 }; next(); },
-                receiveMedia(field, 32), (req, res) => res.json({ mime: req.file.mimetype }));
+                receiveMedia(field, 96), (req, res) => res.json({ mime: req.file.mimetype, name: req.file.originalname }));
         }
         const s = await new Promise(resolve => { const listener = app.listen(0, '127.0.0.1', () => resolve(listener)); });
         const old = base;
@@ -141,17 +141,21 @@ function checkUploads() {
         try {
             for (const field of ['image', 'file']) {
                 const post = (...args) => send('/' + field, field, ...args);
-                for (const [bytes, count, code] of [[Buffer.alloc(33), 1, 413], [png, 2, 400], ['<html>', 1, 400]]) {
+                for (const [bytes, count, code] of [[Buffer.alloc(97), 1, 413], [png, 2, 400], ['<html>', 1, 400]]) {
                     const response = await post('a.png', bytes, 'image/png', count);
                     assert.equal(response.status, code);
                     const data = await response.json();
-                    assert.deepEqual(Object.keys(data).sort(), ['message', 'success']);
+                    assert.deepEqual(Object.keys(data).sort(), code === 413 ? ['code', 'limit_bytes', 'message', 'success'] : ['message', 'success']);
                     assert.match(data.message, /[^\x00-\x7f]/);
                 }
                 const avatar = await fetch(base + '/' + field, { method: 'POST', body: avatarForm(field, wav, 'a.wav') });
                 assert.equal(avatar.status, 400, 'ảnh đại diện phải là ảnh');
                 const ok = await post('a.png', png, 'text/html');
-                assert.deepEqual(await ok.json(), { mime: 'image/png' });
+                assert.deepEqual(await ok.json(), { mime: 'image/png', name: 'a.png' });
+                const named = async (name) => (await (await post(name, png, 'image/png')).json()).name;
+                assert.equal(await named('Ảnh giỗ cụ.png'), 'Ảnh giỗ cụ.png', 'giữ đúng chữ có dấu');
+                const long = await named('ệ'.repeat(300) + '.png');
+                assert.ok(long.length === 255 && long.endsWith('ệ.png'), 'tên dài cắt vừa cột, giữ đuôi');
             }
         } finally {
             base = old;

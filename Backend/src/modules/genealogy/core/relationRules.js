@@ -521,19 +521,18 @@ const validateGraph = (graph, { policy = DEFAULT_POLICY, now = new Date(), scope
     const familyScope = scope?.familyIds ? new Set([...scope.familyIds].map(Number)) : null;
 
     const familiesToCheck = new Set();
+    const familyIdsOf = (personId) => [...graph.unionIds(personId), ...graph.parentLinks(personId).map((link) => link.familyId)];
     if (!scope) {
         graph.families.forEach((_, id) => familiesToCheck.add(id));
     } else {
         (familyScope || new Set()).forEach((id) => familiesToCheck.add(id));
-        (personScope || new Set()).forEach((personId) => {
-            graph.unionIds(personId).forEach((id) => familiesToCheck.add(id));
-            graph.parentLinks(personId).forEach((link) => familiesToCheck.add(link.familyId));
-        });
+        (personScope || new Set()).forEach((personId) => familyIdsOf(personId).forEach((id) => familiesToCheck.add(id)));
     }
 
     for (const person of graph.people.values()) {
-        if (personScope && !personScope.has(person.id)) continue;
-        checkPerson(collector, person);
+        // Phạm vi chỉ có familyIds: xét vợ/chồng và con của các gia đình đó.
+        const inScope = personScope ? personScope.has(person.id) : !scope || familyIdsOf(person.id).some((id) => familiesToCheck.has(id));
+        if (inScope) checkPerson(collector, person);
     }
 
     for (const [familyId, links] of graph.childLinksByFamily.entries()) {

@@ -176,8 +176,8 @@ function checkUploads() {
     test('kiểm chữ ký và đuôi, nhận đúng từng định dạng', () => {
         const { uploadType, detectType } = require('../src/shared/utils/fileTypes');
         const samples = [
-            ['png', png, 'image/png'], ['jpg', 'ffd8ffe0', 'image/jpeg'], ['gif', '474946383961', 'image/gif'],
-            ['webp', '52494646100000005745425056503820', 'image/webp'],
+            ['png', png, 'image/png'], ['jpg', 'ffd8ffc0000b080001000101011100', 'image/jpeg'], ['gif', '474946383961010001000000002c00000000010001000002024401003b', 'image/gif'],
+            ['webp', '52494646220000005745425056503820160000003001009d012a01000100', 'image/webp'],
             ['mp4', '000000186674797069736f6d0000000069736f6d6d703432', 'video/mp4'],
             ['mov', '0000001466747970717420200000000071742020', 'video/quicktime'],
             ['m4a', '00000014667479704d344120000000004d344120', 'audio/mp4'],

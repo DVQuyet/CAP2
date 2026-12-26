@@ -1,5 +1,5 @@
 import i18n from "../i18n/i18n";
-import { logout } from "../shared/utils/auth";
+import { getAuthToken, logout } from "../shared/utils/auth";
 import { notify } from "../shared/utils/toast";
 import { buildLoginRedirect, shouldRedirectToLogin } from "../shared/utils/sessionExpiry";
 
@@ -35,8 +35,12 @@ export function installSessionGuard(apiBaseUrl) {
       const url = typeof input === "string" ? input : input?.url || "";
       const isApi = url.startsWith("/") || (apiBaseUrl && url.startsWith(apiBaseUrl));
       if (!isApi) return response;
-      const hadToken = Boolean(readHeader(init, input, "Authorization"));
+      const sentToken = String(readHeader(init, input, "Authorization") || "").replace(/^Bearer /i, "");
+      const hadToken = Boolean(sentToken);
       const data = await response.clone().json().catch(() => ({}));
+      // Request của phiên trước trả lời sau khi đã đăng nhập phiên khác: không đăng xuất phiên hiện hành.
+      const currentToken = getAuthToken();
+      if (hadToken && currentToken && currentToken !== sentToken) return response;
       const code = data?.code || null;
       const blocked = { ACCOUNT_DISABLED: "/account-disabled", ACCOUNT_NOT_FOUND: "/account-disabled", ACCOUNT_PENDING: "/waiting" }[code];
       if (hadToken && blocked && !/\/api\/auth\//.test(url)) {

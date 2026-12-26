@@ -4,7 +4,7 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const API_FILES = [
-  ...readdirSync(new URL("../src/api/", import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => `../src/api/${name}`),
+  ...readdirSync(new URL("../src/api/", import.meta.url), { recursive: true }).filter((name) => name.endsWith(".js")).map((name) => `../src/api/${name}`),
   "../src/services/api.js",
   "../src/features/genealogy-book/api.js",
 ];

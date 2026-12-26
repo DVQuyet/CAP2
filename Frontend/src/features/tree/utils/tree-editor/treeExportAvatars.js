@@ -21,7 +21,11 @@ export function collectAvatarSources(nodes = []) {
 }
 
 // Ảnh tròn trên thẻ rộng 46px, xuất tối đa 4x. Cây rất đông ảnh thì thu nhỏ hơn để file không phình.
-export const avatarPixelSize = (count) => (count > 300 ? 96 : 192);
+// zoom: thẻ được phóng to bao nhiêu lần trên giấy; cây ít người phóng to thì cần ảnh lớn hơn để không vỡ nét.
+export function avatarPixelSize(count, zoom = 1) {
+  if (count > 300) return 96;
+  return count > 80 ? 192 : Math.round(Math.min(512, Math.max(192, 192 * zoom)));
+}
 
 async function fetchBlob(url, signal) {
   const get = async (cache) => {
@@ -74,12 +78,14 @@ async function loadAvatar(url, size, signal) {
 }
 
 // Trả { avatars: Map(id -> data URL), missing }. Không bao giờ ném lỗi: ảnh lỗi chỉ tính vào missing.
-export async function loadExportAvatars(sources = [], { load = loadAvatar, resolveUrl = (url) => url, totalTimeout = TOTAL_TIMEOUT_MS } = {}) {
+export async function loadExportAvatars(sources = [], { load = loadAvatar, resolveUrl = (url) => url, totalTimeout = TOTAL_TIMEOUT_MS, zoom = 1, signal } = {}) {
   const avatars = new Map();
   const queue = sources.slice(0, MAX_EXPORT_AVATARS);
-  const size = avatarPixelSize(queue.length);
+  const size = avatarPixelSize(queue.length, zoom);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), totalTimeout);
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort);
+  const timer = setTimeout(abort, totalTimeout);
   let next = 0;
   const worker = async () => {
     while (next < queue.length && !controller.signal.aborted) {
@@ -96,6 +102,7 @@ export async function loadExportAvatars(sources = [], { load = loadAvatar, resol
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
   return { avatars, missing: sources.length - avatars.size };
 }

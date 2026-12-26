@@ -5,6 +5,7 @@ import { fullName } from "../../utils/tree-editor/treePersonUtils";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
 import useAsyncData from "../../../../shared/hooks/useAsyncData";
+import { normalizeSearchText } from "../../../../shared/utils/searchText.js";
 
 export default function ArchivedMembersDialog({ people, onClose, onReload }) {
   const { t, language } = useLanguage();
@@ -28,13 +29,13 @@ export default function ArchivedMembersDialog({ people, onClose, onReload }) {
 
   // Filter archived members
   const filteredArchived = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = normalizeSearchText(searchQuery);
     if (!q) return archivedList;
     return archivedList.filter(item => {
       const personObj = typeof item.person_json === "string" ? JSON.parse(item.person_json) : item.person_json;
       const accountObj = typeof item.account_json === "string" ? JSON.parse(item.account_json) : item.account_json;
-      const name = (personObj ? fullName(personObj) : "").toLowerCase();
-      const email = (accountObj?.email || item.email || "").toLowerCase();
+      const name = normalizeSearchText(personObj ? fullName(personObj) : "");
+      const email = normalizeSearchText(accountObj?.email || item.email);
       return name.includes(q) || email.includes(q);
     });
   }, [archivedList, searchQuery]);

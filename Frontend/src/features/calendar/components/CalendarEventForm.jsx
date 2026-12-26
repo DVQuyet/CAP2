@@ -33,7 +33,7 @@ function ReminderField({ form, onChange }) {
 }
 
 // Form tạo/sửa lịch. State và lời gọi API nằm ở trang; `people` là kết quả useClanPeople.
-export default function CalendarEventForm({ form, onChange, editing, canCreateGlobal, people, onSubmit, onCancel }) {
+export default function CalendarEventForm({ form, onChange, editing, saving, canCreateGlobal, people, onSubmit, onCancel }) {
   const { t } = useTranslation();
   return (
     <form className="vn-event-form" onSubmit={onSubmit}>
@@ -67,7 +67,7 @@ export default function CalendarEventForm({ form, onChange, editing, canCreateGl
       />
       <div className="vn-event-actions">
         <button type="button" onClick={onCancel}>{t("vnCalendar.form.cancel")}</button>
-        <button type="submit">{editing ? t("vnCalendar.form.update") : t("vnCalendar.form.save")}</button>
+        <button type="submit" disabled={saving}>{editing ? t("vnCalendar.form.update") : t("vnCalendar.form.save")}</button>
       </div>
     </form>
   );

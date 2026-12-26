@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { generateEventFormAI } from "../../../api/aiServerService";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { todayIsoDate } from "../../../shared/utils/dateFormat.js";
 import { getEventStartDate, getEventEndDate, toDateInput } from "../model/taskView.js";
@@ -10,7 +11,7 @@ const makeSuggestionId = (index) => `ai-${Date.now()}-${index}-${Math.random().t
 
 function aiEventHandler({
   t, isAdmin, clanId, setError, setMessage, setEventForm, setShowCreateForm, setAiTaskSuggestions,
-  aiPrompt, aiLoading, setAiLoading, aiTaskCount, setShowAiEventModal,
+  aiPrompt, aiLoading, startAiRequest, aiTaskCount, setShowAiEventModal,
 }) {
   const requestAiEventCreate = async (overridePrompt = "") => {
     const prompt = String(overridePrompt || aiPrompt).trim();
@@ -19,7 +20,7 @@ function aiEventHandler({
 
     setError("");
     setMessage("");
-    setAiLoading(true);
+    const request = startAiRequest();
 
     try {
       const requestedCount = clampAiTaskCount(aiTaskCount);
@@ -32,6 +33,7 @@ function aiEventHandler({
         current_event: null,
         existing_tasks: [],
       });
+      if (!request.isCurrent()) return;
 
       if (result.status !== "success") {
         setError(t("eventsTasks.errors.aiNotSupported"));
@@ -46,9 +48,9 @@ function aiEventHandler({
       setShowAiEventModal(false);
       setMessage(t("eventsTasks.messages.aiFilling"));
     } catch (err) {
-      setError(friendlyErrorMessage(err, t));
+      if (request.isCurrent()) setError(friendlyErrorMessage(err, t));
     } finally {
-      setAiLoading(false);
+      request.finish();
     }
   };
   return requestAiEventCreate;
@@ -56,7 +58,7 @@ function aiEventHandler({
 
 function aiTaskHandler({
   t, isAdmin, clanId, setError, setMessage, selectedEvent, selectedTasks, aiTaskSuggestions,
-  setAiTaskSuggestions, aiPrompt, aiLoading, setAiLoading, aiTaskCount,
+  setAiTaskSuggestions, aiPrompt, aiLoading, startAiRequest, aiTaskCount,
 }) {
   const requestAiTaskCreate = async () => {
     if (!selectedEvent || aiLoading) return;
@@ -65,7 +67,7 @@ function aiTaskHandler({
 
     setError("");
     setMessage("");
-    setAiLoading(true);
+    const request = startAiRequest();
 
     try {
       const requestedCount = clampAiTaskCount(aiTaskCount);
@@ -85,6 +87,7 @@ function aiTaskHandler({
         },
         existing_tasks: existingAiTasks(selectedTasks, aiTaskSuggestions, selectedEvent),
       });
+      if (!request.isCurrent()) return;
 
       if (result.status !== "success") {
         setError(t("eventsTasks.errors.aiTaskNotSupported"));
@@ -97,9 +100,9 @@ function aiTaskHandler({
       ]);
       setMessage(t("eventsTasks.messages.aiSuggestionsReady"));
     } catch (err) {
-      setError(friendlyErrorMessage(err, t));
+      if (request.isCurrent()) setError(friendlyErrorMessage(err, t));
     } finally {
-      setAiLoading(false);
+      request.finish();
     }
   };
   return requestAiTaskCreate;
@@ -108,10 +111,21 @@ function aiTaskHandler({
 export default function useAiTasks(options) {
   const { t, setError, aiTaskSuggestions, setAiTaskSuggestions } = options;
   const [aiPrompt, setAiPrompt] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
+  const [loadingScope, setLoadingScope] = useState(null);
   const [showAiEventModal, setShowAiEventModal] = useState(false);
   const [aiTaskCount, setAiTaskCount] = useState(5);
   const voice = useAiVoice({ t, setError, setAiPrompt });
+
+  // Đổi sự kiện hoặc dòng họ là bỏ yêu cầu AI đang chạy: kết quả về muộn không được đổ vào sự kiện khác.
+  const { scope, isCurrent } = useRequestScope(`${options.clanId || ""}|${options.selectedEvent?.id || ""}`);
+  const aiLoading = loadingScope === scope;
+  const startAiRequest = () => {
+    setLoadingScope(scope);
+    return {
+      isCurrent: () => isCurrent(scope),
+      finish: () => setLoadingScope((loading) => (loading === scope ? null : loading)),
+    };
+  };
 
   const handleAiTaskCountChange = (event) => {
     const value = event.target.value;
@@ -142,7 +156,7 @@ export default function useAiTasks(options) {
   const aiTaskTotal = aiTaskSuggestions.length;
   const currentAiTaskTarget = clampAiTaskCount(aiTaskCount);
 
-  const input = { ...options, aiPrompt, aiLoading, setAiLoading, aiTaskCount, setShowAiEventModal };
+  const input = { ...options, aiPrompt, aiLoading, startAiRequest, aiTaskCount, setShowAiEventModal };
   return {
     ...voice, aiPrompt, setAiPrompt, aiLoading, showAiEventModal, setShowAiEventModal, aiTaskCount,
     handleAiTaskCountChange, updateAiTaskSuggestion, removeAiTaskSuggestion,

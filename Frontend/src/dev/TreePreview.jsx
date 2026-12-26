@@ -96,7 +96,7 @@ function generateTree(total) {
 
 const previewState = params.get("state");
 const bigCount = Number(params.get("n")) || 0;
-const data = previewState === "empty" ? { people: [], families: [], children: [] } : bigCount > 0 ? generateTree(bigCount) : { people, families, children };
+const data = previewState === "empty" || previewState === "loading" ? { people: [], families: [], children: [] } : bigCount > 0 ? generateTree(bigCount) : { people, families, children };
 if (bigCount > 0) localStorage.setItem("auth_user", JSON.stringify({ id: 1, role_id: 2, role_name: "manager", person_id: 1 }));
 const previewClanId = bigCount > 0 ? 1000 + bigCount : 1;
 // Cây lớn (hoặc ?expand=1): mở sẵn mọi nhánh thay cho mặc định "3 đời quanh tôi", để đo với đủ số thẻ.

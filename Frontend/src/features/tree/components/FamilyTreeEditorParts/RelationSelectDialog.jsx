@@ -5,6 +5,7 @@ import { fullName } from "../../utils/tree-editor/treePersonUtils";
 import { relationCandidates, relationLinkedIds } from "../../utils/tree-editor/treeRelations";
 import RelationOptionsFields from "./RelationOptionsFields";
 import RelationPreview from "./RelationPreview";
+import { normalizeSearchText } from "../../../../shared/utils/searchText.js";
 export default function RelationSelectDialog({
   relation,
   selectedPerson,
@@ -49,10 +50,10 @@ export default function RelationSelectDialog({
 
   const linkedIds = relationLinkedIds(relation, selectedPerson, families, childRows);
   const candidates = relationCandidates(relation, selectedPerson, people, linkedIds, families);
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(query);
   const filtered = candidates.filter((person) => {
     if (!normalizedQuery) return true;
-    return `${fullName(person)} ${person.email || ""} ${person.phone || ""}`.toLowerCase().includes(normalizedQuery);
+    return normalizeSearchText(`${fullName(person)} ${person.email || ""} ${person.phone || ""}`).includes(normalizedQuery);
   });
   const title = t(`tree.relationModal.titles.${relation}`) || t("tree.relationModal.titles.generic");
   const selectedLinked = linkedIds.has(Number(value));

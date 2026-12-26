@@ -25,6 +25,7 @@ const ROUTE_PERMISSIONS = {
     'GET /api/invitations/health',
     'GET /api/invitations/verify',
     'GET /api/media/:id',
+    'GET /api/media/limits',
     'POST /api/payments/sepay/webhook',
     'GET /api/public/landing',
     'GET /api/public/landing/news/:id',

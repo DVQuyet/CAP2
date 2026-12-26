@@ -38,7 +38,7 @@ function AvatarPreview({ t, avatarPreview, savedAvatar, openEditor }) {
 }
 
 function AvatarPicker({ t, avatar, savedAvatar }) {
-  const { avatarPreview, setAvatarPreview, setAvatarEditorOpen, handleAvatarFileChange, removeAvatar } = avatar;
+  const { avatarPreview, setAvatarPreview, setAvatarEditorOpen, avatarPreparing, handleAvatarFileChange, removeAvatar } = avatar;
   const openEditor = useCallback(() => {
     const currentAvatar = avatarPreview || savedAvatar;
     if (currentAvatar) {
@@ -56,12 +56,13 @@ function AvatarPicker({ t, avatar, savedAvatar }) {
           type="file"
           accept="image/*"
           onChange={handleAvatarFileChange}
+          disabled={avatarPreparing}
           hidden
         />
 
         <label htmlFor="avatar-file-input" className="avatar-choose-button">
           <span className="material-symbols-outlined">upload</span>
-          {t("shared.profile.chooseAvatar")}
+          {avatarPreparing ? t("shared.upload.compressing") : t("shared.profile.chooseAvatar")}
         </label>
 
         <button
