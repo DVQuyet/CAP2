@@ -26,7 +26,7 @@ const { resolveViewerPersonId } = require('./viewerPerson');
 //                 lịch sử (GET /history) trả cùng id ở `id`
 //   personIds     mọi id người được nhắc trong câu trả lời, người trọng tâm đứng đầu (cho nút "Xem trên cây"); [] nếu không có
 //   relationshipPath  (câu hỏi quan hệ) mảng bước quan hệ, [] khi không có một đường duy nhất; kèm pathNodes, relationshipLabel,
-//                 pathVisualizer, evidence, sourcePerson/targetPerson khi có
+//                 pathVisualizer, evidence, sourcePerson/targetPerson khi có; pathPeople [{ id, name }] và kinshipReason (relationPathDetails.js)
 exports.ask = withViewer(withKinOrder(async (req, res) => {
     const startedAt = Date.now();
     const timings = {};

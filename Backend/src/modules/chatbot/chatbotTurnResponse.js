@@ -6,6 +6,7 @@ const { findFocusText } = require('./conversationFlowService');
 const { updateConversationMemory } = require('./conversationMemoryService');
 const { canAccessRelationship, restrictedAnswer, filterEvidenceByPermission } = require('./permissionAwareResponseService');
 const relationshipEngine = require('./relationshipEngine');
+const { withPathDetails } = require('./relationPathDetails');
 
 function memoryPatchFromResponse(responsePayload) {
     if (!responsePayload?.success) return null;
@@ -89,14 +90,9 @@ async function finishAnswer(context, message, { parsed, planner }, responsePaylo
     }
     if (!responsePayload.source && responsePayload.relationshipPath) responsePayload.source = 'rule_engine';
 
-    responsePayload = await applyPermissionFilterToResponse(responsePayload, {
-        clanId,
-        viewer: {
-            id: accountId,
-            clanId,
-            role: req.user?.role_name || req.user?.role,
-        },
-    });
+    const viewer = { id: accountId, clanId, role: req.user?.role_name || req.user?.role };
+    responsePayload = await applyPermissionFilterToResponse(responsePayload, { clanId, viewer });
+    responsePayload = await withPathDetails(responsePayload, { clanId, viewer, viewerId: currentMemberId });
 
     responsePayload = withTreeFields(responsePayload, { currentMemberId });
     const turnInfo = await rememberAnswer(context, message, parsed, responsePayload);
