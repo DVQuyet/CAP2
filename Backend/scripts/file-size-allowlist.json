@@ -4,7 +4,6 @@
         "src/modules/auth/auth.controller.js": 425,
         "src/modules/chatbot/dataIntentHandlers.js": 585,
         "src/modules/chatbot/relationshipEngine.js": 749,
-        "src/modules/genealogy/core/relationRules.js": 594,
         "src/modules/invitations/invitation.controller.js": 421
     }
 }

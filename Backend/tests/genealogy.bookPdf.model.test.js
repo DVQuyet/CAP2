@@ -104,20 +104,29 @@ test('renderBookPdf: không có ai khớp bộ lọc vẫn ra PDF hợp lệ', a
     assert.strictEqual(Buffer.concat(out.chunks).subarray(0, 5).toString(), '%PDF-');
 });
 
-test('hiệu năng: dòng họ 5.000 người xuất trong thời gian hợp lý', async () => {
+// Đo thời gian CPU của tiến trình, không đo đồng hồ treo tường: máy đang tải nặng thì chờ lâu gấp nhiều lần nhưng CPU dùng gần như không đổi.
+async function exportCpuMs(count) {
     const many = [];
     const fams = [];
     const kids = [];
-    for (let i = 1; i <= 5000; i += 1) {
+    for (let i = 1; i <= count; i += 1) {
         many.push({ id: i, display_name: `Nguyễn Văn Số ${i}`, gender: i % 2 ? 1 : 2, generation: 1 + (i % 12), birth_date: '1950-01-01', birth_date_precision: 'year', is_living: i % 3 ? 1 : 0 });
         if (i > 2) { fams.push({ id: i, father_id: i - 2, mother_id: null }); kids.push({ family_id: i, person_id: i }); }
     }
-    const t0 = Date.now();
+    const before = process.cpuUsage();
     const m = model.buildBookModel({ clanName: 'Họ lớn', people: many, families: fams, children: kids }, {}, NOW);
-    const out = sink();
-    await renderBookPdf(m, out);
-    const ms = Date.now() - t0;
-    assert.strictEqual(m.stats.people, 5000);
-    assert.ok(ms < 20000, `quá chậm: ${ms}ms`);
-    console.log(`# 5000 người: ${ms}ms, ${Buffer.concat(out.chunks).length} byte`);
+    await renderBookPdf(m, sink());
+    const { user, system } = process.cpuUsage(before);
+    assert.strictEqual(m.stats.people, count);
+    return (user + system) / 1000;
+}
+
+test('hiệu năng: dòng họ 5.000 người xuất trong thời gian hợp lý', async (t) => {
+    await exportCpuMs(200); // khởi động: nạp font, biên dịch mã
+    const small = await exportCpuMs(1000);
+    const large = await exportCpuMs(5000);
+    t.diagnostic(`CPU: 1.000 người ${Math.round(small)}ms, 5.000 người ${Math.round(large)}ms`);
+    // Gấp 5 số người: tuyến tính khoảng 5 lần, tăng theo bình phương sẽ là 25 lần.
+    assert.ok(large < small * 15, `thời gian tăng nhanh hơn số người: ${Math.round(small)}ms -> ${Math.round(large)}ms`);
+    assert.ok(large < 20000, `quá chậm: ${Math.round(large)}ms CPU`);
 });

@@ -3,8 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startSocketServer, sign, until } = require('./helpers.socketServer');
 
+const MANAGER = { id: 12, role_id: 2, status: 'active' }; // người được sửa cây không cần khóa
+
 test('payload hỏng không làm ném lỗi ra ngoài handler (lỗi đó dừng cả máy chủ)', async (t) => {
-    const { app, io, connect, close } = await startSocketServer();
+    const { app, io, connect, close } = await startSocketServer({ account: MANAGER });
     t.after(close);
     const client = await connect(sign());
     const [socket] = io.of('/').sockets.values();
@@ -26,7 +28,7 @@ test('ngắt kết nối hoặc thôi sửa trong lúc máy chủ còn tra DB th
     let release;
     let asked = 0;
     const waiting = () => new Promise((resolve) => { asked += 1; release = resolve; });
-    const { app, io, connect, close } = await startSocketServer({ beforeFindPerson: waiting });
+    const { app, io, connect, close } = await startSocketServer({ account: MANAGER, beforeFindPerson: waiting });
     t.after(close);
     const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 

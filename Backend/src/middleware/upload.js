@@ -11,6 +11,7 @@ function requireUploadAccount(req, res, next) {
 // Cột original_filename dài 255 ký tự: cắt phần giữa, giữ đuôi tệp.
 const fitName = (name) => (name.length > 255 ? name.slice(0, 235) + name.slice(-20) : name);
 
+// errors.overLimit(body): mức báo cho người dùng khi tệp vượt mức nhận chung (chưa đọc được loại tệp).
 // check(file, body) trả null khi nhận, 'invalid' khi sai định dạng, số byte giới hạn khi quá cỡ.
 function receiveOne(field, fileSize, check, errors = {}) {
     if (!(fileSize >= 1)) throw new Error('Giới hạn tải tệp không hợp lệ');
@@ -24,7 +25,7 @@ function receiveOne(field, fileSize, check, errors = {}) {
     return [requireUploadAccount, function receive(req, res, next) {
         single(req, res, (error) => {
             if (req.file) req.file.originalname = fitName(req.file.originalname);
-            const problem = error?.code === 'LIMIT_FILE_SIZE' ? limit
+            const problem = error?.code === 'LIMIT_FILE_SIZE' ? errors.overLimit?.(req.body) ?? limit
                 : (error || !req.file ? 'invalid' : check(req.file, req.body));
             if (!problem) return next();
             return problem !== 'invalid'
@@ -34,18 +35,20 @@ function receiveOne(field, fileSize, check, errors = {}) {
     }];
 }
 
+const usageOf = (body) => body?.usage_type || body?.usageType;
+
 function receiveMedia(field, fileSize, audioOnly = false) {
     return receiveOne(field, fileSize, (file, body) => {
         const type = uploadType(file.originalname, file.buffer, audioOnly);
         if (!type) return 'invalid';
         // Ảnh đại diện hiện hàng trăm cái trên cây: chỉ nhận ảnh, giới hạn riêng.
-        const usage = body?.usage_type || body?.usageType;
+        const usage = usageOf(body);
         if (/^(pending_)?avatar$/.test(usage) && !type.startsWith('image/')) return 'invalid';
         const limit = audioOnly ? fileSize : limitFor(type, usage);
         if (file.size > limit) return limit;
         file.mimetype = type;
         return null;
-    });
+    }, { overLimit: (body) => (audioOnly ? null : Math.min(Math.floor(fileSize), limitFor('', usageOf(body)))) });
 }
 
 const isXlsx = (file) => /\.xlsx$/i.test(file.originalname) && file.buffer.subarray(0, 4).toString('hex') === '504b0304';

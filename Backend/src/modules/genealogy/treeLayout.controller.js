@@ -20,16 +20,14 @@ const updatePersonPosition = async (req, res) => {
         }
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const clanId = gate.person.clan_id || null;
-        const { treeX, treeY } = await service.move(personId, req.body || {});
+        const clanId = permission.clanId || gate.person.clan_id || null;
+        const { treeX, treeY } = await service.move(personId, req.body || {}, clanId);
 
-        emitTreeUpdated(req, clanId, {
-            action: 'person_position_updated',
-            person_id: personId,
-        });
+        emitTreeUpdated(req, clanId, { action: 'person_position_updated', person_id: personId });
 
         res.json({ success: true, person_id: personId, tree_x: treeX, tree_y: treeY });
     } catch (error) {
+        if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updatePersonPosition error:', error);
         res.status(500).json({ success: false, message: 'Loi luu vi tri trong cay' });

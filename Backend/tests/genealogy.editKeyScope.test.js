@@ -31,6 +31,7 @@ const handler = (sql, params) => {
             expires_remaining_ms: 30 * 60 * 1000, created_remaining_ms: 30 * 60 * 1000,
         }]];
     }
+    if (/FROM accounts a/.test(sql)) return [[{ account_id: params[0], person_id: MEMBER_PERSON, clan_id: OWN_CLAN }]];
     if (/SELECT id, generation FROM people WHERE id = \? AND clan_id = \?/.test(sql)) return [[PEOPLE[params[0]]].filter(Boolean)];
     if (/SELECT id FROM people WHERE clan_id = \? AND generation IN/.test(sql)) return [IN_SCOPE.map((id) => ({ id }))];
     if (/FROM people WHERE id = \? LIMIT 1/.test(sql)) return [[PEOPLE[params[0]]].filter(Boolean)];
