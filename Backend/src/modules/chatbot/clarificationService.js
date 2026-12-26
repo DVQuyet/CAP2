@@ -2,7 +2,7 @@
 //   { kind, question, options: [{ id, label, hint }] }   label luôn có dấu
 // và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
-const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
+const { normalizeAccented, tokenize, sameAt, hasVietnameseMarks } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { nearMatchAnswer } = require('./nearName');
 const { pickByOrder } = require('./clarificationOrder');
@@ -120,7 +120,14 @@ function chooseOption(message, options = []) {
     }).filter((entry) => entry.level);
     if (!scored.length) return { status: 'none' };
     const best = Math.min(...scored.map((entry) => entry.level));
-    const top = scored.filter((entry) => entry.level === best).map((entry) => entry.item);
+    const tied = scored.filter((entry) => entry.level === best).map((entry) => entry.item);
+    // "Dinh Van Hải": họ thiếu dấu làm điểm thấp như nhau. Ưu tiên tên khớp mọi dấu đã gõ.
+    const marked = tokens.filter(hasVietnameseMarks);
+    const exact = tied.length > 1 && marked.length ? tied.filter((item) => {
+        const name = tokenize(item.label).map((word) => word.lower);
+        return marked.every((token) => name.includes(token)) && tokens.every((token) => bestLevel(token, name));
+    }) : [];
+    const top = exact.length ? exact : tied;
     if (top.length === 1) return { status: 'chosen', option: top[0], reason: 'selected_by_name' };
     return { status: 'ambiguous', options: top, reason: 'ambiguous_name' };
 }

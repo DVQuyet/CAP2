@@ -25,13 +25,17 @@ test('hỏi không dấu, chọn Hải rồi hỏi vợ ông ấy vẫn theo đ�
     }
     DATASETS.hai = family;
     t.after(() => { delete DATASETS.hai; });
-    const reply = async (question) => (await ask(question, 'accented-hai', 'hai')).body;
+    const reply = async (question, session = 'accented-hai') => (await ask(question, session, 'hai')).body;
     const initial = await reply('Dinh Van Hai la gi cua toi');
     assert.deepEqual(initial.clarification.options.map((item) => item.id), [10, 12]);
     const retry = await reply('hai');
     assert.deepEqual(retry.clarification?.options.map((item) => item.id), [10, 12]);
     assert.match((await reply('Hải')).answer, /^Đinh Văn Hải là cha của bạn/);
     assert.match((await reply('Vợ ông ấy là ai?')).answer, /vợ của Đinh Văn Hải là: Vũ Thị Thu/);
+
+    await reply('Dinh Van Hai la gi cua toi', 'partial-hai');
+    assert.match((await reply('Dinh Van Hài', 'partial-hai')).answer, /^Đinh Văn Hài là chú của bạn/);
+    assert.match((await reply('Mẹ ông ấy là ai?', 'partial-hai')).answer, /mẹ của Đinh Văn Hài là: Lê Thị Cúc/);
 });
 
 test('hỏi lại khi số viết bằng chữ cũng có thể là tên người khác trong danh sách', () => {
@@ -46,4 +50,13 @@ test('hỏi lại khi số viết bằng chữ cũng có thể là tên người
     assert.equal(chooseOption('số hai', options).option?.id, 1);
     assert.equal(chooseOption('hai', options.slice(1).reverse()).option?.id, 1);
     assert.equal(chooseOption('hai', five.slice(2)).option?.id, 3);
+});
+
+test('thiếu dấu họ và đệm vẫn phân biệt tên chính có dấu khi điểm khớp ngang nhau', () => {
+    assert.equal(chooseOption('Dinh Van Hải', options).option?.id, 0);
+    assert.equal(chooseOption('Đinh Van Hài', options).option?.id, 1);
+    assert.equal(chooseOption('Dinh Van Hai', options).status, 'ambiguous');
+    assert.equal(chooseOption('Dinh Van Hãi', options).status, 'ambiguous');
+    const duplicate = { id: 3, label: 'Đinh Văn Hải' };
+    assert.deepEqual(chooseOption('Dinh Van Hải', [...options, duplicate]).options?.map((item) => item.id), [0, 3]);
 });
