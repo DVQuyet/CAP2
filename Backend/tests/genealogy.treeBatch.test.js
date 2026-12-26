@@ -39,6 +39,44 @@ test('Bố cục đầy đủ bỏ qua người ngoài họ, đếm cả lần l
     assert.equal(events[0].data.layout.nodes.length, 5);
 });
 
+test('Bố cục đầy đủ gửi gọn 1.001 người: ghi trong một giao dịch, thay hẳn đường nối, giữ cỡ thẻ không gửi', async () => {
+    const positions = Array.from({ length: 1001 }, (_, i) => ({ id: i + 1, tree_x: i, tree_y: 5, display_order: i }));
+    const { fake, req, res } = layoutFixture({ positions, line_routes: { b: { baseY: 3 } }, tree_style: { theme: 'x' } });
+    await tree.saveTreeLayout(req, res);
+    assert.deepEqual(res.body, { success: true, updated: 1001, layout_saved: true });
+    assert.equal(fake.find(/^UPDATE people/).length, 3);
+    const [write] = fake.find(/^INSERT INTO tree_layout_settings/);
+    assert.deepEqual(JSON.parse(write.params[1]), { b: { baseY: 3 } });
+    assert.deepEqual(JSON.parse(write.params[2]), { 5: 12 });
+    const order = fake.calls.map(call => call.sql.split(' ', 2).join(' ')).filter(sql => /^(BEGIN|COMMIT|UPDATE)/.test(sql));
+    assert.deepEqual(order, ['BEGIN', 'UPDATE people', 'UPDATE people', 'UPDATE people', 'UPDATE clans', 'COMMIT']);
+});
+
+test('Bố cục đầy đủ: một lô ghi lỗi thì hoàn tác hết và không báo cho người khác', async () => {
+    const positions = Array.from({ length: 900 }, (_, i) => ({ id: i + 1, tree_x: i, tree_y: 5 }));
+    const { fake, req, res, events } = layoutFixture({ positions, card_sizes: { 1: { width: 200 } } });
+    const db = require('../src/config/db');
+    const connect = db.getConnection;
+    let writes = 0;
+    db.getConnection = async () => {
+        const connection = await connect();
+        return {
+            ...connection,
+            query: async (sql, params) => {
+                if (/^UPDATE people/.test(sql.trim()) && ++writes === 2) throw new Error('mất kết nối');
+                return connection.query(sql, params);
+            },
+        };
+    };
+    const logError = console.error;
+    console.error = () => {};
+    try { await tree.saveTreeLayout(req, res); } finally { console.error = logError; }
+    assert.equal(res.statusCode, 500);
+    assert.equal(fake.find(/^ROLLBACK/).length, 1);
+    assert.equal(fake.find(/^COMMIT|INSERT INTO tree_layout_settings/).length, 0);
+    assert.deepEqual(events, []);
+});
+
 test('Lưu batch 401 người chia hai lô, không sửa display_order, hợp nhất cài đặt đã khóa', async () => {
     const nodes = Array.from({ length: 401 }, (_, i) => ({ id: i + 1, tree_x: i }));
     nodes.push({ id: 1, tree_x: 12 });
