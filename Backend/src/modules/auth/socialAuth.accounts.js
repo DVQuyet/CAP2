@@ -133,7 +133,7 @@ async function resolveSocialLogin(connection, profile) {
     [linked ? linked.user_id : email]
   );
   const account = accounts[0];
-  if (linked && !account) throw new Error("Tai khoan lien ket OAuth khong ton tai.");
+  if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
   const invitation = linked ? null : await findPendingInvitation(connection, email);
   if (!account) return socialRegistration(profile, invitation);
 
@@ -141,7 +141,7 @@ async function resolveSocialLogin(connection, profile) {
     return {
       accountDisabled: true,
       code: "ACCOUNT_ARCHIVED",
-      message: "Tai khoan cua ban da bi vo hieu hoa. Vui long lien he quan tri vien.",
+      message: "Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.",
     };
   }
 
@@ -158,7 +158,7 @@ async function resolveSocialLogin(connection, profile) {
     return {
       accountDisabled: true,
       code: "ACCOUNT_BLOCKED",
-      message: "Tai khoan cua ban da bi khoa hoac tu choi.",
+      message: "Tài khoản của bạn đã bị khóa hoặc bị từ chối.",
     };
   }
   await linkProvider(connection, { ...profile, accountId: account.id });

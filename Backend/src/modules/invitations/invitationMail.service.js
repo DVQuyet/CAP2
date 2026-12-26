@@ -22,18 +22,18 @@ function makeInviteLink(token) {
 
 async function sendInviteEmail({ to, inviteLink, expiresAt }) {
   const expiresText = new Date(expiresAt).toLocaleString("vi-VN", { timeZone });
-  const subject = "Loi moi tham gia he thong Gia pha Viet";
+  const subject = "Lời mời tham gia hệ thống Gia Phả Việt";
   const text = [
-    "Ban duoc moi tham gia he thong CAP2/Gia pha Viet.",
-    "Vui long bam vao lien ket sau de hoan tat dang ky:",
+    "Bạn được mời tham gia hệ thống Gia Phả Việt.",
+    "Vui lòng bấm vào liên kết sau để hoàn tất đăng ký:",
     inviteLink,
-    `Lien ket co thoi han den ${expiresText}.`,
+    `Liên kết có thời hạn đến ${expiresText}.`,
   ].join("\n");
   const html = `
-    <p>Ban duoc moi tham gia he thong <strong>CAP2/Gia pha Viet</strong>.</p>
-    <p>Vui long bam vao lien ket sau de hoan tat dang ky:</p>
+    <p>Bạn được mời tham gia hệ thống <strong>Gia Phả Việt</strong>.</p>
+    <p>Vui lòng bấm vào liên kết sau để hoàn tất đăng ký:</p>
     <p><a href="${inviteLink}">${inviteLink}</a></p>
-    <p>Lien ket co thoi han den <strong>${expiresText}</strong>.</p>
+    <p>Liên kết có thời hạn đến <strong>${expiresText}</strong>.</p>
   `;
 
   if (!email.isSmtpConfigured()) {

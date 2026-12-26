@@ -13,10 +13,10 @@ const refuse = (status, message) => ({ status, body: { success: false, message }
 
 function checkInvitation(invitation) {
   if (!invitation) return refuse(404, "Lời mời không hợp lệ.");
-  if (invitation.status === "accepted" || invitation.accepted_at) return refuse(409, "Loi moi da duoc su dung.");
-  if (invitation.status === "revoked") return refuse(409, "Loi moi da bi thu hoi.");
+  if (invitation.status === "accepted" || invitation.accepted_at) return refuse(409, "Lời mời đã được sử dụng.");
+  if (invitation.status === "revoked") return refuse(409, "Lời mời đã bị thu hồi.");
   if (new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired") {
-    return refuse(410, "Loi moi da het han.");
+    return refuse(410, "Lời mời đã hết hạn.");
   }
   return null;
 }
@@ -92,7 +92,7 @@ async function acceptLocked(connection, token, password) {
   );
   const existing = accountRows[0] || null;
   if (String(existing?.status) === "active" && Number(existing.profile_completed) === 1) {
-    return { refused: refuse(409, "Email nay da co tai khoan. Vui long dang nhap.") };
+    return { refused: refuse(409, "Email này đã có tài khoản. Vui lòng đăng nhập.") };
   }
   const refused = await checkInvitedAccount(connection, invitation, existing);
   if (refused) return { refused };
@@ -113,10 +113,10 @@ async function acceptInvitation(body) {
 
   const token = String(body?.token || "").trim();
   const password = String(body?.password || "");
-  if (!token) return refuse(400, "Thieu token loi moi.");
+  if (!token) return refuse(400, "Thiếu mã lời mời.");
   const weakPassword = weakPasswordBody(password);
   if (weakPassword) return { status: 400, body: weakPassword };
-  if (password !== String(body?.confirm_password || "")) return refuse(400, "Mat khau xac nhan khong khop.");
+  if (password !== String(body?.confirm_password || "")) return refuse(400, "Mật khẩu xác nhận không khớp.");
 
   const connection = await db.getConnection();
   try {
@@ -131,7 +131,7 @@ async function acceptInvitation(body) {
       status: 200,
       body: {
         success: true,
-        message: "Da chap nhan loi moi.",
+        message: "Đã chấp nhận lời mời.",
         token: signAuthToken(account),
         user: buildAuthUser(account),
         next: Number(account.profile_completed) === 1 ? null : "/complete-profile",

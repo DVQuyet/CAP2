@@ -115,11 +115,11 @@ exports.register = async (req, res) => {
         try {
             socialRegistration = verifySocialRegistrationToken(req.body.social_registration_token);
             if (emailTrim && emailTrim !== socialRegistration.email) {
-                return res.status(400).json({ success: false, message: "Email khong khop voi tai khoan mang xa hoi da xac thuc" });
+                return res.status(400).json({ success: false, message: "Email không khớp với tài khoản mạng xã hội đã xác thực" });
             }
             emailTrim = socialRegistration.email;
         } catch (error) {
-            return res.status(400).json({ success: false, message: "Phien dang ky bang mang xa hoi khong hop le hoac da het han" });
+            return res.status(400).json({ success: false, message: "Phiên đăng ký bằng mạng xã hội không hợp lệ hoặc đã hết hạn" });
         }
     }
 
@@ -272,7 +272,7 @@ exports.getSocialRegistrationProfile = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: 'Phien dang ky bang mang xa hoi khong hop le hoac da het han.',
+            message: 'Phiên đăng ký bằng mạng xã hội không hợp lệ hoặc đã hết hạn.',
         });
     }
 };
@@ -281,19 +281,19 @@ exports.me = (req, res) => verifyMeToken(req, res, async () => {
     try {
         const accountId = Number(req.user.id || req.user.account_id);
         if (!Number.isInteger(accountId) || accountId <= 0) {
-            return res.status(401).json({ success: false, message: 'Token khong hop le.' });
+            return res.status(401).json({ success: false, message: 'Token không hợp lệ.' });
         }
 
         const user = await getAuthenticatedUser(accountId);
         if (!user) {
-            return res.status(404).json({ success: false, message: 'Khong tim thay tai khoan.' });
+            return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
         }
 
         return res.json({ success: true, user });
     } catch (error) {
         return res.status(403).json({
             success: false,
-            message: 'Token khong hop le hoac da het han.',
+            message: 'Token không hợp lệ hoặc đã hết hạn.',
         });
     }
 });

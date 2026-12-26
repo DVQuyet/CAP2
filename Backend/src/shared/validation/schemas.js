@@ -162,7 +162,7 @@ const postUpdate = validate({
 // ---- Lời mời / phân quyền ----
 const createInvitation = validate({
     body: {
-        email: v.string({ max: EMAIL_MAX, label: 'email', message: 'Email khong hop le.' }),
+        email: v.string({ max: EMAIL_MAX, label: 'email', message: 'Email không hợp lệ.' }),
         role: v.string({ max: 20, label: 'vai trò' }),
     },
 });

@@ -34,17 +34,17 @@ async function readInvite(user, body) {
   const role = roleToName(body?.role);
   const generation = normalizeInviteGeneration(body?.generation);
 
-  if (!isValidEmail(email)) return { refused: refuse(400, "Email khong hop le.") };
-  if (generation === undefined) return { refused: refuse(400, "Doi gia pha khong hop le.") };
+  if (!isValidEmail(email)) return { refused: refuse(400, "Email không hợp lệ.") };
+  if (generation === undefined) return { refused: refuse(400, "Đời gia phả không hợp lệ.") };
   if (isManager(user) && !isRoleId(roleToId(role), MEMBER)) {
-    return { refused: refuse(403, "Manager chi duoc moi thanh vien.") };
+    return { refused: refuse(403, "Quản lý chỉ được mời thành viên.") };
   }
   const clanId = await resolveInviteClanId(user, body?.clan_id);
-  if (!clanId) return { refused: refuse(400, "Khong xac dinh duoc dong ho de gui loi moi.") };
+  if (!clanId) return { refused: refuse(400, "Không xác định được dòng họ để gửi lời mời.") };
 
   const [accounts] = await db.query("SELECT id, status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [email]);
   if (accounts[0] && String(accounts[0].status) === "active") {
-    return { refused: refuse(409, "Email nay da co tai khoan dang hoat dong.") };
+    return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
   }
   return { invite: { email, role, generation, clanId, invitedBy: user?.id || user?.account_id || null } };
 }
@@ -125,7 +125,7 @@ async function createInvitation(user, body) {
     status: 201,
     body: {
       success: true,
-      message: mail.sent ? "Da gui email moi." : "Da tao loi moi. SMTP chua cau hinh nen tra ve link de test.",
+      message: mail.sent ? "Đã gửi email mời." : "Đã tạo lời mời. Hệ thống chưa cấu hình gửi email nên trả về đường dẫn mời.",
       invitation: { id, email, clan_id: clanId, role, generation, status: "pending", expires_at: expiresAt },
       invite_link: mail.sent ? undefined : inviteLink,
       smtp_configured: isSmtpConfigured(),
