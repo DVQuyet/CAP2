@@ -18,7 +18,7 @@ function checkInvitation(invitation) {
   return checkExpiry(invitation);
 }
 
-// Trả về tài khoản sau khi ghi: { accountId, personId }.
+// Trả về { accountId, personId } hoặc { refused } khi có lượt khác vừa tạo tài khoản.
 async function saveAccount(connection, { existing, email, hashedPassword, roleId }) {
   if (existing) {
     const personId = existing.person_id || null;
@@ -30,12 +30,18 @@ async function saveAccount(connection, { existing, email, hashedPassword, roleId
     );
     return { accountId: existing.id, personId };
   }
-  const [created] = await connection.query(
-    `INSERT INTO accounts (email, password, person_id, role_id, status, profile_completed)
-     VALUES (?, ?, NULL, ?, 'active', 0)`,
-    [email, hashedPassword, roleId]
-  );
-  return { accountId: created.insertId, personId: null };
+  try {
+    const [created] = await connection.query(
+      `INSERT INTO accounts (email, password, person_id, role_id, status, profile_completed)
+       VALUES (?, ?, NULL, ?, 'active', 0)`,
+      [email, hashedPassword, roleId]
+    );
+    return { accountId: created.insertId, personId: null };
+  } catch (error) {
+    // READ COMMITTED không khóa email chưa tồn tại. Không tự đổi mật khẩu của tài khoản vừa xuất hiện.
+    if (error.code !== "ER_DUP_ENTRY") throw error;
+    return { refused: refuse(409, "Email này vừa được đăng ký. Vui lòng kiểm tra tài khoản trước khi thử lại.") };
+  }
 }
 
 async function linkClan(connection, accountId, clanId, personId) {
@@ -87,7 +93,9 @@ async function acceptLocked(connection, token, password) {
   if (refused) return { refused };
 
   const roleId = roleToId(invitation.role);
-  const { accountId, personId } = await saveAccount(connection, { existing, email, hashedPassword, roleId });
+  const saved = await saveAccount(connection, { existing, email, hashedPassword, roleId });
+  if (saved.refused) return saved;
+  const { accountId, personId } = saved;
   await linkClan(connection, accountId, invitation.clan_id, personId);
   // Ghi tài khoản hoặc liên kết họ có thể chờ khóa đến quá hạn. Hoàn tác cả mật khẩu vừa đổi.
   const expired = checkExpiry(invitation);

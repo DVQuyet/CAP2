@@ -312,3 +312,57 @@ test('hai lượt cùng mã hết hạn khi ghi liên kết: hoàn tác tài kho
     assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
         [['clan_3', concurrent.revision, getTreeRevision(3)]]);
 });
+
+for (const status of ['active', 'pending']) {
+    test(`tài khoản ${status} vừa được tạo khi chờ khóa họ: báo xung đột và để lượt sau đọc lại`, async t => {
+        const { state, invite, accept, statuses, events } = fixture(t);
+        const token = tokenOf(await invite());
+        state.sqlite.prepare("UPDATE accounts SET email = 'tk12@example.test', status = ? WHERE id = 12").run(status);
+        const accounts = () => state.all('SELECT * FROM accounts WHERE id = 12');
+        const before = accounts();
+        const revisions = () => [getTreeRevision(3), getTreeRevision(7)];
+        const initial = revisions();
+        const connection = await db.getConnection();
+        const query = connection.query;
+        let collided = false;
+        // Lần đọc đầu chưa thấy tài khoản. Khi INSERT thì email đã có, dịch lỗi UNIQUE sang mã MySQL.
+        connection.query = async (sql, params) => {
+            if (/FROM accounts WHERE LOWER\(TRIM\(email\)\)/.test(sql)) return [[]];
+            try {
+                return await query(sql, params);
+            } catch (error) {
+                if (!/UNIQUE constraint failed: accounts.email/.test(error.message)) throw error;
+                collided = true;
+                throw Object.assign(error, { code: 'ER_DUP_ENTRY' });
+            }
+        };
+        t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+        const conflict = await accept(token);
+        assert.equal(collided, true);
+        assert.equal(conflict.statusCode, 409);
+        assert.equal(conflict.body.token, undefined);
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.deepEqual(accounts(), before);
+        assert.deepEqual(statuses(), ['pending']);
+        assert.deepEqual(revisions(), initial);
+        assert.deepEqual(events, []);
+
+        const retry = await accept(token);
+        assert.equal(retry.statusCode, status === 'active' ? 409 : 200);
+        if (status === 'active') {
+            assert.deepEqual(accounts(), before);
+            assert.deepEqual(statuses(), ['pending']);
+            assert.deepEqual(revisions(), initial);
+            assert.deepEqual(events, []);
+        } else {
+            assert.equal(retry.body.user.id, 12);
+            const saved = accounts();
+            assert.equal((await accept(token)).statusCode, 409);
+            assert.deepEqual(accounts(), saved);
+            assert.deepEqual(statuses(), ['accepted']);
+            assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+                [['clan_3', initial[0], getTreeRevision(3)]]);
+            assert.equal(getTreeRevision(7), initial[1]);
+        }
+    });
+}
