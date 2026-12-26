@@ -1513,3 +1513,15 @@ Còn mở:
 | Cây, 1280x800: chọn một kết quả tìm kiếm thì thẻ được đánh dấu nhưng nằm dưới mép cửa sổ, trang không tự cuộn tới. Bài `tree.d3.spec.mjs` "chọn kết quả tìm kiếm…" đang để `test.fixme`; cần chốt là lỗi mã hay bài test đòi quá | S |
 | Cây: Playwright không bấm được nút "Thu gọn nhánh con" trên thanh công cụ của thẻ (nút không đứng yên rồi bị gỡ khỏi DOM). Bài "thu nhánh của Quản…" đang để `test.fixme`; chưa rõ nguyên nhân | S |
 | `cd e2e && npm test` dừng ngay nếu cổng 4010 đã có máy chủ LLM giả chạy sẵn (`reuseExistingServer: false`) | S |
+
+## Lượt 26/12/2026 đêm – việc còn mở sau khi gộp
+
+- Phiên hết hạn rồi mở `/user/calendar`: trên CI (bản build) vẫn về trang chủ thay vì `/login?redirect=%2Fuser%2Fcalendar`; bài `e2e/tests/navigation.d3.spec.mjs` đang để `test.fixme`. Xem `Frontend/src/shared/components/ProtectedRoute.jsx`.
+- Tìm kiếm trên cây không cuộn tới thẻ nằm dưới mép cửa sổ; nút "Thu gọn nhánh con" không bấm được bằng Playwright (hai bài `tree.d3` đang `test.fixme`).
+- `e2e npm test` dừng khi cổng 4010 đã có máy chủ LLM giả chạy sẵn (`reuseExistingServer: false`).
+- Sổ gia phả (`bookModel.js`, `bookPdf.model.js`) còn ưu tiên `is_living` trước ngày mất, lệch quy tắc chung ở `shared/utils/livingStatus.js`.
+- Nhập GEDCOM chạm giới hạn gói: máy chủ chưa trả `billing` nên câu báo chưa có số.
+- Admin gọi `GET /api/calendar/events/pending` không nêu `clan_id` vẫn nhận danh sách của họ mặc định; sửa phải đi cùng Frontend.
+- `/api/member/chat` không còn giao diện nào gọi, chưa gỡ route và test.
+- Số phiên bản cây chưa tăng ở các đường ghi không qua `emitTreeUpdated` (duyệt/lưu trữ thành viên, gộp trùng, chuyển họ, lệnh ghi của trợ lý); chống ghi đè khi sửa người cần cột `people.updated_at` (migration).
+- Đăng nhập mạng xã hội: lần đầu gắn Google thì mật khẩu cũ bị vô hiệu cho MỌI tài khoản (chưa có cờ email đã xác minh); Facebook không tự gắn theo email. Chờ chủ dự án quyết có thêm cột `email_verified` không.
