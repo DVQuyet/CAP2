@@ -226,7 +226,7 @@ export const filterCampaigns = (campaigns, filterYear, filterMonth) =>
   });
 
 export const campaignYears = (campaigns, currentYear = new Date().getFullYear()) =>
-  [...new Set(campaigns.map((c) => c.year)), currentYear].sort((a, b) => b - a);
+  [...new Set([...campaigns.map((c) => Number(c.year)).filter(Boolean), currentYear])].sort((a, b) => b - a);
 
 // ── Payload gửi API ──
 export const buildCampaignPayload = (formData) => ({

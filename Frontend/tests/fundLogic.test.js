@@ -160,6 +160,7 @@ test("filterCampaigns: lọc theo năm và tháng của hạn chót; năm rỗng
 test("campaignYears: năm duy nhất cộng năm hiện tại, giảm dần", () => {
   assert.deepEqual(campaignYears([{ year: 2024 }, { year: 2026 }, { year: 2024 }], 2025), [2026, 2025, 2024]);
   assert.deepEqual(campaignYears([], 2026), [2026]);
+  assert.deepEqual(campaignYears([{ year: 2026 }, { year: "2025" }, { year: null }], 2026), [2026, 2025]);
 });
 
 // ───────── Payload ─────────
