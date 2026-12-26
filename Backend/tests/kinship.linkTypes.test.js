@@ -77,3 +77,11 @@ test('vợ khác của ông và của cha: phần mô tả không nói sai thứ
     assert.equal(kin(6, 2).label, 'bà kế (vợ khác của ông nội)');
     assert.deepEqual([2, 3].map((id) => kin(5, id).genealogyLabel.split(' (')[0]), ['vợ cả của cha', 'vợ thứ 2 của cha']);
 });
+
+// Trước đây lõi bỏ trống, trợ lý lần theo chuỗi cạnh và gọi cha dượng của cha là "ông nội", em của cha dượng là "chú".
+test('người thân của cha dượng và cha dượng của cha: mô tả, không gọi như ruột', () => {
+    const graph = home('step');
+    assert.deepEqual([label(graph, 5, 1), label(graph, 1, 5)], ['cha dượng của cha', 'con gái của con riêng']);
+    assert.deepEqual([label(graph, 5, 2), label(graph, 5, 3)], ['mẹ kế của cha', 'anh kế của cha']);
+    assert.deepEqual([label(graph, 4, 6), label(graph, 4, 7)], ['em trai của cha dượng', 'cha của cha dượng']);
+});

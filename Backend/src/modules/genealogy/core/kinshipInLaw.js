@@ -9,6 +9,8 @@ const { pick } = require('./kinshipTerms');
 
 // Dâu/rể và người cùng làm dâu/rể với mình: người thân của họ được gọi "<quan hệ> của <nhãn này>".
 const IN_LAW_CATEGORIES = new Set(['spouse_of_relative', 'co_in_law']);
+// Cha dượng, mẹ kế, con riêng, anh em kế: "em gái của cha dượng", "con trai của con riêng".
+const STEP_CATEGORIES = new Set(['step_parent', 'step_child', 'step_sibling']);
 
 const spouseWord = (person) => pick(person, 'chồng', 'vợ', 'vợ/chồng');
 
@@ -33,12 +35,12 @@ const widerKinOf = (graph, personId) => {
 };
 
 // a) Người đích là người thân (theo kinOf) của một người dâu/rể: "em trai của chị dâu", "cô của con rể".
-const viaInLaw = (graph, sourceId, targetId, options, kinOf) => {
+const viaInLaw = (graph, sourceId, targetId, options, kinOf, categories = IN_LAW_CATEGORIES) => {
     let best = null;
     for (const relativeId of kinOf(graph, targetId)) {
         if (relativeId === sourceId) continue;
         const viaRelative = naming.describeKinship(graph, sourceId, relativeId, options);
-        if (!IN_LAW_CATEGORIES.has(viaRelative?.category)) continue;
+        if (!categories.has(viaRelative?.category)) continue;
         const rel = naming.describeConsanguine(graph, relativeId, targetId, naming.normalizeRegion(options.region));
         if (!rel) continue;
         const distance = rel.depthSource + rel.depthTarget;
@@ -105,9 +107,31 @@ const describeWithin = (graph, sourceId, targetId, options, kinOf) => {
     return null;
 };
 
+// d) Cha mẹ kế, anh em kế của cha mẹ mình ("cha dượng của cha", không phải ông nội) và người thân của cha mẹ kế, con riêng.
+const viaStep = (graph, sourceId, targetId, options) => {
+    for (const parentId of graph.parentIds(sourceId, 'kin')) {
+        const inner = naming.describeKinship(graph, parentId, targetId, options);
+        if (!STEP_CATEGORIES.has(inner?.category)) continue;
+        const own = naming.describeKinship(graph, sourceId, parentId, options);
+        return {
+            kind: 'affinal',
+            category: 'in_law_relative',
+            relativeGeneration: inner.relativeGeneration - 1,
+            label: `${inner.label} của ${own.label}`,
+            genealogyLabel: `${inner.label} của ${own.label} ${labelOf(graph.person(parentId))}`,
+            viaPersonId: parentId,
+            confidence: 0.8,
+        };
+    }
+    const kin = viaInLaw(graph, sourceId, targetId, options, closeKinOf, STEP_CATEGORIES);
+    return kin && { kind: 'affinal', category: 'in_law_relative', ...kin };
+};
+
 // Người thân gần trước; không có mới xét ông bà, cô chú, cháu của dâu/rể.
 const describeInLawRelative = (graph, sourceId, targetId, options = {}) => (
-    describeWithin(graph, sourceId, targetId, options, closeKinOf) || describeWithin(graph, sourceId, targetId, options, widerKinOf)
+    describeWithin(graph, sourceId, targetId, options, closeKinOf)
+    || viaStep(graph, sourceId, targetId, options)
+    || describeWithin(graph, sourceId, targetId, options, widerKinOf)
 );
 
 // describeKinship kèm bước cuối cho người thân bên dâu/rể. options như describeKinship của kinshipNaming;
