@@ -3,7 +3,8 @@ import { withMediaAccess } from "../../../../shared/utils/media";
 import { normalizeExportScale } from "../../model/export/canvasLimits.js";
 import { collectAvatarSources, loadExportAvatars } from "./treeExportAvatars.js";
 import { DEFAULT_TREE_EXPORT_OPTIONS, TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "./treeExportConfig.js";
-import { loadEmbeddedFontCss, nextFrame, rasterizeToPng, waitForExportFonts } from "./treeExportRaster.js";
+import { loadEmbeddedFontCss, waitForExportFonts } from "./treeExportFonts.js";
+import { nextFrame, rasterizeToPng } from "./treeExportRaster.js";
 import { buildPageSvg, composeExportPage, svgDocument } from "./treeExportSvg.js";
 
 // Trang tính bằng px ở 96 dpi (model/export/paper.js), nên 1x = 96 dpi.
