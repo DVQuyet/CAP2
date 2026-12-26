@@ -194,7 +194,10 @@ async function reportPayment(user, body, getIo) {
         clan_id, campaign_id, personId, amount, method, note, evidence_media_id
     });
 
-    await notifyPaymentReport(clan_id, display_name, getIo);
+    // Khoản nộp đã ghi xong: lỗi thông báo mà báo thất bại thì người nộp gửi lại thành hai khoản.
+    await notifyPaymentReport(clan_id, display_name, getIo).catch((error) => {
+        console.error('reportPayment notify error:', error);
+    });
 
     return {
         success: true,

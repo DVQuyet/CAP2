@@ -43,3 +43,17 @@ test('khoản thu, chi và báo nộp quỹ từ chối số âm, 0 và chữ', 
     }
     assert.equal(mock.find(/^INSERT/).length, 0);
 });
+
+test('báo nộp quỹ đã ghi mà lỗi gửi thông báo thì vẫn thành công', async (t) => {
+    const log = t.mock.method(console, 'error', () => {});
+    const mock = setup((sql) => {
+        if (/INSERT INTO event_contributions/.test(sql)) return [{ insertId: 1 }];
+        if (/SELECT a.id FROM accounts/.test(sql)) return [[{ id: manager.id }]];
+        if (/INSERT INTO notifications/.test(sql)) throw new Error('database unavailable');
+    });
+    const res = await call('reportPayment', { user: member, body: { amount: 1000 } });
+    assert.equal(mock.find(/INSERT INTO event_contributions/).length, 1);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(log.mock.callCount(), 1);
+});
