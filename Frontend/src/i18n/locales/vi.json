@@ -1484,7 +1484,7 @@
       "title": "Gói hiện tại",
       "clanId": "ID dòng họ",
       "expiresAt": "Ngày hết hạn",
-      "unlimited": "Không giới hạn",
+      "unlimited": "Không thời hạn",
       "records": "Hồ sơ gia phả",
       "accounts": "Tài khoản đăng nhập",
       "limitReached": "Dòng họ đã đạt một số giới hạn của gói hiện tại. Hãy nâng cấp để tiếp tục mở rộng."
@@ -1605,7 +1605,8 @@
     },
     "period": {
       "year": "năm",
-      "month": "tháng"
+      "month": "tháng",
+      "lifetime": "trọn đời"
     },
     "periodPurchased": "Thời hạn mua",
     "periodExpires": "Hết hạn theo giao dịch",
@@ -1630,7 +1631,8 @@
       "active": "Đang kích hoạt",
       "hidden": "Tạm ẩn",
       "editPlan": "Sửa gói",
-      "saveChanges": "Lưu thay đổi"
+      "saveChanges": "Lưu thay đổi",
+      "cycleLifetime": "Trọn đời"
     }
   },
   "member": {

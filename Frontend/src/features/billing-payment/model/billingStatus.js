@@ -23,8 +23,7 @@ export const isPaymentExpired = (payment, now = Date.now()) => {
 export function getBillingStatus(billing, payments, now = Date.now()) {
   const isBillingActive =
     billing?.status === "active" &&
-    billing?.expires_at &&
-    new Date(billing.expires_at) > new Date();
+    (!billing.expires_at || new Date(billing.expires_at) > new Date()); // hạn NULL = gói trọn đời
 
   const currentPlanRank = getPlanRank(billing?.plan_code);
 

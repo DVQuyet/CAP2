@@ -1484,7 +1484,7 @@
       "title": "Current Plan",
       "clanId": "Clan ID",
       "expiresAt": "Expiration Date",
-      "unlimited": "Unlimited",
+      "unlimited": "No expiry",
       "records": "Clan Profiles",
       "accounts": "Login Accounts",
       "limitReached": "The clan has reached some limits of the current plan. Please upgrade to continue expanding."
@@ -1605,7 +1605,8 @@
     },
     "period": {
       "year": "years",
-      "month": "months"
+      "month": "months",
+      "lifetime": "lifetime"
     },
     "periodPurchased": "Purchased period",
     "periodExpires": "Expires per transaction",
@@ -1630,7 +1631,8 @@
       "active": "Active",
       "hidden": "Temporarily hidden",
       "editPlan": "Edit plan",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "cycleLifetime": "Lifetime"
     }
   },
   "member": {

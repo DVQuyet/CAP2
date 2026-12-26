@@ -33,6 +33,7 @@ export function getSelectedPaymentDialog(payment, t, getPlanPeriodUnit) {
     plan: {
       name: payment.plan_name || payment.plan_code || t("billingPayment.history.unknown"),
       code: payment.plan_code,
+      billing_cycle: payment.billing_cycle, // để ghi đúng đơn vị kỳ: tháng, năm, trọn đời
     },
     orderCode: payment.order_code,
     amountVnd: payment.amount_vnd,

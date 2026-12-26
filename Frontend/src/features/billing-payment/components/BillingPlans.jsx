@@ -1,4 +1,4 @@
-import { formatMoney, getPlanPeriodQuantity, getPlanTotalAmount } from "../model/billingPlans.js";
+import { formatMoney, hasPeriodPicker, getPlanPeriodQuantity, getPlanTotalAmount } from "../model/billingPlans.js";
 
 function PlanActions({
   t, isAdmin, plan, isCurrent, hasActivePending, isDowngrade, openEditPlanEditor,
@@ -72,7 +72,7 @@ export default function BillingPlans({
                 <strong>{formatMoney(plan.price_vnd)}</strong>
                 {plan.billing_cycle === "monthly" ? <span>{t("billingPayment.plans.monthly")}</span> : null}
               </div>
-              {String(plan.billing_cycle || "").toLowerCase() !== "free" && (
+              {hasPeriodPicker(plan) && (
                 <div className="billing-period-picker">
                   <label>
                     <span>{t("billingPayment.plans.periodsToBuy", { unit: getPlanPeriodUnit(plan) })}</span>

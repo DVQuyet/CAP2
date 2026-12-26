@@ -1,8 +1,9 @@
-import { formatDateTimeVN, formatDateVN } from "../../../shared/utils/dateFormat";
+import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
+import { getExpiryText } from "../model/billingExpiry.js";
 import { formatMoney } from "../model/billingPlans.js";
 import { isPaymentExpired } from "../model/billingStatus.js";
 
-function PaymentInfo({ t, selectedPayment, getPlanNameText, getPlanPeriodUnit, getStatusText, getProviderLabel }) {
+function PaymentInfo({ t, selectedPayment, getPlanNameText, getPeriodText, getStatusText, getProviderLabel }) {
   return (
     <div className="billing-info-list is-payment">
       <div>
@@ -24,16 +25,12 @@ function PaymentInfo({ t, selectedPayment, getPlanNameText, getPlanPeriodUnit, g
 
       <div>
         <span>{t("billingPayment.periodPurchased")}</span>
-        <strong>{selectedPayment.period_quantity || 1} {getPlanPeriodUnit(selectedPayment)}</strong>
+        <strong>{getPeriodText(selectedPayment)}</strong>
       </div>
 
       <div>
         <span>{t("billingPayment.periodExpires")}</span>
-        <strong>
-          {selectedPayment.period_expires_at
-            ? formatDateVN(selectedPayment.period_expires_at)
-            : t("billingPayment.currentPlan.unlimited")}
-        </strong>
+        <strong>{getExpiryText(selectedPayment, t)}</strong>
       </div>
 
       <div>
@@ -141,7 +138,7 @@ export function PaymentDetail({
 }
 
 export function PaymentDialog({
-  t, paymentDialog, setPaymentDialog, getPlanNameText, getPlanPeriodUnit, getStatusText,
+  t, paymentDialog, setPaymentDialog, getPlanNameText, getPeriodText, getStatusText,
   checkCurrentPaymentStatus, paymentChecking,
 }) {
   return (
@@ -158,7 +155,7 @@ export function PaymentDialog({
         <div>
           <div className="billing-info-list is-payment">
             <div><span>{t("billingPayment.paymentDialog.amount")}</span><strong>{formatMoney(paymentDialog.amountVnd)}</strong></div>
-            <div><span>{t("billingPayment.periodPurchased")}</span><strong>{paymentDialog.periodQuantity || 1} {getPlanPeriodUnit(paymentDialog.plan)}</strong></div>
+            <div><span>{t("billingPayment.periodPurchased")}</span><strong>{getPeriodText(paymentDialog.plan, paymentDialog.periodQuantity)}</strong></div>
             <div><span>{t("billingPayment.paymentDialog.content")}</span><strong>{paymentDialog.transferContent}</strong></div>
             <div><span>{t("billingPayment.paymentDialog.recipient")}</span><strong>{paymentDialog.bankAccount || t("billingPayment.paymentDialog.notConfigured")} - {paymentDialog.accountName || t("billingPayment.paymentDialog.notConfigured")}</strong></div>
           </div>
