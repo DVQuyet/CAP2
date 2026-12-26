@@ -1,4 +1,6 @@
 const db = require("../../config/db");
+const { vietnamParts, vietnamMidnight } = require("../../shared/utils/vietnamDate");
+const { isoFromParts } = require("../../shared/utils/isoCalendar");
 
 async function availableTables() {
   const [rows] = await db.query(`
@@ -20,24 +22,28 @@ async function totals(hasMediaFiles) {
   return row;
 }
 
-async function activity() {
+// Mốc đầu của biểu đồ 12 tháng (đầu tháng của 11 tháng trước) theo giờ Việt Nam, truyền bằng tham số.
+// Việc gom theo tháng vẫn dùng DATE_FORMAT(created_at) theo giờ phiên DB.
+async function activity(now = new Date()) {
+  const { year, month } = vietnamParts(now);
+  const start = vietnamMidnight(isoFromParts(year, month - 11, 1));
   const [monthlyAccountRows] = await db.query(`
     SELECT DATE_FORMAT(a.created_at, '%Y-%m') AS month_key,
            COUNT(*) AS total
     FROM accounts a
-    WHERE a.created_at >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 11 MONTH), '%Y-%m-01')
+    WHERE a.created_at >= FROM_UNIXTIME(?)
     GROUP BY month_key
     ORDER BY month_key ASC
-  `);
+  `, [start]);
 
   const [monthlyClanRows] = await db.query(`
     SELECT DATE_FORMAT(c.created_at, '%Y-%m') AS month_key,
            COUNT(*) AS total
     FROM clans c
-    WHERE c.created_at >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 11 MONTH), '%Y-%m-01')
+    WHERE c.created_at >= FROM_UNIXTIME(?)
     GROUP BY month_key
     ORDER BY month_key ASC
-  `);
+  `, [start]);
 
   const [top_clans_by_members] = await db.query(`
     SELECT

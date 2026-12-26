@@ -1,4 +1,6 @@
 const db = require("../../config/db");
+const { vietnamToday, vietnamMidnight } = require("../../shared/utils/vietnamDate");
+const { addDays } = require("../../shared/utils/isoCalendar");
 const NO_TABLE_OR_COLUMN_ADMIN = new Set(['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR']);
 const queryMaybeAdmin = async(connection, sql, params = []) => {
   try {
@@ -11,24 +13,24 @@ const queryMaybeAdmin = async(connection, sql, params = []) => {
   }
 };
 
-const getDashboardDateFilter = (period = "all") => {
+// Mốc đầu kỳ lọc (giây Unix) tính theo giờ Việt Nam: phiên DB chạy UTC nên ngày của DB lệch từ 0h đến 7h sáng.
+// Trả null khi không lọc ("all" hoặc giá trị lạ).
+const dashboardPeriodStart = (period = "all", now = new Date()) => {
   const value = String(period || "all").toLowerCase();
-  if (value === "day") return "created_at >= CURDATE()";
-  if (value === "week") return "created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)";
-  if (value === "month") return "created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
-  return "1=1";
+  const today = vietnamToday(now);
+  if (value === "day") return vietnamMidnight(today);
+  if (value === "week") return vietnamMidnight(addDays(today, -7));
+  if (value === "month") return vietnamMidnight(`${today.slice(0, 7)}-01`);
+  return null;
 };
 
-const withDateFilter = (period, alias = "") => {
-  const filter = getDashboardDateFilter(period);
-  if (filter === "1=1") return filter;
-  return alias ? filter.replace(/created_at/g, `${alias}.created_at`) : filter;
-};
+const withDateFilter = (start, alias) => (start === null ? "1=1" : `${alias}.created_at >= FROM_UNIXTIME(?)`);
 
-async function listClans(period) {
-  const peopleFilter = withDateFilter(period, "p");
-  const postFilter = withDateFilter(period, "po");
-  const taskFilter = withDateFilter(period, "mt");
+async function listClans(period, now = new Date()) {
+  const start = dashboardPeriodStart(period, now);
+  const peopleFilter = withDateFilter(start, "p");
+  const postFilter = withDateFilter(start, "po");
+  const taskFilter = withDateFilter(start, "mt");
 
   const [rows] = await db.query(`
     SELECT c.id, c.clan_name, c.history, c.hall_address, c.created_at,
@@ -63,7 +65,7 @@ async function listClans(period) {
       GROUP BY mt.clan_id
     ) tasks ON tasks.clan_id = c.id
     ORDER BY c.id ASC
-  `);
+  `, start === null ? [] : [start, start, start]); // một tham số cho mỗi bộ lọc, theo thứ tự trong câu SQL
   return rows;
 }
 
