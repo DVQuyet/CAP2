@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&display=swap');
+/* Font biểu tượng rút gọn chỉ nhận tên viết thường: quy tắc in hoa đè lên thẻ span sẽ làm hiện chữ thô. */
+.material-symbols-outlined {
+  text-transform: none !important;
+}
 
 /* Reset CSS và style nền tảng */
 * {

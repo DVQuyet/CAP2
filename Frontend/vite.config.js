@@ -27,6 +27,27 @@ const devServiceWorkerKillSwitch = {
     },
 };
 
+// Chunk nặng chỉ một số trang hoặc vai trò dùng: không tải nền ngay lần vào đầu, dùng tới mới lưu.
+const LAZY_CHUNKS = [
+    "vendor-charts", "ManagerDashboardCharts", "FamilyTreeEditor", "ManagerGenealogy", "ClanFundPage", "TaskManagementPage",
+    "TimeCapsulePage", "BillingPage", "AccountPage", "GeneralPosts", "AIChatGateway", "manager", "en",
+].map((name) => `assets/${name}-*`);
+
+// Tên tệp trong /assets/ có mã băm nên lấy từ bộ nhớ là đủ. Vercel trả index.html (200) cho chunk của bản cũ đã gỡ:
+// không được lưu HTML đó dưới tên tệp .js.
+const lazyAssetCache = {
+    urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+    handler: "CacheFirst",
+    options: {
+        cacheName: "lazy-assets",
+        expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true },
+        plugins: [{
+            cacheWillUpdate: async ({ response }) =>
+                (response.status === 200 && !(response.headers.get("content-type") || "").includes("text/html") ? response : null),
+        }],
+    },
+};
+
 export default defineConfig({
     plugins: [
         devServiceWorkerKillSwitch,
@@ -38,6 +59,8 @@ export default defineConfig({
                 clientsClaim: true,
                 skipWaiting: true,
                 navigateFallback: "/index.html",
+                globIgnores: LAZY_CHUNKS,
+                runtimeCaching: [lazyAssetCache],
             },
             manifest: {
                 name: "CAP2 - Gia phả Việt",

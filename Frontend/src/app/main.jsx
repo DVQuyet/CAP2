@@ -1,9 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import AOS from "aos";
-import "aos/dist/aos.css";
 import App from "./App";
+import LandingIconFont from "./LandingIconFont";
 import "../styles/tokens.css";
 import "../styles/ui/index.css";
 import "../index.css";
@@ -26,18 +25,11 @@ if (import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" i
     .catch(() => {});
 }
 
-AOS.init({
-  duration: 850,
-  easing: "ease-out-cubic",
-  once: false,
-  mirror: true,
-  offset: 80,
-});
-
 const renderApp = () => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <App />
+      <LandingIconFont />
     </BrowserRouter>
   </React.StrictMode>
 );
