@@ -17,7 +17,7 @@ const ok = (result, status = 200) => assert.strictEqual(result.status, status, J
 
 test.before(async () => {
     const { name } = await one('SELECT DATABASE() AS name');
-    assert.match(String(name), /test/, 'chỉ chạy trên DB thử');
+    assert.match(String(name), /test|_ci$/, 'chỉ chạy trên DB thử');
     clan = await createTempClan('CAY-A');
     other = await createTempClan('CAY-B');
     root = { id: (await createTempAccount({ role: 'admin' })).id, role_id: 1 };

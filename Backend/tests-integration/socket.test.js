@@ -70,7 +70,7 @@ test('đổi mật khẩu ngắt socket đang mở; token cũ không kết nối
     const stale = connect(oldToken);
     const staleEvent = await waitFor(stale, ['connect', 'connect_error']);
     assert.strictEqual(staleEvent.name, 'connect_error');
-    assert.match(staleEvent.payload.message, /revoked/i);
+    assert.match(staleEvent.payload.message, /TOKEN_INVALID/);
 
     await connectOk(changed.data.token);
 });
