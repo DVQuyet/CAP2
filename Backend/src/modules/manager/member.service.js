@@ -81,24 +81,29 @@ async function createTemporaryTreeEditKey(user, body) {
         return failure(targetResult.status, targetResult.message);
     }
 
-    const keys = [];
-    for (const target of targetResult.targets) {
-        const created = await createTemporaryTreeEditKeyRecord({
-            memberAccountId: target.account_id,
-            memberPersonId: target.person_id,
-            clanId: target.clan_id,
-            createdByAccountId: user.id,
-        });
-
-        keys.push({
-            member_account_id: target.account_id,
-            member_person_id: target.person_id,
-            member_name: buildTreeEditMemberName(target),
-            key: created.rawKey,
-            expires_at: created.expiresAt,
-            created_at: new Date(),
-        });
-    }
+    // Lệnh tạo bảng (nếu cần) phải chạy trước transaction. Lỗi giữa chừng thì không ai mất khóa đang dùng.
+    await ensureMemberTreeEditKeysTable();
+    const keys = await withRelationTransaction(null, async connection => {
+        const issued = [];
+        for (const target of targetResult.targets) {
+            const { rawKey, expiresAt } = await createTemporaryTreeEditKeyRecord({
+                memberAccountId: target.account_id,
+                memberPersonId: target.person_id,
+                clanId: target.clan_id,
+                createdByAccountId: user.id,
+                connection,
+            });
+            issued.push({
+                member_account_id: target.account_id,
+                member_person_id: target.person_id,
+                member_name: buildTreeEditMemberName(target),
+                key: rawKey,
+                expires_at: expiresAt,
+                created_at: new Date(),
+            });
+        }
+        return issued;
+    });
 
     const first = keys[0] || {};
     return success({
