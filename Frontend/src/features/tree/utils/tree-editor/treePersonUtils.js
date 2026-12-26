@@ -2,7 +2,7 @@ import { formatDateVN, isoToVietnamDate } from "../../../../shared/utils/dateFor
 import { historicalFieldsFromPerson } from "./historicalDates";
 
 export { asArray, clamp, snap, snapLine, toInt } from "../../model/geometry.js";
-export { birthTime, normalizePerson, personSort, siblingSort } from "../../model/personOrder.js";
+export { birthTime, normalizePerson, personSort, siblingSort, steadySort } from "../../model/personOrder.js";
 
 export function readCurrentAccount() {
   if (typeof window === "undefined") return null;

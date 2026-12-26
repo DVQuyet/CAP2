@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  birthTime, normalizePerson, personSort, siblingSort, sortChildrenForFamily,
+  birthTime, normalizePerson, personSort, siblingSort, sortChildrenForFamily, steadySort,
 } from "../src/features/tree/model/personOrder.js";
 
 test("chuẩn hóa id và vị trí, giữ nguyên dữ liệu gốc khi thiếu đời", () => {
@@ -37,4 +37,26 @@ test("trùng tên và thiếu ngày sinh thì phân thứ tự bằng id, chấp
   assert.deepEqual(sortChildrenForFamily([second, first]), [first, second]);
   assert.deepEqual(sortChildrenForFamily([first]), [first]);
   assert.deepEqual(sortChildrenForFamily(null), []);
+});
+
+test("thiếu ngày sinh tạo vòng so sánh: thứ tự con không phụ thuộc thứ tự đưa vào", () => {
+  // 3 trước 1 theo ngày sinh, 1 trước 2 và 2 trước 3 theo "con thứ".
+  const rows = [
+    { person: { id: 1, birth_date: "1920-01-01" }, sort_order: 1 },
+    { person: { id: 2, birth_date: null }, sort_order: 3 },
+    { person: { id: 3, birth_date: "1915-01-01" }, sort_order: 4 },
+  ];
+  const ids = (list) => sortChildrenForFamily(list).map((row) => row.person.id);
+  const expected = ids(rows);
+  for (const order of [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    assert.deepEqual(ids(order.map((index) => rows[index])), expected);
+  }
+});
+
+test("steadySort: phép so bắc cầu thì ra như sort thường, không sửa mảng gốc", () => {
+  const list = [{ id: 3, v: 2 }, { id: 1, v: 9 }, { id: 2, v: 2 }];
+  const sorted = steadySort(list, (a, b) => a.v - b.v);
+  assert.deepEqual(sorted.map((item) => item.id), [2, 3, 1]);
+  assert.deepEqual(list.map((item) => item.id), [3, 1, 2]);
+  assert.deepEqual(steadySort(null, () => 0), []);
 });

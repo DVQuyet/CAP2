@@ -1,6 +1,6 @@
 // Dựng thẻ từ vị trí từng người: cặp vợ chồng riêng một thẻ đôi, còn lại mỗi người một thẻ đơn.
 import { asArray, toInt } from "../geometry.js";
-import { siblingSort } from "../personOrder.js";
+import { siblingSort, steadySort } from "../personOrder.js";
 import { buildUnionModel } from "../unions.js";
 import { DISPLAY_NODE_TYPE, nodeSize } from "./cardMetrics.js";
 
@@ -16,7 +16,7 @@ export function displayNodeIdForCouple(fatherId, motherId, familyId) {
 // Gắn cho từng người gia đình cha mẹ và thứ tự con (lấy từ dòng con cái đầu tiên theo thứ tự anh chị em).
 function peopleWithChildMeta(people, childRows) {
   const metaByPersonId = new Map();
-  asArray(childRows).slice().sort(siblingSort).forEach((row) => {
+  steadySort(childRows, siblingSort, (row) => row?.person_id).forEach((row) => {
     const personId = Number(row.person_id);
     if (!Number.isFinite(personId) || personId <= 0 || metaByPersonId.has(personId)) return;
     metaByPersonId.set(personId, { child_family_id: Number(row.family_id), child_sort_order: toInt(row.sort_order, 0) });
@@ -79,10 +79,9 @@ function coupleNode(family, husband, wife, graph, view) {
     height: size.height,
     cardOrientation: view.cardOrientation,
     personIds: [Number(husband.id), Number(wife.id)],
-    children: asArray(graph.childRowsByFamily.get(Number(family.id)))
+    children: steadySort(asArray(graph.childRowsByFamily.get(Number(family.id)))
       .map((row) => ({ ...row, person: graph.peopleById.get(Number(row.person_id)) }))
-      .filter((row) => row.person)
-      .sort(siblingSort)
+      .filter((row) => row.person), siblingSort, (row) => row.person.id)
       .map((row) => row.person),
   };
 }

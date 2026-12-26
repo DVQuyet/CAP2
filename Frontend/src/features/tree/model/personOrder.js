@@ -24,6 +24,29 @@ export const normalizePerson = (person) => ({
   generation: toInt(person.generation, 1) || 1,
 });
 
+function mergeSteady(list, compare) {
+  if (list.length < 2) return list;
+  const middle = list.length >> 1;
+  const left = mergeSteady(list.slice(0, middle), compare);
+  const right = mergeSteady(list.slice(middle), compare);
+  const merged = [];
+  let i = 0;
+  let j = 0;
+  while (i < left.length && j < right.length) merged.push(compare(right[j], left[i]) < 0 ? right[j++] : left[i++]);
+  while (i < left.length) merged.push(left[i++]);
+  while (j < right.length) merged.push(right[j++]);
+  return merged;
+}
+
+// Các phép so ở file này không bắc cầu khi có người thiếu ngày sinh (A trước B theo ngày sinh, B trước C và C trước A
+// theo "con thứ"). Gặp vòng như vậy Array.prototype.sort cho kết quả tùy trình duyệt và tùy bản Node, nên hai người
+// mở cùng một cây có thể thấy thứ tự khác nhau. steadySort xếp theo id trước rồi tự trộn, máy nào cũng ra một kết quả;
+// phép so không có vòng thì kết quả y như sort thường. Trả mảng mới.
+export function steadySort(items, compare, idOf = (item) => item?.id) {
+  const byId = (a, b) => (Number(idOf(a)) || 0) - (Number(idOf(b)) || 0);
+  return mergeSteady(asArray(items).slice().sort(byId), compare);
+}
+
 export function personSort(a, b) {
   const aBirth = birthTime(a);
   const bBirth = birthTime(b);
@@ -51,23 +74,21 @@ const childPersonOf = (item) => item?.person || item;
 // Thứ tự anh chị em khi sắp xếp cây: ngày sinh khi đủ chính xác và khác nhau, rồi "con thứ" (sort_order), rồi id.
 // Không đẩy người đã có gia đình lên trước: giữ đúng thứ tự trưởng - thứ.
 export function sortChildrenForFamily(children = []) {
-  return asArray(children)
-    .slice()
-    .sort((a, b) => {
-      const personA = childPersonOf(a) || {};
-      const personB = childPersonOf(b) || {};
-      const preciseA = PRECISE_ENOUGH.has(String(personA.birth_date_precision || "exact"));
-      const preciseB = PRECISE_ENOUGH.has(String(personB.birth_date_precision || "exact"));
-      const birthA = preciseA ? birthTime(personA) : null;
-      const birthB = preciseB ? birthTime(personB) : null;
-      if (birthA != null && birthB != null && birthA !== birthB) return birthA - birthB;
+  return steadySort(children, (a, b) => {
+    const personA = childPersonOf(a) || {};
+    const personB = childPersonOf(b) || {};
+    const preciseA = PRECISE_ENOUGH.has(String(personA.birth_date_precision || "exact"));
+    const preciseB = PRECISE_ENOUGH.has(String(personB.birth_date_precision || "exact"));
+    const birthA = preciseA ? birthTime(personA) : null;
+    const birthB = preciseB ? birthTime(personB) : null;
+    if (birthA != null && birthB != null && birthA !== birthB) return birthA - birthB;
 
-      const orderA = toInt(a?.sort_order ?? a?.sortOrder, 0);
-      const orderB = toInt(b?.sort_order ?? b?.sortOrder, 0);
-      if (orderA > 0 && orderB > 0 && orderA !== orderB) return orderA - orderB;
-      if (birthA != null && birthB == null) return -1;
-      if (birthA == null && birthB != null) return 1;
+    const orderA = toInt(a?.sort_order ?? a?.sortOrder, 0);
+    const orderB = toInt(b?.sort_order ?? b?.sortOrder, 0);
+    if (orderA > 0 && orderB > 0 && orderA !== orderB) return orderA - orderB;
+    if (birthA != null && birthB == null) return -1;
+    if (birthA == null && birthB != null) return 1;
 
-      return Number(personA.id || 0) - Number(personB.id || 0) || personSort(personA, personB);
-    });
+    return Number(personA.id || 0) - Number(personB.id || 0) || personSort(personA, personB);
+  }, (item) => childPersonOf(item)?.id);
 }

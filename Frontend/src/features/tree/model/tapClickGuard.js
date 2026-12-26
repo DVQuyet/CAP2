@@ -2,15 +2,17 @@
 // Cú `click` ấy rơi vào nút vừa hiện dưới ngón tay (vd "Tạo thêm con"), nên phải nuốt đúng một lần.
 
 export const TAP_CLICK_WAIT_MS = 400;
+// Dạng đối tượng: EventTarget của Node 22 bỏ qua `true` trần khi gỡ, làm test đỏ trên CI.
+const CAPTURE = { capture: true };
 
 // Gọi trong pointerdown của thẻ. Trả về hàm gỡ, hoặc null khi dùng chuột (chuột không bị lỗi này).
 export function guardTapClick(target, event, wait = setTimeout) {
   if (!event || !["touch", "pen"].includes(event.pointerType)) return null;
   const release = () => {
-    target.removeEventListener("click", swallow, true);
-    target.removeEventListener("pointerdown", release, true);
-    target.removeEventListener("pointerup", onUp, true);
-    target.removeEventListener("pointercancel", release, true);
+    target.removeEventListener("click", swallow, CAPTURE);
+    target.removeEventListener("pointerdown", release, CAPTURE);
+    target.removeEventListener("pointerup", onUp, CAPTURE);
+    target.removeEventListener("pointercancel", release, CAPTURE);
   };
   const swallow = (click) => {
     release();
@@ -19,9 +21,9 @@ export function guardTapClick(target, event, wait = setTimeout) {
   };
   // Giữ lâu hoặc kéo thì có thể không có `click`: tự gỡ để không nuốt nhầm lần chạm sau.
   const onUp = () => { wait(release, TAP_CLICK_WAIT_MS); };
-  target.addEventListener("click", swallow, true);
-  target.addEventListener("pointerdown", release, true);
-  target.addEventListener("pointerup", onUp, true);
-  target.addEventListener("pointercancel", release, true);
+  target.addEventListener("click", swallow, CAPTURE);
+  target.addEventListener("pointerdown", release, CAPTURE);
+  target.addEventListener("pointerup", onUp, CAPTURE);
+  target.addEventListener("pointercancel", release, CAPTURE);
   return release;
 }

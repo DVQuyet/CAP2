@@ -2,7 +2,7 @@
 // Mỗi người có đúng một chỗ chính: người neo kèm vợ/chồng ở cùng một mục (node). Nơi khác nhắc tới họ
 // (con nuôi ở nhà cha mẹ đẻ, con gái lấy chồng trong họ…) là mục tham chiếu (ref).
 import { asArray } from "../geometry.js";
-import { normalizePerson, personSort, sortChildrenForFamily } from "../personOrder.js";
+import { normalizePerson, personSort, sortChildrenForFamily, steadySort } from "../personOrder.js";
 import { buildUnionModel, isAdoptiveChildType, isEndedUnion, isStepChildType } from "../unions.js";
 
 const lineVariant = (childType) => (isAdoptiveChildType(childType) ? "adoptive" : isStepChildType(childType) ? "step" : null);
@@ -69,8 +69,8 @@ export function buildPrintTree({ people = [], families = [], childRows = [] }) {
   };
 
   const topGeneration = (cluster) => Math.min(...cluster.memberIds.map((id) => model.peopleById.get(id).generation));
-  const ordered = [...model.clusters].sort((a, b) => topGeneration(a) - topGeneration(b)
-    || personSort(model.peopleById.get(a.anchorId), model.peopleById.get(b.anchorId)));
+  const ordered = steadySort(model.clusters, (a, b) => topGeneration(a) - topGeneration(b)
+    || personSort(model.peopleById.get(a.anchorId), model.peopleById.get(b.anchorId)), (cluster) => cluster.anchorId);
   const roots = [];
   const place = (cluster) => { if (!visited.has(cluster.id)) roots.push(nodeOf(cluster)); };
   ordered.filter((cluster) => !cluster.homeFamilyId).forEach(place);

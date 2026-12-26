@@ -1,12 +1,10 @@
-import { asArray, normalizePerson, personIdentityKey, personSort, toInt } from "./treePersonUtils";
+import { asArray, normalizePerson, personIdentityKey, personSort, steadySort, toInt } from "./treePersonUtils";
 
 export function dedupePeopleByAccount(sourcePeople) {
   const normalized = asArray(sourcePeople).map(normalizePerson).filter((person) => Number.isFinite(person.id));
   const canonicalByKey = new Map();
 
-  normalized
-    .slice()
-    .sort((a, b) => {
+  steadySort(normalized, (a, b) => {
       const manualA = toInt(a.tree_x, 0) !== 0 || toInt(a.tree_y, 0) !== 0 ? 0 : 1;
       const manualB = toInt(b.tree_x, 0) !== 0 || toInt(b.tree_y, 0) !== 0 ? 0 : 1;
       if (manualA !== manualB) return manualA - manualB;
@@ -24,7 +22,7 @@ export function dedupePeopleByAccount(sourcePeople) {
   });
 
   const uniqueByPersonId = new Map();
-  [...canonicalByKey.values()].sort(personSort).forEach((person) => {
+  steadySort([...canonicalByKey.values()], personSort).forEach((person) => {
     if (!uniqueByPersonId.has(Number(person.id))) uniqueByPersonId.set(Number(person.id), person);
   });
 

@@ -2,7 +2,7 @@
 // Dùng chung cho màn hình và xuất ảnh (xuất ảnh có thêm bước xếp lại theo hàng).
 import { CANVAS_PADDING, GENERATION_GAP, SIBLING_GAP } from "../config.js";
 import { asArray, bottomY, centerX, toInt } from "../geometry.js";
-import { personSort } from "../personOrder.js";
+import { personSort, steadySort } from "../personOrder.js";
 import { buildUnionAnchors } from "./anchors.js";
 import { DISPLAY_NODE_TYPE, cardMetrics, nodeSize, normalizeCardOrientation, rowSpacing } from "./cardMetrics.js";
 import { buildCardNodes, buildTreeGraph, generationOf } from "./nodes.js";
@@ -65,9 +65,8 @@ function packRows(tree, spacing) {
 
   const packed = { nodes: [], nodeByPersonId: new Map(), nodeByFamilyId: new Map(), referenceNodes: new Map(), unionModel: tree.unionModel };
   generations.forEach((generation) => {
-    const row = grouped.get(generation)
-      .slice()
-      .sort((a, b) => a.x - b.x || a.y - b.y || personSort(a.husband || a.person || {}, b.husband || b.person || {}));
+    const lead = (node) => node.husband || node.person || {};
+    const row = steadySort(grouped.get(generation), (a, b) => a.x - b.x || a.y - b.y || personSort(lead(a), lead(b)), (node) => lead(node).id);
     let cursorX = CANVAS_PADDING + Math.max(0, (maxRowWidth - rowWidthOf(row, spacing.siblingGap)) / 2);
     const y = CANVAS_PADDING + Math.max(0, generation - 1) * (spacing.cardHeight + spacing.generationGap);
     row.forEach((node) => {

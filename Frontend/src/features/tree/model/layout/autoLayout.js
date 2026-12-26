@@ -1,7 +1,7 @@
 // Tự sắp xếp cây theo cụm vợ chồng. Một lần chạy trả cả vị trí từng người lẫn vị trí thẻ tham chiếu.
 import { BRANCH_GAP, CANVAS_PADDING, CARD_HEIGHT, CARD_WIDTH, SIBLING_GAP, SPOUSE_GAP, UNION_MEMBER_GAP } from "../config.js";
 import { asArray, snap, toInt } from "../geometry.js";
-import { normalizePerson, personSort, sortChildrenForFamily } from "../personOrder.js";
+import { normalizePerson, personSort, sortChildrenForFamily, steadySort } from "../personOrder.js";
 import { buildUnionModel } from "../unions.js";
 import { blockSpan, emptyBlock, extendContour, mergeInto, minimalShift, packSequential, shiftBlock, topSpan } from "./blocks.js";
 import { assignDisplayOrder, generationY, hasManualPosition, simpleGenerationLayout, straightenLineageRows } from "./generationRows.js";
@@ -90,12 +90,11 @@ function layoutForest(model) {
   const place = (cluster) => {
     if (!visited.has(cluster.id)) rootBlocks.push(layoutCluster(model, cluster, visited));
   };
-  model.clusters
-    .filter((cluster) => !cluster.homeFamilyId || !model.familiesById.has(cluster.homeFamilyId))
-    .sort(clusterOrder)
+  const anchorOf = (cluster) => cluster.anchorId;
+  steadySort(model.clusters.filter((cluster) => !cluster.homeFamilyId || !model.familiesById.has(cluster.homeFamilyId)), clusterOrder, anchorOf)
     .forEach(place);
   // Cụm chưa được đặt (dữ liệu vòng lặp...) được đặt thành gốc riêng.
-  model.clusters.slice().sort(clusterOrder).forEach(place);
+  steadySort(model.clusters, clusterOrder, anchorOf).forEach(place);
   return packSequential(rootBlocks, BRANCH_GAP);
 }
 
