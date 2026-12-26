@@ -1,0 +1,56 @@
+.member-upcoming-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-upcoming-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.member-upcoming-item.is-today {
+  border-color: var(--color-gold-bright);
+}
+
+.member-upcoming-item > .material-symbols-outlined {
+  color: var(--color-gold-bright);
+}
+
+.member-upcoming-text strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.member-upcoming-text p {
+  margin: 2px 0 0;
+  color: rgba(248, 250, 252, 0.72);
+  font-size: 0.875rem;
+}
+
+.member-upcoming-when {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.member-upcoming-item.is-today .member-upcoming-when {
+  background: var(--color-gold-bright);
+  color: var(--color-ink-brown-1);
+}
+
+.member-upcoming-link {
+  flex: none;
+}
