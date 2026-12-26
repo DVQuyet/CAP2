@@ -1375,3 +1375,23 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Trang cây của quản lý trộn hai phông (phần đầu trang và phần cây). Cần chọn một quy ước | S |
 
 **Chưa kiểm:** điện thoại thật, Safari, Firefox (mới thử bằng Chromium giả lập 390x844); kéo thẻ và lưu cây 1.500 người với máy chủ thật (mới thử với phản hồi giả).
+
+## Lượt 26/12/2026 tối – trợ lý đợt 2 (nhánh `d2612c-chat-6`)
+
+Đã sửa: kỷ niệm hẹn giờ không bị trợ lý kể sớm, người chuyển họ hỏi được đúng họ mới, thứ tự con của người có nhiều đời vợ, đếm người còn sống theo đời, "già" bị sửa nhầm thành "gia". Bộ đo thêm họ Phan 7 đời (`scripts/chatbot-e2e/datasetWide.js`, `casesWide.js`).
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Đo trên 30 câu mới viết sau cùng: đúng 12 câu trước đợt này, 16 câu khi vừa sửa xong. Câu nói tự nhiên mà bộ đo chưa có vẫn trượt nhiều; nên thu câu thật của người dùng rồi mới sửa tiếp | L |
+| Chưa hiểu "cháu dâu", "cháu rể", và chuỗi qua cháu ("chồng của cháu gái tôi", "vợ của cháu trai tôi") | M |
+| Chưa hiểu "con Yến", "thằng Bách" (con/thằng + tên), "bà nội bầy trẻ", và "bà", "ông" đứng một mình thay cho người vừa nhắc | M |
+| Chưa hiểu "Trong số đó ai còn sống?" sau một danh sách; mới có con nuôi, con trai, con gái, con cả, con út | S |
+| "Còn anh trai cô ấy?" (câu nối thiếu phần hỏi, có đại từ) chưa hiểu | S |
+| "Anh em họ đời thứ ba của tôi" bị đọc thành tên người. Cần chốt cách đếm đời họ trước khi làm | M |
+| "Cậu út tôi" khi chỉ có một cậu mà cậu không phải con út: vẫn trả "chưa tìm thấy", theo ca có sẵn "cô út" trong bộ đo. Cần chốt "út" tính trong các cậu hay trong cả nhà ngoại | S |
+| "Bố" của con nuôi: hỏi cha của người chỉ có cha nuôi thì trả "chưa tìm thấy". Làm cùng danh sách ca nuôi/kế/ruột của lượt soát xưng hô | S |
+| Có hai vợ thì "vợ tôi" trong câu ghép hỏi lại đúng, nhưng "vợ của cháu nội tôi" còn đưa cả người nữ vào lựa chọn | S |
+| Tác giả không nghe được kỷ niệm riêng tư hoặc hẹn giờ của chính mình qua trợ lý (cố ý: câu trả lời được lưu và có thể gửi cho Groq) | – |
+| Tài khoản không có hồ sơ chính mà nối với hai họ thì chỉ hỏi được họ của liên kết đầu tiên, giống các trang thành viên khác | M |
+
+**Chưa kiểm:** hỏi trên trình duyệt và trên DB thật; câu đi qua Groq (bộ đo tắt Groq).
