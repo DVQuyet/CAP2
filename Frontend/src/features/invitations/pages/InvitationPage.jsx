@@ -5,6 +5,7 @@ import { createInvitation, listInvitations } from "../../../api/invitationServic
 import { getStoredUser } from "../../../shared/utils/auth";
 import "../../auth/pages/invite.css";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { formatDateTime } from "../../../shared/utils/dateFormat";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -213,7 +214,7 @@ export default function InvitationPage() {
                   <td data-label={t("invitation.table.generation")}>{invite.generation || "-"}</td>
                   <td data-label={t("invitation.roleLabel")}>{roleLabel(invite.role, t)}</td>
                   <td data-label={t("invitation.table.status")}>{statusLabel(invite.status, t)}</td>
-                  <td data-label={t("invitation.table.expires")}>{invite.expires_at ? new Date(invite.expires_at).toLocaleString(i18n.language === "en" ? "en-US" : "vi-VN") : "-"}</td>
+                  <td data-label={t("invitation.table.expires")}>{invite.expires_at ? formatDateTime(invite.expires_at, i18n) : "-"}</td>
                 </tr>
               ))}
             </tbody>

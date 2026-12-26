@@ -6,6 +6,7 @@ import { recomputeGenerationsAPI, updateGenealogyPolicyAPI } from "../../api";
 import useGenealogyAuditData from "../../hooks/useGenealogyAuditData.js";
 import { useConfirm } from "../../../../shared/components/confirmContext.js";
 import { friendlyErrorMessage } from "../../../../shared/utils/friendlyError";
+import { formatDateTime } from "../../../../shared/utils/dateFormat.js";
 import "./GenealogyAuditDialog.css";
 
 const SEVERITY_ORDER = ["error", "legal", "warning", "notice"];
@@ -193,7 +194,7 @@ function AuditIssues({ audit, people, errors, onFocusPerson, canManage, saving, 
 }
 
 function AuditOverrides({ overrides }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   if (!overrides.length) return <p>{t("tree.audit.noOverrides")}</p>;
   return (
     <ul className="fte-auditList">
@@ -204,7 +205,7 @@ function AuditOverrides({ overrides }) {
             <p>{item.message}</p>
             <small>
               {[
-                item.created_at ? new Date(item.created_at).toLocaleString("vi-VN") : "",
+                item.created_at ? formatDateTime(item.created_at, { language }) : "",
                 item.confirmed_by ? t("tree.audit.confirmedBy", { name: item.confirmed_by }) : "",
                 item.source_type ? t(`tree.historical.sources.${item.source_type}`) : "",
                 item.source_note || "",
