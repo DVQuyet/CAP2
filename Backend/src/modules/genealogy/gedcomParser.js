@@ -42,13 +42,31 @@ function* records(text) {
         line++;
         if (!raw.trim()) continue;
         const m = /^(\d{1,2}) (?:(@[^@\s]+@) )?([A-Z0-9_]+)(?: (.*))?$/u.exec(raw);
-        if (!m || ended) throw new GedcomError('SYNTAX', 'Dòng GEDCOM không hợp lệ.', line);
+        if (ended) throw new GedcomError('SYNTAX', 'Không được thêm dữ liệu sau dòng 0 TRLR.', line);
+        if (!m) throw new GedcomError('SYNTAX', 'Dòng GEDCOM không hợp lệ.', line);
         const [, depth, ref, tag, value = ''] = m;
         const level = Number(depth);
-        if (!seenHead && (level || tag !== 'HEAD') || seenHead && tag === 'HEAD' ||
-            level > stack.length || (level && ref) || (tag === 'TRLR' && level) ||
-            (['HEAD', 'TRLR'].includes(tag) && (ref || value.trim()))) {
-            throw new GedcomError('STRUCTURE', 'Sai cấp bản ghi hoặc vị trí HEAD/TRLR.', line);
+        if (!seenHead && (level || tag !== 'HEAD')) {
+            throw new GedcomError('STRUCTURE', 'Tệp phải bắt đầu bằng dòng 0 HEAD.', line);
+        }
+        if (seenHead && tag === 'HEAD') throw new GedcomError('STRUCTURE', '0 HEAD chỉ được xuất hiện một lần.', line);
+        if (['HEAD', 'TRLR'].includes(tag) && (level || ref || value.trim())) {
+            throw new GedcomError('STRUCTURE', `Dòng này phải có dạng 0 ${tag}.`, line);
+        }
+        if (level > stack.length) {
+            throw new GedcomError('STRUCTURE', `Không thể nhảy đến cấp ${level}. Dòng này chỉ được lên tối đa cấp ${stack.length}.`, line);
+        }
+        if (level && (ref || tag === 'INDI' || tag === 'FAM')) {
+            throw new GedcomError('STRUCTURE', `Đặt bản ghi ${tag} và mã tham chiếu ở cấp 0.`, line);
+        }
+        const root = stack[0];
+        if (level === 1 && tag === 'DATE' && ['INDI', 'FAM'].includes(root.tag)) {
+            const events = root.tag === 'INDI' ? '1 BIRT hoặc 1 DEAT' : '1 MARR';
+            throw new GedcomError('STRUCTURE', `Đặt 2 DATE dưới ${events} trong ${root.ref}.`, line);
+        }
+        if (tag === 'CHIL' && (!level || (root.tag === 'FAM' && level !== 1) || root.tag === 'INDI')) {
+            const family = root.tag === 'FAM' ? ' ' + root.ref : '';
+            throw new GedcomError('STRUCTURE', `Đặt 1 CHIL trực tiếp dưới bản ghi FAM${family}.`, line);
         }
         if (!level && stack.length) yield stack[0];
         seenHead = true;
@@ -62,6 +80,7 @@ function* records(text) {
         } else if (parent) parent.children.push(node);
         stack.push(node);
     }
+    if (!seenHead) throw new GedcomError('STRUCTURE', 'Tệp trống. Cần bắt đầu bằng dòng 0 HEAD.', 1);
     if (!ended) throw new GedcomError('TRAILER', 'Tệp thiếu dòng kết thúc 0 TRLR.', line);
     yield stack[0];
 }
