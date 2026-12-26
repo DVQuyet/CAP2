@@ -19,10 +19,23 @@ const closeKinOf = (graph, personId) => {
     return [...new Set([...parents, ...graph.childIds(personId, 'kin'), ...siblings])].filter((id) => id !== personId);
 };
 
-// a) Người đích là cha mẹ/anh chị em/con của một người dâu/rể: "em trai của chị dâu".
-const viaInLaw = (graph, sourceId, targetId, options) => {
+// Người thân cách tới ba bước cha mẹ - con: thêm ông bà, cô chú, cháu. Xa hơn nữa thì không gọi tên.
+const widerKinOf = (graph, personId) => {
+    const seen = new Set([personId]);
+    let frontier = [personId];
+    for (let step = 0; step < 3; step += 1) {
+        const next = new Set(frontier.flatMap((id) => [...graph.parentIds(id, 'kin'), ...graph.childIds(id, 'kin')]).filter((id) => !seen.has(id)));
+        next.forEach((id) => seen.add(id));
+        frontier = [...next];
+    }
+    seen.delete(personId);
+    return [...seen];
+};
+
+// a) Người đích là người thân (theo kinOf) của một người dâu/rể: "em trai của chị dâu", "cô của con rể".
+const viaInLaw = (graph, sourceId, targetId, options, kinOf) => {
     let best = null;
-    for (const relativeId of closeKinOf(graph, targetId)) {
+    for (const relativeId of kinOf(graph, targetId)) {
         if (relativeId === sourceId) continue;
         const viaRelative = naming.describeKinship(graph, sourceId, relativeId, options);
         if (!IN_LAW_CATEGORIES.has(viaRelative?.category)) continue;
@@ -44,19 +57,19 @@ const viaInLaw = (graph, sourceId, targetId, options) => {
 };
 
 // Bước a, hoặc nhãn đầy đủ của kinshipNaming, nhìn từ một người khác (vợ/chồng của mình hoặc của người đích).
-const describeShallow = (graph, fromId, toIdValue, options) => {
+const describeShallow = (graph, fromId, toIdValue, options, kinOf) => {
     const base = naming.describeKinship(graph, fromId, toIdValue, options);
     if (base) return { ...base, genealogyLabel: base.genealogyLabel || base.label };
-    return viaInLaw(graph, fromId, toIdValue, options);
+    return viaInLaw(graph, fromId, toIdValue, options, kinOf);
 };
 
-const describeInLawRelative = (graph, sourceId, targetId, options = {}) => {
-    const direct = viaInLaw(graph, sourceId, targetId, options);
+const describeWithin = (graph, sourceId, targetId, options, kinOf) => {
+    const direct = viaInLaw(graph, sourceId, targetId, options, kinOf);
     if (direct) return { kind: 'affinal', category: 'in_law_relative', ...direct };
     // b) Qua vợ/chồng của mình: "em dâu họ của chồng", "em trai của anh rể của vợ".
     for (const spouseId of graph.spouseIds(sourceId)) {
         if (spouseId === targetId) continue;
-        const inner = describeShallow(graph, spouseId, targetId, options);
+        const inner = describeShallow(graph, spouseId, targetId, options, kinOf);
         if (!inner) continue;
         const word = spouseWord(graph.person(spouseId));
         return {
@@ -77,7 +90,7 @@ const describeInLawRelative = (graph, sourceId, targetId, options = {}) => {
     ];
     for (const [spouseId, word] of hops) {
         if (spouseId === sourceId) continue;
-        const inner = viaInLaw(graph, sourceId, spouseId, options);
+        const inner = viaInLaw(graph, sourceId, spouseId, options, kinOf);
         if (!inner) continue;
         return {
             kind: 'affinal',
@@ -91,6 +104,11 @@ const describeInLawRelative = (graph, sourceId, targetId, options = {}) => {
     }
     return null;
 };
+
+// Người thân gần trước; không có mới xét ông bà, cô chú, cháu của dâu/rể.
+const describeInLawRelative = (graph, sourceId, targetId, options = {}) => (
+    describeWithin(graph, sourceId, targetId, options, closeKinOf) || describeWithin(graph, sourceId, targetId, options, widerKinOf)
+);
 
 // describeKinship kèm bước cuối cho người thân bên dâu/rể. options như describeKinship của kinshipNaming;
 // options.inLaw === false bỏ bước này (vòng quét cả cây theo từ xưng hô không cần, vì nhãn mô tả không khớp từ nào).

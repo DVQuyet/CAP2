@@ -54,3 +54,18 @@ test('con của người thân bên dâu/rể', () => {
     assert.strictEqual(core.describeKinship(withChild, 9, 12)?.label, 'con trai của em trai của anh rể');
     assert.strictEqual(core.describeKinship(withChild, 12, 9)?.label, 'em trai của bác gái');
 });
+
+// Trước đây lõi bỏ trống, trợ lý lần theo chuỗi cạnh: ông nội của chị dâu thành "ông họ", cô của con rể thành "em họ".
+test('ông bà, cô chú của dâu rể được mô tả qua người dâu rể, không thành họ hàng của mình', () => {
+    const wide = core.buildKinshipGraph({
+        ...graph.toRows(),
+        people: [...graph.people.values(), p(20, 'Phạm Văn Tổ', M, 1900), p(21, 'Lê Thị Tổ', F, 1905), p(22, 'Phạm Thị Cô', F, 1940)],
+        families: [...graph.families.values(), fam(9, 20, 21)],
+        children: [...graph.toRows().children, kid(9, 9, 6, 1), kid(10, 9, 22, 2)],
+    });
+    const name = (a, b) => core.describeKinship(wide, a, b, { region: 'north' }).label;
+    assert.deepStrictEqual([name(4, 20), name(4, 21), name(4, 22)], ['ông nội của chị dâu', 'bà nội của chị dâu', 'cô của chị dâu']);
+    assert.strictEqual(name(1, 22), 'cô của con dâu');
+    assert.strictEqual(name(5, 20), 'ông nội của chị dâu', 'vợ của Nam cũng gọi Hòa là chị dâu');
+    assert.strictEqual(name(1, 6), 'thông gia');
+});
