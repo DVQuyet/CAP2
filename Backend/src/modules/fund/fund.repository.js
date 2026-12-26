@@ -1,5 +1,6 @@
 const db = require('../../config/db');
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
+const { findAccountPersonId } = require('./fundTransactions.repository');
 // Schema đã có trong init.sql và các migration quỹ. Chỉ kiểm tra, không sửa bảng khi có request.
 let schemaCheck;
 function ensureEventCostRecipientColumns() {
@@ -28,8 +29,7 @@ async function checkFundColumns() {
 async function campaignTransactions(id, clanId, isManager, accountId) {
     const params = [id, clanId];
     if (!isManager) {
-        const [rows] = await db.query('SELECT person_id FROM accounts WHERE id = ?', [accountId]);
-        params.push(rows[0]?.person_id ?? null);
+        params.push((await findAccountPersonId(accountId)) ?? null);
     }
     const [transactions] = await db.query(`
         SELECT ec.id, ec.clan_id, ec.event_id, ec.campaign_id, ec.person_id, ec.amount,

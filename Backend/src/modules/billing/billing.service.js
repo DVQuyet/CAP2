@@ -1,43 +1,6 @@
 const db = require('../../config/db');
-
-const NO_TABLE_OR_COLUMN = new Set(['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_DUP_FIELDNAME']);
-
-async function columnExists(connection, tableName, columnName) {
-  const [rows] = await connection.query(
-    `
-    SELECT COLUMN_NAME
-    FROM INFORMATION_SCHEMA.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE()
-      AND TABLE_NAME = ?
-      AND COLUMN_NAME = ?
-    LIMIT 1
-    `,
-    [tableName, columnName]
-  );
-
-  return rows.length > 0;
-}
-
-async function addColumnIfMissing(connection, tableName, columnName, definition) {
-  if (await columnExists(connection, tableName, columnName)) return;
-
-  try {
-    await connection.query(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition}`);
-  } catch (error) {
-    if (!NO_TABLE_OR_COLUMN.has(error.code)) throw error;
-  }
-}
-
-async function ensurePaymentPurchaseColumns(connection = db) {
-  await addColumnIfMissing(connection, 'payments', 'unit_amount_vnd', 'INT NULL AFTER amount_vnd');
-  await addColumnIfMissing(connection, 'payments', 'period_quantity', 'INT NOT NULL DEFAULT 1 AFTER unit_amount_vnd');
-  await addColumnIfMissing(connection, 'payments', 'period_unit', "ENUM('month','year','lifetime') NOT NULL DEFAULT 'month' AFTER period_quantity");
-  await addColumnIfMissing(connection, 'payments', 'period_months', 'INT NULL AFTER period_unit');
-  await addColumnIfMissing(connection, 'payments', 'billing_cycle', "VARCHAR(20) NULL AFTER period_months");
-  await addColumnIfMissing(connection, 'payments', 'period_started_at', 'DATETIME NULL AFTER paid_at');
-  await addColumnIfMissing(connection, 'payments', 'period_expires_at', 'DATETIME NULL AFTER period_started_at');
-  await addColumnIfMissing(connection, 'payments', 'plan_snapshot_json', 'JSON NULL AFTER period_expires_at');
-}
+const repository = require('./billing.repository');
+const { ensurePaymentPurchaseColumns } = repository;
 
 function normalizePurchaseQuantity(body = {}, plan = {}) {
   const billingCycle = String(plan.billing_cycle || '').toLowerCase();
@@ -109,25 +72,8 @@ function buildPurchaseSummary(plan = {}, quantity = 1) {
 }
 
 async function getClanUsage(clanId, connection = db) {
-  const [peopleRows] = await connection.query(
-    `
-    SELECT COUNT(*) AS current_people
-    FROM people
-    WHERE clan_id = ?
-    `,
-    [clanId]
-  );
-
-    const [accountRows] = await connection.query(
-    `
-    SELECT COUNT(DISTINCT a.id) AS current_accounts
-    FROM accounts a
-    INNER JOIN people p ON p.id = a.person_id
-    WHERE p.clan_id = ?
-      AND a.status = 'active'
-    `,
-    [clanId]
-  );
+  const [peopleRows] = await repository.countPeople(clanId, connection);
+  const [accountRows] = await repository.countAccounts(clanId, connection);
 
   return {
     current_people: Number(peopleRows[0]?.current_people || 0),
@@ -136,28 +82,7 @@ async function getClanUsage(clanId, connection = db) {
 }
 
 async function getClanBillingStatus(clanId, connection = db) {
-  const [rows] = await connection.query(
-    `
-    SELECT 
-      s.id AS subscription_id,
-      s.clan_id,
-      s.status,
-      s.started_at,
-      s.expires_at,
-      p.id AS plan_id,
-      p.code AS plan_code,
-      p.name AS plan_name,
-      p.price_vnd,
-      p.billing_cycle,
-      p.person_limit,
-      p.account_limit
-    FROM subscriptions s
-    JOIN plans p ON p.id = s.plan_id
-    WHERE s.clan_id = ?
-    LIMIT 1
-    `,
-    [clanId]
-  );
+  const [rows] = await repository.findClanSubscription(clanId, connection);
 
   if (!rows.length) {
     return null;
@@ -182,15 +107,7 @@ async function ensureFreeSubscriptionForClan(clanId, connection = db) {
     throw error;
   }
 
-  const [plans] = await connection.query(
-    `
-    SELECT id
-    FROM plans
-    WHERE UPPER(code) = 'FREE'
-      AND is_active = 1
-    LIMIT 1
-    `
-  );
+  const [plans] = await repository.findFreePlan(connection);
 
   if (!plans.length) {
     const error = new Error('Khong tim thay goi Free dang hoat dong');
@@ -198,13 +115,7 @@ async function ensureFreeSubscriptionForClan(clanId, connection = db) {
     throw error;
   }
 
-  await connection.query(
-    `
-    INSERT IGNORE INTO subscriptions (clan_id, plan_id, status, started_at, expires_at, cancelled_at)
-    VALUES (?, ?, 'free', NOW(), NULL, NULL)
-    `,
-    [normalizedClanId, plans[0].id]
-  );
+  await repository.insertFreeSubscription(normalizedClanId, plans[0].id, connection);
 
   return { clan_id: normalizedClanId, plan_id: plans[0].id, status: 'free' };
 }
