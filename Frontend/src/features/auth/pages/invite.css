@@ -170,7 +170,6 @@
 
 .invite-table {
   margin-top: 16px;
-  overflow-wrap: anywhere;
   border-collapse: collapse;
   text-align: left;
   color: var(--text);
@@ -185,6 +184,17 @@
 .invite-table th {
   color: var(--accent);
   font-weight: 800;
+}
+
+/* Chỉ ô email được ngắt giữa từ (địa chỉ dài); tiêu đề cột và ô ngắn giữ nguyên từ. */
+.invite-table th,
+.invite-table td:not(.invite-cell-email) {
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.invite-table td.invite-cell-email {
+  overflow-wrap: anywhere;
 }
 
 .invite-empty { color: var(--text-muted); }

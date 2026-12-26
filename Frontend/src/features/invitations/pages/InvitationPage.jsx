@@ -210,7 +210,7 @@ export default function InvitationPage() {
             <tbody>
               {invitations.map((invite) => (
                 <tr key={invite.id}>
-                  <td data-label={t("common.email")}>{invite.email}</td>
+                  <td className="invite-cell-email" data-label={t("common.email")}>{invite.email}</td>
                   <td data-label={t("invitation.table.generation")}>{invite.generation || "-"}</td>
                   <td data-label={t("invitation.roleLabel")}>{roleLabel(invite.role, t)}</td>
                   <td data-label={t("invitation.table.status")}>{statusLabel(invite.status, t)}</td>
