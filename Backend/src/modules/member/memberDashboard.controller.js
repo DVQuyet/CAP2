@@ -152,7 +152,7 @@ exports.getDashboard = async (req, res) => {
       })),
     ];
 
-    const relations = await getOwnedFamilyRelations(context.person_id);
+    const relations = await getOwnedFamilyRelations(context.person_id, req.user);
 
     return res.json({
       success: true,
