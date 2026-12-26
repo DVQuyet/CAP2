@@ -10,7 +10,7 @@ export default function MemberFundPage() {
     t, campaigns, loading, loadError, loadData, mainLedgerTransactions,
     showPayModal, setShowPayModal, showGeneralForm, setShowGeneralForm,
     selectedCampaign, selectedTransaction, setSelectedTransaction,
-    formData, setFormData, generalData, setGeneralData, submitting, successMsg,
+    formData, setFormData, generalData, setGeneralData, submitting, uploading, successMsg,
     openPayModal, handleUploadBill, handleSubmit, handleGeneralSubmit
   } = useMemberFund();
 
@@ -37,7 +37,7 @@ export default function MemberFundPage() {
       {showPayModal && selectedCampaign && (
         <MemberPayModal
           t={t} setShowPayModal={setShowPayModal} selectedCampaign={selectedCampaign} successMsg={successMsg}
-          formData={formData} setFormData={setFormData} submitting={submitting}
+          formData={formData} setFormData={setFormData} submitting={submitting} uploading={uploading}
           handleUploadBill={handleUploadBill} handleSubmit={handleSubmit}
         />
       )}

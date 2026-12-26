@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { uploadImage } from "../../../api/mediaUpload";
 import { apiRequest } from "../../../services/api";
 import { todayIsoDate } from "../../../shared/utils/dateFormat";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
@@ -18,7 +19,7 @@ async function fetchMemberFund() {
 
 function createMemberFundActions({
   t, loadData, selectedCampaign, setSelectedCampaign, formData, setFormData, generalData,
-  setShowPayModal, setShowGeneralForm, setSubmitting, setSuccessMsg
+  setShowPayModal, setShowGeneralForm, setSubmitting, setSuccessMsg, setUploading
 }) {
   const openPayModal = async (campaign) => {
     try {
@@ -38,20 +39,16 @@ function createMemberFundActions({
 
   const handleUploadBill = async (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // chọn lại đúng tệp vừa lỗi vẫn nhận
     if (!file) return;
-    const uploadFormData = new FormData();
-    uploadFormData.append("image", file);
-    uploadFormData.append("usage_type", "other");
-
+    setUploading(true);
     try {
-      const res = await apiRequest("/api/upload", {
-        method: "POST",
-        body: uploadFormData,
-        headers: {}
-      });
-      setFormData(prev => ({ ...prev, evidence_media_id: res.mediaId }));
+      const { mediaId } = await uploadImage(file, { usageType: "other" });
+      setFormData(prev => ({ ...prev, evidence_media_id: mediaId }));
     } catch (error) {
-      notify(t("fund.member.messages.uploadBillError"));
+      notify(friendlyErrorMessage(error, t));
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -131,16 +128,17 @@ export default function useMemberFund() {
 
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const actions = createMemberFundActions({
     t, loadData, selectedCampaign, setSelectedCampaign, formData, setFormData, generalData,
-    setShowPayModal, setShowGeneralForm, setSubmitting, setSuccessMsg
+    setShowPayModal, setShowGeneralForm, setSubmitting, setSuccessMsg, setUploading
   });
 
   return {
     t, campaigns, loading, loadError, loadData, mainLedgerTransactions,
     showPayModal, setShowPayModal, showGeneralForm, setShowGeneralForm,
     selectedCampaign, selectedTransaction, setSelectedTransaction,
-    formData, setFormData, generalData, setGeneralData, submitting, successMsg, ...actions
+    formData, setFormData, generalData, setGeneralData, submitting, uploading, successMsg, ...actions
   };
 }

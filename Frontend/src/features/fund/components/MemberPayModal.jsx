@@ -32,7 +32,7 @@ function PayInstructions({ t, formData, selectedCampaign }) {
   );
 }
 
-function PayForm({ t, formData, setFormData, submitting, handleUploadBill, handleSubmit }) {
+function PayForm({ t, formData, setFormData, submitting, uploading, handleUploadBill, handleSubmit }) {
   return (
     <form onSubmit={handleSubmit} className="premium-form">
       <h4>{t("fund.member.form.reportTitle")}</h4>
@@ -42,10 +42,10 @@ function PayForm({ t, formData, setFormData, submitting, handleUploadBill, handl
         <div className="form-group">
           <label>{t("fund.member.form.billImage")}</label>
           <div className="upload-box-v2">
-            <input type="file" onChange={handleUploadBill} id="bill-upload" hidden />
+            <input type="file" accept="image/*" onChange={handleUploadBill} id="bill-upload" disabled={uploading} hidden />
             <label htmlFor="bill-upload" className="upload-label-v3">
               <span className="material-symbols-outlined">image</span>
-              {formData.evidence_media_id ? t("fund.member.form.billAttached") : t("fund.member.form.uploadBill")}
+              {uploading ? t("common.uploading") : formData.evidence_media_id ? t("fund.member.form.billAttached") : t("fund.member.form.uploadBill")}
             </label>
           </div>
         </div>
@@ -53,7 +53,7 @@ function PayForm({ t, formData, setFormData, submitting, handleUploadBill, handl
 
       <div className="form-group"><label>{t("fund.modal.approval.note")}</label><textarea aria-label={t("fund.modal.approval.note")} value={formData.note} onChange={e => setFormData({ ...formData, note: e.target.value })} placeholder={t("fund.member.form.notePlaceholder")}></textarea></div>
 
-      <button type="submit" className="btn-premium btn-green" style={{ width: '100%', marginTop: '1rem' }} disabled={submitting || (formData.method === paymentMethods.transfer && !formData.evidence_media_id)}>
+      <button type="submit" className="btn-premium btn-green" style={{ width: '100%', marginTop: '1rem' }} disabled={submitting || uploading || (formData.method === paymentMethods.transfer && !formData.evidence_media_id)}>
         {t("fund.member.actions.sendReport")}
       </button>
     </form>
@@ -62,7 +62,7 @@ function PayForm({ t, formData, setFormData, submitting, handleUploadBill, handl
 
 export default function MemberPayModal({
   t, setShowPayModal, selectedCampaign, successMsg, formData, setFormData,
-  submitting, handleUploadBill, handleSubmit
+  submitting, uploading, handleUploadBill, handleSubmit
 }) {
   return (
     <div className="fund-modal-v2" onClick={() => setShowPayModal(false)}>
@@ -96,7 +96,7 @@ export default function MemberPayModal({
                 <PayInstructions t={t} formData={formData} selectedCampaign={selectedCampaign} />
 
                 <PayForm
-                  t={t} formData={formData} setFormData={setFormData} submitting={submitting}
+                  t={t} formData={formData} setFormData={setFormData} submitting={submitting} uploading={uploading}
                   handleUploadBill={handleUploadBill} handleSubmit={handleSubmit}
                 />
               </div>

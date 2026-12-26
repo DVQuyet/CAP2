@@ -74,7 +74,7 @@ function CampaignFields({ t, formData, setFormData }) {
   );
 }
 
-function CampaignPaymentFields({ t, formData, setFormData, handleQRUpload }) {
+function CampaignPaymentFields({ t, formData, setFormData, handleQRUpload, uploading }) {
   return (
     <>
       <h4 className="sub-title-v3">{t("fund.modal.form.paymentInfo")}</h4>
@@ -118,11 +118,11 @@ function CampaignPaymentFields({ t, formData, setFormData, handleQRUpload }) {
           <label>{t("fund.modal.form.qrCode")}</label>
 
           <div className="upload-box-v2">
-            <input type="file" hidden id="qr-upload" onChange={handleQRUpload} />
+            <input type="file" accept="image/*" hidden id="qr-upload" disabled={uploading} onChange={handleQRUpload} />
 
             <label htmlFor="qr-upload" className="upload-label-v3">
               <span className="material-symbols-outlined">qr_code_2</span>
-              {formData.qr_code_media_id ? t("common.uploaded") : t("common.selectImage")}
+              {uploading ? t("common.uploading") : formData.qr_code_media_id ? t("common.uploaded") : t("common.selectImage")}
             </label>
           </div>
         </div>
@@ -150,7 +150,7 @@ function CampaignPaymentFields({ t, formData, setFormData, handleQRUpload }) {
 
 export default function CreateCampaignModal({
   t, formData, setFormData, handleQRUpload,
-  setShowCampaignModal, handleCreateCampaign, submitting
+  setShowCampaignModal, handleCreateCampaign, submitting, uploading
 }) {
   return (
     <div className="fund-modal-v2" onClick={() => setShowCampaignModal(false)}>
@@ -176,6 +176,7 @@ export default function CreateCampaignModal({
               formData={formData}
               setFormData={setFormData}
               handleQRUpload={handleQRUpload}
+              uploading={uploading}
             />
           </form>
         </div>
@@ -183,7 +184,7 @@ export default function CreateCampaignModal({
           <button type="button" onClick={() => setShowCampaignModal(false)} className="btn-premium btn-outline">
             {t("common.cancel")}
           </button>
-          <button type="submit" form="fund-create-campaign" className="btn-premium btn-green" disabled={submitting}>
+          <button type="submit" form="fund-create-campaign" className="btn-premium btn-green" disabled={submitting || uploading}>
             {t("fund.actions.newCampaign")}
           </button>
         </div>
