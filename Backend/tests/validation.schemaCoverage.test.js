@@ -20,13 +20,9 @@ const EXEMPT = [
     'POST /api/calendar/reminders/run', 'POST /api/auth/register-clan',
     'DELETE /api/manager/members-archive', 'PATCH /api/member/notifications/read-all',
     'POST /api/manager/fund/import', // chỉ nhận file, không đọc trường chữ nào
-    // Chưa có schema: cây gia phả.
-    'PATCH /api/clans/:clanId/family-tree/layout', 'PATCH /api/people/layout', 'PATCH /api/people/:id/position', 'DELETE /api/people/:id',
-    'PATCH /api/manager/clans/:clanId/family-tree/layout', 'PATCH /api/manager/people/layout',
-    'PATCH /api/manager/people/:id/position', 'DELETE /api/manager/people/:id',
 ];
-// Chưa có schema: khu admin (trừ nội dung trang chủ), trợ lý AI, ghi âm.
-const EXEMPT_PREFIX = /^\w+ \/api\/(admin\/(?!landing)|chatbot\/|voice\/)/;
+// Chưa có schema: trợ lý AI, ghi âm.
+const EXEMPT_PREFIX = /^\w+ \/api\/(chatbot\/|voice\/)/;
 
 test('route ghi mới không có schema thì test này đỏ', () => {
     const missing = routes

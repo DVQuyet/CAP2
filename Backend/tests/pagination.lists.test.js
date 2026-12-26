@@ -101,8 +101,8 @@ test('getAssignedEvents không gửi limit/before_id thì không LIMIT và khôn
     assert.strictEqual(res.body.has_more, undefined);
     assert.doesNotMatch(mock.find(/FROM events e/)[0].sql, /LIMIT/);
 });
-
-test('getAssignedEvents phân trang keyset và trả has_more/next_before_id', async () => {
+test('getAssignedEvents phân trang keyset và trả has_more/next_before_id', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-14T18:30Z') });
     const mock = memberEventsMock([{ id: 11 }, { id: 12 }, { id: 13 }]);
     const res = mockRes();
     await member.getAssignedEvents({ user: { id: 5 }, query: { limit: '2', before_id: '10' } }, res);
@@ -111,5 +111,5 @@ test('getAssignedEvents phân trang keyset và trả has_more/next_before_id', a
     assert.strictEqual(res.body.next_before_id, 12);
     const query = mock.find(/FROM events e/)[0];
     assert.match(query.sql, /\(COALESCE\(e\.start_date, e\.event_date\), e\.id\) > \(SELECT/);
-    assert.deepStrictEqual(query.params, [5, 5, 7, 10, 3]);
+    assert.deepStrictEqual(query.params, ['2026-10-15', '2026-10-15', '2026-10-15', 5, 5, 7, 10, 3]);
 });

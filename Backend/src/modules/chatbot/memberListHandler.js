@@ -5,6 +5,7 @@ const { dateParts, birthYearOf } = require('./chatbotFormat');
 const { toNFC } = require('./text/vietnameseText');
 const { MAX_NAMES, label, listText } = require('./peopleListText');
 const { handleHometownList, describeByPlace } = require('./hometownHandler');
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 
 const ADULT_AGE = 18;
 
@@ -80,7 +81,7 @@ async function handleMemberList(ctx) {
     const { clanId, parsed } = ctx;
     if (parsed.entities.kind === 'hometown') return handleHometownList(ctx); // quê quán: đọc thêm một cột ngoài đồ thị
     const graph = await relationshipEngine.loadClanGraph(clanId);
-    return reply(parsed, describeMemberList(graph, parsed.entities, new Date().getFullYear()));
+    return reply(parsed, describeMemberList(graph, parsed.entities, vietnamParts().year));
 }
 
 function reply(parsed, result) {

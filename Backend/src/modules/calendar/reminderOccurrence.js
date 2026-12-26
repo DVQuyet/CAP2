@@ -6,7 +6,7 @@ const { toIsoDate } = require('./lunarConversion');
 // Hai ngày giỗ âm liền nhau cách ít nhất 354 ngày; nhắc sớm hơn mức này thì khoảng nhắc hai năm chồng lên nhau.
 const MAX_YEARLY_REMINDER_DAYS = 352;
 
-const addDays = (iso, days) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+const { addDays } = require('../../shared/utils/isoCalendar');
 
 // autoDates: ngày giỗ/sinh nhật tự tính của đúng người + loại (nếu có), được ưu tiên như khi hiện trên lịch.
 function nextOccurrence(event, today, autoDates = []) {

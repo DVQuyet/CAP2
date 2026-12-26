@@ -5,6 +5,7 @@ const assert = require('assert');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const relationshipEngine = require('../src/modules/chatbot/relationshipEngine');
 const memberSearch = require('../src/modules/chatbot/memberSearchService');
+const chatbot = require('../src/modules/chatbot/chatbotController');
 const me = require('../src/modules/me/me.controller');
 
 // Ông Hòa (3) có vợ cả Lan (6) và vợ lẽ Cúc (7); quan hệ vợ lẽ đặt "chỉ quản lý được xem".
@@ -41,6 +42,28 @@ test('người chỉ có quan hệ ẩn không được tìm thấy qua trợ l�
     assert.strictEqual(member.status, 'not_found');
     const manager = await relationshipEngine.runWithViewer({ canSeeSensitive: true }, () => memberSearch.resolvePerson({ clanId: 13, names: ['Lê Thị Cúc'] }));
     assert.strictEqual(manager.status, 'resolved');
+});
+
+// Bảng hồ sơ trên cây gọi GET /relationship/:id để hiện "Bạn gọi người này là": không được lộ quan hệ đã ẩn.
+test('/relationship/:id: quan hệ chỉ quản lý được xem trả 404 với thành viên thường, quản lý thì thấy', async () => {
+    createMockDb(async (sql) => {
+        if (/FROM accounts a JOIN people p/.test(sql)) return [[{ id: 3 }]];
+        if (/FROM people p LEFT JOIN accounts a/.test(sql)) return [people];
+        if (/^SELECT \* FROM families WHERE clan_id/.test(sql)) return [families];
+        return [[]];
+    });
+    relationshipEngine.clearClanCache(13);
+    const ask = async (role, targetId) => {
+        const res = mockRes();
+        const user = { id: 9, role_name: role, role_id: role === 'manager' ? 2 : 3, person_id: 3, clan_id: 13 };
+        await chatbot.getRelationshipById({ user, params: { id: String(targetId) }, query: { clanId: '13' } }, res);
+        return res;
+    };
+    const hidden = await ask('member', 7);
+    assert.strictEqual(hidden.statusCode, 404);
+    assert.doesNotMatch(JSON.stringify(hidden.body), /Cúc|vợ/);
+    assert.match((await ask('member', 6)).body.relationship.relationshipLabel, /vợ/);
+    assert.match((await ask('manager', 7)).body.relationship.relationshipLabel, /vợ/);
 });
 
 // ---- Chọn "bạn là ai" trong khung chat ----

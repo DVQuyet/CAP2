@@ -48,9 +48,18 @@ async function updatedPerson(personId) {
 
 async function accountForPerson(personId) {
     const [[account]] = await db.query(
-        'SELECT id, role_id FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
+        'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
     );
     return account;
+}
+
+async function hasRelations(personId, connection = db) {
+    const [rows] = await connection.query(
+        `(SELECT 1 AS related FROM families WHERE father_id = ? OR mother_id = ? LIMIT 1)
+         UNION ALL (SELECT 1 FROM children WHERE person_id = ? LIMIT 1)`,
+        [personId, personId, personId]
+    );
+    return rows.length > 0;
 }
 
 async function emailTaken(email) {
@@ -80,7 +89,7 @@ function updateEmail(connection, personId, email) {
     return connection.query('UPDATE people SET email = ? WHERE id = ?', [email, personId]);
 }
 
-// Giữ nguyên toàn bộ hồ sơ để có thể phục hồi từ kho lưu trữ.
+// Giữ nguyên toàn bộ hồ sơ người để có thể phục hồi từ kho lưu trữ.
 async function archivePerson(personId) {
     const [personRows] = await db.query(
         'SELECT * FROM people WHERE id = ? LIMIT 1',
@@ -89,16 +98,11 @@ async function archivePerson(personId) {
     return personRows[0];
 }
 
-async function saveArchive(person, personId, archivedBy) {
+async function saveArchive(person, personId, account, archivedBy) {
     const clanId = person.clan_id || null;
-    const [accountRows] = await db.query(
-        'SELECT * FROM accounts WHERE person_id = ? LIMIT 1',
-        [personId]
-    );
-
-    const account = accountRows[0] || null;
     const targetAccountId = account ? account.id : -personId;
-    const accountJson = account ? JSON.stringify(account) : '{}';
+    // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts (phục hồi không cần tới).
+    const accountJson = JSON.stringify(account ? { email: account.email } : {});
     const reason = 'Tự động lưu trữ khi xóa khỏi sơ đồ cây gia phả';
 
     await db.query(
@@ -123,6 +127,6 @@ async function saveArchive(person, personId, archivedBy) {
 }
 
 module.exports = {
-    forEdit, insert, update, updatedPerson, accountForPerson, emailTaken,
+    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };

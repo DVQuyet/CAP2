@@ -1,4 +1,8 @@
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
+const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const service = require('./adminContent.service');
+const { AdminInputError } = require('./adminTransaction');
 
 /** Quản lý Thành viên (People + Accounts) */
 exports.getMembers = async (req, res) => {
@@ -15,9 +19,12 @@ exports.updateMember = async (req, res) => {
   const personId = Number(req.params.id);
   const data = req.body;
   try {
-    await service.updateMember(personId, data);
+    const clanIds = await service.updateMember(personId, data);
+    clanIds.forEach((clanId) => emitTreeUpdated(req, clanId, { action: 'person_updated', person_id: personId }));
     return res.json({ success: true, message: "Đã cập nhật thông tin thành viên" });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateMember:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật thành viên" });
   }
@@ -35,6 +42,8 @@ exports.deleteMember = async (req, res) => {
       reason: "Admin chuyển thành viên vào kho lưu trữ từ màn hình quản lý phả hệ",
     });
     if (!archived.ok) return res.status(archived.status).json({ success: false, message: archived.message });
+    refreshAccountSession(req, archived.account_id);
+    if (archived.clan_id) emitTreeUpdated(req, archived.clan_id, { action: 'person_deleted', person_id: personId });
     return res.json({
       success: true,
       archived: true,
@@ -65,6 +74,8 @@ exports.createEvent = async (req, res) => {
     const result = await service.createEvent(clan_id, title, event_date, description);
     return res.status(201).json({ success: true, message: "Đã tạo sự kiện", event_id: result.insertId });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("createEvent:", e);
     return res.status(500).json({ success: false, message: "Lỗi tạo sự kiện" });
   }
@@ -72,11 +83,12 @@ exports.createEvent = async (req, res) => {
 
 exports.updateEvent = async (req, res) => {
   const eventId = Number(req.params.id);
-  const { title, event_date, description } = req.body;
   try {
-    await service.updateEvent(eventId, title, event_date, description);
+    await service.updateEvent(eventId, req.body);
     return res.json({ success: true, message: "Đã cập nhật sự kiện" });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateEvent:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật sự kiện" });
   }
@@ -88,6 +100,7 @@ exports.deleteEvent = async (req, res) => {
     await service.deleteEvent(eventId);
     return res.json({ success: true, message: "Đã xóa sự kiện" });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
     console.error("deleteEvent:", e);
     return res.status(500).json({ success: false, message: "Lỗi xóa sự kiện" });
   }
@@ -110,6 +123,7 @@ exports.deleteGalleryItem = async (req, res) => {
     await service.deleteGalleryItem(postId);
     return res.json({ success: true, message: "Đã xóa ảnh" });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
     console.error("deleteGalleryItem:", e);
     return res.status(500).json({ success: false, message: "Lỗi xóa ảnh" });
   }

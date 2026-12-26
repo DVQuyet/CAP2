@@ -73,7 +73,7 @@ async function savePositions(connection, nodes, user, clanId, strict) {
             if (strict) reject(404, 'Khong xac dinh duoc dong ho cua manager');
             continue;
         }
-        if (manager && Number(person.clan_id) !== Number(clanId)) {
+        if (clanId != null && Number(person.clan_id) !== Number(clanId)) {
             if (strict) reject(403, 'Chi duoc thao tac voi nguoi trong cung dong ho');
             continue;
         }

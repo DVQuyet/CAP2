@@ -6,12 +6,11 @@
 const TRIGGER_PATTERN = /(^|\s)(nhắc\s+(tôi|mình|em|giúp)|nhac\s+(toi|minh|em|giup)|thêm\s+(sự kiện|lịch|lời nhắc|nhắc)|them\s+(su kien|lich|loi nhac|nhac)|tạo\s+(sự kiện|lịch|lời nhắc|nhắc)|tao\s+(su kien|lich|loi nhac|nhac)|đặt\s+lịch|dat\s+lich|lên\s+lịch|len\s+lich|ghi\s+nhớ\s+ngày|ghi\s+nho\s+ngay|hẹn(?=\s+(?:họp|gặp|lịch))|hen(?=\s+(?:hop|gap|lich))|nhắc(?=\s+(?:giỗ|sinh\s+nhật))|nhac(?=\s+(?:gio|sinh\s+nhat)))(\s|$)/i;
 
 const pad2 = (value) => String(value).padStart(2, '0');
-const isoOf = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-
+const { vietnamToday: isoOf } = require('../../shared/utils/vietnamDate');
+const { addDays, weekday: dayOfWeek } = require('../../shared/utils/isoCalendar');
 const isValidSolar = (year, month, day) => {
-    const date = new Date(year, month - 1, day);
-    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
 function detectType(text) {
@@ -34,7 +33,7 @@ const WEEKDAY_PATTERNS = [
 ];
 const NEXT_WEEK_PATTERN = /(?:tuần\s+sau|tuần\s+tới|tuan\s+sau|tuan\s+toi)(?=\s|$|[,.;!?])/i;
 
-function extractWeekday(text, now) {
+function extractWeekday(text, today) {
     for (const [pattern, weekday] of WEEKDAY_PATTERNS) {
         const match = text.match(pattern);
         if (!match) continue;
@@ -44,13 +43,13 @@ function extractWeekday(text, now) {
         if (nextWeek) {
             // Tuần sau tính từ thứ hai của tuần kế tiếp (thứ hai = 0 ... chủ nhật = 6).
             consumed.push(nextWeek[0]);
-            const sinceMonday = (now.getDay() + 6) % 7;
-            target = addDays(now, 7 - sinceMonday + ((weekday + 6) % 7));
+            const sinceMonday = (dayOfWeek(today) + 6) % 7;
+            target = addDays(today, 7 - sinceMonday + ((weekday + 6) % 7));
         } else {
             // Lần sắp tới của thứ đó, không tính hôm nay.
-            target = addDays(now, ((weekday - now.getDay() + 7) % 7) || 7);
+            target = addDays(today, ((weekday - dayOfWeek(today) + 7) % 7) || 7);
         }
-        return { isoDate: isoOf(target), lunar: false, consumed };
+        return { isoDate: target, lunar: false, consumed };
     }
     return null;
 }
@@ -61,7 +60,8 @@ function extractDate(text, now, lunarToSolar) {
     const lunar = /(âm\s*lịch|am\s*lich|\bâm\b|\bam\b|ÂL\b)/i.test(text);
     if (lunar) consumed.push(text.match(/(âm\s*lịch|am\s*lich|\bâm\b|\bam\b|ÂL\b)/i)[0]);
 
-    const weekday = extractWeekday(text, now);
+    const today = isoOf(now);
+    const weekday = extractWeekday(text, today);
     if (weekday) return weekday;
 
     // Câu giỗ/sinh nhật có thể chứa tên người ("giỗ Đinh Thị Mai"): chỉ nhận "ngày mai", không nhận "mai" đứng một mình.
@@ -76,7 +76,7 @@ function extractDate(text, now, lunarToSolar) {
         const match = text.match(pattern);
         if (match) {
             consumed.push(match[0]);
-            return { isoDate: isoOf(addDays(now, days)), lunar: false, consumed };
+            return { isoDate: addDays(today, days), lunar: false, consumed };
         }
     }
 
@@ -99,11 +99,11 @@ function extractDate(text, now, lunarToSolar) {
     }
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
 
-    const today = isoOf(now);
+    const thisYear = Number(today.slice(0, 4));
     if (lunar) {
         if (day > 30) return null;
         // Năm chưa ghi: lấy lần gần nhất sắp tới (năm âm hiện tại hoặc năm sau).
-        const years = year ? [year] : [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
+        const years = year ? [year] : [thisYear - 1, thisYear, thisYear + 1];
         for (const lunarYear of years) {
             const iso = lunarToSolar(day, month, lunarYear);
             if (iso && (year || iso >= today)) {
@@ -112,7 +112,7 @@ function extractDate(text, now, lunarToSolar) {
         }
         return null;
     }
-    const candidateYear = year || now.getFullYear();
+    const candidateYear = year || thisYear;
     if (!isValidSolar(candidateYear, month, day)) return null;
     let iso = `${candidateYear}-${pad2(month)}-${pad2(day)}`;
     if (!year && iso < today && isValidSolar(candidateYear + 1, month, day)) iso = `${candidateYear + 1}-${pad2(month)}-${pad2(day)}`;

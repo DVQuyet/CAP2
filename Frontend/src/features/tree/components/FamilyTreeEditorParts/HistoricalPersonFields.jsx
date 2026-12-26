@@ -1,6 +1,7 @@
 import DateInput from "../../../../shared/components/DateInput";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import LunarDateHint from "./LunarDateHint";
+import BirthYearHint from "./BirthYearHint";
 import {
   DATE_PRECISION_OPTIONS,
   SOURCE_TYPE_OPTIONS,
@@ -72,6 +73,7 @@ function DateWithPrecision({ prefix, form, setField, disabled, label, lunarHintL
       ) : null}
       {precision === "approximate" ? <small className="fte-fieldHint">{t("tree.historical.approximateHint")}</small> : null}
       {solarIso ? <LunarDateHint value={solarIso} label={lunarHintLabel} /> : null}
+      {prefix === "birth" ? <BirthYearHint form={form} /> : null}
     </div>
   );
 }

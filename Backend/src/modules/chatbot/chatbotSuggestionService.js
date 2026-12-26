@@ -42,16 +42,15 @@ function loadPersonalizedSuggestions(graph, currentMemberId) {
 }
 
 const PROACTIVE_WINDOW_DAYS = 14;
-const pad2 = (value) => String(value).padStart(2, '0');
-const isoOf = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
+const { addDays, daysBetween } = require('../../shared/utils/isoCalendar');
 
 // Gợi ý chủ động: giỗ/sinh nhật gần nhất trong 14 ngày tới. Dùng lại buildYearlyPersonEvents của lịch (không tự tính âm lịch).
 // Câu gợi ý là một lệnh nhắc lịch; khi gửi đi sẽ đi qua eventCommandService, chỉ tạo bản nháp, không tự lưu.
 async function loadUpcomingEventSuggestion(clanId, graph, now = new Date()) {
     const { buildYearlyPersonEvents } = require('../calendar/calendar.controller');
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + PROACTIVE_WINDOW_DAYS);
-    const items = await buildYearlyPersonEvents({ clanId, from: isoOf(today), to: isoOf(end) });
+    const today = vietnamToday(now);
+    const items = await buildYearlyPersonEvents({ clanId, from: today, to: addDays(today, PROACTIVE_WINDOW_DAYS) });
     const next = (items || [])
         .filter((item) => item && (item.type === 'death_anniversary' || item.type === 'birthday') && item.date)
         .filter((item) => graph.people.has(Number(item.person_id)))
@@ -60,8 +59,8 @@ async function loadUpcomingEventSuggestion(clanId, graph, now = new Date()) {
 
     const name = String(next.title || '').replace(/^(Ngày giỗ|Sinh nhật)\s+/i, '').trim();
     if (!name) return null;
-    const [y, m, d] = String(next.date).split('-').map(Number);
-    const daysLeft = Math.round((new Date(y, m - 1, d) - today) / 86400000);
+    const [, m, d] = String(next.date).split('-').map(Number);
+    const daysLeft = daysBetween(today, next.date);
     const hint = `còn ${daysLeft} ngày`;
     if (next.type === 'death_anniversary') {
         const lunar = String(next.anniversary_lunar_date || '').match(/^(\d{1,2})\/(\d{1,2})\//);

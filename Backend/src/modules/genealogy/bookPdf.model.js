@@ -1,7 +1,7 @@
 // Sổ gia phả (PDF): phần dựng nội dung thuần, không đụng DB/pdfkit để kiểm thử.
 // Cùng quy tắc trình bày với Frontend/src/features/genealogy-book/bookModel.js (gom đời, ghép vợ/chồng, cha mẹ, con).
 // Dữ liệu đầu vào phải là dữ liệu ĐÃ lọc theo quyền xem của người gọi (xem bookPdf.controller.js).
-
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 const MAX_GENERATION = 999;
 const collator = new Intl.Collator('vi');
 
@@ -184,7 +184,7 @@ const buildBookModel = ({ clanName, people = [], families = [], children = [] } 
     return {
         labels,
         clanName: clanName || labels.defaultClan,
-        generatedOn: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`,
+        generatedOn: vietnamToday(now).split('-').reverse().join('/'),
         generations,
         stats: {
             people: entries.length,
