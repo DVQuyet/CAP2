@@ -102,7 +102,11 @@ async function createPlan(body) {
   const payload = normalizePlanPayload(body || {});
 
   const [result] = await repository.insertPlan(payload);
-  const [rows] = await repository.findPlanById(result.insertId);
+  // Đã thêm xong: đọc lại lỗi mà báo thất bại thì admin gửi lại và nhận "Mã gói đã tồn tại".
+  const [rows] = await repository.findPlanById(result.insertId).catch((error) => {
+    console.error('createPlan read back error:', error);
+    return [[]];
+  });
 
   return { status: 201, body: {
     success: true,

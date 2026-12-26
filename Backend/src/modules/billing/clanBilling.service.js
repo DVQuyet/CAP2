@@ -210,7 +210,11 @@ async function manualUpgradeClan(connection, user, params, input, getContentType
 
   await connection.commit();
 
-  const billing = await getClanBillingStatus(clanId);
+  // Đã ghi xong: đọc lại lỗi mà báo thất bại thì admin bấm lại và ghi lần hai.
+  const billing = await getClanBillingStatus(clanId).catch((error) => {
+    console.error('manualUpgradeClan read back error:', error);
+    return null;
+  });
 
   return { body: {
     success: true,

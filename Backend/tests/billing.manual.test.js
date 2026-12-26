@@ -75,3 +75,27 @@ test('quản lý không xem được gói và lịch sử thanh toán của họ
     }
     assert.equal(mock.find(/FROM subscriptions|FROM payments|UPDATE payments/).length, 0);
 });
+
+test('đọc lại gói lỗi sau khi đã commit không biến nâng cấp thành thất bại', async (t) => {
+    const { mock, release, log } = setup(t, /FROM subscriptions/);
+    const res = await upgrade();
+    assert.equal(mock.find(/^COMMIT/).length, 1);
+    assert.equal(mock.find(/^ROLLBACK/).length, 0);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true, message: 'Đã nâng cấp gói thủ công.', billing: null });
+    assert.equal(release.mock.callCount(), 1);
+    assert.equal(log.mock.callCount(), 1);
+});
+
+test('đọc lại gói vừa thêm bị lỗi vẫn báo thêm thành công', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    createMockDb((sql) => {
+        if (/FROM plans/.test(sql)) throw new Error('database unavailable');
+        return [{ insertId: 9, affectedRows: 1 }];
+    });
+    const res = mockRes();
+    await billing.createPlan({ body: { code: 'PRO', name: 'Pro', price_vnd: 100000, person_limit: 100, account_limit: 10 } }, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.plan.id, 9);
+    assert.equal(res.body.plan.code, 'PRO');
+});
