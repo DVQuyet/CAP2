@@ -4,12 +4,10 @@ const relationshipEngine = require('./relationshipEngine');
 const { formatDateVN, dateParts, isoDate } = require('./chatbotFormat');
 const { daysUntil } = require('./anniversaryDates');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 
 const calendar = () => require('../calendar/calendar.controller');
 const pad = (value) => String(value).padStart(2, '0');
-
-// "Hôm nay" theo giờ Việt Nam, kể cả khi máy chủ chạy giờ UTC.
-const vietnamToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
 const addDays = (iso, days) => {
     const [year, month, day] = iso.split('-').map(Number);

@@ -3,6 +3,7 @@
 // liên hệ hiện có của người trong họ (bắt được địa chỉ, vốn không có mẫu chung).
 const db = require('../../config/db');
 const { CONTACT_FIELDS, canSeeAllContacts } = require('../genealogy/contactPrivacy');
+const { oncePerRequest } = require('./requestMemo');
 
 const HIDDEN = '[đã ẩn thông tin liên hệ]';
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
@@ -17,7 +18,7 @@ function escapeRegExp(value) {
 // (không che dù khớp mẫu chung email/SĐT).
 async function loadClanContactPattern(clanId, exceptPersonId = null) {
     if (!clanId) return null;
-    const [people] = await db.query('SELECT id, phone, email, address FROM people WHERE clan_id = ?', [clanId]);
+    const [people] = await oncePerRequest(`contacts:${Number(clanId)}`, () => db.query('SELECT id, phone, email, address FROM people WHERE clan_id = ?', [clanId]));
     const valuesOf = (rows) => rows.flatMap((person) => CONTACT_FIELDS.map((field) => String(person[field] ?? '').trim()));
     const own = people.filter((person) => Number(person.id) === Number(exceptPersonId));
     const keep = new Set(valuesOf(own).filter(Boolean));

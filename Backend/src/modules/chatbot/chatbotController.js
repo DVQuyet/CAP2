@@ -165,6 +165,7 @@ const { resolvePendingClarification, persistPendingFromPayload, settleTurnPayloa
 const { ambiguityResponse, askKinOrderClarification, narrowedResponse } = createClarificationResponses({ storeTurnAnswer });
 const { chatbotHistoryScope } = require('./chatbotHistoryScope');
 const { redactForStorage } = require('./contactText');
+const { runWithRequestMemo } = require('./requestMemo');
 const {
     canAccessRelationship,
     filterEvidenceByPermission,
@@ -1895,10 +1896,9 @@ async function applyPermissionFilterToResponse(responsePayload, { clanId, viewer
 }
 
 // Mọi tra cứu trong một yêu cầu dùng đồ thị theo quyền của người hỏi (quan hệ nhạy cảm chỉ quản lý thấy).
-const withViewer = (handler) => (req, res) => relationshipEngine.runWithViewer(
-    { canSeeSensitive: canSeeSensitiveRelations(req.user) },
-    () => handler(req, res)
-);
+const withViewer = (handler) => (req, res) => runWithRequestMemo(() => relationshipEngine.runWithViewer(
+    { canSeeSensitive: canSeeSensitiveRelations(req.user) }, () => handler(req, res)
+));
 
 // Giữ thứ bậc sinh trong câu ("chú út", "thím ba") suốt yêu cầu để lọc đúng người (kinshipBirthOrder).
 const withKinOrder = (handler) => (req, res) => runWithKinOrder(

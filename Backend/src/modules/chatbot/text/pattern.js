@@ -17,7 +17,12 @@
 const { toNFC, stripTone, stripAll, sentenceMode, hasTone } = require('./vietnameseText');
 const { getGroup } = require('./lexicon/groups');
 
-const LETTER = '[\\p{L}\\p{M}\\p{N}]';
+// Chữ, dấu và số, viết bằng khoảng mã thay cho [\p{L}\p{M}\p{N}]: lớp \p có hơn 700 khoảng, lặp 4 lần ở mỗi \b, làm
+// khoảng 1.700 biểu thức tốn vài giây lúc nạp và ở câu hỏi đầu tiên. Đúng từng ký tự với chữ Latinh, chữ toàn khổ
+// (accentMatch.js), dấu câu và emoji; các hệ chữ khác (Hán, Nôm...) lấy trọn khối. Test: chatbot.text.pattern.test.js.
+const LETTER = '[0-9A-Za-z\\u{aa}\\u{b2}\\u{b3}\\u{b5}\\u{b9}\\u{ba}\\u{bc}-\\u{be}\\u{c0}-\\u{d6}\\u{d8}-\\u{f6}\\u{f8}-\\u{2c1}\\u{300}-\\u{374}'
+    + '\\u{376}-\\u{1fff}\\u{2c00}-\\u{2dff}\\u{3005}-\\u{3007}\\u{3040}-\\u{d7ff}\\u{f900}-\\u{fdff}'
+    + '\\u{ff10}-\\u{ff19}\\u{ff21}-\\u{ff3a}\\u{ff41}-\\u{ff5a}\\u{1d400}-\\u{1d7ff}\\u{20000}-\\u{323af}]';
 const WORD_BOUNDARY = `(?:(?<!${LETTER})(?=${LETTER})|(?<=${LETTER})(?!${LETTER}))`;
 // Thứ tự quan trọng: chuỗi thoát, nhìn trước/sau, tên nhóm bắt, lượng từ, chỗ chèn nhóm từ, từ, dấu cách, ký tự khác.
 const PIECE = /\\[pP]\{[^}]*\}|\\k<[^>]*>|\\.|\(\?<?[=!]|\(\?<[^>]*>|\{\d+(?:,\d*)?\}|\{[\p{L}_]+(?::[\p{L}_]+)?\}|[\p{L}\p{M}]+| +|[\s\S]/gu;
@@ -101,4 +106,4 @@ function pattern(source) {
     return { ...regex, match };
 }
 
-module.exports = { pattern };
+module.exports = { pattern, LETTER };

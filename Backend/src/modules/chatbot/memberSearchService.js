@@ -157,7 +157,12 @@ function findPersonByName(query, persons = []) {
     return rows;
 }
 
-async function searchPeopleByName({ clanId, name, limit = 10 }) {
+// Trường của ứng viên lấy từ đồ thị: cùng bộ cột với câu SQL tìm tên để hai nguồn xếp hạng như nhau.
+const CANDIDATE_FIELDS = ['id', 'clan_id', 'display_name', 'first_name', 'middle_name', 'surname', 'gender', 'birth_date', 'death_date', 'generation', 'branch'];
+const candidateOf = (person) => Object.fromEntries(CANDIDATE_FIELDS.map((field) => [field, person[field]]));
+
+// clanPeople: người trong đồ thị mà người hỏi được thấy, để tìm gần đúng khi SQL ra quá ít.
+async function searchPeopleByName({ clanId, name, limit = 10, clanPeople = [] }) {
     const cleanedName = cleanHumanName(name);
     const normalizedName = plainKey(cleanedName || name);
     if (!clanId || !normalizedName) return [];
@@ -187,21 +192,10 @@ async function searchPeopleByName({ clanId, name, limit = 10 }) {
     for (const row of peopleRows) mergeCandidate(candidates, row);
 
     if (candidates.size < 3) {
-        const [fallbackRows] = await db.query(
-            `
-            SELECT p.id, p.clan_id, p.display_name, p.first_name, p.middle_name, p.surname,
-                   p.gender, p.birth_date, p.death_date, p.generation, p.branch
-            FROM people p
-            WHERE p.clan_id = ?
-            ORDER BY p.generation ASC, p.id ASC
-            LIMIT 500
-            `,
-            [clanId]
-        );
-        for (const row of fallbackRows) {
-            const score = fuzzyScore(row, cleanedName || name);
+        for (const person of clanPeople) {
+            const score = fuzzyScore(person, cleanedName || name);
             if (score > 0) {
-                const merged = mergeCandidate(candidates, row);
+                const merged = mergeCandidate(candidates, candidateOf(person));
                 merged.fuzzy_score = Math.max(Number(merged.fuzzy_score || 0), score);
             }
         }
@@ -247,9 +241,14 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
     const uniqueNames = [...new Set(rawNames.map((item) => cleanHumanName(item)).filter(Boolean))];
     const all = [];
     const seen = new Set();
+    // Đồ thị đã cache và lọc quyền. Thành viên thường mà không tải được thì không xác minh được ai bị ẩn: không trả ai.
+    const isPublic = relationshipEngine.currentTier() === 'public';
+    const graph = uniqueNames.length && clanId ? await relationshipEngine.loadClanGraph(clanId).catch(() => null) : null;
+    if (isPublic && !graph) return { status: 'not_found', candidates: [] };
+    const clanPeople = graph ? [...graph.people.values()] : [];
 
     for (const name of uniqueNames) {
-        const rows = await searchPeopleByName({ clanId, name, limit });
+        const rows = await searchPeopleByName({ clanId, name, limit, clanPeople });
         for (const row of rows) {
             if (seen.has(row.id)) continue;
             seen.add(row.id);
@@ -259,14 +258,14 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
 
     all.sort((a, b) => b.score - a.score);
     // Thành viên thường không thấy người chỉ có quan hệ nhạy cảm (đã ẩn khỏi cây): bỏ khỏi kết quả tìm.
-    if (all.length && relationshipEngine.currentTier() === 'public') {
-        const graph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
-        if (!graph) return { status: 'not_found', candidates: [] };
+    if (isPublic) {
         for (let index = all.length - 1; index >= 0; index -= 1) {
             if (!graph.people.has(Number(all[index].id))) all.splice(index, 1);
         }
     }
     if (!all.length) return { status: 'not_found', candidates: [] };
+    // Câu SQL tìm tên không lấy độ chính xác của ngày và ngày giỗ âm; thiếu chúng thì "mất năm 1950" bị hiểu là 01/01/1950.
+    if (graph) all.forEach((row, index) => { all[index] = { ...graph.people.get(Number(row.id)), ...row }; });
 
     const [first] = all;
     // Ứng viên sát điểm người đứng đầu. Hai người cùng tên đầy đủ (cùng điểm 1.0) cũng phải hỏi lại, không chọn ngầm.

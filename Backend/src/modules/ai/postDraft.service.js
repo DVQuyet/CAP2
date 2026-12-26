@@ -2,6 +2,8 @@
 // khi soạn cho sự kiện, server tự đọc dữ kiện sự kiện (không tin dữ kiện client gửi). Kết quả chỉ là bản nháp.
 const db = require('../../config/db');
 const calendar = require('../calendar/calendar.controller');
+const { parseModelJson, looksLikeJson } = require('./modelJson');
+const { toIsoDate } = require('../calendar/lunarConversion');
 
 const MAX_IDEA_LENGTH = 1000;
 const MAX_TITLE_LENGTH = 255;
@@ -22,7 +24,8 @@ const clean = (value) => {
 };
 
 function formatIsoDate(value) {
-    const raw = value instanceof Date ? value.toISOString() : value;
+    // Cột DATE: mysql2 trả nửa đêm giờ địa phương, toISOString() sẽ lùi một ngày ở giờ +7.
+    const raw = value instanceof Date ? toIsoDate(value) : value;
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || ''));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
 }
@@ -140,12 +143,8 @@ function buildUserPrompt(eventFacts, options) {
 function parseDraft(raw) {
     const text = String(raw || '').replace(/```json/gi, '').replace(/```/g, '').trim();
     if (!text) return null;
-    let parsed = null;
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-        try { parsed = JSON.parse(text.slice(start, end + 1)); } catch (_) { parsed = null; }
-    }
+    const parsed = parseModelJson(text);
+    if (!parsed && looksLikeJson(text)) return null; // JSON bị cắt: báo thử lại, không đưa JSON thô làm bản nháp
     let title;
     let content;
     if (parsed && typeof parsed === 'object') {

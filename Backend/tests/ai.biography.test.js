@@ -18,9 +18,9 @@ const PERSON_ROW = {
     phone: '0912345678', email: 'lam@example.com', address: '12 Phố Cổ', zalo: 'zalo-lam', facebook: 'fb.com/lam', note: 'ghi chú nội bộ',
 };
 
-function mockFamilyDb({ unionVisibility = 'public' } = {}) {
+function mockFamilyDb({ unionVisibility = 'public', person = {} } = {}) {
     return createMockDb(async (sql) => {
-        if (/FROM people p\s+LEFT JOIN clans/.test(sql)) return [[PERSON_ROW]];
+        if (/FROM people p\s+LEFT JOIN clans/.test(sql)) return [[{ ...PERSON_ROW, ...person }]];
         if (/FROM children ch JOIN families f ON f\.id = ch\.family_id\s+WHERE ch\.person_id/.test(sql)) return [[{ father_id: 10, mother_id: 11, visibility: 'public' }]];
         if (/FROM families f\s+WHERE f\.clan_id/.test(sql)) return [[{ id: 7, father_id: 5, mother_id: 12, visibility: unionVisibility }]];
         if (/FROM children ch JOIN people p/.test(sql)) return [[{ person_id: 20, birth_iso: '1965-03-05' }, { person_id: 21, birth_iso: null }]];
@@ -48,6 +48,17 @@ test('dữ kiện không mang số điện thoại, email, địa chỉ, zalo, f
     assert.deepStrictEqual(facts.parents.map((item) => item.name), ['Nguyễn Văn Bình', 'Trần Thị Mai']);
     assert.deepStrictEqual(facts.children.map((item) => item.name), ['Nguyễn Văn Nam', 'Nguyễn Thị Lan']);
     assert.strictEqual(facts.memories.length, 1);
+});
+
+test('ngày giỗ âm lưu MM-DD trong DB được đọc thành ngày/tháng; dạng cũ ngày/tháng vẫn đọc được; giá trị hỏng thì bỏ', async () => {
+    const cases = [['08-15', '15/8'], ['03-10', '10/3'], ['15/8', '15/8'], ['13-01', null], ['08-31', null], ['', null], [null, null]];
+    for (const [stored, expected] of cases) {
+        mockFamilyDb({ person: { death_anniversary_lunar: stored } });
+        const facts = await buildBiographyFacts(5, { role_id: 2 });
+        assert.strictEqual(facts.person.death_anniversary_lunar, expected, `DB: ${stored}`);
+    }
+    mockFamilyDb({ person: { death_anniversary_lunar: '08-15' } });
+    assert.match(buildTemplateBiography(await buildBiographyFacts(5, { role_id: 2 }), {}), /vào ngày 15\/8 âm lịch/);
 });
 
 test('member không thấy vợ/chồng và con thuộc quan hệ chỉ quản lý xem; manager và admin thì thấy', async () => {

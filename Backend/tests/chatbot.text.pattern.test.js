@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { pattern } = require('../src/modules/chatbot/text/pattern');
+const { pattern, LETTER } = require('../src/modules/chatbot/text/pattern');
 const { getGroup, groupNames } = require('../src/modules/chatbot/text/lexicon/groups');
 const { stripAll } = require('../src/modules/chatbot/text/vietnameseText');
 
@@ -85,4 +85,21 @@ test('nhóm từ: dạng không dấu tự sinh, không viết tay trong thư m�
     const literals = [...source.matchAll(/'([^']+)'/g)].map((item) => item[1]).filter((value) => /^[\p{L} ]+$/u.test(value));
     const handWritten = literals.filter((value) => /^(toi|minh|la ai|ten gi|cua|bao nhieu|o dau|khi nao)$/.test(value));
     assert.deepEqual(handWritten, []);
+});
+
+test('LETTER: lớp chữ viết gọn khớp đúng như \\p{L}\\p{M}\\p{N} với chữ Việt, chữ toàn khổ, dấu câu, emoji và chữ Hán Nôm', () => {
+    const full = /^[\p{L}\p{M}\p{N}]$/u;
+    const short = new RegExp(`^${LETTER}$`, 'u');
+    const blocks = [[0x00, 0x24f], [0x300, 0x36f], [0x1e00, 0x1eff], [0x2000, 0x206f], [0x2600, 0x27bf], [0x3000, 0x3004],
+        [0x4e00, 0x9fff], [0xff00, 0xff65], [0x1f300, 0x1faff], [0x20000, 0x2a6df]];
+    for (const [from, to] of blocks) {
+        // Vài số trong khung tròn ở khối ký hiệu (U+2776...) là \p{N}; ranh giới từ không cần chúng.
+        for (let code = from; code <= to; code += 1) {
+            const char = String.fromCodePoint(code);
+            if (code >= 0x2776 && code <= 0x2793) continue;
+            assert.equal(short.test(char), full.test(char), `U+${code.toString(16)}`);
+        }
+    }
+    assert.ok(pattern('\\bgiỗ\\b').match('giỗ🙏') && pattern('\\bgiỗ\\b').match('“giỗ”'));
+    assert.equal(LETTER.includes('\\p'), false, 'không quay lại lớp \\p: dựng và chạy lần đầu chậm hơn nhiều lần');
 });
