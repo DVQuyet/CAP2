@@ -3146,6 +3146,45 @@
         "hint": "Luật cấm kết hôn trong 3 đời luôn áp dụng; các mục khác là phong tục và cảnh báo."
       }
     },
+    "missing": {
+      "title": "Hồ sơ cần bổ sung",
+      "progress": "Mức độ đầy đủ của dòng họ",
+      "complete": "{{complete}}/{{total}} người đã đủ",
+      "hintEdit": "Bấm vào một người để mở hồ sơ và điền phần còn thiếu.",
+      "hintView": "Bấm vào một người để xem trên cây. Biết thông tin còn thiếu, bạn hãy báo người quản lý dòng họ.",
+      "filter": "Lọc theo mục còn thiếu",
+      "filters": {
+        "all": "Tất cả",
+        "birth": "Ngày sinh",
+        "birthPartial": "Ngày sinh chưa đủ",
+        "death": "Ngày mất, ngày giỗ",
+        "deathPartial": "Chưa rõ ngày giỗ",
+        "parents": "Cha mẹ",
+        "gender": "Giới tính",
+        "hometown": "Quê quán",
+        "photo": "Ảnh"
+      },
+      "tags": {
+        "birth": "Ngày sinh",
+        "birthPartial": "Ngày, tháng sinh",
+        "death": "Ngày mất, ngày giỗ",
+        "deathPartial": "Ngày giỗ",
+        "parents": "Cha mẹ",
+        "gender": "Giới tính",
+        "hometown": "Quê quán",
+        "photo": "Ảnh"
+      },
+      "lacks": "Còn thiếu:",
+      "count": "{{count}} người còn thiếu",
+      "more": "Xem thêm ({{count}} người)",
+      "allDone": "Tuyệt vời! Hồ sơ của cả dòng họ đã đầy đủ.",
+      "filterDone": "Tốt lắm! Không còn ai thiếu mục này.",
+      "left": "Còn {{count}} người cần bổ sung",
+      "noOther": "Không còn người nào khác trong danh sách",
+      "next": "Tiếp: {{name}}",
+      "backToList": "Về danh sách cần bổ sung",
+      "stop": "Đóng gợi ý bổ sung"
+    },
     "formErrors": {
       "nameRequired": "Vui lòng nhập họ tên thành viên.",
       "invalidDate": "{{field}} không hợp lệ (định dạng dd/mm/yyyy).",
@@ -3875,6 +3914,13 @@
       "hometown": "Có quê quán",
       "death_date": "Người đã mất có ngày mất hoặc ngày giỗ",
       "count": "({{have}}/{{total}} người)",
+      "missing": "Xem {{n}} người chưa có {{what}}",
+      "lacks": {
+        "birth_date": "ngày sinh",
+        "photo": "ảnh",
+        "hometown": "quê quán",
+        "death_date": "ngày mất hoặc ngày giỗ"
+      },
       "fill": "Bổ sung trên cây gia phả"
     },
     "months": {

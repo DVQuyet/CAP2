@@ -12,6 +12,7 @@ import { useTreeExport } from "../hooks/useTreeExport.js";
 import { useTreePersonActions } from "../hooks/useTreePersonActions.js";
 import { useTreeDialogs } from "../hooks/useTreeDialogs.js";
 import { useTreeRelations } from "../hooks/useTreeRelations.js";
+import { useMissingInfo } from "../hooks/useMissingInfo.js";
 import { useTreeCreatePerson } from "../hooks/useTreeCreatePerson.js";
 import { useGenealogyAi } from "../hooks/useGenealogyAi.js";
 import { useTreeTitle } from "../hooks/useTreeTitle.js";
@@ -38,6 +39,7 @@ export default function FamilyTreeEditor(props) {
   useCloseMobilePanel(editor, view, dialogs, ai);
 
   const person = useTreePersonActions(editor, scene, audit);
+  const missing = useMissingInfo(editor, view, scene, navigation, person);
   const creation = useTreeCreatePerson(editor, view, dialogs);
   const relations = useTreeRelations(editor, dialogs);
   const exporting = useTreeExport(editor, view, layout, scene);
@@ -45,7 +47,7 @@ export default function FamilyTreeEditor(props) {
   const drag = useTreeCardDrag(editor, view, scene, layout, dialogs, relations);
   const fit = useEditorFit(editor, view, scene, layout, title, drag);
   const layers = useEditorLayers({ editor, view, layout, scene, drag, navigation, person, creation, audit });
-  const toolbar = buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation });
+  const toolbar = buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing });
 
   const { treeFullscreen, isTreeMobile } = view;
   const { treeStyle } = layout;
@@ -54,11 +56,11 @@ export default function FamilyTreeEditor(props) {
       style={isTreeMobile ? mobileViewportStyle : undefined}>
       <EditorWorkspace
         editor={editor} view={view} layout={layout} scene={scene} title={title} drag={drag} dialogs={dialogs}
-        layers={layers} creation={creation} audit={audit} navigation={navigation} fit={fit} toolbar={toolbar}
+        layers={layers} creation={creation} audit={audit} navigation={navigation} fit={fit} toolbar={toolbar} missing={missing}
       />
       <EditorDialogs
         editor={editor} scene={scene} layout={layout} navigation={navigation} dialogs={dialogs} person={person}
-        creation={creation} relations={relations} audit={audit} ai={ai} exporting={exporting} VoiceRecorder={VoiceRecorder}
+        creation={creation} relations={relations} audit={audit} ai={ai} exporting={exporting} missing={missing} VoiceRecorder={VoiceRecorder}
       />
     </section>
   );

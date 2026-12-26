@@ -2,6 +2,7 @@ import { fullName } from "../../utils/tree-editor/treePersonUtils.js";
 import GenealogyAuditDialog from "./GenealogyAuditDialog";
 import { blankCreateForm } from "../../utils/tree-editor/treeRelations";
 import TreeExportDialog from "./TreeExportDialog";
+import { MissingInfoDialog } from "./MissingInfoDialog.jsx";
 import PersonActionDialog from "./PersonActionDialog.jsx";
 import { CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./index.js";
 import { GenealogyAiDialog } from "./GenealogyAiDialog.jsx";
@@ -200,7 +201,7 @@ function ReviewDialogs({ editor, audit, dialogs, navigation }) {
   );
 }
 
-export function EditorDialogs({ editor, scene, layout, navigation, dialogs, person, creation, relations, audit, ai, exporting, VoiceRecorder }) {
+export function EditorDialogs({ editor, scene, layout, navigation, dialogs, person, creation, relations, audit, ai, exporting, missing, VoiceRecorder }) {
   const { t, canEditAll, selectedType, setCouplePersonAction } = editor;
   const { selectedCoupleNode } = scene;
   const { treeStyle, updateTreeStyle } = layout;
@@ -225,6 +226,7 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
       <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} />
       <RelationDialogs editor={editor} dialogs={dialogs} creation={creation} relations={relations} />
       <ReviewDialogs editor={editor} audit={audit} dialogs={dialogs} navigation={navigation} />
+      <MissingInfoDialog missing={missing} />
     </>
   );
 }
