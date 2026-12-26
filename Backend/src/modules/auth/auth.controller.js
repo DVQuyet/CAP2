@@ -391,15 +391,14 @@ exports.resetPasswordWithCode = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Mã đã hết hạn. Yêu cầu gửi mã mới.' });
         }
 
-        const ok = await bcrypt.compare(code, token.code_hash);
+        // Mã 6 số dễ dò: trừ lượt trước khi so, bằng một lệnh có điều kiện, để nhiều yêu cầu gửi cùng lúc không vượt số lần thử.
+        const [taken] = await db.query('UPDATE password_reset_tokens SET failed_attempts = failed_attempts + 1 WHERE account_id = ? AND code_hash = ? AND failed_attempts < ?', [token.account_id, token.code_hash, RESET_MAX_FAILED_ATTEMPTS]);
+        const ok = taken.affectedRows > 0 && await bcrypt.compare(code, token.code_hash);
         if (!ok) {
-            // Mã 6 số chỉ có 1 triệu khả năng: hủy mã sau vài lần nhập sai để chặn dò mã.
             const attempts = Number(token.failed_attempts || 0) + 1;
-            if (attempts >= RESET_MAX_FAILED_ATTEMPTS) {
-                await clearResetToken(token.account_id);
+            if (!taken.affectedRows || attempts >= RESET_MAX_FAILED_ATTEMPTS) {
                 return res.status(400).json({ success: false, message: 'Nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.' });
             }
-            await db.query('UPDATE password_reset_tokens SET failed_attempts = ? WHERE account_id = ?', [attempts, token.account_id]);
             return res.status(400).json({
                 success: false,
                 message: `Mã xác nhận không đúng. Bạn còn ${RESET_MAX_FAILED_ATTEMPTS - attempts} lần thử.`,
