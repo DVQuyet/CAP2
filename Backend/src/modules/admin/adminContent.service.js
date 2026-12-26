@@ -1,14 +1,56 @@
 const repo = require('./adminContent.repository');
-const { archivePersonOrAccountForAdmin } = require('./adminAccount.service');
+const { archivePersonOrAccountForAdmin, buildDisplayNameFromParts } = require('./adminAccount.service');
+const { clanExists } = require('./adminAccount.repository');
 const { clanMoveError } = require('../genealogy/clanMove.service');
 const { reject } = require('./adminTransaction');
 
+const NAME_PARTS = ['surname', 'middle_name', 'first_name'];
+const MEMBER_FIELDS = ['display_name', ...NAME_PARTS, 'gender', 'birth_date', 'hometown', 'clan_id', 'generation'];
+const EVENT_FIELDS = ['title', 'event_date', 'description'];
+
+// Chỉ lấy trường client có gửi; ô để trống lưu NULL.
+const sentFields = (data, fields) => Object.fromEntries(
+  fields.filter((key) => data[key] !== undefined).map((key) => [key, data[key] === '' ? null : data[key]])
+);
+
+// Trả các dòng họ có cây thay đổi.
 async function updateMember(personId, data) {
   const current = await repo.findPerson(personId);
   if (!current) reject(404, 'Không tìm thấy thành viên');
-  const moveError = await clanMoveError(personId, current.clan_id, data.clan_id);
-  if (moveError) reject(400, moveError);
-  await repo.updateMember(personId, data);
+  const changes = sentFields(data, MEMBER_FIELDS);
+  if (changes.generation === null) delete changes.generation;
+  if (!changes.display_name && ['display_name', ...NAME_PARTS].some((key) => key in changes)) {
+    const { surname, middle_name, first_name } = { ...current, ...changes };
+    changes.display_name = buildDisplayNameFromParts(surname, middle_name, first_name);
+    if (!changes.display_name) reject(400, 'Cần nhập họ tên thành viên');
+  }
+  if ('clan_id' in changes) {
+    const moveError = await clanMoveError(personId, current.clan_id, changes.clan_id);
+    if (moveError) reject(400, moveError);
+    if (changes.clan_id !== null && !await clanExists(changes.clan_id)) reject(400, 'Dòng họ không tồn tại');
+  }
+  await repo.updateMember(personId, changes);
+  return [...new Set([current.clan_id, changes.clan_id].filter(Boolean).map(Number))];
+}
+
+async function createEvent(clanId, title, eventDate, description) {
+  if (!await clanExists(clanId)) reject(400, 'Dòng họ không tồn tại');
+  return repo.createEvent(clanId, title, eventDate || null, description);
+}
+
+async function updateEvent(eventId, data) {
+  const changes = sentFields(data, EVENT_FIELDS);
+  if (changes.title === null) reject(400, 'Vui lòng nhập tên sự kiện.');
+  if (!await repo.findEvent(eventId)) reject(404, 'Không tìm thấy sự kiện');
+  await repo.updateEvent(eventId, changes);
+}
+
+async function deleteEvent(eventId) {
+  if (!await repo.deleteEvent(eventId)) reject(404, 'Không tìm thấy sự kiện');
+}
+
+async function deleteGalleryItem(postId) {
+  if (!await repo.deletePost(postId)) reject(404, 'Không tìm thấy ảnh');
 }
 
 async function updatePostStatus(postId, status) {
@@ -27,7 +69,6 @@ async function deletePost(postId) {
 
 module.exports = {
   getMembers: repo.getMembers, updateMember, archivePersonOrAccountForAdmin,
-  getEvents: repo.getEvents, createEvent: repo.createEvent, updateEvent: repo.updateEvent,
-  deleteEvent: repo.deleteEvent, getGallery: repo.getGallery, deleteGalleryItem: repo.deletePost,
+  getEvents: repo.getEvents, createEvent, updateEvent, deleteEvent, getGallery: repo.getGallery, deleteGalleryItem,
   getPostsByClan: repo.getPostsByClan, updatePostStatus, deletePost,
 };

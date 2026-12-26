@@ -36,7 +36,7 @@ const adminUpdateMember = validate({
         middle_name: text('tên đệm', 100),
         surname: text('họ', 100),
         gender: v.int({ min: 0, max: 2, label: 'giới tính' }),
-        birth_date: v.date({ allowTime: true, label: 'ngày sinh' }),
+        birth_date: v.date({ label: 'ngày sinh' }),
         hometown: text('quê quán'),
         clan_id: v.id({ label: 'dòng họ' }),
         generation: v.int({ min: 1, max: 1000, label: 'đời' }),
@@ -46,14 +46,14 @@ const adminDeleteMember = validate({ params: idParam('id', 'person_id') });
 
 // ---- Sự kiện ----
 const eventDetails = {
-    event_date: v.date({ allowTime: true, label: 'ngày sự kiện' }),
+    event_date: v.date({ label: 'ngày sự kiện' }),
     description: text('mô tả', 10000),
 };
 const eventTitle = (required) => v.string({ required, min: 1, max: 255, label: 'tên sự kiện' });
 const adminCreateEvent = validate({
     body: { clan_id: v.id({ required: true, label: 'dòng họ' }), title: eventTitle(true), ...eventDetails },
 });
-const adminUpdateEvent = validate({ params: idParam('id', 'ID sự kiện'), body: { title: eventTitle(true), ...eventDetails } });
+const adminUpdateEvent = validate({ params: idParam('id', 'ID sự kiện'), body: { title: eventTitle(false), ...eventDetails } });
 const adminDeleteEvent = validate({ params: idParam('id', 'ID sự kiện') });
 
 // ---- Thư viện, bài viết ----
