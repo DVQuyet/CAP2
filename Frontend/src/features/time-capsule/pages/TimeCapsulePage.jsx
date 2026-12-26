@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { uploadImage, deleteMemory, updateMemory } from "../../../api/memberService";
 import { mediaUrlFromId } from "../../../shared/utils/media";
+import { acquireMediaStream, stopMediaStream } from "../../../shared/utils/mediaStream.js";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { appendPage, nextCursorOf } from "../../../shared/utils/pagination";
 import LoadingState from "../../../shared/components/LoadingState";
@@ -79,7 +80,7 @@ function MemoryMedia({ memory, t, showCarouselControls = false, onPrevious, onNe
     return (
       <div className="memory-media-frame">
         {kind === "image" ? (
-          <img className="memory-media" src={url} alt={mediaAlt} />
+          <img className="memory-media" src={url} alt={mediaAlt} loading="lazy" decoding="async" />
         ) : (
           <video className="memory-media" src={url} controls preload="metadata" />
         )}
@@ -193,6 +194,7 @@ export default function TimeCapsulePage() {
   const recorderRef = useRef(null);
   const recordedChunksRef = useRef([]);
   const streamRef = useRef(null);
+  const cameraRequestRef = useRef(0); // tăng khi mở lại, hủy hoặc rời trang: yêu cầu cũ bị bỏ
   const recordingTimerRef = useRef(null);
 
   const visibilityOptions = useMemo(() => ([
@@ -255,7 +257,8 @@ export default function TimeCapsulePage() {
 
   useEffect(() => {
     return () => {
-      streamRef.current?.getTracks?.().forEach((track) => track.stop());
+      cameraRequestRef.current += 1;
+      stopMediaStream(streamRef.current);
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.stop();
       }
@@ -405,8 +408,9 @@ export default function TimeCapsulePage() {
   };
 
   const stopCameraStream = () => {
-    if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
-    streamRef.current?.getTracks?.().forEach((track) => track.stop());
+    cameraRequestRef.current += 1;
+    stopMediaStream(cameraStream);
+    stopMediaStream(streamRef.current);
     streamRef.current = null;
     if (pendingVideo?.url) URL.revokeObjectURL(pendingVideo.url);
     setPendingVideo(null);
@@ -422,28 +426,21 @@ export default function TimeCapsulePage() {
       setCameraError(t("timeCapsule.errors.cameraUnsupported"));
       return;
     }
+    cameraRequestRef.current += 1;
+    const requestId = cameraRequestRef.current;
     try {
-      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+      stopMediaStream(cameraStream);
       if (pendingVideo?.url) URL.revokeObjectURL(pendingVideo.url);
       setPendingVideo(null);
       setCameraError("");
 
       // Thử facingMode được chọn, fallback về video: true nếu không hỗ trợ
-      let stream = null;
-      const videoConstraint = { facingMode: facing };
-      const audioNeeded = mode !== "photo";
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: videoConstraint,
-          audio: audioNeeded,
-        });
-      } catch {
-        // Fallback: không chỉ định facingMode
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: audioNeeded,
-        });
-      }
+      const audio = mode !== "photo";
+      const stream = await acquireMediaStream(
+        [{ video: { facingMode: facing }, audio }, { video: true, audio }],
+        () => cameraRequestRef.current === requestId,
+      );
+      if (!stream) return;
 
       streamRef.current = stream;
       // Gán srcObject trực tiếp nếu video element đã mount

@@ -3,7 +3,7 @@ import { buttonLikeProps } from "../../../shared/utils/a11yClick";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { resolveImageUrl } from "../../../shared/utils/media";
-import { formatDateVN } from "../../../shared/utils/dateFormat";
+import { formatDateVN, todayIsoDate } from "../../../shared/utils/dateFormat";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
@@ -130,7 +130,7 @@ export default function MemberFundPage() {
         method: "POST",
         body: JSON.stringify({
           ...generalData,
-          date: new Date().toISOString().split('T')[0]
+          date: todayIsoDate()
         })
       });
       setSuccessMsg(t("fund.member.messages.generalSuccess"));

@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
-  addPostComment,
   deletePost,
-  getGeneralPosts,
-  getPostComments,
   submitMaterial,
   togglePostLike,
   updatePost as updatePostApi,
@@ -13,15 +10,15 @@ import {
 import ImageUpload from "../../../shared/components/ImageUpload";
 import LoadingState from "../../../shared/components/LoadingState";
 import EmptyState from "../../../shared/components/EmptyState";
-import useAsyncData from "../../../shared/hooks/useAsyncData";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
-import { getSocket } from "../../../services/socket";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import PostAIAssist from "../components/PostAIAssist";
 import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
+import usePostComments from "../hooks/usePostComments.js";
+import usePostFeed from "../hooks/usePostFeed.js";
 import { canModifyPost } from "../model/postPermissions.js";
 import "./GeneralPosts.css";
 
@@ -75,7 +72,7 @@ function PostMedia({ url, mediaType = "", detail = false, t }) {
       />
     );
   }
-  return <img src={url} alt={t("posts.card.postMediaAlt")} />;
+  return <img src={url} alt={t("posts.card.postMediaAlt")} loading="lazy" decoding="async" />;
 }
 
 function PostCard({ post, onOpen, onLike, liking, onDelete, onEdit, canModify, t }) {
@@ -364,20 +361,10 @@ function PostDetailModal({
   );
 }
 
-const EMPTY_FEED = { posts: [], nextBeforeId: null };
-const nextCursor = (data) => (data.has_more ? data.next_before_id || null : null);
-const fetchFeed = () => getGeneralPosts().then((data) => ({ posts: data.posts || [], nextBeforeId: nextCursor(data) }));
-
 export default function GeneralPosts() {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: feed, loading, error: loadError, reload: loadPosts, setData: setFeed } = useAsyncData(fetchFeed, {
-    initialData: EMPTY_FEED,
-  });
-  const { posts, nextBeforeId } = feed;
-  const setPosts = useCallback((update) => setFeed((cur) => ({ ...cur, posts: update(cur.posts) })), [setFeed]);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   // ?compose=1 mở form đăng bài (chỉnh state lúc render thay cho effect).
@@ -392,11 +379,25 @@ export default function GeneralPosts() {
   const [formNotice, setFormNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [commentText, setCommentText] = useState("");
-  const [commentError, setCommentError] = useState("");
-  const [commenting, setCommenting] = useState(false);
+  const contentActor = useClanContentActor();
+  const commentBox = usePostComments();
+  const { isOpen: isPostOpen, close: closeComments } = commentBox;
+  const showFeedError = useCallback((err) => setError(friendlyErrorMessage(err, t)), [t]);
+  const closePost = useCallback(() => {
+    closeComments();
+    setSelectedPost(null);
+  }, [closeComments]);
+  const {
+    posts, nextBeforeId, loading, loadError, reload: loadPosts, loadingMore, loadMore: loadMorePosts,
+    refreshHead, updatePost, dropPost, countComment,
+  } = usePostFeed({
+    accountId: contentActor?.accountId,
+    onCommentAdded: commentBox.refresh,
+    onPostRemoved: (postId) => {
+      if (isPostOpen(postId)) closePost();
+    },
+    onError: showFeedError,
+  });
   const [likingPostId, setLikingPostId] = useState(null);
   const [editingPost, setEditingPost] = useState(null); // { id, description, content }
   const { requestClose, backdropProps } = useDismissable();
@@ -406,95 +407,10 @@ export default function GeneralPosts() {
     const original = posts.find((p) => p.id === editingPost?.id);
     return Boolean(original) && ((original.description || "") !== (editingPost.description || "") || (original.content || "") !== (editingPost.content || ""));
   };
-  const contentActor = useClanContentActor();
-
   const selectedPostData = useMemo(
     () => (selectedPost ? posts.find((post) => post.id === selectedPost.id) || selectedPost : null),
     [posts, selectedPost],
   );
-
-  const loadMorePosts = useCallback(async () => {
-    if (!nextBeforeId || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const data = await getGeneralPosts({ beforeId: nextBeforeId });
-      setFeed((current) => {
-        const known = new Set(current.posts.map((post) => post.id));
-        const more = (data.posts || []).filter((post) => !known.has(post.id));
-        return { posts: [...current.posts, ...more], nextBeforeId: nextCursor(data) };
-      });
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [nextBeforeId, loadingMore, setFeed, t]);
-
-  const loadComments = useCallback(async (postId) => {
-    setCommentsLoading(true);
-    setCommentError("");
-    try {
-      const data = await getPostComments(postId);
-      setComments(data.comments || []);
-    } catch (err) {
-      setCommentError(friendlyErrorMessage(err, t));
-      setComments([]);
-    } finally {
-      setCommentsLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-  let timer = null;
-  let cleanup = null;
-
-  const attachPostSocket = () => {
-    const socket = getSocket();
-
-    if (!socket) {
-      return false;
-    }
-
-    const handlePostFeedUpdated = (payload) => {
-      loadPosts();
-
-      if (selectedPost?.id && Number(payload?.post_id) === Number(selectedPost.id)) {
-        loadComments(selectedPost.id);
-      }
-    };
-
-    socket.on("post_feed_updated", handlePostFeedUpdated);
-
-    cleanup = () => {
-      socket.off("post_feed_updated", handlePostFeedUpdated);
-    };
-
-    return true;
-  };
-
-  if (!attachPostSocket()) {
-    timer = window.setInterval(() => {
-      if (attachPostSocket()) {
-        window.clearInterval(timer);
-      }
-    }, 500);
-  }
-
-  return () => {
-    if (timer) {
-      window.clearInterval(timer);
-    }
-
-    if (cleanup) {
-      cleanup();
-    }
-  };
-}, [loadPosts, loadComments, selectedPost?.id]);
-
-  const updatePost = (postId, updates) => {
-    setPosts((current) => current.map((post) => (post.id === postId ? { ...post, ...updates } : post)));
-    setSelectedPost((current) => (current?.id === postId ? { ...current, ...updates } : current));
-  };
 
   const changeFormField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -516,8 +432,7 @@ export default function GeneralPosts() {
 
   const openPost = (post) => {
     setSelectedPost(post);
-    setCommentText("");
-    loadComments(post.id);
+    commentBox.open(post.id);
   };
 
   const handleSubmitPost = async (event) => {
@@ -554,7 +469,8 @@ export default function GeneralPosts() {
       });
       setForm(emptyPostForm);
       setFormNotice(result.message || t("posts.messages.postSuccess"));
-      await loadPosts();
+      // Bài đã lưu: làm mới feed lỗi thì báo ngoài danh sách, không báo là gửi bài lỗi.
+      await refreshHead().catch(showFeedError);
       window.setTimeout(closeAddModal, 700);
     } catch (err) {
       setFormError(friendlyErrorMessage(err, t));
@@ -574,7 +490,7 @@ export default function GeneralPosts() {
     } catch (err) {
       const message = friendlyErrorMessage(err, t);
       // Hiện cả trong cửa sổ chi tiết và ngoài danh sách bài (bấm thích ở feed trước đây lỗi im lặng).
-      setCommentError(message);
+      commentBox.setError(message);
       setError(message);
     } finally {
       setLikingPostId(null);
@@ -585,8 +501,8 @@ export default function GeneralPosts() {
     if (!await confirm({ message: t("posts.messages.confirmDelete"), tone: "danger" })) return;
     try {
       await deletePost(postId);
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-      if (selectedPost?.id === postId) setSelectedPost(null);
+      dropPost(postId);
+      if (isPostOpen(postId)) closePost();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     }
@@ -596,7 +512,7 @@ export default function GeneralPosts() {
     if (!editingPost) return;
     try {
       await updatePostApi(editingPost.id, { description: editingPost.description, content: editingPost.content });
-      setPosts((prev) => prev.map((p) => p.id === editingPost.id ? { ...p, description: editingPost.description, content: editingPost.content } : p));
+      updatePost(editingPost.id, { description: editingPost.description, content: editingPost.content });
       setEditingPost(null);
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
@@ -617,27 +533,9 @@ export default function GeneralPosts() {
   const handleSubmitComment = async (event) => {
     event.preventDefault();
     if (!selectedPostData) return;
-
-    const content = commentText.trim();
-    if (!content) {
-      setCommentError(t("posts.messages.commentRequired"));
-      return;
-    }
-
-    setCommenting(true);
-    setCommentError("");
-    try {
-      const data = await addPostComment(selectedPostData.id, { content });
-      setComments((current) => [...current, data.comment]);
-      setCommentText("");
-      updatePost(selectedPostData.id, {
-        comment_count: Number(selectedPostData.comment_count || 0) + 1,
-      });
-    } catch (err) {
-      setCommentError(friendlyErrorMessage(err, t));
-    } finally {
-      setCommenting(false);
-    }
+    const postId = selectedPostData.id;
+    const comment = await commentBox.submit(postId);
+    if (comment) countComment(postId, comment.id);
   };
 
   return (
@@ -720,17 +618,17 @@ export default function GeneralPosts() {
       {selectedPostData && (
         <PostDetailModal
           post={selectedPostData}
-          comments={comments}
-          commentsLoading={commentsLoading}
-          commentText={commentText}
-          commentError={commentError}
+          comments={commentBox.comments}
+          commentsLoading={commentBox.loading}
+          commentText={commentBox.text}
+          commentError={commentBox.error}
           liking={likingPostId === selectedPostData.id}
-          commenting={commenting}
-          onClose={() => setSelectedPost(null)}
+          commenting={commentBox.submitting}
+          onClose={closePost}
           onLike={handleToggleLike}
           onCommentChange={(value) => {
-            setCommentText(value);
-            setCommentError("");
+            commentBox.setText(value);
+            commentBox.setError("");
           }}
           onCommentSubmit={handleSubmitComment}
           t={t}

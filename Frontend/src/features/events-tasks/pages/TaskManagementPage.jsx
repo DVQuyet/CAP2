@@ -8,30 +8,25 @@ import {
   createManagerEventAPI,
   deleteAssignedTaskAPI,
   deleteManagerEventAPI,
-  getManagerEventsAPI,
   updateAssignedTaskAPI,
   updateManagerEventAPI,
 } from "../../../api/managerService";
-import { getMemberEvents, updateMemberTaskStatus } from "../../../api/memberService";
+import { updateMemberTaskStatus } from "../../../api/memberService";
 import { generateEventFormAI } from "../../../api/aiServerService";
-import { getSocket } from "../../../services/socket";
-import { appendPage, nextCursorOf } from "../../../shared/utils/pagination";
 import DateInput from "../../../shared/components/DateInput";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import VoiceRecorder from "../../voice/components/VoiceRecorder";
 import { useLanguage } from "../../../i18n/LanguageContext";
-import { formatDateTimeVN, formatDateVN, isoToVietnamDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
+import { formatDateTimeVN, formatDateVN, isoToVietnamDate, todayIsoDate, vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import { useToast } from "../../../shared/components/ui/toastContext.js";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import useDismissable from "../../../shared/hooks/useDismissable";
 import { asArray } from "../model/taskMembers.js";
-import { EMPTY_TASK_PAGE, EVENTS_PAGE_SIZE, loadTaskPageData } from "../model/taskPageData.js";
-import useAsyncData from "../../../shared/hooks/useAsyncData.js";
+import { shouldResetEventForm } from "../model/eventWindow.js";
+import useTaskPage from "../hooks/useTaskPage.js";
 import "./TaskManagementPage.css";
-
-// Số sự kiện mỗi lần tải ở danh sách manager/admin; "Tải thêm" lấy trang cũ hơn.
 
 const STATUS_LABELS = {
   assigned: "eventsTasks.status.assigned",
@@ -205,17 +200,8 @@ export default function TaskManagementPage({ role = "member" }) {
   const navigate = useNavigate();
   const recognitionRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingTaskId, setSavingTaskId] = useState(null);
-  const loadPage = useCallback(
-    () => loadTaskPageData({ isAdmin: role === "admin", isMember: role === "member", clanId }),
-    [role, clanId],
-  );
-  const { data: pageData, loading, error: loadError, reload: loadData, setData: setPageData } = useAsyncData(loadPage, {
-    initialData: EMPTY_TASK_PAGE,
-  });
-  const { clans, clan, members, tasks, events, eventsNextBeforeId } = pageData;
   const [handledTaskLink, setHandledTaskLink] = useState(null);
   const [formEvent, setFormEvent] = useState(null);
   const [toast, setToast] = useState({ show: false, message: "", type: "success" });
@@ -232,6 +218,10 @@ export default function TaskManagementPage({ role = "member" }) {
   }, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEventId, setSelectedEventId] = useState("");
+  const { pageData, loading, refreshing, loadError, reload: loadData, loadingMoreEvents, loadMoreEvents } = useTaskPage({
+    role, clanId, selectedEventId, onError: setError,
+  });
+  const { clans, clan, members, tasks, events, eventsNextBeforeId } = pageData;
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [form, setForm] = useState({ event_id: "", member_ids: [], title: "", description: "", due_date: "" });
   const [eventForm, setEventForm] = useState({ title: "", start_date: "", end_date: "", description: "" });
@@ -417,30 +407,6 @@ recognition.onerror = (event) => {
     return archivedEvents.filter((event) => `${event.title || ""} ${event.description || ""} ${event.clan_name || ""}`.toLowerCase().includes(q));
   }, [archivedEvents, archiveSearch]);
 
-  // "Tải thêm" danh sách sự kiện (manager/admin): lấy trang cũ hơn theo con trỏ.
-  const loadMoreEvents = useCallback(async () => {
-    if (!eventsNextBeforeId || loadingMoreEvents) return;
-    setLoadingMoreEvents(true);
-    try {
-      const eventData = isMember
-        ? await getMemberEvents({ limit: EVENTS_PAGE_SIZE, beforeId: eventsNextBeforeId })
-        : await getManagerEventsAPI({
-          clan_id: isAdmin && clanId ? clanId : undefined,
-          limit: EVENTS_PAGE_SIZE,
-          beforeId: eventsNextBeforeId,
-        });
-      setPageData((page) => ({
-        ...page,
-        events: appendPage(page.events, asArray(eventData.events)),
-        eventsNextBeforeId: nextCursorOf(eventData),
-      }));
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-    } finally {
-      setLoadingMoreEvents(false);
-    }
-  }, [eventsNextBeforeId, loadingMoreEvents, isMember, isAdmin, clanId, setError, setPageData, t]);
-
   // Mở từ liên kết ?taskId=: chọn sự kiện của nhiệm vụ lúc render, effect chỉ xoá tham số khỏi URL.
   const linkedTaskId = isMember ? searchParams.get("taskId") : null;
   const linkedTask = linkedTaskId ? tasks.find((t) => String(t.task_id || t.id) === String(linkedTaskId)) : null;
@@ -455,67 +421,13 @@ recognition.onerror = (event) => {
     setSearchParams(searchParams, { replace: true });
   }, [linkedEventReady, searchParams, setSearchParams]);
 
-  useEffect(() => {
-  let timer = null;
-  let cleanup = null;
-
-  const attachSocketListeners = () => {
-    const socket = getSocket();
-
-    if (!socket) {
-      return false;
-    }
-
-    const handleTaskAssigned = () => {
-      loadData();
-    };
-
-    const handleTaskStatusUpdated = () => {
-      loadData();
-    };
-
-    if (isMember) {
-      socket.on("task_assigned", handleTaskAssigned);
-    }
-
-    if (isManager || isAdmin) {
-      socket.on("task_status_updated", handleTaskStatusUpdated);
-    }
-
-    cleanup = () => {
-      socket.off("task_assigned", handleTaskAssigned);
-      socket.off("task_status_updated", handleTaskStatusUpdated);
-    };
-
-    return true;
-  };
-
-  if (!attachSocketListeners()) {
-    timer = window.setInterval(() => {
-      if (attachSocketListeners()) {
-        window.clearInterval(timer);
-      }
-    }, 500);
-  }
-
-  return () => {
-    if (timer) {
-      window.clearInterval(timer);
-    }
-
-    if (cleanup) {
-      cleanup();
-    }
-  };
-}, [loadData, isMember, isManager, isAdmin]);
-
-  // Sự kiện đang chọn không còn trong danh sách thì bỏ chọn (chỉnh state lúc render).
-  if (canAssign && selectedEventId && !events.some((event) => String(event.id) === String(selectedEventId))) {
+  // Sự kiện đang chọn không còn trong danh sách thì bỏ chọn (chỉnh state lúc render); đang tải lại thì chờ kết quả.
+  if (canAssign && !refreshing && selectedEventId && !events.some((event) => String(event.id) === String(selectedEventId))) {
     setSelectedEventId("");
   }
 
   // Đổi sự kiện đang chọn thì nạp lại form sửa sự kiện và event_id của form giao việc.
-  if (selectedEvent !== formEvent) {
+  if (shouldResetEventForm(selectedEvent, formEvent, showEditEventModal)) {
     setFormEvent(selectedEvent);
     setEditEventForm({
       title: selectedEvent?.title || "",
@@ -687,8 +599,6 @@ recognition.onerror = (event) => {
     }
   };
 
-  const getTodayInput = () => new Date().toISOString().slice(0, 10);
-
 const clampAiTaskCount = (value) => {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return 5;
@@ -729,7 +639,7 @@ const requestAiEventCreate = async (overridePrompt = "") => {
       mode: "event_create",
       prompt: `${prompt}. Hãy tạo đúng ${requestedCount} công việc chuẩn bị cho sự kiện.`,
       requested_task_count: requestedCount,
-      today: getTodayInput(),
+      today: todayIsoDate(),
       clan_id: isAdmin && clanId ? Number(clanId) : undefined,
       current_event: null,
       existing_tasks: [],
@@ -775,7 +685,7 @@ const requestAiTaskCreate = async () => {
       mode: "task_create",
       prompt: `${prompt}. Hãy gợi ý đúng ${requestedCount} công việc rõ ràng, có hạn chót phù hợp.`,
       requested_task_count: requestedCount,
-      today: getTodayInput(),
+      today: todayIsoDate(),
       clan_id: selectedEvent.clan_id || (isAdmin && clanId ? Number(clanId) : undefined),
       current_event: {
         id: selectedEvent.id,
