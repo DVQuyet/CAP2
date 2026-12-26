@@ -12,8 +12,12 @@ const SUFFIXES = ["", ".js", ".jsx", "/index.js", "/index.jsx"];
 const stubs = (globalThis.__moduleStubs = new Map());
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
-const stubSource = (key) => [...Object.keys(stubs.get(key))]
-  .map((name) => `const _${name} = (...args) => globalThis.__moduleStubs.get(${JSON.stringify(key)})[${JSON.stringify(name)}](...args);\nexport { _${name} as ${name} };`)
+const stubSource = (key) => Object.keys(stubs.get(key))
+  .map((name) => {
+    const target = `globalThis.__moduleStubs.get(${JSON.stringify(key)})[${JSON.stringify(name)}]`;
+    const isFunction = typeof stubs.get(key)[name] === "function";
+    return `const _${name} = ${isFunction ? `(...args) => ${target}(...args)` : target};\nexport { _${name} as ${name} };`;
+  })
   .join("\n");
 
 registerHooks({
