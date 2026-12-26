@@ -66,7 +66,6 @@ async function assignTask(req, res) {
         return res.status(error.status || 500).json({
             success: false,
             message: 'Không thể giao việc',
-            error: process.env.NODE_ENV === 'development' ? error.message : undefined,
         });
     });
 }
@@ -81,8 +80,7 @@ async function bulkAssignTasks(req, res) {
 
         return res.status(error.status || 500).json({
             success: false,
-            message: (error.status && error.message) || 'Không thể giao danh sách công việc',
-            error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+            message: 'Không thể giao danh sách công việc',
         });
     });
 }

@@ -100,7 +100,7 @@ async function loadAssignmentTargets(connection, user, { managerAccountId, norma
     const [memberRows] = await assignments.findAssignees(connection, assigneeIds);
     if (memberRows.length !== assigneeIds.length) {
         await connection.rollback();
-        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa active hoặc đã mất');
+        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa kích hoạt hoặc đã mất');
     }
 
     const invalidMember = memberRows.find((member) => Number(member.clan_id) !== Number(clanId));

@@ -71,7 +71,7 @@ async function getAllMembers(user) {
 async function createTemporaryTreeEditKey(user, body) {
     const memberAccountIds = normalizeTreeEditKeyMemberIds(body);
     if (!memberAccountIds.length) {
-        return failure(400, 'member_account_ids khong hop le');
+        return failure(400, 'Danh sách tài khoản thành viên không hợp lệ');
     }
 
     const targetResult = await loadTreeEditKeyTargets({ user }, memberAccountIds);
@@ -115,7 +115,7 @@ async function getActiveTreeEditKeys(user, params, query) {
     await ensureMemberTreeEditKeysTable();
     const clanId = await resolveManagedClanId({ user, params, query });
     if (clanId == null) {
-        return failure(404, 'Khong xac dinh duoc dong ho can quan ly');
+        return failure(404, 'Không xác định được dòng họ cần quản lý');
     }
     const [rows] = await members.listActiveTreeEditKeys(clanId);
     return success({
@@ -287,7 +287,7 @@ async function preparePersonUpdate(conn, user, full, body) {
     if (isAdmin(user) && has('clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
         const [clans] = await members.findClan(conn, person.clan_id);
-        if (!clans.length) throw new MemberUpdateError(400, { message: 'clan_id không tồn tại' });
+        if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
     }
     return person;
 }

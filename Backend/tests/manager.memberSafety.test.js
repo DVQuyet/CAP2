@@ -135,6 +135,27 @@ for (const handler of [members.deleteArchivedMemberPermanently, members.deleteAl
     });
 }
 
+test('khóa quyền sửa và hồ sơ trả thông báo có dấu', async t => {
+    fixture(t);
+    const res = mockRes();
+    await members.createTemporaryTreeEditKey(req, res);
+    assert.match(res.body.message, /không hợp lệ/);
+    assert.match((await loadTreeEditKeyTargets(req, [55])).message, /Không tìm thấy/);
+    assert.match((await assertCanManagePersonId(req, 51)).message, /cùng dòng họ/);
+    assert.match((await assertCanManagePersonId(req, -1)).message, /không hợp lệ/);
+});
+
+for (const handler of [members.createTemporaryTreeEditKey, members.getActiveTreeEditKeys]) {
+    test(handler.name + ' lỗi hệ thống trả tiếng Việt có dấu', async t => {
+        fixture(t);
+        db.query = async () => { throw Error('nội bộ'); };
+        const res = mockRes();
+        await handler({ user, body: { member_account_ids: [8] } }, res);
+        assert.equal(res.statusCode, 500);
+        assert.match(res.body.message, /^Lỗi .*khóa/);
+    });
+}
+
 for (const mode of ['marriage', 'bloodline']) {
     test('kiểm tra quyền và ghi quan hệ ' + mode + ' trong cùng giao dịch', async t => {
         const f = fixture(t);

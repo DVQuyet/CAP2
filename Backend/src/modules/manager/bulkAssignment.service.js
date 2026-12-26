@@ -126,7 +126,7 @@ async function loadBulkAssignees(connection, normalizedTasks, clanId) {
     ];
     const [memberRows] = await assignments.findAssignees(connection, allAssigneeIds);
     if (memberRows.length !== allAssigneeIds.length) {
-        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa active, chưa liên kết hồ sơ hoặc đã mất');
+        return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa kích hoạt, chưa liên kết hồ sơ hoặc đã mất');
     }
 
     const memberByAccountId = new Map(

@@ -48,7 +48,7 @@ async function createTemporaryTreeEditKey(req, res) {
         return send(res, result);
     } catch (error) {
         console.error('createTemporaryTreeEditKey error:', error);
-        return res.status(500).json({ success: false, message: 'Loi tao temporary edit key' });
+        return res.status(500).json({ success: false, message: 'Lỗi tạo khóa chỉnh sửa tạm thời' });
     }
 }
 
@@ -58,7 +58,7 @@ async function getActiveTreeEditKeys(req, res) {
         return send(res, result);
     } catch (error) {
         console.error('getActiveTreeEditKeys error:', error);
-        return res.status(500).json({ success: false, message: 'Loi lay danh sach temporary edit key' });
+        return res.status(500).json({ success: false, message: 'Lỗi lấy danh sách khóa chỉnh sửa tạm thời' });
     }
 }
 

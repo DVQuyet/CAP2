@@ -97,6 +97,17 @@ for (const name of ['assignTask', 'bulkAssignTasks']) {
         }
     });
 
+    test(name + ' giấu lỗi nội bộ kể cả khi lỗi có status và đang phát triển', async t => {
+        const before = process.env.NODE_ENV;
+        t.after(() => { process.env.NODE_ENV = before; });
+        process.env.NODE_ENV = 'development';
+        const f = fixture(t, { write: Object.assign(Error('chi tiết SQL'), { status: 503 }) });
+        await manager[name](f.req, f.res);
+        assert.equal(f.res.statusCode, 503);
+        assert.doesNotMatch(JSON.stringify(f.res.body), /chi tiết SQL/);
+        assert.equal(f.find(/ROLLBACK/).length, 1);
+    });
+
     test(name + ' xử lý được lỗi lấy kết nối', async t => {
         const f = fixture(t);
         db.getConnection = async () => { throw Error('pool'); };
