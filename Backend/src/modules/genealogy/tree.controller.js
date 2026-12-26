@@ -7,6 +7,8 @@ const people = require('./treePerson.service');
 const { linkRelations, previewRelations, createFamily, updateFamily, addFamilyChild } = require('./treeRelations.controller');
 const { updatePersonPosition, saveTreeLayout, saveTreeLayoutBatch } = require('./treeLayout.controller');
 const { getMediaUrlById } = require('../../shared/utils/media');
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 
 function inputError(res, error) {
@@ -59,6 +61,7 @@ const createPerson = async (req, res) => {
         });
     } catch (error) {
         if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('createPerson error:', error);
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({
@@ -85,13 +88,12 @@ const updateTreePerson = async (req, res) => {
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
 
-        const { updated, nextClanId, relationResult } = await people.update(
+        const { updated, clanIds, relationResult, roleChangedAccountId } = await people.update(
             personId, req.body || {}, req.user, permission.scope, id => getMediaUrlById(req, id)
         );
-        emitTreeUpdated(req, nextClanId, {
-            action: 'person_updated',
-            person_id: personId,
-        });
+        refreshAccountSession(req, roleChangedAccountId);
+        // Chuyển dòng họ thì cả cây cũ lẫn cây mới đều phải tải lại.
+        clanIds.forEach((clanId) => emitTreeUpdated(req, clanId, { action: 'person_updated', person_id: personId }));
 
         return res.json({
             success: true,
@@ -107,6 +109,7 @@ const updateTreePerson = async (req, res) => {
         });
     } catch (error) {
         if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updateTreePerson error:', error);
         res.status(500).json({ success: false, message: 'Loi cap nhat nguoi trong gia pha' });
     }
@@ -124,7 +127,8 @@ const deleteTreePerson = async (req, res) => {
         }
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
-        const clanId = await people.archive(personId, req.user.id);
+        const { clanId, accountId } = await people.archive(personId, req.user);
+        refreshAccountSession(req, accountId);
 
         emitTreeUpdated(req, clanId, {
             action: 'person_deleted',

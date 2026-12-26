@@ -2,8 +2,8 @@ const {
     buildDisplayNameFromPartsMgr, ensureCanAddPerson, extractMediaIdFromUrl,
     normalizeMediaId, parseNullableId, parseTreeInt,
 } = require('../manager/common.service');
-const { assertClanExists } = require('../manager/managerClan.service');
-const { isAdmin } = require('../../config/permissions');
+const { assertClanExists, canManageTarget } = require('../manager/managerClan.service');
+const { ADMIN, isAdmin, isRoleId } = require('../../config/permissions');
 const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
 const { validatePersonLifeDates } = require('./familyValidation.service');
 const {
@@ -14,6 +14,7 @@ const { applyCreateRelation, applyLinkBodyToDraft, MARRIAGE_BODY_KEYS } = requir
 const { normalizePrecision, normalizeChildType } = require('./core');
 const { reject, checkLimit } = require('./treeInput');
 const { planAccountUpdate, newAccount, saveAccount } = require('./treeAccount.service');
+const { clanMoveError } = require('./clanMove.service');
 const repo = require('./treePerson.repository');
 
 const nullableText = (value) => {
@@ -251,6 +252,8 @@ async function update(personId, body, user, scope, mediaUrl) {
     if (isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
         if (!await assertClanExists(person.clan_id)) reject(400, 'clan_id khong ton tai');
+        const moveError = await clanMoveError(personId, current.clan_id, person.clan_id);
+        if (moveError) reject(400, moveError);
     }
     const account = await planAccountUpdate(personId, person, body, user, scope);
     await finishProfile(person, body, current, mediaUrl);
@@ -266,16 +269,32 @@ async function update(personId, body, user, scope, mediaUrl) {
         }
         return result;
     });
-    return { updated: await repo.updatedPerson(personId), nextClanId: person.clan_id, relationResult };
+    return {
+        updated: await repo.updatedPerson(personId), relationResult,
+        clanIds: [...new Set([current.clan_id, person.clan_id].filter(Boolean).map(Number))],
+        roleChangedAccountId: account?.accountId || null,
+    };
 }
 
-async function archive(personId, archivedBy) {
+// Lưu trữ một người là khóa luôn tài khoản của họ, nên cùng giới hạn với màn hình quản lý thành viên.
+function assertCanArchiveAccount(account, user) {
+    if (!account) return;
+    if (Number(account.id) === Number(user.id)) reject(400, 'Không thể xóa hồ sơ của chính mình khỏi cây.');
+    if (isRoleId(account.role_id, ADMIN)) reject(403, 'Không xóa người đang giữ tài khoản Admin khỏi cây.');
+    if (!canManageTarget(user, { account_id: account.id, role_id: account.role_id })) {
+        reject(403, 'Quản lý chỉ được xóa thành viên thường, không xóa quản lý khác khỏi cây.');
+    }
+}
+
+async function archive(personId, user) {
     const person = await repo.archivePerson(personId);
     if (!person) reject(404, 'Không tìm thấy thành viên cần xóa');
+    const account = await repo.accountForPerson(personId);
+    assertCanArchiveAccount(account, user);
     const { ensureArchivedMembersTable } = require('../manager/archive.service');
     await ensureArchivedMembersTable();
-    await repo.saveArchive(person, personId, archivedBy);
-    return person.clan_id || null;
+    await repo.saveArchive(person, personId, account, user.id);
+    return { clanId: person.clan_id || null, accountId: account?.id || null };
 }
 
 module.exports = { create, update, archive };

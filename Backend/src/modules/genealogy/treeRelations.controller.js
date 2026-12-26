@@ -4,6 +4,7 @@ const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
 const { isManager } = require('../../config/permissions');
 const { RelationError, readOverrideOptions, relationResultPayload, successExtras } = require('./relationCommand.service');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const service = require('./treeRelations.service');
 
 function respondRelationError(res, error) {
@@ -63,6 +64,7 @@ const linkRelations = async (req, res) => {
         return res.json({ success: true, message: 'Đã lưu liên kết gia phả', ...successExtras(result) });
     } catch (error) {
         if (error instanceof RelationError) return respondRelationError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('linkRelations error:', error);
         return res.status(500).json({ success: false, message: 'Lỗi liên kết quan hệ' });
     }
@@ -143,6 +145,7 @@ const createFamily = async (req, res) => {
         return res.status(201).json({ success: true, family_id: familyId, ...successExtras(result) });
     } catch (error) {
         if (error instanceof RelationError) return respondRelationError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('createFamily error:', error);
         return res.status(500).json({ success: false, message: 'Loi tao family' });
     }
@@ -187,6 +190,7 @@ const updateFamily = async (req, res) => {
         return res.json({ success: true, family_id: familyId, ...successExtras(result) });
     } catch (error) {
         if (error instanceof RelationError) return respondRelationError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updateFamily error:', error);
         return res.status(500).json({ success: false, message: 'Loi cap nhat family' });
     }
@@ -230,6 +234,7 @@ const addFamilyChild = async (req, res) => {
         return res.status(201).json({ success: true, family_id: familyId, person_id: childId, ...successExtras(result) });
     } catch (error) {
         if (error instanceof RelationError) return respondRelationError(res, error);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('addFamilyChild error:', error);
         return res.status(500).json({ success: false, message: 'Loi them con vao family' });
     }

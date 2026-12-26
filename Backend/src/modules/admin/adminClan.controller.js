@@ -1,5 +1,7 @@
 const service = require('./adminClan.service');
 const { AdminInputError } = require('./adminTransaction');
+const { refreshAccountSession } = require('../../shared/utils/accountSession');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { errorResponseBody } = require('../../shared/validation/passwordPolicy');
 
 /** Danh sách dòng họ + số thành viên + số manager + số bài viết + chủ quản */
@@ -50,6 +52,7 @@ exports.createClan = async (req, res) => {
     });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("createClan:", e);
     if (e.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ success: false, message: "Email Manager đã tồn tại trong hệ thống" });
@@ -76,6 +79,7 @@ exports.updateClan = async (req, res) => {
     return res.json({ success: true, message: "Đã cập nhật dòng họ" });
   } catch (e) {
     if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
+    if (isDbInputError(e)) return sendDbInputError(res);
     console.error("updateClan:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật dòng họ" });
   }
@@ -88,11 +92,12 @@ exports.deleteClan = async (req, res) => {
       return res.status(400).json({ success: false, message: "clan_id không hợp lệ" });
     }
 
-    const count = await service.deleteClan(clanId);
+    const accountIds = await service.deleteClan(clanId);
+    accountIds.forEach((id) => refreshAccountSession(req, id));
     return res.json({
       success: true,
       message: "Đã xóa vĩnh viễn dòng họ, tài khoản và phả hệ liên quan khỏi database",
-      deleted_account_count: count,
+      deleted_account_count: accountIds.length,
       clan_id: clanId,
     });
   } catch (e) {

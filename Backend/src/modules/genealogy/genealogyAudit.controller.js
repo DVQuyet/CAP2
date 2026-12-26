@@ -118,7 +118,7 @@ const listRelationOverrides = async (req, res) => {
         const clanId = await resolveClan(req, res);
         if (clanId == null) return undefined;
         await ensureGenealogySchema();
-        const limit = Math.min(500, Math.max(1, Number(req.query?.limit) || 200));
+        const limit = Math.min(500, Math.max(1, Math.trunc(Number(req.query?.limit)) || 200));
         const rows = await audit.listOverrides(clanId, limit);
         return res.json({
             success: true,

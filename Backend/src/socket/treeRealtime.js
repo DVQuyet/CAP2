@@ -1,4 +1,8 @@
+const { forgetGraphVersion } = require('../modules/chatbot/graphVersion');
+
 function emitTreeUpdated(req, clanId, payload = {}) {
+  // Trợ lý nhớ tạm phiên bản cây vài giây: bỏ ngay để câu hỏi kế tiếp đọc cây vừa sửa.
+  if (clanId) forgetGraphVersion(Number(clanId));
   const io = req.app?.locals?.io;
 
   if (!io || !clanId) {

@@ -4,6 +4,9 @@ const repo = require('./gedcomImport.repository');
 const { buildPreview } = require('./gedcomPreview.service');
 const { parseGedcom, GedcomError } = require('./gedcomParser');
 const { writeFamilies } = require('./gedcomFamilies.service');
+const core = require('./core');
+const relations = require('./relationCommand.repository');
+const { getClanGenealogyPolicy } = require('./genealogyPolicy.service');
 
 function decisionsFor(raw, preview, targets) {
     const invalid = () => new GedcomError('INVALID_DECISIONS', 'Danh sách quyết định không hợp lệ.');
@@ -66,7 +69,16 @@ async function writePeople(conn, clanId, preview, targets, decisions, result) {
     return ids;
 }
 
+// Người mới mang đời mặc định 1: tính lại theo quan hệ vừa ghi, chỉ cho người trong tệp, con cháu và dâu rể của họ.
+async function saveImportedGenerations(conn, clanId, policy, personIds) {
+    const { peopleRows, familyRows, childRows } = await relations.readGraph(conn, clanId);
+    const graph = core.buildKinshipGraph({ people: peopleRows, families: familyRows, children: childRows });
+    await relations.saveGenerations(conn, core.generationChanges(graph, policy, core.affectedLineageIds(graph, personIds)));
+}
+
 async function commitGedcom(buffer, clanId, userId, body) {
+    // Đọc trước khi mở giao dịch: hàm này dùng kết nối riêng để kiểm cột.
+    const policy = await getClanGenealogyPolicy(clanId);
     const digest = createHash('sha256').update(buffer).digest('hex');
     return repo.transaction(async conn => {
         const { prior, id } = await repo.reserve(conn, clanId, userId, body.idempotency_key, digest);
@@ -85,6 +97,7 @@ async function commitGedcom(buffer, clanId, userId, body) {
             conflicts: [], warnings: preview.warnings };
         const ids = await writePeople(conn, clanId, preview, targets, decisions, result);
         await writeFamilies(conn, clanId, preview.families, ids, snapshot, result);
+        await saveImportedGenerations(conn, clanId, policy, [...ids.values()]);
         await repo.finish(conn, result);
         return result;
     });
