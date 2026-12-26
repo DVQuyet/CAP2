@@ -5,11 +5,14 @@ const db = require('../src/config/db');
 const { mockRes } = require('./helpers.mockDb');
 
 const SCHEMA = `
-CREATE TABLE clans (id INTEGER PRIMARY KEY, clan_name TEXT, history TEXT, hall_address TEXT);
+CREATE TABLE clans (id INTEGER PRIMARY KEY, clan_name TEXT, history TEXT, hall_address TEXT, tree_style TEXT, genealogy_policy TEXT);
 CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, first_name TEXT, middle_name TEXT, surname TEXT,
   gender INT, generation INT DEFAULT 1, display_order INT DEFAULT 0, birth_date TEXT, death_date TEXT, is_living INT DEFAULT 1,
   phone TEXT, email TEXT, address TEXT, hometown TEXT, bio TEXT, avatar_url TEXT, avatar_media_id INT, pending_bio TEXT,
-  pending_avatar_url TEXT, pending_avatar_media_id INT, moderation_status TEXT DEFAULT 'none', moderation_reason TEXT);
+  pending_avatar_url TEXT, pending_avatar_media_id INT, moderation_status TEXT DEFAULT 'none', moderation_reason TEXT,
+  branch INT, zalo TEXT, facebook TEXT, note TEXT, tree_x INT DEFAULT 0, tree_y INT DEFAULT 0, birth_date_precision TEXT DEFAULT 'exact',
+  birth_calendar TEXT DEFAULT 'solar', death_date_precision TEXT DEFAULT 'exact', death_calendar TEXT DEFAULT 'solar',
+  death_anniversary_lunar TEXT, source_type TEXT, source_note TEXT);
 CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, person_id INT UNIQUE, role_id INT DEFAULT 3,
   status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1, password_changed_at TEXT);
 CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
@@ -17,8 +20,12 @@ CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT,
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
   is_default INT DEFAULT 0, updated_at TEXT, UNIQUE (account_id, person_id));
 CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT, person_json TEXT);
-CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public');
-CREATE TABLE children (id INTEGER PRIMARY KEY, family_id INT, person_id INT, sort_order INT DEFAULT 0);
+CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public',
+  marriage_date TEXT, marriage_date_precision TEXT DEFAULT 'exact', relationship_status TEXT DEFAULT 'active', ended_at TEXT,
+  ended_at_precision TEXT DEFAULT 'exact', relation_note TEXT, union_type TEXT DEFAULT 'marriage', wife_rank INT, husband_rank INT,
+  source_type TEXT, source_note TEXT);
+CREATE TABLE children (id INTEGER PRIMARY KEY, family_id INT, person_id INT, sort_order INT DEFAULT 0,
+  child_type TEXT DEFAULT 'biological', is_primary_lineage INT DEFAULT 1);
 CREATE TABLE posts (id INTEGER PRIMARY KEY, clan_id INT, author_id INT, description TEXT, content TEXT, image_url TEXT,
   image_media_id INT, status TEXT, rejection_reason TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE family_memories (id INTEGER PRIMARY KEY, clan_id INT, author_account_id INT, author_person_id INT, title TEXT, content TEXT,
@@ -57,6 +64,7 @@ const sqlTime = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
 const translate = (sql) => sql
     .replace(/\s+/g, ' ').trim()
     .replace(/\bFOR UPDATE\b/g, '')
+    .replace(/\bSTRAIGHT_JOIN\b/g, 'JOIN')
     .replace(/\bINSERT IGNORE\b/g, 'INSERT OR IGNORE')
     .replace(/DATE_ADD\((.+?), INTERVAL (\d+) HOUR\)/g, 'ADD_HOURS($1, $2)')
     .replace(/ON DUPLICATE KEY UPDATE (.+)$/, (_, sets) => `ON CONFLICT DO UPDATE SET ${sets.replace(/VALUES\((\w+)\)/g, 'excluded.$1')}`);

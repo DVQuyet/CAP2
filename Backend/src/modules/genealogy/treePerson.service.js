@@ -3,6 +3,7 @@ const {
     normalizeMediaId, parseNullableId, parseTreeInt,
 } = require('../manager/common.service');
 const { lockClanCapacity } = require('../manager/clanCapacity.service');
+const { findClan } = require('../manager/member.repository');
 const { canManageTarget } = require('../manager/managerClan.service');
 const { ADMIN, isAdmin, isRoleId } = require('../../config/permissions');
 const { ensureFamilyRelationshipColumns } = require('./familyRelation.service');
@@ -248,16 +249,34 @@ function applyProfile(draft, personId, person, body, reorder) {
     }
 }
 
-async function update(personId, body, user, scope, mediaUrl) {
-    const current = await repo.forEdit(personId);
-    const person = profileChanges(body, current);
-    if (isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))) {
-        person.clan_id = Number(body.clan_id);
+// Khóa dòng họ trước rồi mới khóa hồ sơ, cùng thứ tự với các thao tác sửa quan hệ, và đọc hồ sơ sau khi có khóa:
+// đọc sớm hơn thì hai người sửa hai trường khác nhau cùng lúc, người sau ghi đè giá trị cũ lên phần người trước vừa sửa.
+async function lockForEdit(conn, personId, sentClanId) {
+    const before = await repo.clanOf(conn, personId);
+    if (!before) reject(404, 'Không tìm thấy thành viên cần sửa');
+    const clanIds = [before.clan_id, sentClanId].filter(Boolean).map(Number);
+    for (const clanId of [...new Set(clanIds)].sort((a, b) => a - b)) await findClan(conn, clanId);
+    const current = await repo.forEdit(conn, personId);
+    if (Number(current?.clan_id ?? 0) !== Number(before.clan_id ?? 0)) {
+        reject(409, 'Thành viên này vừa được chuyển dòng họ. Vui lòng tải lại cây rồi sửa lại.');
     }
-    const account = await planAccountUpdate(personId, person, body, user, scope);
-    await finishProfile(person, body, current, mediaUrl);
+    return current;
+}
+
+async function update(personId, body, user, scope, mediaUrl) {
+    const sentClanId = isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))
+        ? Number(body.clan_id) : null;
     const reorder = checkRelations(body, scope);
-    const relationResult = await withRelationTransaction(null, async conn => {
+    // Tìm địa chỉ ảnh trước khi giữ khóa.
+    const sentMediaId = normalizeMediaId(body.avatar_media_id);
+    const sentMediaUrl = sentMediaId ? await mediaUrl(sentMediaId) : null;
+    const urlOf = id => (Number(id) === Number(sentMediaId) ? sentMediaUrl : mediaUrl(id));
+    const saved = await withRelationTransaction(null, async conn => {
+        const current = await lockForEdit(conn, personId, sentClanId);
+        const person = profileChanges(body, current);
+        if (sentClanId !== null) person.clan_id = sentClanId;
+        const account = await planAccountUpdate(conn, personId, person, body, user, scope);
+        await finishProfile(person, body, current, urlOf);
         const creatingAccount = Boolean(account && !account.accountId);
         if (Number(person.clan_id ?? -1) !== Number(current.clan_id ?? -1)) {
             checkLimit(await checkClanMove(conn, personId, current.clan_id, person.clan_id,
@@ -269,18 +288,18 @@ async function update(personId, body, user, scope, mediaUrl) {
         applyProfile(draft, personId, person, body, reorder);
         checkLimit(checkMoveWithoutLinks(draft, current.clan_id, person.clan_id));
         await repo.update(conn, personId, person);
-        const result = await evaluateAndCommit(draft, readOverrideOptions(body, user, scope), 'update_person');
+        const relationResult = await evaluateAndCommit(draft, readOverrideOptions(body, user, scope), 'update_person');
         await saveAccount(conn, personId, person.clan_id, account, true);
         if (account?.email && !String(body.email || current.email || '').trim()) {
             await repo.updateEmail(conn, personId, account.email);
         }
-        return result;
+        return {
+            relationResult,
+            clanIds: [...new Set([current.clan_id, person.clan_id].filter(Boolean).map(Number))],
+            roleChangedAccountId: account?.accountId || null,
+        };
     });
-    return {
-        updated: await repo.updatedPerson(personId), relationResult,
-        clanIds: [...new Set([current.clan_id, person.clan_id].filter(Boolean).map(Number))],
-        roleChangedAccountId: account?.accountId || null,
-    };
+    return { updated: await repo.updatedPerson(personId), ...saved };
 }
 
 // Lưu trữ một người là khóa luôn tài khoản của họ, nên cùng giới hạn với màn hình quản lý thành viên.

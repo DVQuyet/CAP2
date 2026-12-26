@@ -8,9 +8,15 @@ const editableFields = [
     'death_date_precision', 'death_calendar', 'death_anniversary_lunar', 'source_type', 'source_note',
 ];
 
-async function forEdit(id) {
-    const [[person]] = await db.query(
-        `SELECT ${editableFields.join(', ')} FROM people WHERE id = ? LIMIT 1`, [id]
+async function clanOf(connection, id) {
+    const [[person]] = await connection.query('SELECT clan_id FROM people WHERE id = ? LIMIT 1', [id]);
+    return person;
+}
+
+// Khóa dòng để người khác không ghi xen giữa lúc đọc và lúc ghi.
+async function forEdit(connection, id) {
+    const [[person]] = await connection.query(
+        `SELECT ${editableFields.join(', ')} FROM people WHERE id = ? LIMIT 1 FOR UPDATE`, [id]
     );
     return person;
 }
@@ -46,8 +52,8 @@ async function updatedPerson(personId) {
     return updatedRows[0] || null;
 }
 
-async function accountForPerson(personId) {
-    const [[account]] = await db.query(
+async function accountForPerson(personId, connection = db) {
+    const [[account]] = await connection.query(
         'SELECT id, role_id, email FROM accounts WHERE person_id = ? ORDER BY id ASC LIMIT 1', [personId]
     );
     return account;
@@ -69,8 +75,8 @@ async function hasActiveAccount(personId, connection = db) {
     return rows.length > 0;
 }
 
-async function emailTaken(email) {
-    const [rows] = await db.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
+async function emailTaken(email, connection = db) {
+    const [rows] = await connection.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
     return rows.length > 0;
 }
 
@@ -134,6 +140,6 @@ async function saveArchive(person, personId, account, archivedBy) {
 }
 
 module.exports = {
-    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, hasActiveAccount, emailTaken,
+    clanOf, forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, hasActiveAccount, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };
