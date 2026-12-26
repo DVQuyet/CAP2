@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getMemberDashboard } from "../../../api/memberService";
 import { getManagerTree } from "../../../api/managerService";
@@ -8,6 +8,7 @@ import EmptyState from "../../../shared/components/EmptyState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { branchRootOptions, buildBook } from "../bookModel";
+import { rootIdFromSearch } from "../bookFilters";
 import { downloadGenealogyBookPdf } from "../api";
 import "./GenealogyBookPage.css";
 
@@ -17,7 +18,8 @@ export default function GenealogyBookPage({ role = "member" }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const [rootId, setRootId] = useState("");
+  const [searchParams] = useSearchParams();
+  const [rootChoice, setRootChoice] = useState(null); // null: chưa chọn tay, lấy nhánh từ ?root_id=
   const [livingOnly, setLivingOnly] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState("");
@@ -62,6 +64,7 @@ export default function GenealogyBookPage({ role = "member" }) {
   const clanName = data?.clan?.clan_name || t("genealogyBook.defaultClan");
 
   const roots = useMemo(() => branchRootOptions(people, families, children), [people, families, children]);
+  const rootId = rootChoice ?? rootIdFromSearch(searchParams, roots);
   const book = useMemo(
     () => buildBook({ people, families, children }, { rootId, livingOnly }),
     [people, families, children, rootId, livingOnly],
@@ -116,7 +119,7 @@ export default function GenealogyBookPage({ role = "member" }) {
         </Link>
         <label className="gb-field">
           <span>{t("genealogyBook.branchFilter")}</span>
-          <select value={rootId} onChange={(event) => setRootId(event.target.value)}>
+          <select value={rootId} onChange={(event) => setRootChoice(event.target.value)}>
             <option value="">{t("genealogyBook.allBranches")}</option>
             {roots.map((option) => (
               <option key={option.id} value={option.id}>

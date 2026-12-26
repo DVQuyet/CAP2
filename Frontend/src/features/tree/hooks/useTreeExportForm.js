@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { getCurrentUser } from "../../../shared/utils/auth";
 import { PAPER, READABLE, isPaper, nameReadability, suggestPaper } from "../model/export/paper.js";
+import { bookLinkFor } from "../model/export/bookLink.js";
 import { scopeNeedsPerson } from "../model/export/scope.js";
 import { posterSizeCm } from "../model/export/posterPlan.js";
 import { PRINT_LAYOUT, isCompactLayout } from "../model/export/printSheets.js";
@@ -14,7 +15,6 @@ import { useTreePrintPlan } from "./useTreePrintPlan.js";
 
 // Tấm ghép dài hơn mức này thì khó dán, khó treo: gợi ý gập theo nhánh.
 const EASY_WIDTH_CM = 200;
-const BOOK_PATHS = { member: "/user/genealogy-book", manager: "/manager/genealogy-book" };
 
 // Bố cục in gọn luôn có khổ giấy và mặc định ra PDF chữ thật. Đang chọn sẵn một khổ giấy thì giữ khổ đó.
 function layoutPatch(current, layout) {
@@ -68,6 +68,6 @@ export function useTreeExportForm({ exporting, treeStyle, t }) {
 
   return {
     options, update, scene, personName, layout, isPoster, isCompact, estimate, canExport, total: people.length,
-    printTree, print: isCompact ? print : null, foldPrint: isCompact ? null : print, bookPath: BOOK_PATHS[getCurrentUser()?.role_name],
+    printTree, print: isCompact ? print : null, foldPrint: isCompact ? null : print, bookPath: bookLinkFor(getCurrentUser()?.role_name, options),
   };
 }
