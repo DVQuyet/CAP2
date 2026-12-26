@@ -15,6 +15,7 @@ const passport = require('passport');
 const db = require('./src/config/db');
 const { securityHeaders } = require('./src/middleware/securityHeaders');
 const { buildAllowedOrigins } = require('./src/config/cors');
+const { personIdOf } = require('./src/shared/utils/socketPayload');
 
 // Dừng ngay khi khởi động nếu thiếu JWT_SECRET thay vì chạy với khóa đoán được.
 getJwtSecret();
@@ -196,11 +197,11 @@ io.on('connection', (socket) => {
     });
 
     // Không xử lý 'family_tree_leave' (bản giao diện cũ còn gửi): clan_<id> là phòng chung của bảng tin, lịch và cây.
-    socket.on('person_editing_start', async (data = {}) => {
+    socket.on('person_editing_start', async (data) => {
         try {
             if (!Number.isFinite(clanId) || clanId <= 0) return;
-            const targetPersonId = Number(data.person_id || data.personId);
-            if (!Number.isFinite(targetPersonId) || targetPersonId <= 0) return;
+            const targetPersonId = personIdOf(data);
+            if (!targetPersonId) return;
             const [targetRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [targetPersonId, clanId]);
             if (!targetRows.length) return;
             app.locals.treeEditing.set(treeSocketKey(clanId, targetPersonId, socket.id), {
@@ -215,10 +216,10 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('person_editing_stop', (data = {}) => {
+    socket.on('person_editing_stop', (data) => {
         if (!Number.isFinite(clanId) || clanId <= 0) return;
-        const targetPersonId = Number(data.person_id || data.personId);
-        if (!Number.isFinite(targetPersonId) || targetPersonId <= 0) return;
+        const targetPersonId = personIdOf(data);
+        if (!targetPersonId) return;
         app.locals.treeEditing.delete(treeSocketKey(clanId, targetPersonId, socket.id));
         emitTreePresence(clanId);
     });
