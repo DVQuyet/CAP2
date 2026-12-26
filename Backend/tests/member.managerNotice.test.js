@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
-const { getClanManagerAccounts } = require('../src/modules/member/memberRealtime.helpers');
+const { getClanManagerAccounts } = require('../src/modules/manager/managerClan.service');
 const { submitMaterial } = require('../src/modules/member/memberPost.controller');
 
 // Quản lý 30 chưa có accounts.person_id: đang hoạt động ở họ 3, còn liên kết chờ duyệt (hoặc liên kết phụ) ở họ 7.

@@ -108,6 +108,29 @@ const getManagerClanId = async(accountId, connection = db) => {
     return null;
 };
 
+// Dòng họ của quản lý xác định như getManagerClanId: hồ sơ chính, rồi liên kết đang hoạt động đầu tiên.
+const getClanManagerAccounts = async(clanId) => {
+    if (!clanId) return [];
+
+    const [rows] = await db.query(
+        `
+            SELECT DISTINCT a.id AS account_id
+            FROM accounts a
+            LEFT JOIN people p ON p.id = a.person_id
+            WHERE a.role_id = 2
+                AND a.status = 'active'
+                AND COALESCE(p.clan_id, (
+                    SELECT ac.clan_id FROM account_clans ac
+                    WHERE ac.account_id = a.id AND ac.status = 'active'
+                    ORDER BY ac.id ASC LIMIT 1
+                )) = ?
+        `,
+        [clanId]
+    );
+
+    return rows.map((row) => row.account_id).filter(Boolean);
+};
+
 const assertClanExists = async(clanId) => {
     const cid = Number(clanId);
     if (!Number.isFinite(cid)) return false;
@@ -217,6 +240,7 @@ module.exports = {
     getManagedMemberFullContext,
     assertCanManageAccount,
     getManagerClanId,
+    getClanManagerAccounts,
     assertClanExists,
     resolveManagedClanId,
     MISSING_CLAN,

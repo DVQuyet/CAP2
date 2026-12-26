@@ -1,5 +1,6 @@
 const db = require("../../config/db");
 const { ensureNotificationSchema } = require("../../shared/utils/notifications");
+const { getClanManagerAccounts } = require("../manager/managerClan.service");
 const { timeZone } = require('../../shared/utils/vietnamDate');
 const emitNotificationToAccount = async (req, receiverAccountId, payload) => {
   const io = req.app?.locals?.io;
@@ -32,29 +33,6 @@ const emitToClan = (req, clanId, eventName, payload) => {
 
   io.to(`clan_${clanId}`).emit(eventName, payload);
 
-};
-
-// Dòng họ của quản lý xác định như getManagerClanId: hồ sơ chính, rồi liên kết đang hoạt động đầu tiên.
-const getClanManagerAccounts = async (clanId) => {
-  if (!clanId) return [];
-
-  const [rows] = await db.query(
-    `
-      SELECT DISTINCT a.id AS account_id
-      FROM accounts a
-      LEFT JOIN people p ON p.id = a.person_id
-      WHERE a.role_id = 2
-        AND a.status = 'active'
-        AND COALESCE(p.clan_id, (
-          SELECT ac.clan_id FROM account_clans ac
-          WHERE ac.account_id = a.id AND ac.status = 'active'
-          ORDER BY ac.id ASC LIMIT 1
-        )) = ?
-    `,
-    [clanId]
-  );
-
-  return rows.map((row) => row.account_id).filter(Boolean);
 };
 
 const notifyManagersAboutPendingApproval = async (req, {
@@ -142,6 +120,5 @@ const notifyManagersAboutPendingApproval = async (req, {
 module.exports = {
   emitNotificationToAccount,
   emitToClan,
-  getClanManagerAccounts,
   notifyManagersAboutPendingApproval,
 };
