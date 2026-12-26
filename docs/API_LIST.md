@@ -1,4 +1,5 @@
 # Danh sách API trong dự án
+Đối chiếu với mã: mục Calendar, Auth, Lời mời, Admin (việc tự động 46).
 
 Đối chiếu với mã ngày 26/12/2026 ở commit `a4d4f82`: 227 route. Nguồn:
 
@@ -125,8 +126,8 @@ Prefix: `/api/calendar`
 | PUT | `/api/calendar/events/:id` | admin, manager, member | Cập nhật sự kiện lịch |
 | DELETE | `/api/calendar/events/:id` | admin, manager, member | Xóa sự kiện lịch |
 | GET | `/api/calendar/events/pending` | admin, manager | Sự kiện chung do thành viên gửi, đang chờ duyệt (manager: chỉ dòng họ của mình) |
-| POST | `/api/calendar/events/:id/approve` | admin, manager | Duyệt: sự kiện thành lịch chung, cả họ thấy và được nhắc; người tạo nhận thông báo |
-| POST | `/api/calendar/events/:id/reject` | admin, manager | Từ chối, body `{reason?≤500}`; sự kiện vẫn chỉ người tạo thấy, người tạo nhận lý do |
+| POST | `/api/calendar/events/:id/approve` | admin, manager | Kiểm tra ID sự kiện. Sau khi duyệt, cả họ thấy lịch chung và được nhắc. Người tạo nhận thông báo |
+| POST | `/api/calendar/events/:id/reject` | admin, manager | Kiểm tra ID sự kiện và lý do tùy chọn (tối đa 500 ký tự). Sự kiện vẫn chỉ hiện với người tạo, kèm lý do từ chối |
 | POST | `/api/calendar/reminders/run` | admin, manager | Chạy xử lý reminder đến hạn (manager: chỉ dòng họ của mình; admin: toàn hệ thống) |
 
 Sự kiện lịch có `person_id` (gắn với người trên cây, có thể null) và `repeat_yearly` (lặp hằng năm: giỗ, sinh nhật). Cần chạy migration `2026_12_26_calendar_runtime_schema.sql`.
