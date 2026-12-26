@@ -3,6 +3,7 @@ const { MISSING_CLAN, assertCanManagePersonId, lacksTargetClan, resolveManagedCl
 const { ensurePeopleTreeLayoutColumns } = require('./familyRelation.service');
 const { RelationError, relationResultPayload, successExtras } = require('./relationCommand.service');
 const { TreeInputError } = require('./treeInput');
+const { hideFromLimitedEditor } = require('./limitedEditResult');
 const people = require('./treePerson.service');
 const { linkRelations, previewRelations, createFamily, updateFamily, addFamilyChild } = require('./treeRelations.controller');
 const { updatePersonPosition, saveTreeLayout, saveTreeLayoutBatch } = require('./treeLayout.controller');
@@ -11,9 +12,11 @@ const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 
-function inputError(res, error) {
+const asIs = (payload) => payload;
+
+async function inputError(res, error, view = asIs) {
     if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
-    return res.status(error.status).json(relationResultPayload(error.relationResult));
+    return res.status(error.status).json(await view(relationResultPayload(error.relationResult)));
 }
 
 // Người dùng khóa sửa tạm chỉ nhận những gì cây của họ đang có: không email đăng nhập, không trạng thái tài khoản/kiểm duyệt.
@@ -28,16 +31,8 @@ function personPayload(updated, scope) {
 
 const createPerson = async (req, res) => {
     try {
-        const permission = await assertTreeMutationPermission(req, {
-            action: 'create_person',
-        });
-
-        if (!permission.ok) {
-            return res.status(permission.status).json({
-                success: false,
-                message: permission.message,
-            });
-        }
+        const permission = await assertTreeMutationPermission(req, { action: 'create_person' });
+        if (!permission.ok) return res.status(permission.status).json({ success: false, message: permission.message });
 
         const body = req.body || {};
         if (lacksTargetClan(req, body)) return res.status(400).json(MISSING_CLAN);
@@ -84,6 +79,7 @@ const createPerson = async (req, res) => {
 };
 
 const updateTreePerson = async (req, res) => {
+    let view = asIs;
     try {
         await ensurePeopleTreeLayoutColumns();
         const personId = Number(req.params.id);
@@ -94,6 +90,7 @@ const updateTreePerson = async (req, res) => {
         if (!permission.ok) {
             return res.status(permission.status).json({ success: false, message: permission.message });
         }
+        if (permission.scope === 'limited') view = (payload) => hideFromLimitedEditor(permission.clanId, req.user, payload);
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
 
@@ -108,10 +105,10 @@ const updateTreePerson = async (req, res) => {
             success: true,
             message: 'Da cap nhat thanh vien',
             person: personPayload(updated, permission.scope),
-            ...successExtras(relationResult),
+            ...(await view(successExtras(relationResult))),
         });
     } catch (error) {
-        if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error);
+        if (error instanceof TreeInputError || error instanceof RelationError) return inputError(res, error, view);
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updateTreePerson error:', error);
         res.status(500).json({ success: false, message: 'Loi cap nhat nguoi trong gia pha' });

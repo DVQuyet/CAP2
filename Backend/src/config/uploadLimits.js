@@ -25,6 +25,10 @@ function readLimits(env = process.env) {
 
 const UPLOAD_LIMITS = readLimits();
 
+// Bộ đọc multipart dừng ở một mức duy nhất trước khi biết loại tệp, nên phải lấy mức lớn nhất; mức riêng kiểm sau bằng limitFor.
+const receiveLimit = ({ avatar, image, audio, video, file }) => Math.max(avatar, image, audio, video, file);
+const RECEIVE_LIMIT = receiveLimit(UPLOAD_LIMITS);
+
 function limitFor(mimeType, usageType, limits = UPLOAD_LIMITS) {
     if (/^(pending_)?avatar$/.test(usageType || '')) return limits.avatar;
     return limits[String(mimeType || '').split('/')[0]] || limits.file;
@@ -44,4 +48,4 @@ function tooLargeBody(limit) {
     };
 }
 
-module.exports = { UPLOAD_LIMITS, readLimits, limitFor, formatLimit, tooLargeBody };
+module.exports = { UPLOAD_LIMITS, RECEIVE_LIMIT, readLimits, receiveLimit, limitFor, formatLimit, tooLargeBody };

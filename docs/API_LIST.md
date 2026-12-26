@@ -343,7 +343,7 @@ Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: B
 |---|---|
 | `register_user` | Join room theo account/clan hiện tại |
 | `family_tree_join` | Join room realtime cây gia phả |
-| `person_editing_start` | Báo bắt đầu sửa một người trong cây |
+| `person_editing_start` | Báo bắt đầu sửa một người trong cây; chỉ nhận từ quản lý hoặc thành viên có khóa sửa còn hạn bao gồm người đó |
 | `person_editing_stop` | Báo dừng sửa một người trong cây |
 | `send_task` | Gửi thông báo task mới tới user nhận |
 
@@ -356,8 +356,8 @@ Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: B
 | `task_assigned` | Task mới được giao |
 | `task_status_updated` | Trạng thái task thay đổi |
 | `tree_updated` | Cây gia phả thay đổi |
-| `family_tree_online_users` | Danh sách người online trong cây gia phả |
-| `family_tree_editing_users` | Danh sách người đang sửa cây gia phả |
+| `family_tree_online_users` | Danh sách người online trong cây gia phả. Thành viên thường: không có người bị ẩn trên cây, `account_id` chỉ có ở dòng của chính mình |
+| `family_tree_editing_users` | Danh sách người đang sửa cây gia phả, lọc như trên |
 | `post_feed_updated` | Feed bài viết thay đổi |
 | `calendar_updated` | Lịch/sự kiện thay đổi |
 

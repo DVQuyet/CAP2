@@ -4,6 +4,17 @@
 const MEDIA_PATH = /^\/api\/media\/\d+\/?$/;
 const UPLOAD_PATH = /^\/uploads\//;
 
+// URL ảnh/tệp lấy từ dữ liệu người dùng được đặt vào href và src: chỉ giữ http(s), blob, đường dẫn nội bộ và dữ liệu ảnh nhúng.
+// Trả "" cho giao thức khác. Bản ghi cũ trong DB có thể có từ trước khi máy chủ kiểm.
+export function safeMediaUrl(url) {
+  if (typeof url !== "string") return url;
+  // eslint-disable-next-line no-control-regex
+  const text = url.replace(/[\u0000-\u0020\u007f-\u00a0]/g, "");
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text)?.[1].toLowerCase();
+  if (!scheme || scheme === "http" || scheme === "https" || scheme === "blob") return url;
+  return /^data:(image|audio|video)\//i.test(text) ? url : "";
+}
+
 export function appendMediaToken(url, mediaToken, { api } = {}) {
   if (typeof url !== "string" || !mediaToken || !url) return url;
   try {

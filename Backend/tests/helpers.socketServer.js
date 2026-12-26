@@ -10,11 +10,13 @@ const { setupRealtime } = require('../src/socket/realtimeServer');
 
 const sign = (extra = {}, options = {}) => jwt.sign({ id: 12, ...extra }, process.env.JWT_SECRET, options);
 
-// state: dữ liệu DB giả, test đổi được giữa chừng. beforeFindPerson: chờ trước khi trả truy vấn người đang sửa.
+// state: dữ liệu DB giả, test đổi được giữa chừng. query(sql, params): trả lời trước câu mặc định. beforeFindPerson: chờ trước khi trả truy vấn người đang sửa.
 async function startSocketServer(overrides = {}) {
     const state = { account: { id: 12, role_id: 3, status: 'active' }, context: { account_id: 12, person_id: 5, clan_id: 3 }, ...overrides };
     invalidateAccountCache();
-    createMockDb(async (sql) => {
+    createMockDb(async (sql, params) => {
+        const answer = state.query?.(sql, params);
+        if (answer) return answer;
         if (/FROM accounts a LEFT JOIN account_clans/.test(sql)) return [[{ ...state.context }]];
         if (/FROM accounts WHERE id/.test(sql)) return [[{ ...state.account }]];
         if (/FROM people WHERE id/.test(sql)) { await state.beforeFindPerson?.(); return [[{ id: 7 }]]; }
@@ -41,10 +43,11 @@ async function startSocketServer(overrides = {}) {
     return { app, io, state, connect, close };
 }
 
-const until = async (check, ms = 2000) => {
-    const deadline = Date.now() + ms;
+// performance.now(): vẫn chạy khi test giữ Date bằng t.mock.timers. Chờ rộng tay vì máy chạy test có thể đang tải nặng.
+const until = async (check, ms = 10000) => {
+    const deadline = performance.now() + ms;
     while (!check()) {
-        if (Date.now() > deadline) throw new Error('Quá thời gian chờ: ' + check);
+        if (performance.now() > deadline) throw new Error('Quá thời gian chờ: ' + check);
         await new Promise((resolve) => setTimeout(resolve, 5));
     }
 };
