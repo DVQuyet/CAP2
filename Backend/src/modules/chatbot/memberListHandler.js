@@ -3,21 +3,10 @@
 const relationshipEngine = require('./relationshipEngine');
 const { dateParts, birthYearOf } = require('./chatbotFormat');
 const { toNFC, stripAll } = require('./text/vietnameseText');
+const { MAX_NAMES, label, listText } = require('./peopleListText');
 const db = require('../../config/db');
 
-const MAX_NAMES = 30;
 const ADULT_AGE = 18;
-
-const label = (person) => {
-    const year = birthYearOf(person);
-    return `${relationshipEngine.personName(person)}${year ? ` (${year})` : ''}`;
-};
-
-function listText(people) {
-    const sorted = people.slice().sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999) || a.id - b.id);
-    const rest = sorted.length - MAX_NAMES;
-    return `${sorted.slice(0, MAX_NAMES).map(label).join(', ')}${rest > 0 ? ` và ${rest} người khác` : ''}`;
-}
 
 const lower = (value) => toNFC(String(value || '')).toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
 
