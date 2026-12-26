@@ -1,3 +1,4 @@
+const { stripBlockTags } = require('../../shared/utils/promptData');
 function buildPlanPrompt() {
     return `Bạn là bộ phân tích câu hỏi cho chatbot gia phả.
 Nhiệm vụ của bạn là phân loại câu hỏi và trả về JSON plan để backend xử lý.
@@ -78,7 +79,7 @@ Trả về câu trả lời tự nhiên, không cần JSON.`;
 }
 
 function escapeDataBlock(value) {
-    return String(value ?? '').replace(/<\/?(du_lieu|cau_hoi)>/gi, '');
+    return stripBlockTags(value);
 }
 
 function buildExplainData({ clanContext, userProfile, recentMemories, extra } = {}) {

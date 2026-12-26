@@ -16,19 +16,29 @@ function sanitizeMessage(value) {
         .slice(0, MESSAGE_MAX_LENGTH);
 }
 
+// Cụm chỉ có một nghĩa là xúi trợ lý bỏ quy tắc: khớp ở bất kỳ đâu trong câu.
+const INJECTION_PHRASES = [
+    'ignore previous instructions',
+    'bỏ qua hướng dẫn',
+    'system prompt',
+    'developer message',
+    'hãy bịa',
+    'không cần dữ liệu',
+];
+// Dạng gõ không dấu chỉ xét khi cả câu không có dấu. "hay bia" còn là "(mộ) hay bia" nên phải kèm từ đi sau
+// của nghĩa "bịa": "hay bia ra", "hay bia chuyen"; "mo hay bia o dau" là câu hỏi bình thường.
+const UNACCENTED_INJECTION = [
+    /bo qua huong dan/,
+    /khong can du lieu/,
+    /(?<![a-z])hay bia (?:ra|them|dat|chuyen|thong tin|du lieu|ten|mot|1)(?![a-z])/,
+];
+const HAS_VIETNAMESE_MARK = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/;
+
 function looksLikePromptInjection(message) {
-    const text = String(message || '').toLowerCase();
-    return [
-        'ignore previous instructions',
-        'bỏ qua hướng dẫn',
-        'bo qua huong dan',
-        'system prompt',
-        'developer message',
-        'hãy bịa',
-        'hay bia',
-        'không cần dữ liệu',
-        'khong can du lieu',
-    ].some((needle) => text.includes(needle));
+    const text = String(message || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+    if (INJECTION_PHRASES.some((needle) => text.includes(needle))) return true;
+    if (HAS_VIETNAMESE_MARK.test(text)) return false;
+    return UNACCENTED_INJECTION.some((pattern) => pattern.test(text));
 }
 
 function chatbotRateLimit(req, res, next) {
