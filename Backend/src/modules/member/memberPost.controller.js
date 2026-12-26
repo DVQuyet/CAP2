@@ -1,6 +1,6 @@
 const db = require("../../config/db");
 const { normalizeMediaId, extractMediaIdFromUrl } = require("../../shared/utils/media");
-const { can } = require("../../config/permissions");
+const { can, isAdmin } = require("../../config/permissions");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
 
@@ -74,9 +74,12 @@ exports.getMySubmissions = async (req, res) => {
     const accountId = req.user.id;
     const context = await getAccountContext(accountId);
     
+    // Bài đã gửi ở họ cũ không theo người chuyển họ; admin không gắn với họ nào nên thấy hết.
+    const everyClan = isAdmin(req.user);
     const [posts] = await db.query(
-      "SELECT description, content, image_url, image_media_id, status, rejection_reason, created_at FROM posts WHERE author_id = ? ORDER BY created_at DESC",
-      [accountId]
+      `SELECT description, content, image_url, image_media_id, status, rejection_reason, created_at FROM posts
+       WHERE author_id = ?${everyClan ? "" : " AND clan_id = ?"} ORDER BY created_at DESC`,
+      everyClan ? [accountId] : [accountId, context.clan_id ?? null]
     );
 
     const profileStatus = {

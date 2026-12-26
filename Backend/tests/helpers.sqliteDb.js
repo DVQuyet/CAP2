@@ -14,7 +14,7 @@ CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, fir
   birth_calendar TEXT DEFAULT 'solar', death_date_precision TEXT DEFAULT 'exact', death_calendar TEXT DEFAULT 'solar',
   death_anniversary_lunar TEXT, source_type TEXT, source_note TEXT);
 CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, person_id INT UNIQUE, role_id INT DEFAULT 3,
-  status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1, password_changed_at TEXT);
+  status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1, password_changed_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
   status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (account_id, clan_id));
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',

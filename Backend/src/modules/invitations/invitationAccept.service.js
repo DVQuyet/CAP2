@@ -1,6 +1,7 @@
 // Nhận lời mời: đặt mật khẩu, tạo hoặc kích hoạt tài khoản, gắn dòng họ. Trả { status, body } để controller gửi về.
 const bcrypt = require("bcryptjs");
 const db = require("../../config/db");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
@@ -44,12 +45,7 @@ async function saveAccount(connection, { existing, email, hashedPassword, roleId
 async function linkClan(connection, accountId, clanId, personId) {
   if (!clanId) return;
   try {
-    await connection.query(
-      `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-       VALUES (?, ?, ?, 'active')
-       ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-      [accountId, clanId, personId]
-    );
+    await linkAccountClan(connection, { accountId, clanId, personId });
   } catch (membershipError) {
     if (membershipError?.code !== "ER_BAD_NULL_ERROR") throw membershipError;
   }

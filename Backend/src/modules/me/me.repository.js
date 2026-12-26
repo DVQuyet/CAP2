@@ -1,5 +1,6 @@
 const db = require("../../config/db");
 const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 
 let hasEnsuredAccountPeopleTable = false;
 async function ensureAccountPeopleTable(connection = db) {
@@ -266,15 +267,10 @@ async function createProfilePerson(connection, account, clanId, fields, generati
   return created.insertId;
 }
 
-async function completeProfile(connection, accountId, clanId, personId) {
+async function completeProfile(connection, accountId, clanId, personId, alreadyMember) {
   await connection.query("UPDATE accounts SET profile_completed = 1 WHERE id = ?", [accountId]);
   try {
-    await connection.query(
-      `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-       VALUES (?, ?, ?, 'active')
-       ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-      [accountId, clanId, personId]
-    );
+    await linkAccountClan(connection, { accountId, clanId, personId, alreadyMember });
   } catch (error) {
     if (error?.code !== "ER_NO_SUCH_TABLE") throw error;
   }

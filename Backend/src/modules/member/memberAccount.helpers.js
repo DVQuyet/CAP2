@@ -42,6 +42,7 @@ const getAccountContext = async (accountId) => {
       p.birth_date,
       p.generation,
       COALESCE(p.clan_id, ac.clan_id) AS clan_id,
+      CASE WHEN ac.clan_id = COALESCE(p.clan_id, ac.clan_id) THEN ac.created_at END AS clan_joined_at,
       p.bio,
       p.avatar_url,
       p.avatar_media_id,

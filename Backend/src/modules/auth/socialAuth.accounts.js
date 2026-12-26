@@ -1,6 +1,7 @@
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 
 function roleToId(role) {
@@ -67,15 +68,9 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
 
   if (invitation.clan_id) {
     try {
-      await connection.query(
-        `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-         VALUES (?, ?, ?, 'active')
-         ON DUPLICATE KEY UPDATE
-           clan_id = VALUES(clan_id),
-           person_id = VALUES(person_id),
-           status = 'active'`,
-        [account.id, invitation.clan_id, account.person_id || null]
-      );
+      await linkAccountClan(connection, {
+        accountId: account.id, clanId: invitation.clan_id, personId: account.person_id || null,
+      });
     } catch (error) {
       if (error?.code !== "ER_BAD_NULL_ERROR" && error?.code !== "ER_NO_SUCH_TABLE") throw error;
     }

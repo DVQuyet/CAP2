@@ -6,6 +6,7 @@ const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const tree = require('../src/modules/genealogy/tree.controller');
 const admin = require('../src/modules/admin/admin.controller');
 const manager = require('../src/modules/manager/member.controller');
+const me = require('../src/modules/me/me.controller');
 
 const ADMIN = 1;
 function setup() {
@@ -45,4 +46,27 @@ test('màn nội dung admin gỡ người khỏi dòng họ: bỏ liên kết', 
     const res = await call(state, admin.updateMember, ADMIN, { params: { id: '112' }, body: { clan_id: null } });
     assert.equal(res.statusCode, 200, JSON.stringify(res.body));
     assert.deepEqual(links(state), []);
+});
+
+const linkOf = (state, accountId) => state.all('SELECT clan_id, created_at FROM account_clans WHERE account_id = ?', accountId)
+    .map((row) => [row.clan_id, row.created_at.slice(0, 4)]);
+
+test('tài khoản chưa có liên kết: chuyển họ thì có liên kết ở họ mới, tính từ lúc chuyển', async () => {
+    const thisYear = String(new Date().getUTCFullYear());
+    for (const [handler, id] of [[tree.updateTreePerson, '112'], [admin.updateAccountAccess, '12']]) {
+        const state = setup();
+        state.sqlite.exec("DELETE FROM account_clans WHERE account_id = 12; UPDATE accounts SET created_at = '2020-01-01 00:00:00'");
+        const res = await call(state, handler, ADMIN, { params: { id }, body: { clan_id: 7 } });
+        assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+        assert.deepEqual(linkOf(state, 12), [[7, thisYear]]);
+    }
+});
+
+test('bổ sung liên kết cho người vốn đã ở dòng họ: tính từ lúc có tài khoản, không giấu thông báo cũ', async () => {
+    const state = setup();
+    state.sqlite.exec("DELETE FROM account_clans WHERE account_id IN (12, 13); UPDATE accounts SET created_at = '2020-01-01 00:00:00'");
+    assert.equal((await call(state, me.updateMyProfile, 12, { body: { phone: '0900000000' } })).statusCode, 200);
+    assert.deepEqual(linkOf(state, 12), [[3, '2020']]);
+    assert.equal((await call(state, admin.updateAccountAccess, ADMIN, { params: { id: '13' }, body: { role_id: 2 } })).statusCode, 200);
+    assert.deepEqual(linkOf(state, 13), [[3, '2020']]);
 });

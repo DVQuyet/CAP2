@@ -81,7 +81,17 @@ async function moveAccountClan(connection, personId, fromClanId, toClanId) {
          AND clan_id IN (?, ?) AND person_id <> ?`,
         [personId, fromClanId ?? toClanId, toClanId, personId]
     );
-    await connection.query('UPDATE account_clans SET clan_id = ? WHERE person_id = ?', [toClanId, personId]);
+    // created_at là lúc vào dòng họ hiện tại: thông báo có từ trước đó thuộc họ cũ (memberNotification.scope.js).
+    const [moved] = await connection.query(
+        'UPDATE account_clans SET clan_id = ?, created_at = CURRENT_TIMESTAMP WHERE person_id = ?', [toClanId, personId]
+    );
+    // Tài khoản do quản trị tạo có thể chưa có dòng liên kết.
+    if (!moved.affectedRows) {
+        await connection.query(
+            "INSERT INTO account_clans (account_id, clan_id, person_id, status) SELECT id, ?, person_id, 'active' FROM accounts WHERE person_id = ?",
+            [toClanId, personId]
+        );
+    }
 }
 
 async function hasActiveAccount(personId, connection = db) {

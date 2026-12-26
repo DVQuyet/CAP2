@@ -71,7 +71,7 @@ test('sửa tài khoản chỉ gửi một phần: giữ họ tên và dòng h�
     fake.calls.length = 0;
     assert.equal((await call(admin.updateAccountAccess, '9', { role_id: 2 })).statusCode, 200);
     assert.equal(fake.find(/^DELETE FROM account_clans/).length, 0, 'quản lý không bị gỡ khỏi dòng họ');
-    assert.deepEqual(fake.find(/^INSERT INTO account_clans/)[0].params, [9, 3, 5]);
+    assert.deepEqual(fake.find(/^INSERT INTO account_clans/)[0].params, [9, 3, 5, 9]);
 });
 
 test('sửa/xóa sự kiện, ảnh không tồn tại trả 404', async () => {

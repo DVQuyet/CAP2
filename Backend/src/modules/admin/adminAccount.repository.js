@@ -1,6 +1,7 @@
 const db = require("../../config/db");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const { ADMIN, isRoleId } = require("../../config/permissions");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 
 const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = null, archivedByAccountId, reason, connection = db }) => {
   await ensureArchivedMembersTable();
@@ -178,13 +179,8 @@ async function insertAccount(connection, email, hashedPassword, personId, roleId
   return accResult.insertId;
 }
 
-async function assignClan(connection, targetId, clanId, finalPersonId) {
-  await connection.query(
-    `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-     VALUES (?, ?, ?, 'active')
-     ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-    [targetId, clanId, finalPersonId]
-  );
+function assignClan(connection, accountId, clanId, personId, alreadyMember) {
+  return linkAccountClan(connection, { accountId, clanId, personId, alreadyMember });
 }
 
 function clearClans(connection, targetId) {

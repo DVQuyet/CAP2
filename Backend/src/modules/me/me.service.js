@@ -224,7 +224,7 @@ async function updateMyProfile(connection, accountId, user, body) {
   }
 
   const personId = await saveProfilePerson(connection, account, clanId, fields, user?.invite_generation);
-  const fresh = await repository.completeProfile(connection, accountId, clanId, personId);
+  const fresh = await repository.completeProfile(connection, accountId, clanId, personId, Boolean(account.person_id));
   await connection.commit();
 
   return success({

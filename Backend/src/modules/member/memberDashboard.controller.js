@@ -16,6 +16,7 @@ const {
 } = require("./memberAccount.helpers");
 const { ensureTaskTables } = require("./memberTasks.helpers");
 const { findAssignedTasks } = require("./memberTask.repository");
+const { notificationScope } = require("./memberNotification.scope");
 const { buildFamilyTree } = require("./memberTree.service");
 
 // Ảnh chưa duyệt chỉ chủ hồ sơ thấy trên cây của mình; người khác thấy ảnh đã duyệt.
@@ -129,19 +130,16 @@ exports.getDashboard = async (req, res) => {
 
       assignedTasks = await findAssignedTasks(accountId, clanId);
 
+      const scope = notificationScope(accountId, context);
       const [notificationRows] = await db.query(
         `
           SELECT id, type, title, message, is_read, link_url, created_at
           FROM notifications
-          WHERE receiver_account_id = ?
-             OR (
-                  receiver_account_id IS NULL
-                  AND receiver_person_id = ?
-                )
+          WHERE ${scope.where}
           ORDER BY created_at DESC, id DESC
           LIMIT 50
         `,
-        [accountId, context.person_id || 0]
+        scope.params
       );
       notifications = notificationRows;
     }
