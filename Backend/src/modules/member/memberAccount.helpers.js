@@ -81,21 +81,11 @@ const parseNullableId = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Bỏ ô trống trước khi đổi sang số: Number("") là 0 và sẽ bị báo "không tồn tại".
 const parseChildrenIds = (value) => {
-  if (Array.isArray(value)) {
-    return [...new Set(value.map((v) => Number(v)).filter((v) => Number.isFinite(v)))];
-  }
-  if (typeof value === "string") {
-    return [
-      ...new Set(
-        value
-          .split(",")
-          .map((v) => Number(v.trim()))
-          .filter((v) => Number.isFinite(v))
-      ),
-    ];
-  }
-  return [];
+  const items = typeof value === "string" ? value.split(",") : value;
+  if (!Array.isArray(items)) return [];
+  return [...new Set(items.map(parseNullableId).filter((id) => id !== null))];
 };
 
 const ensurePeopleExist = async (ids) => {
