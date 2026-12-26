@@ -5,7 +5,7 @@ import {
   getPurchaseQuantity, getUsagePercentages, paymentMatchesPlanPurchase, toPlanForm,
 } from "../src/features/billing-payment/model/billingPlans.js";
 import { normalizeRole } from "../src/features/billing-payment/model/billingRole.js";
-import { getBillingStatus } from "../src/features/billing-payment/model/billingStatus.js";
+import { getBillingStatus, isPaymentExpired } from "../src/features/billing-payment/model/billingStatus.js";
 import {
   getNewPaymentDialog, getPaymentPayload, getSelectedPaymentDialog,
 } from "../src/features/billing-payment/model/paymentDialog.js";
@@ -75,6 +75,20 @@ test("chọn đơn pending đầu tiên và trả đúng khóa trạng thái", (
   assert.equal(getPaymentStatusText(paid, t), "billingPayment.status.paid");
   assert.equal(getPaymentStatusText(pending, t), "billingPayment.status.pendingActive");
   assert.equal(getPaymentStatusText(cancelled, t), "billingPayment.status.cancelled");
+});
+
+test("đơn chờ quá 24 giờ là hết hạn: không còn chặn mua, có câu báo riêng", () => {
+  const now = Date.parse("2026-12-26T10:00:00Z");
+  const fresh = { status: "pending", created_at: "2026-12-25T10:30:00Z" };
+  const stale = { status: "pending", created_at: "2026-12-25T09:30:00Z" };
+  assert.equal(isPaymentExpired(fresh, now), false);
+  assert.equal(isPaymentExpired(stale, now), true);
+  assert.equal(isPaymentExpired({ status: "pending" }, now), false);
+  assert.equal(isPaymentExpired({ status: "cancelled" }, now), true);
+  assert.equal(isPaymentExpired({ ...stale, status: "paid" }, now), false);
+  const status = getBillingStatus(null, [stale, fresh], now);
+  assert.equal(status.activePendingPayment, fresh);
+  assert.equal(status.getPaymentStatusText(stale, t), "billingPayment.status.pendingExpired");
 });
 
 test("biểu mẫu gói, mã danh mục và giới hạn sử dụng", () => {

@@ -11,11 +11,16 @@ const getPlanRank = (planCode) => {
   return planRank[normalizePlanCode(planCode)] ?? 0;
 };
 
-export const isPaymentExpired = (payment) => {
-  return String(payment?.status || "").toLowerCase() === "cancelled";
+const PENDING_LIFETIME_MS = 24 * 60 * 60 * 1000; // máy chủ tự hủy đơn chờ quá 24 giờ
+
+// Đơn đã hủy, hoặc đơn chờ quá 24 giờ mà trang chưa tải lại nên vẫn thấy "pending".
+export const isPaymentExpired = (payment, now = Date.now()) => {
+  const status = String(payment?.status || "").toLowerCase();
+  if (status === "cancelled") return true;
+  return status === "pending" && now - Date.parse(payment.created_at) > PENDING_LIFETIME_MS;
 };
 
-export function getBillingStatus(billing, payments) {
+export function getBillingStatus(billing, payments, now = Date.now()) {
   const isBillingActive =
     billing?.status === "active" &&
     billing?.expires_at &&
@@ -24,7 +29,7 @@ export function getBillingStatus(billing, payments) {
   const currentPlanRank = getPlanRank(billing?.plan_code);
 
   const activePendingPayment = payments.find((payment) => {
-    return String(payment.status || "").toLowerCase() === "pending";
+    return String(payment.status || "").toLowerCase() === "pending" && !isPaymentExpired(payment, now);
   });
 
   const isPlanDowngrade = (planCode) => {
@@ -38,7 +43,7 @@ export function getBillingStatus(billing, payments) {
     }
 
     if (status === "pending") {
-      if (isPaymentExpired(payment)) {
+      if (isPaymentExpired(payment, now)) {
         return t("billingPayment.status.pendingExpired");
       }
       if (isPlanDowngrade(payment.plan_code)) {

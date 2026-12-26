@@ -77,6 +77,7 @@ export function PaymentDetail({
   paymentActionLoading, handlePaySelectedPayment, handleCancelPendingPayment,
 }) {
   const { getPlanNameText } = labels;
+  const status = String(selectedPayment.status || "").toLowerCase();
   return (
     <section className="billing-card billing-transaction-detail">
       <div className="billing-card-head">
@@ -108,22 +109,22 @@ export function PaymentDetail({
           className="billing-primary-btn"
           disabled={
             paymentActionLoading ||
-            String(selectedPayment.status || "").toLowerCase() !== "pending" ||
+            status !== "pending" ||
             isPaymentExpired(selectedPayment) ||
             isPlanDowngrade(selectedPayment.plan_code)
           }
           onClick={() => handlePaySelectedPayment(selectedPayment)}
         >
-          {String(selectedPayment.status || "").toLowerCase() === "paid"
+          {status === "paid"
             ? t("billingPayment.transactionDetail.actions.paid")
             : isPaymentExpired(selectedPayment)
-              ? t("billingPayment.transactionDetail.actions.cancelled")
+              ? t(`billingPayment.transactionDetail.actions.${status === "pending" ? "expired" : "cancelled"}`)
               : isPlanDowngrade(selectedPayment.plan_code)
                 ? t("billingPayment.transactionDetail.actions.cannotDowngrade")
                 : t("billingPayment.transactionDetail.actions.payNow")}
         </button>
 
-        {String(selectedPayment.status || "").toLowerCase() === "pending" &&
+        {status === "pending" &&
           !isPaymentExpired(selectedPayment) && (
             <button
               type="button"

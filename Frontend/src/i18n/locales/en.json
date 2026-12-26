@@ -1512,7 +1512,8 @@
         "cancelled": "Transaction Cancelled",
         "cannotDowngrade": "Cannot pay for a lower plan",
         "payNow": "Pay this transaction",
-        "cancel": "Cancel Transaction"
+        "cancel": "Cancel Transaction",
+        "expired": "Transaction expired"
       }
     },
     "paymentDialog": {

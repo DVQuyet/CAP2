@@ -1512,7 +1512,8 @@
         "cancelled": "Giao dịch đã hủy",
         "cannotDowngrade": "Không thể thanh toán gói thấp hơn",
         "payNow": "Thanh toán giao dịch này",
-        "cancel": "Hủy giao dịch"
+        "cancel": "Hủy giao dịch",
+        "expired": "Giao dịch đã quá hạn"
       }
     },
     "paymentDialog": {
