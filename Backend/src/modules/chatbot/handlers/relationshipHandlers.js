@@ -92,6 +92,7 @@ async function handleCompareRelationship({ res, clanId, currentMemberId, parsed 
             relationshipPath: forward.relationshipPath,
             pathNodes: forward.pathNodes,
             relationshipLabel: forward.relationshipLabel,
+            evidence: forward.evidence,
             pathVisualizer: explanationService.buildPathVisualizer(forward),
             sourcePerson: { id: forward.sourcePerson.id, name: forward.sourceName },
             targetPerson: { id: forward.targetPerson.id, name: forward.targetName },

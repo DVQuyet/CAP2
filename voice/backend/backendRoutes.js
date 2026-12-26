@@ -11,7 +11,9 @@ const { isAdmin: isAdminRole, isManager: isManagerRole } = require('../../Backen
 
 const backendRequire = createRequire(path.resolve(__dirname, "..", "..", "Backend", "package.json"));
 const express = backendRequire("express");
-const multer = backendRequire("multer");
+const { receiveMedia } = require("../../Backend/src/middleware/upload");
+const { recordingPath } = require("../../Backend/src/shared/utils/uploadPaths");
+const { streamFile } = require("../../Backend/src/shared/utils/diskMedia");
 
 const router = express.Router();
 
@@ -28,42 +30,11 @@ let scheduledJobStarted = false;
 
 fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
 
-const MIME_TO_EXT = {
-  "audio/webm": ".webm",
-  "video/webm": ".webm",
-  "audio/ogg": ".ogg",
-  "audio/wav": ".wav",
-  "audio/x-wav": ".wav",
-  "audio/mpeg": ".mp3",
-  "audio/mp4": ".m4a",
-  "audio/aac": ".aac",
+const receiveAudio = receiveMedia("audio", MAX_FILE_BYTES, true);
+const audioExtension = {
+  "audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/flac": ".flac",
+  "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/aac": ".aac",
 };
-
-const getSafeExtension = (file) => {
-  const originalExt = path.extname(file.originalname || "").toLowerCase();
-  const allowedExts = new Set([".webm", ".ogg", ".wav", ".mp3", ".m4a", ".aac"]);
-  if (allowedExts.has(originalExt)) return originalExt;
-  return MIME_TO_EXT[file.mimetype] || ".webm";
-};
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, RECORDINGS_DIR),
-    filename: (_req, file, cb) => cb(null, `${Date.now()}-${crypto.randomUUID()}${getSafeExtension(file)}`),
-  }),
-  limits: {
-    fileSize: MAX_FILE_BYTES,
-    files: 1,
-  },
-  fileFilter: (_req, file, cb) => {
-    const mime = String(file.mimetype || "").toLowerCase();
-    if (MIME_TO_EXT[mime] || mime.startsWith("audio/")) {
-      cb(null, true);
-      return;
-    }
-    cb(new Error("File ghi am khong dung dinh dang audio."));
-  },
-});
 
 const parsePositiveInt = (value) => {
   const parsed = Number(value);
@@ -135,25 +106,6 @@ const ensureVoiceSchema = () => {
     });
   }
   return schemaReadyPromise;
-};
-
-const resolveStoragePath = (storagePath) => {
-  const cleaned = String(storagePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
-  let resolved;
-  if (path.isAbsolute(String(storagePath || ""))) {
-    resolved = path.resolve(String(storagePath));
-  } else if (cleaned.startsWith("storage/")) {
-    resolved = path.resolve(BACKEND_DIR, cleaned);
-  } else if (cleaned.startsWith("Backend/storage/")) {
-    resolved = path.resolve(path.join(__dirname, "..", ".."), cleaned);
-  } else {
-    resolved = path.resolve(STORAGE_ROOT, cleaned);
-  }
-  const storageRootWithSep = STORAGE_ROOT.endsWith(path.sep) ? STORAGE_ROOT : `${STORAGE_ROOT}${path.sep}`;
-  if (resolved !== STORAGE_ROOT && !resolved.startsWith(storageRootWithSep)) {
-    throw new Error("Duong dan file ghi am khong hop le.");
-  }
-  return resolved;
 };
 
 const formatMysqlDateTime = (date) => {
@@ -436,14 +388,11 @@ const getAccountContext = async (accountId) => {
 const canReadRecording = async (req, recording) => {
   if (!recording) return false;
   if (isAdminRole(req.user)) return true;
+  // Người ghi luôn nghe được bản của mình, kể cả khi tài khoản đã chuyển dòng họ.
   if (Number(recording.account_id) === Number(req.user?.id)) return true;
-
-  if (isManagerRole(req.user) && recording.clan_id) {
-    const ctx = await getAccountContext(req.user.id);
-    return Number(ctx?.clan_id) === Number(recording.clan_id);
-  }
-
-  return false;
+  if (!isManagerRole(req.user) || !recording.clan_id) return false;
+  const ctx = await getAccountContext(req.user.id);
+  return Number(ctx?.clan_id) === Number(recording.clan_id);
 };
 
 // <audio> không gửi được header Authorization: tải ghi âm nhận token media (scope 'media') qua ?token=.
@@ -470,25 +419,35 @@ router.use((req, res, next) => {
   return verifyToken(req, res, (error) => (error ? next(error) : allowVoiceRoles(req, res, next)));
 });
 
-router.post("/recordings", uploadRateLimit, upload.single("audio"), async (req, res) => {
+router.post("/recordings", uploadRateLimit, receiveAudio, async (req, res) => {
+  let cleanup;
   try {
     await ensureVoiceSchema();
 
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: "Khong co file ghi am." });
+    const extension = audioExtension[req.file.mimetype];
+    if (!extension) {
+      return res.status(400).json({ success: false, message: "Định dạng ghi âm không hợp lệ." });
     }
 
     const durationSeconds = parsePositiveInt(req.body?.duration_seconds);
     if (durationSeconds && durationSeconds > MAX_DURATION_SECONDS) {
-      fs.unlink(req.file.path, () => {});
       return res.status(400).json({
         success: false,
-        message: `Ban ghi am vuot qua gioi han ${MAX_DURATION_SECONDS} giay.`,
+        message: `Bản ghi âm vượt quá giới hạn ${MAX_DURATION_SECONDS} giây.`,
       });
     }
 
     const context = await getAccountContext(req.user.id);
-    const storagePath = path.posix.join("recordings", req.file.filename);
+    const filename = crypto.randomUUID() + extension;
+    const storagePath = path.posix.join("recordings", filename);
+    const location = recordingPath(STORAGE_ROOT, storagePath);
+    const handle = await fs.promises.open(location, "wx");
+    cleanup = location;
+    try {
+      await handle.writeFile(req.file.buffer);
+    } finally {
+      await handle.close();
+    }
 
     const [result] = await db.query(
       `
@@ -503,14 +462,15 @@ router.post("/recordings", uploadRateLimit, upload.single("audio"), async (req, 
         context?.person_id || null,
         context?.clan_id || null,
         req.file.originalname || null,
-        req.file.filename,
+        filename,
         storagePath,
-        req.file.mimetype || "application/octet-stream",
+        req.file.mimetype,
         durationSeconds,
         req.file.size,
       ]
     );
 
+    cleanup = null;
     return res.status(201).json({
       success: true,
       recording: {
@@ -521,7 +481,7 @@ router.post("/recordings", uploadRateLimit, upload.single("audio"), async (req, 
       },
     });
   } catch (error) {
-    if (req.file?.path) fs.unlink(req.file.path, () => {});
+    if (cleanup) await fs.promises.unlink(cleanup).catch(err => console.error("voice cleanup:", err.code));
     console.error("voice upload error:", error);
     return res.status(500).json({ success: false, message: "Khong the luu ghi am." });
   }
@@ -793,16 +753,7 @@ router.get("/recordings/:id/audio", async (req, res) => {
       return res.status(403).json({ success: false, message: "Ban khong co quyen nghe ghi am nay." });
     }
 
-    const audioPath = resolveStoragePath(recording.storage_path);
-    if (!fs.existsSync(audioPath)) {
-      return res.status(404).json({ success: false, message: "File ghi am khong ton tai." });
-    }
-
-    const stat = fs.statSync(audioPath);
-    res.setHeader("Content-Type", recording.mime_type || "application/octet-stream");
-    res.setHeader("Content-Length", stat.size);
-    res.setHeader("Cache-Control", "private, max-age=0, no-cache");
-    return fs.createReadStream(audioPath).pipe(res);
+    return await streamFile(res, recordingPath(STORAGE_ROOT, recording.storage_path), { audioOnly: true });
   } catch (error) {
     console.error("voice audio stream error:", error);
     return res.status(500).json({ success: false, message: "Khong the phat file ghi am." });
@@ -896,13 +847,6 @@ router.post("/recordings/:id/retry", async (req, res) => {
     console.error("voice retry error:", error);
     return res.status(500).json({ success: false, message: "Khong the dua ghi am ve hang doi." });
   }
-});
-
-router.use((error, _req, res, _next) => {
-  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-    return res.status(400).json({ success: false, message: `File ghi am toi da ${MAX_FILE_MB}MB.` });
-  }
-  return res.status(400).json({ success: false, message: error?.message || "Upload ghi am that bai." });
 });
 
 if (!scheduledJobStarted && process.env.VOICE_SCHEDULED_JOB_DISABLED !== "true") {

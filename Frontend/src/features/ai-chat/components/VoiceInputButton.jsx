@@ -1,10 +1,18 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export default function VoiceInputButton({ disabled, onTranscript }) {
   const { t } = useTranslation();
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef(null);
+
+  // Đóng khung chat khi đang nghe thì tắt micro, không gửi câu nghe được sau đó.
+  useEffect(() => () => {
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+    recognition.onstart = recognition.onend = recognition.onerror = recognition.onresult = null;
+    recognition.abort();
+  }, []);
 
   const toggleListening = () => {
     if (disabled) return;

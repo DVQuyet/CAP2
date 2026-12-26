@@ -11,6 +11,7 @@ const HANDLERS = {
     plan_event: handlePlanEvent, // lên kế hoạch giỗ, họp họ, tảo mộ, mừng thọ
     reverse_relationship: (ctx) => require('./reverseRelationshipHandler').handleReverseRelationship(ctx), // X gọi tôi là gì
     kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
+    kinship_why: (ctx) => require('./kinshipWhyHandler').handleKinshipWhy(ctx), // vì sao tôi gọi X là chú
     family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
     named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
     first_anniversary: (ctx) => require('./firstAnniversaryHandler').handleFirstAnniversary(ctx), // giỗ đầu của X
@@ -22,11 +23,14 @@ const HANDLERS = {
     age_list: (ctx) => require('./ageListHandler').handleAgeList(ctx), // ai trên 80 tuổi, ai tuổi Thìn, ai lớn tuổi hơn X
     zodiac: (ctx) => require('./zodiacHandler').handleZodiac(ctx), // X tuổi con gì
     birth_element: (ctx) => require('./birthElementHandler').handleBirthElement(ctx), // X mệnh gì, sinh năm N mệnh gì; từ chối bói toán
+    element_list: (ctx) => require('./elementListHandler').handleElementList(ctx), // những ai mệnh Kim, ai cùng mệnh với X
     marriage_date: (ctx) => require('./marriageDateHandler').handleMarriageDate(ctx), // X cưới năm nào
     lunar_date: (ctx) => require('./lunarDateHandler').handleLunarDate(ctx), // đổi ngày âm/dương, Tết, ngày sinh âm
     member_list: (ctx) => require('./memberListHandler').handleMemberList(ctx), // quê quán, con nuôi, thọ nhất, độc thân
     hometown_list: (ctx) => require('./hometownHandler').handleHometownList(ctx), // ai cùng quê với X, bao nhiêu người quê Y
     missing_info: (ctx) => require('./missingInfoHandler').handleMissingInfo(ctx), // ai chưa có ngày sinh, ảnh, ngày giỗ; hồ sơ còn thiếu
+    missing_parents: (ctx) => require('./profileGapsHandler').handleMissingParents(ctx), // ai chưa ghi cha, mẹ
+    person_gaps: (ctx) => require('./profileGapsHandler').handlePersonGaps(ctx), // hồ sơ của tôi / của X còn thiếu gì
     person_extra: (ctx) => require('./personExtraHandler').handlePersonExtra(ctx), // sinh nhật, mất bao lâu, nghề, khác mẹ
     scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
 };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { askChatbot, clearChatbotHistory, getChatbotHistory, getChatbotSuggestions } from "../../../api/chatbotService";
 import { describeChatError } from "../model/chatError.js";
-import { normalizeSuggestions, prepareMessagesForRetry } from "../model/chatUx.js";
+import { mergeLoadedHistory, normalizeSuggestions, prepareMessagesForRetry } from "../model/chatUx.js";
 
 function makeLocalMessage(role, content, extra = {}) {
   return {
@@ -48,12 +48,13 @@ export default function useChatConversation({ context, ready, isOnline, t, onBef
   useEffect(() => {
     if (!ready) return undefined;
     let cancelled = false;
+    const since = new Date().toISOString();
     const params = { clanId: context.clanId, currentMemberId: context.currentMemberId };
     getChatbotSuggestions(params)
       .then((data) => { if (!cancelled) setApiSuggestions(normalizeSuggestions(data.suggestions, "init")); })
       .catch(() => {});
     getChatbotHistory({ ...params, limit: 40 })
-      .then((data) => { if (!cancelled && Array.isArray(data.messages)) setMessages(data.messages.map(mapHistoryItem)); })
+      .then((data) => { if (!cancelled && Array.isArray(data.messages)) setMessages((prev) => mergeLoadedHistory(data.messages.map(mapHistoryItem), prev, since)); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [ready, context?.clanId, context?.currentMemberId]);

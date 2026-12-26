@@ -1,3 +1,4 @@
+import { withMediaAccess } from "../utils/media";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -5,7 +6,6 @@ import { uploadImage } from "../../api/memberService";
 import useDialogFocus from "../hooks/useDialogFocus";
 import "./ImageUpload.css";
 import { friendlyErrorMessage } from "../utils/friendlyError";
-
 const AVATAR_OUTPUT_SIZE = 512;
 const CROP_VIEWPORT_SIZE = 280;
 const CROP_CIRCLE_INSET = 18;
@@ -89,9 +89,11 @@ const ImageUpload = ({
         onUploadSuccess?.(previewUrl, { ...result, mimeType: result.mimeType || result.mime_type || file.type });
       } else {
         setError(result.message || t("shared.upload.failed"));
+        setPreview(normalizedValue || null);
       }
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
+      setPreview(normalizedValue || null); // tải lỗi thì không để ảnh vừa chọn hiện như đã lưu
     } finally {
       setLoading(false);
     }
@@ -279,9 +281,9 @@ const ImageUpload = ({
           {preview ? (
             <div className="preview-container">
               {isVideoPreview ? (
-                <video src={preview} className="image-preview" controls muted playsInline preload="metadata" />
+                <video src={withMediaAccess(preview)} className="image-preview" controls muted playsInline preload="metadata" />
               ) : (
-                <img src={preview} alt="" className="image-preview" onError={() => setError(t("shared.upload.invalidUrl"))} />
+                <img src={withMediaAccess(preview)} alt="" className="image-preview" onError={() => setError(t("shared.upload.invalidUrl"))} />
               )}
               <div className="preview-overlay">
                 <span>{avatarMode ? t("shared.upload.changeAvatar") : allowVideo ? t("shared.upload.changeImageVideo") : t("shared.upload.changeImage")}</span>
@@ -353,6 +355,7 @@ const ImageUpload = ({
                 onLoad={(event) => {
                   setCropImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight });
                 }}
+                onError={() => { resetCropState(); setError(t("shared.upload.invalidImage")); }}
               />
               <div className="avatar-crop-mask" aria-hidden="true" />
               <div className="avatar-crop-circle" aria-hidden="true" />

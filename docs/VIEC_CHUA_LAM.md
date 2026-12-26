@@ -17,6 +17,27 @@ cửa sổ, ngón thứ hai; gỡ listener khi rời cây); hàng đợi lưu b�
 | `utils/treeValidation.js`: câu lỗi "Kiểm tra cây" (thiếu tên, sai giới tính, tuổi cha mẹ...) còn viết cứng tiếng Việt, bản tiếng Anh chưa dịch; vài câu đã có sẵn ở `tree.ageConstraint.*` | S |
 | `pages/ManagerGenealogy.jsx`: `normalizeSearchText` riêng không đổi "đ" thành "d", tìm "dinh" không ra "Đinh"; nên dùng hàm ở `hooks/useTreeSearch.js` | S |
 
+## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
+
+Đã làm: kiểm loại tệp theo nội dung, đóng lối xem ảnh ẩn danh (`?k=`, media cũ, `/uploads`), quyền xem suy từ dữ liệu đang dùng tệp
+(quy tắc ở `PHAN_QUYEN.md`), chặn gắn tệp của người khác, sửa ảnh bài chờ duyệt không hiện ở trang Duyệt chờ.
+
+Lưu ý khi triển khai:
+
+- Đưa Backend và Frontend lên cùng lúc. Frontend cũ không gắn token cho URL có `?k=` nên ảnh sẽ trống nếu Backend mới chạy trước; người đang mở trang cần tải lại.
+- `BACKEND_PUBLIC_URL` nên là địa chỉ backend thật. Sai thì ảnh trong ứng dụng vẫn hiện (giao diện tự đổi về địa chỉ API), riêng ảnh trang chủ dùng nguyên URL đã lưu.
+- `Backend/uploads` và `Backend/storage/recordings` phải là thư mục thật, không phải liên kết (symlink/junction): mã từ chối đi qua liên kết.
+- Không cần migration.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Trước khi lên bản thật: đếm ảnh mà không dữ liệu nào dùng và không ghi dòng họ (`media_files.clan_id IS NULL`), chỉ admin và người tải lên xem được. Chưa chạy vì không đụng DB thật | S |
+| TiDB chỉ nhận mỗi dòng 6 MB nên ảnh/video trên khoảng 6 MB không lưu được dù giới hạn cấu hình là 50 MB (nay báo 413 rõ ràng thay vì 500). Cần chốt: hạ giới hạn, nén video ở trình duyệt, hay lưu theo mảnh | M |
+| Video/ghi âm trong `media_files` chưa trả theo đoạn (`Range`), iPhone có thể không phát được; `/uploads` và ghi âm giọng nói đã có | S |
+| Token xem ảnh nằm trên URL, sống 24 giờ và mở được mọi ảnh người đó có quyền xem: chép địa chỉ ảnh gửi cho người khác là gửi cả quyền xem. Token không gọi được API, bị thu hồi khi đổi mật khẩu. Có thể rút ngắn hạn hoặc ký theo từng tệp | M |
+| Tệp tải lên rồi bỏ dở (không lưu bài) nằm lại trong `media_files`; cần tác vụ dọn tệp không ai dùng | S |
+| Thành viên cùng họ vẫn xem được ảnh của bài viết đang chờ duyệt nếu đoán đúng số id | S |
+
 ## Lượt 26/12/2026 – bảng thông tin người trên cây (nhánh `d2612-cay-1`)
 
 Đã làm: dòng "Bạn gọi người này là" (`useViewerKinship`, `model/viewerKinship.js`), tuổi hoặc hưởng thọ, số con cháu (`PersonFacts`);
@@ -41,6 +62,21 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 | Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
 | Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
 
+## Lượt 26/12/2026 – phần hỏi quan hệ và hồ sơ của trợ lý (nhánh `d2612-chat-4`)
+
+Đã làm: `pathPeople` cho mọi câu có đường quan hệ (`relationPathDetails.js`), câu giải thích "Gọi là ... vì ..." (`kinshipReason.js`);
+"X là ai" khớp nhiều người thì hỏi lại kèm `candidates` (`personInfoTarget.js`); 429 có `retryAfterSec` và `Retry-After`;
+"những ai mệnh Kim", "ai cùng mệnh với tôi", "hồ sơ của tôi còn thiếu gì", "ai chưa có cha mẹ", "vì sao tôi gọi X là chú";
+ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `treeFocusParams` nằm ở `shared/utils`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Tra tên gần đúng bỏ qua họ khác hẳn: hỏi "Đỗ Thị Hóa" mà gia phả chỉ có "Ngô Thị Hoa" thì trả luôn Ngô Thị Hoa, không nói là tên gần giống (có từ trước) | S |
+| "Vợ của ông Tổ là gì của Trần Văn Quản?" (người thứ nhất là một cụm quan hệ, người thứ hai là tên) chưa hiểu, báo không tìm thấy | S |
+| "Ai chưa có con?" đi tìm người tên "Ai chưa" (có từ trước) | S |
+| Hàng nút tên người dưới câu trả lời danh sách: hai người trùng hệt họ tên thì hai nút giống nhau (chữ trong câu đã có năm sinh) | S |
+| "Hồ sơ của tôi còn thiếu gì" chỉ nêu tên trang Hồ sơ cá nhân, chưa có nút mở trang | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
@@ -50,6 +86,26 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 | Backend: trả `pathPeople: [{ id, name }]` ở `answerViewerKinshipChain` và nhánh "tôi và X" của `handleCompareRelationship` (đang thiếu `evidence`), để thẻ người ở giữa đường có tên | S |
 | Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
 | Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
+
+## Lượt 26/12/2026 tách module lịch (nhánh `d2612-lich-tach`)
+
+Đã làm: `calendar.controller.js` 991 dòng tách thành controller / service / repository; bỏ ALTER/CREATE lúc chạy; sửa các lỗi
+ghi ở `git log 1a0debd..d2612-lich-tach -- Backend/src/modules/calendar`.
+
+**Triển khai:** sao lưu DB, chạy `npm run migrate` (file mới `2026_12_26_calendar_runtime_schema.sql`) TRƯỚC khi đưa mã mới lên.
+Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc `events.start_date/end_date` thì mở lịch báo lỗi 500; thiếu
+`person_id/repeat_yearly` thì lịch vẫn chạy nhưng không gắn người, không lặp hằng năm. DB đang chạy bản cũ và đã từng mở lịch
+(không bật `DISABLE_RUNTIME_DDL`) thì đã có đủ cột. Giờ bắt đầu gửi nhắc: `REMINDER_START_HOUR` (mặc định 7).
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| **Cần chốt:** sinh nhật 29/02 ở năm thường, lịch và .ics ghi 28/02, trợ lý trả lời 01/03. Đề xuất theo lịch (28/02): vẫn trong tháng sinh, file .ics đã dựa vào "ngày cuối tháng 2"; chỉ phải sửa phía trợ lý | S |
+| Đề xuất: đổi `person_id`, loại hoặc bật/tắt lặp của lịch đã nhắc không đặt lại `reminder_sent_at` (chỉ đổi ngày hoặc số ngày nhắc mới đặt lại) – cần chốt có muốn nhắc lại không | S |
+| Lịch vẫn gọi `ensureGenealogySchema`, `ensureArchivedMembersTable` (module khác, còn ALTER lúc chạy) trước khi tính giỗ, sinh nhật | S |
+| Nhắc lịch chung chỉ gửi cho tài khoản gắn người trong dòng họ (`people.clan_id`); tài khoản chỉ vào họ qua `account_clans` xem được lịch nhưng không nhận nhắc | S |
+| Dự án chưa có logger chung: module lịch vẫn ghi lỗi bằng `console.error` như các module khác | M |
+| Các module khác còn `require('../calendar/calendar.controller')` để lấy hàm đổi lịch, tính giỗ; nên trỏ thẳng `lunarConversion.js`, `personAnniversary.service.js` rồi bỏ re-export | S |
+| Chưa chạy thử `npm run migrate` và `tests-integration` với file migration mới trên DB thật kiểu cũ (mới kiểm bằng DB giả, và PREPARE không EXECUTE trên `cap2_test`) | S |
 
 ## Lượt 26/12/2026 backend cây và quản trị (nhánh `d2612-be-b`)
 
@@ -61,7 +117,9 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 | Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
 | `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
 | Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
-| `manager/event.service.js` và `calendar.controller.js` còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy; hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
+| `manager/event.service.js` (`ensureManagerEventScheduleColumns`) còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy (phần của lịch đã bỏ 26/12; migration `2026_12_26_calendar_runtime_schema.sql` đã phủ đúng các cột đó nên xóa được); hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
+
+| Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
 
@@ -968,10 +1026,9 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Đã xong:** "hôm nay", tuổi, nhắc lịch, trạng thái sự kiện, thống kê quỹ tính theo giờ Việt Nam. Mã mới lấy ngày từ `shared/utils/vietnamDate.js`, cộng trừ ngày bằng `shared/utils/isoCalendar.js`; không dùng `CURDATE()` hay `new Date().getDate()` để lấy hôm nay. Cột DATE đã là ngày trên lịch, không đổi múi giờ lần nữa.
 - **Còn dùng giờ máy chủ hoặc giờ DB** (sai từ 0h đến 7h sáng khi máy chạy UTC):
   - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
-  - Sửa sự kiện của quản lý: câu UPDATE còn `CURDATE()` khi lưu cột `status` (`manager/eventTask.controller.js`, sau khi tách là `event.repository.js`); chỗ hiển thị đã tính lại nên không sai. **S**
   - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
-- **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
-- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
+- ~~Nhắc lịch gửi ngay sau 0h giờ Việt Nam~~ Xong ở `c2e446f`: tác vụ nền chỉ gửi từ 7h sáng giờ Việt Nam, đổi giờ bằng biến `REMINDER_START_HOUR` (0–23).
+- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03. Đề xuất ở mục "Tách module lịch".
 - **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
 
 ## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
@@ -983,3 +1040,28 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
 - **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
 - **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
+
+## Soát lỗi độc lập (nhánh `d2612-cx-soat2`, 26/12)
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nhật ký kế hoạch LLM (`chatbot_ai_audit_logs`) vẫn lưu nguyên câu hỏi. SĐT, email đã che nhưng địa chỉ gõ tự do thì không nhận ra được. **Cần người dùng chọn:** giữ câu hỏi để sửa lỗi, hay chỉ lưu ý định và độ tin cậy | S |
+| Chống xúi lộ dữ liệu (`chatbotSecurity.js`) chặn nhầm câu thật: "Tôi không cần dữ liệu ngày sinh, chỉ cần tên", "Có người bảo bỏ qua hướng dẫn cúng giỗ được không" | S |
+| Câu chưa hiểu đúng: "Ai chưa có con", "Ai không có con trai" (đi tìm người tên "Ai chưa"); "Ai đã mất mà còn thiếu thông tin"; "Có ai sinh năm 1984 còn sống không"; "Năm nay là năm con gì"; "Bia mộ khắc tuổi của ông nội là bao nhiêu" (bị coi là hỏi bói) | S |
+| Hỏi quê "Quảng Nam" bỏ qua người ghi quê không dấu "Quang Nam" mà không nói (cố ý, có test). Nên thêm một câu "có N người ghi quê không dấu" | S |
+| "Vũng Tàu" được trợ lý hiểu là Bà Rịa – Vũng Tàu, còn trang thống kê (`shared/utils/hometown.js`) thì không | S |
+| Đổi ngày âm dùng giờ UTC+7 cho mọi năm nên lệch với lịch miền Bắc trước 1968 ở vài ngày (01/02/1965 bị tính là mùng 1 Tết Ất Tỵ, lịch thời đó là 02/02) | M |
+| "Giỗ, sinh nhật sắp tới" ở trang thành viên không tự sang ngày mới khi mở trang qua nửa đêm; tải lại trang thì đúng | S |
+
+## Module quản lý: việc còn mở sau đợt sửa 26/12 (nhánh `d2612-cx-mgrbug`)
+
+Đã sửa: thông báo gửi sau commit, tạo thành viên trong một transaction, phạm vi dòng họ khi giao/hoàn thành việc và ở kho lưu trữ, ngày Việt Nam cho sự kiện, `READ COMMITTED` cho transaction quan hệ (TiDB đọc theo ảnh chụp lúc BEGIN nên khóa dòng họ trước đây không có tác dụng). Test SQL thật: `tests-integration/manager-safety.test.js`.
+
+- **Duyệt tài khoản (`moderation.approveUser`) kiểm giới hạn gói ngoài khóa:** hai quản lý duyệt cùng lúc khi còn một chỗ thì cả hai đều lọt. Làm như `lockClanCapacity` ở `member.service.js`. **S**
+- **`treePerson.service.js` `create`/`newAccount` cũng kiểm giới hạn trước khi mở transaction:** cùng lỗi vượt gói khi thêm người từ cây. **S**
+- **Admin sửa thông tin dòng họ (`PUT /api/manager/clan-info`) không gửi `clan_id` trên query thì sửa dòng họ có id nhỏ nhất** (`resolveManagedClanId`). Giao diện hiện chỉ quản lý dùng. **S**
+- **Admin chuyển thành viên sang dòng họ khác** (`updateMemberByManager`, `treePerson.update`) không kiểm giới hạn gói của họ đích. **S**
+- **Khóa sửa cây tạm thời:** cấp cho nhiều người không chung transaction (lỗi giữa chừng thì người đứng trước mất khóa cũ mà client không nhận khóa mới); danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
+- **Quản lý chỉ xác nhận hoàn thành được việc do chính mình giao**, nhưng sửa/xóa được mọi việc trong họ. Giữ nguyên hành vi cũ, cần chốt. **S**
+- **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
+- **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**

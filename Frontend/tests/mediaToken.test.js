@@ -19,21 +19,14 @@ test("không có token media thì giữ nguyên URL (không bao giờ tự lấy
   assert.equal(appendMediaToken(URL_NO_KEY, undefined), URL_NO_KEY);
 });
 
-test("URL đã có khóa ?k= hoặc token thì giữ nguyên", () => {
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?k=abc`, "tok"), `${URL_NO_KEY}?k=abc`);
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?x=1&k=abc`, "tok"), `${URL_NO_KEY}?x=1&k=abc`);
-  assert.equal(appendMediaToken(`${URL_NO_KEY}?token=old`, "tok"), `${URL_NO_KEY}?token=old`);
+test("URL có khóa vẫn cần token người xem, thay token cũ", () => {
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?k=abc`, "tok"), `${URL_NO_KEY}?k=abc&token=tok`);
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?x=1&k=abc`, "tok"), `${URL_NO_KEY}?x=1&k=abc&token=tok`);
+  assert.equal(appendMediaToken(`${URL_NO_KEY}?token=old`, "tok"), `${URL_NO_KEY}?token=tok`);
 });
 
 test("URL không phải media hoặc không phải chuỗi thì giữ nguyên", () => {
   assert.equal(appendMediaToken("https://cdn.example.test/a.png", "tok"), "https://cdn.example.test/a.png");
   assert.equal(appendMediaToken(null, "tok"), null);
   assert.equal(appendMediaToken(undefined, "tok"), undefined);
-});
-
-test("requirePath rỗng cho phép gắn vào URL tùy ý (ghi âm)", () => {
-  assert.equal(
-    appendMediaToken("https://api.example.test/api/voice/recordings/1/audio", "tok", { requirePath: "" }),
-    "https://api.example.test/api/voice/recordings/1/audio?token=tok"
-  );
 });

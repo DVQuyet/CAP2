@@ -2,9 +2,9 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
-import { formatDateVN, todayIsoDate } from "../../../shared/utils/dateFormat";
+import { formatDateVN } from "../../../shared/utils/dateFormat";
 import { fetchCalendarEvents } from "../api.js";
-import { pickUpcoming, upcomingRange } from "../model/upcomingAnniversaries.js";
+import { pickUpcoming, upcomingRange, vietnamToday } from "../model/upcomingAnniversaries.js";
 import "./UpcomingAnniversaries.css";
 
 const EMPTY = [];
@@ -12,7 +12,7 @@ const EMPTY = [];
 // Giỗ và sinh nhật trong 30 ngày tới. Không có gì, đang tải hoặc tải lỗi thì không chiếm chỗ trên trang.
 export default function UpcomingAnniversaries({ calendarPath = "/user/calendar" }) {
   const { t } = useTranslation();
-  const today = todayIsoDate();
+  const today = vietnamToday();
   const loader = useCallback(() => fetchCalendarEvents(upcomingRange(today)), [today]);
   const { data } = useAsyncData(loader);
   const items = useMemo(() => pickUpcoming(data || EMPTY, today), [data, today]);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { completenessRows, generationRows, hometownRows, largest, monthRows, percent, pyramidRows } from "../src/features/stats/model/statsView.js";
+import { clanTreePath, completenessRows, generationRows, hometownRows, largest, monthRows, percent, pyramidRows } from "../src/features/stats/model/statsView.js";
 
 const group = (from, male, female, unknown = 0) => ({ from, to: from + 9, male, female, unknown_gender: unknown });
 
@@ -53,4 +53,10 @@ test("quê quán: quá giới hạn thì gộp phần đuôi, bảng số liệu
 test("độ đầy đủ: chưa có người đã mất thì bỏ dòng ngày mất", () => {
   const rows = completenessRows({ birth_date: { have: 1, total: 4 }, death_date: { have: 0, total: 0 } });
   assert.deepEqual(rows, [{ key: "birth_date", have: 1, total: 4, percent: 25 }]);
+});
+
+test("admin bấm bổ sung hồ sơ thì mở đúng dòng họ đang xem, không phải dòng họ đầu danh sách", () => {
+  const url = new URL(clanTreePath("/dashboard/genealogy", 17), "https://example.org");
+  assert.equal(`${url.pathname} ${url.searchParams.get("clan")}`, "/dashboard/genealogy 17");
+  assert.equal(clanTreePath("/manager/genealogy"), "/manager/genealogy");
 });

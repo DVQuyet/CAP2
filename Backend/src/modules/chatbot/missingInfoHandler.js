@@ -40,13 +40,13 @@ function partialBirthNote(people) {
     return partial ? ` Ngoài ra có ${partial} người chỉ ghi năm sinh hoặc ngày sinh ước chừng.` : '';
 }
 
-// Hàm thuần: người thiếu một mục.
-function describeField(people, field, canEdit = false) {
-    const { label: what, applies } = FIELDS[field];
+// Hàm thuần: người thiếu một mục. deceasedOnly: câu hỏi nói rõ "đã mất" nên chỉ xét người đã mất.
+function describeField(people, field, canEdit = false, deceasedOnly = false) {
+    const { label: what, applies = deceasedOnly ? deceased : null } = FIELDS[field];
     const group = applies ? people.filter(applies) : people;
     const who = applies ? 'người đã mất' : 'người trên cây';
     const matched = group.filter(FIELDS[field].missing).sort(byGeneration);
-    const partial = field === 'birth' ? partialBirthNote(people) : '';
+    const partial = field === 'birth' ? partialBirthNote(group) : '';
     if (!group.length) return { answer: `Gia phả chưa ghi ai đã mất nên không có hồ sơ nào thiếu ${what}.`, people: [] };
     if (!matched.length) return { answer: `Cả ${group.length} ${who} đều đã có ${what}.${partial}`, people: [] };
     const explain = field === 'anniversary' ? ' (chưa ghi ngày giỗ âm lịch, cũng chưa có ngày mất đầy đủ để tính)' : '';
@@ -74,7 +74,7 @@ function describeOverview(people, canEdit = false) {
 
 // "ai chua co anh" gõ không dấu: hỏi lại; chọn "1" hoặc bấm gợi ý thì lượt sau trả lời câu có dấu.
 function askPhoto(parsed) {
-    const question = 'Những ai chưa có ảnh trong hồ sơ?';
+    const question = parsed.entities.deceasedOnly ? 'Những ai đã mất mà chưa có ảnh trong hồ sơ?' : 'Những ai chưa có ảnh trong hồ sơ?';
     return {
         success: true,
         intent: parsed.intent,
@@ -88,15 +88,15 @@ function askPhoto(parsed) {
 }
 
 async function handleMissingInfo({ clanId, parsed }) {
-    const { field, unsure } = parsed.entities;
+    const { field, unsure, deceasedOnly } = parsed.entities;
     if (unsure) return askPhoto(parsed);
     const visible = await loadVisiblePeople(clanId);
     const columns = field === 'any' ? OVERVIEW_FIELDS.flatMap((name) => FIELDS[name].columns || []) : FIELDS[field].columns || [];
     const extra = columns.length ? await loadPeopleFields(clanId, visible.map((person) => Number(person.id)), columns) : new Map();
     const people = visible.map((person) => ({ ...person, ...extra.get(Number(person.id)) }));
     const canEdit = relationshipEngine.currentTier() !== 'public';
-    const result = field === 'any' ? describeOverview(people, canEdit) : describeField(people, field, canEdit);
+    const result = field === 'any' ? describeOverview(people, canEdit) : describeField(people, field, canEdit, deceasedOnly);
     return { success: true, intent: parsed.intent, answer: result.answer, confidence: parsed.confidence || 0.86, people: peopleRefs(result.people, MAX_LISTED) };
 }
 
-module.exports = { handleMissingInfo, describeField, describeOverview };
+module.exports = { handleMissingInfo, describeField, describeOverview, FIELDS, hintFor };

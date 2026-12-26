@@ -14,7 +14,7 @@ Base URL backend chính: `http://localhost:3000`
 - Các API có ghi `Public` không cần token.
 - Các API có ghi role yêu cầu header `Authorization: Bearer <token>`.
 - Role dùng trong route: `admin`, `manager`, `member`.
-- `GET /uploads/*` là static file route, không phải JSON API.
+- `GET /uploads/*` và `GET /api/media/:id` trả file, không phải JSON. Quyền xem: `docs/PHAN_QUYEN.md`, mục "Quyền xem ảnh và tệp".
 
 ## Backend chung
 
@@ -23,7 +23,7 @@ Base URL backend chính: `http://localhost:3000`
 | GET | `/api/health` | Public | Kiểm tra backend đang chạy |
 | POST | `/api/upload` | Đăng nhập | Upload ảnh/media bài viết vào database |
 | POST | `/api/upload-memory-media` | Đăng nhập | Upload media kỷ niệm gia đình: ảnh, video, audio |
-| GET | `/uploads/*` | Public | Phục vụ file tĩnh trong `Backend/uploads` |
+| GET | `/uploads/*` | Token ảnh (`?token=`) hoặc `Authorization` | File cũ trong `Backend/uploads`; không có quyền thì trả 404 |
 
 ## Auth
 
@@ -44,7 +44,7 @@ Prefix: `/api/media`
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
-| GET | `/api/media/:id` | Public | Lấy file media từ bảng `media_files` |
+| GET | `/api/media/:id` | Token ảnh (`?token=`) hoặc `Authorization`; ảnh trang chủ đã đăng thì công khai | File trong bảng `media_files`; không có quyền thì trả 404 |
 
 ## Calendar
 

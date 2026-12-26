@@ -9,6 +9,8 @@ test('che email, SĐT theo mẫu chung và địa chỉ ngắn theo giá trị t
     const text = 'Ở Q.1, gọi 0905 123 457, +84 905 123 458 hoặc 0905123456; mail a.b@x.vn. Sinh 1945-1990, ngày 12.03.1945.';
     assert.equal(redactContactText(text, rules),
         `Ở ${HIDDEN}, gọi ${HIDDEN}, ${HIDDEN} hoặc 0905123456; mail ${HIDDEN}. Sinh 1945-1990, ngày 12.03.1945.`);
+    assert.equal(redactContactText('Gọi (024) 1234 5678 hoặc (+84) 912 345 678; đời (1950) 12.03.1999, (02) 5 người'),
+        `Gọi ${HIDDEN} hoặc ${HIDDEN}; đời (1950) 12.03.1999, (02) 5 người`);
     assert.equal(redactContactText(null), null);
 });
 

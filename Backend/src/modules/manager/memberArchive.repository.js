@@ -13,8 +13,8 @@ const queryMaybePurge = async(connection, sql, params = []) => {
     }
 };
 
-function findPerson(connection, personId) {
-    return connection.query('SELECT id FROM people WHERE id = ? LIMIT 1', [personId]);
+function lockPeople(connection, ids) {
+    return connection.query('SELECT id, clan_id FROM people WHERE id IN (?) FOR UPDATE', [ids]);
 }
 
 async function purgeAccount(connection, accountId) {
@@ -107,7 +107,7 @@ function lockForRestore(conn, archiveId) {
 }
 
 module.exports = {
-    findPerson,
+    lockPeople,
     purgeAccount,
     deleteArchive,
     listArchives,

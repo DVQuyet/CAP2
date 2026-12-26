@@ -4,6 +4,7 @@ import { getStoredUser, persistAuthSession } from "../../utils/auth";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 import { passwordPolicyMessage } from "../../utils/passwordPolicy";
+import { withMediaAccess } from "../../utils/media";
 import { buildDrawerForms } from "../../utils/profileDrawerForms.js";
 import useAsyncData from "../../hooks/useAsyncData.js";
 import useProfileDrawerAvatar from "./useProfileDrawerAvatar.js";
@@ -318,12 +319,9 @@ export default function useProfileDrawer({ open, onClose, currentUser, setCurren
     [profile, currentUser, t],
   );
 
-  const avatarUrl =
-    avatarPreview ||
-    contentForm.avatar_url ||
-    profile.avatar_url ||
-    currentUser?.avatar_url ||
-    "";
+  // Ảnh đã lưu cần token media để hiện; ảnh đang sửa là blob/data URL nên giữ nguyên.
+  const savedAvatar = withMediaAccess(contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url || "");
+  const avatarUrl = avatarPreview || savedAvatar;
 
   const shownMessage = message || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
@@ -356,7 +354,7 @@ export default function useProfileDrawer({ open, onClose, currentUser, setCurren
   const password = useProfilePassword(profile, currentUser, setMessage, t);
 
   return {
-    displayName, avatarUrl, shownMessage, loading, profile, basicForm, setBasicForm,
+    displayName, avatarUrl, savedAvatar, shownMessage, loading, profile, basicForm, setBasicForm,
     contentForm, updateContentField, avatar, ...basic, ...content, ...password,
   };
 }

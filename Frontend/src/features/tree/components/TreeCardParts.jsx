@@ -1,9 +1,9 @@
+import { withMediaAccess } from "../../../shared/utils/media";
 import { genderKey, initialsOf } from "../utils/tree-editor/treeCardInfo";
-
 export function PersonAvatar({ person, name }) {
   const className = `fte2-avatar is-${genderKey(person)}${Number(person?.is_living) === 0 ? " is-deceased" : ""}`;
   return person?.avatar_url
-    ? <img className={className} src={person.avatar_url} alt="" draggable={false} />
+    ? <img className={className} src={withMediaAccess(person.avatar_url)} alt="" draggable={false} />
     : <span className={className} aria-hidden="true">{initialsOf(name)}</span>;
 }
 

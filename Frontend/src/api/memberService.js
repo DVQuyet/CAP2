@@ -1,5 +1,4 @@
 import { buildApiUrl } from "../services/api";
-import { mediaUrlFromId } from "../shared/utils/media";
 import { getTreeEditKeyHeader } from "../services/treeEditSession";
 import i18n from "../i18n/i18n";
 
@@ -306,7 +305,7 @@ export const uploadImage = async (file, options = {}) => {
   const result = await parseResponse(res, i18n.t("apiErrors.member.uploadImage"));
 
   const mediaId = result.mediaId || result.media_id || null;
-  const imageUrl = result.url || result.imageUrl || (mediaId ? mediaUrlFromId(mediaId) : "");
+  const imageUrl = result.url || result.imageUrl || (mediaId ? buildApiUrl(`/api/media/${mediaId}`) : "");
   return {
     ...result,
     mediaId,

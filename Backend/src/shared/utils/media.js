@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const { detectType } = require('./fileTypes');
+const { resolveLocalUploadPath } = require('./uploadPaths');
 const fs = require('fs');
 const path = require('path');
 const db = require('../../config/db');
@@ -18,6 +20,7 @@ const ALLOWED_POST_MEDIA_MIME_TYPES = new Set([
   'video/webm',
   'video/quicktime',
   'video/x-m4v',
+  'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac', 'audio/flac',
 ]);
 
 function isAllowedImageMimeType(mimeType) {
@@ -27,11 +30,10 @@ function isAllowedImageMimeType(mimeType) {
 
 function isAllowedPostMediaMimeType(mimeType) {
   const mime = String(mimeType || '').toLowerCase().split(';')[0].trim();
-  return ALLOWED_POST_MEDIA_MIME_TYPES.has(mime) || mime.startsWith('video/') || mime.startsWith('audio/');
+  return ALLOWED_POST_MEDIA_MIME_TYPES.has(mime);
 }
 
-// Media mới được cấp access_key ngẫu nhiên; URL phải kèm ?k=<access_key> (hoặc token đăng nhập
-// cùng dòng họ) mới tải được. Media cũ (access_key NULL) vẫn truy cập như trước để không vỡ URL đã lưu.
+// Giữ khóa trong URL cũ. Quyền tải file riêng luôn phụ thuộc vào người xem.
 let mediaAccessKeyColumnReady = null;
 function ensureMediaAccessKeyColumn() {
   if (!mediaAccessKeyColumnReady) {
@@ -162,32 +164,6 @@ async function getUploadContext(accountId) {
   return rows[0] || { ownerPersonId: null, clanId: null };
 }
 
-function resolveLocalUploadPath(rawUrlOrPath, backendRoot = path.resolve(__dirname, '..', '..')) {
-  if (!rawUrlOrPath) return null;
-  let text = String(rawUrlOrPath).trim();
-  if (!text || looksLikeMediaUrl(text) || /^data:/i.test(text)) return null;
-
-  try {
-    if (/^https?:\/\//i.test(text)) {
-      const parsed = new URL(text);
-      text = parsed.pathname;
-    }
-  } catch (_) {}
-
-  text = text.replace(/\\/g, '/');
-  const uploadsIndex = text.toLowerCase().lastIndexOf('/uploads/');
-  if (uploadsIndex >= 0) {
-    text = text.slice(uploadsIndex + '/uploads/'.length);
-  } else if (text.toLowerCase().startsWith('uploads/')) {
-    text = text.slice('uploads/'.length);
-  }
-
-  text = decodeURIComponent(text).replace(/^\/+/, '');
-  if (!text || text.includes('..')) return null;
-
-  return path.join(backendRoot, 'uploads', text);
-}
-
 function detectMimeTypeFromFile(filePath) {
   const ext = path.extname(filePath || '').toLowerCase();
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
@@ -201,10 +177,10 @@ async function createMediaFromLocalFile({ rawUrlOrPath, usageType, ownerAccountI
   const filePath = resolveLocalUploadPath(rawUrlOrPath, backendRoot);
   if (!filePath || !fs.existsSync(filePath)) return null;
   const stat = fs.statSync(filePath);
-  if (!stat.isFile() || stat.size <= 0) return null;
-  const mimeType = detectMimeTypeFromFile(filePath);
-  if (!isAllowedImageMimeType(mimeType)) return null;
+  if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_IMAGE_SIZE_BYTES) return null;
   const buffer = fs.readFileSync(filePath);
+  const mimeType = detectType(path.basename(filePath), buffer);
+  if (!isAllowedImageMimeType(mimeType)) return null;
   const { mediaId } = await createMediaFile({
     ownerAccountId,
     ownerPersonId,

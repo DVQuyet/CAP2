@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../../i18n/LanguageContext";
-import { mediaUrlFromId } from "../../../shared/utils/media";
+import { mediaUrlFromId, withMediaAccess } from "../../../shared/utils/media";
 import {
   approvePostAPI,
   approveMemoryAPI,
@@ -45,7 +45,7 @@ const getProfileAvatarPreviewUrl = (profile) => {
   }
 
   if (isImageUrl(profile?.pending_avatar_url)) {
-    return profile.pending_avatar_url;
+    return withMediaAccess(profile.pending_avatar_url);
   }
 
   return "";
@@ -466,7 +466,7 @@ useEffect(() => {
               {filteredPosts.map((post) => (
                 <article key={post.post_id} className="pending-pro-item">
                   <div className="pending-pro-main">
-                    <MediaPreview url={post.image_url} t={t} />
+                    <MediaPreview url={withMediaAccess(post.image_url)} type={isVideoUrl(post.image_url) ? "video" : "image"} t={t} />
 
                     {!post.image_url && (
                       <div className="pending-pro-avatar pending-pro-avatar-soft">
@@ -485,7 +485,7 @@ useEffect(() => {
                       {post.image_url && (
                         <a
                           className="pending-pro-link"
-                          href={post.image_url}
+                          href={withMediaAccess(post.image_url)}
                           target="_blank"
                           rel="noreferrer"
                         >
@@ -638,7 +638,7 @@ useEffect(() => {
               {filteredMemories.map((memory) => (
                 <article key={memory.id} className="pending-pro-item">
                   <div className="pending-pro-main">
-                    <MediaPreview url={memory.media_url} type={memory.media_type} t={t} />
+                    <MediaPreview url={withMediaAccess(memory.media_url)} type={memory.media_type} t={t} />
 
                     {!memory.media_url && (
                       <div className="pending-pro-avatar pending-pro-avatar-soft">
@@ -739,7 +739,7 @@ useEffect(() => {
                       src={
                         previewProfile.current_avatar_media_id
                           ? mediaUrlFromId(previewProfile.current_avatar_media_id)
-                          : previewProfile.current_avatar_url
+                          : withMediaAccess(previewProfile.current_avatar_url)
                       }
                       alt={t("manager.pending.preview.currentInfo")}
                       className="pending-pro-preview-image"

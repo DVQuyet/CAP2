@@ -108,8 +108,8 @@ function buildPurchaseSummary(plan = {}, quantity = 1) {
   };
 }
 
-async function getClanUsage(clanId) {
-  const [peopleRows] = await db.query(
+async function getClanUsage(clanId, connection = db) {
+  const [peopleRows] = await connection.query(
     `
     SELECT COUNT(*) AS current_people
     FROM people
@@ -118,7 +118,7 @@ async function getClanUsage(clanId) {
     [clanId]
   );
 
-    const [accountRows] = await db.query(
+    const [accountRows] = await connection.query(
     `
     SELECT COUNT(DISTINCT a.id) AS current_accounts
     FROM accounts a
@@ -135,8 +135,8 @@ async function getClanUsage(clanId) {
   };
 }
 
-async function getClanBillingStatus(clanId) {
-  const [rows] = await db.query(
+async function getClanBillingStatus(clanId, connection = db) {
+  const [rows] = await connection.query(
     `
     SELECT 
       s.id AS subscription_id,
@@ -163,7 +163,7 @@ async function getClanBillingStatus(clanId) {
     return null;
   }
 
-  const usage = await getClanUsage(clanId);
+  const usage = await getClanUsage(clanId, connection);
   const billing = rows[0];
 
   return {
@@ -209,8 +209,8 @@ async function ensureFreeSubscriptionForClan(clanId, connection = db) {
   return { clan_id: normalizedClanId, plan_id: plans[0].id, status: 'free' };
 }
 
-async function ensureCanAddPerson(clanId) {
-  const billing = await getClanBillingStatus(clanId);
+async function ensureCanAddPerson(clanId, connection = db) {
+  const billing = await getClanBillingStatus(clanId, connection);
 
   if (!billing) {
     return {
@@ -252,8 +252,8 @@ async function ensureCanAddPerson(clanId) {
   };
 }
 
-async function ensureCanAddAccount(clanId) {
-  const billing = await getClanBillingStatus(clanId);
+async function ensureCanAddAccount(clanId, connection = db) {
+  const billing = await getClanBillingStatus(clanId, connection);
 
   if (!billing) {
     return {

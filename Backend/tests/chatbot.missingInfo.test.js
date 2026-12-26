@@ -47,6 +47,17 @@ test('thành viên thường: không đếm, không kể người bị ẩn; qu�
     }
 });
 
+test('câu nói rõ "đã mất" thì chỉ xét người đã mất, không kể người còn sống', async () => {
+    for (const question of ['Ai đã mất mà chưa có ảnh?', 'ai da mat ma chua co anh dai dien', 'Những người đã khuất chưa có ảnh']) {
+        const result = await askProfile(question);
+        assert.match(result.answer, /Có 2 trong 3 người đã mất chưa có ảnh/, question);
+        assert.deepEqual(result.people.map((item) => item.id), [1, 10], question);
+    }
+    assert.match((await askProfile('Ai đã mất mà chưa có quê quán?')).answer, /Cả 3 người đã mất đều đã có quê quán/);
+    const unsure = (await askProfile('ai da mat ma chua co anh')).payload;
+    assert.deepEqual(parsed(unsure.suggestions[0].text), { field: 'photo', deceasedOnly: true });
+});
+
 test('ngày giỗ: chỉ người đã mất; có ngày mất đầy đủ hoặc ngày giỗ âm lịch thì không thiếu', () => {
     const person = (id, extra) => ({ id, display_name: `Người ${id}`, generation: 1, is_living: 0, ...extra });
     const people = [

@@ -19,7 +19,7 @@ test.before(async () => {
     ctx.outsider = await createTempAccount({ role: 'member', clanId: await createTempClan('O') });
     ctx.loginToken = await login(server.baseUrl, ctx.member.email, ctx.member.password);
     ctx.outsiderToken = await login(server.baseUrl, ctx.outsider.email, ctx.outsider.password);
-    // Có khóa ?k= nên đây là media "mới": chỉ tải được khi có khóa hoặc token hợp lệ của người cùng dòng họ.
+    // Media riêng có khóa vẫn cần token hợp lệ của người cùng dòng họ.
     const [media] = await db.query(
         "INSERT INTO media_files (owner_account_id, owner_person_id, clan_id, usage_type, original_filename, mime_type, file_size_bytes, image_data, access_key) VALUES (?, ?, ?, 'post_image', 'Ảnh giỗ cụ.png', 'image/png', ?, ?, ?)",
         [ctx.member.id, ctx.member.personId, clanId, PNG.length, PNG, crypto.randomBytes(16).toString('hex')]

@@ -54,23 +54,23 @@ function listActiveTreeEditKeys(clanId) {
     );
 }
 
-function findClan(clanId, connection = db) {
-    return connection.query('SELECT id FROM clans WHERE id = ? LIMIT 1', [clanId]);
+function findClan(conn, clanId) {
+    return conn.query('SELECT id FROM clans WHERE id = ? LIMIT 1 FOR UPDATE', [clanId]);
 }
 
-function findByEmail(emailTrim) {
-    return db.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [emailTrim]);
+function findByEmail(conn, emailTrim) {
+    return conn.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [emailTrim]);
 }
 
-function insertPerson({ clanId, displayName, fn, mid, sn, gVal, bd, ht, gen, emailTrim }) {
-    return db.query(
+function insertPerson(conn, { clanId, displayName, fn, mid, sn, gVal, bd, ht, gen, emailTrim }) {
+    return conn.query(
         `INSERT INTO people (clan_id, display_name, first_name, middle_name, surname, gender, birth_date, hometown, generation, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [clanId, displayName, fn, mid, sn, gVal, bd, ht, gen, emailTrim || null]
     );
 }
 
-function insertAccount(emailTrim, hashedPassword, personId) {
-    return db.query(
+function insertAccount(conn, emailTrim, hashedPassword, personId) {
+    return conn.query(
         `INSERT INTO accounts (email, password, person_id, role_id, status) VALUES (?, ?, ?, 3, 'active')`,
         [emailTrim, hashedPassword, personId]
     );

@@ -4,12 +4,12 @@ const { plainLower } = require('./text/vietnameseText');
 const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const chatbotAI = require('./chatbotAI');
-const { resolveInfoTarget } = require('./relatedInfoTarget');
+const { resolvePersonInfo, distinctBriefs } = require('./personInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const { loadVisiblePeople, visiblePersonIds, generationStats, branchCount: countBranches, extremeLiving } = require('./visiblePeople');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
-const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts } = require('./chatbotFormat');
+const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts, isoDate } = require('./chatbotFormat');
 
 function firstEntity(plan) {
     if (Array.isArray(plan?.entities)) return plan.entities.find(Boolean) || null;
@@ -19,15 +19,9 @@ function firstEntity(plan) {
     return null;
 }
 
-function formatDateOnly(value) {
-    if (!value) return null;
-    if (value instanceof Date && !Number.isNaN(value.getTime())) {
-        // mysql2 trả cột DATE là nửa đêm giờ địa phương; toISOString() sẽ lùi 1 ngày ở múi giờ +7.
-        const pad = (number) => String(number).padStart(2, '0');
-        return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-    }
-    return String(value).slice(0, 10);
-}
+// Cột DATE đọc từ DB là một ngày trên lịch (mysql2 trả nửa đêm giờ máy chủ), không phải một thời điểm: isoDate đọc đúng ngày đó
+// ở mọi múi giờ, không đổi sang giờ Việt Nam.
+const formatDateOnly = (value) => isoDate(value) || null;
 
 function formatPersonSummary(person = {}) {
     const details = [
@@ -198,22 +192,10 @@ async function hideContactsInProfileText(profiles, clanId, viewerPersonId) {
 async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed, context, planner, turn = null }) {
     const entity = firstEntity(parsed);
     const nameAlternatives = Array.isArray(parsed.entities) ? parsed.entities.filter(Boolean) : (entity ? [].concat(entity) : []);
-    let rows = [];
-    const kinship = entity ? await resolveInfoTarget({ clanId, currentMemberId, names: nameAlternatives, parsed, turn }) : null;
-    if (kinship?.reply) return kinship.reply; // hỏi lại ("ba toi", người chủ trùng tên) hoặc chưa ghi người thân
-    if (kinship) {
-        rows = kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' ? kinship.candidates : []);
-    } else if (entity) {
-        // Thử mọi cách viết tên ("Ông Bình" và "Bình").
-        const resolved = await memberSearch.resolvePerson({ clanId, names: nameAlternatives, limit: 3 });
-        if (resolved.status === 'resolved') rows = [resolved.person];
-        else rows = resolved.candidates || [];
-    } else {
-        const person = await relationshipEngine.getPerson(currentMemberId, { clanId });
-        if (person) rows = [person];
-    }
+    const target = await resolvePersonInfo({ clanId, currentMemberId, names: nameAlternatives, parsed, planner, turn });
+    if (target.reply) return target.reply; // nhiều người khớp nên hỏi lại, hoặc chưa ghi người thân
 
-    const ids = rows.map((row) => toPositiveId(row.id)).filter(Boolean).slice(0, 3);
+    const ids = target.people.map((row) => toPositiveId(row.id)).filter(Boolean);
     const fields = 'id, display_name, first_name, middle_name, surname, gender, generation, branch, birth_date, death_date, is_living, hometown, bio, note';
     const from = `FROM people WHERE clan_id = ? AND id IN (${ids.map(() => '?').join(',')})`;
     const [rawProfiles] = ids.length
@@ -237,12 +219,9 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
     if (profiles.length === 1) {
         fallback = personFieldAnswer(profiles[0], subtype, graph);
     } else if (profiles.length > 1) {
-        // Nhiều người khớp tên: nói rõ từng người là ai để không nhầm.
-        fallback = `Có ${profiles.length} người khớp: ${profiles.map((person) => {
-            const brief = describePersonBrief(graph?.people.get(Number(person.id)) || person, graph, relationshipEngine.personName);
-            const detail = subtype && subtype !== 'overview' ? personFieldAnswer(person, subtype, graph) : '';
-            return detail ? `${brief} — ${detail}` : brief;
-        }).join(' ')}`;
+        // Vài người khớp tên khi hỏi một mục cụ thể: trả lời cho từng người, nói rõ ai là ai để không nhầm.
+        const briefs = distinctBriefs(profiles, graph);
+        fallback = `Có ${profiles.length} người khớp:\n${profiles.map((person, index) => `${index + 1}. ${briefs[index]} — ${personFieldAnswer(person, subtype, graph)}`).join('\n')}`;
     }
 
     return {

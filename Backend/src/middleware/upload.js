@@ -1,0 +1,54 @@
+const multer = require('multer');
+const { uploadType } = require('../shared/utils/fileTypes');
+const { MAX_IMAGE_SIZE_BYTES } = require('../shared/utils/media');
+
+// Một số JWT đăng ký chưa gắn tài khoản vẫn đi qua verifyToken.
+function requireUploadAccount(req, res, next) {
+    if (Number.isSafeInteger(req.user?.id) && req.user.id > 0) return next();
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để tải tệp.' });
+}
+
+// check(file, body) trả null khi nhận, 'invalid' khi sai định dạng, 'size' khi quá cỡ.
+function receiveOne(field, fileSize, check, errors = {}) {
+    if (!(fileSize >= 1)) throw new Error('Giới hạn tải tệp không hợp lệ');
+    const limit = Math.floor(fileSize); // cấu hình dạng 2.3 MB cho ra số byte lẻ
+    const single = multer({
+        storage: multer.memoryStorage(),
+        limits: { fileSize: limit, files: 1, fields: 8, fieldSize: 4096, parts: 10 },
+    }).single(field);
+
+    return [requireUploadAccount, function receive(req, res, next) {
+        single(req, res, (error) => {
+            const problem = error?.code === 'LIMIT_FILE_SIZE' ? 'size'
+                : (error || !req.file ? 'invalid' : check(req.file, req.body));
+            if (!problem) return next();
+            return problem === 'size'
+                ? res.status(errors.limitStatus || 413).json({ success: false, message: errors.limit || 'Tệp vượt quá dung lượng cho phép.' })
+                : res.status(400).json({ success: false, message: errors.invalid || 'Vui lòng chọn một tệp đúng định dạng.' });
+        });
+    }];
+}
+
+function receiveMedia(field, fileSize, audioOnly = false) {
+    return receiveOne(field, fileSize, (file, body) => {
+        const type = uploadType(file.originalname, file.buffer, audioOnly);
+        if (!type) return 'invalid';
+        // Ảnh đại diện hiện hàng trăm cái trên cây: chỉ nhận ảnh, trong giới hạn cỡ ảnh.
+        if (/^(pending_)?avatar$/.test(body?.usage_type || body?.usageType)) {
+            if (!type.startsWith('image/')) return 'invalid';
+            if (file.size > MAX_IMAGE_SIZE_BYTES) return 'size';
+        }
+        file.mimetype = type;
+        return null;
+    });
+}
+
+const isXlsx = (file) => /\.xlsx$/i.test(file.originalname) && file.buffer.subarray(0, 4).toString('hex') === '504b0304';
+
+const receiveFundExcel = receiveOne('file', 5 * 1024 * 1024, (file) => (isXlsx(file) ? null : 'invalid'), {
+    limitStatus: 400,
+    limit: 'File Excel vượt quá 5 MB. Vui lòng chia nhỏ file rồi nhập lại.',
+    invalid: 'Không nhận được file. Vui lòng chọn một file Excel .xlsx.',
+});
+
+module.exports = { requireUploadAccount, receiveMedia, receiveFundExcel };
