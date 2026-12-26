@@ -24,7 +24,7 @@ test.beforeEach(() => {
     invalidateAccountCache();
     createMockDb((sql, params) => {
         if (/FROM accounts WHERE/.test(sql)) return [[{ id: params[0], role_id: params[0] === 1 ? 1 : 3, status: params[0] === 30 ? 'pending' : 'active' }]];
-        if (/FROM accounts a/.test(sql)) return [[{ person_id: params[0], person_clan: params[0] === OUTSIDER ? 8 : 9, account_clan: null }]];
+        if (/FROM accounts a/.test(sql)) return [[{ person_id: params[0], clan_id: params[0] === OUTSIDER ? 8 : 9 }]];
         if (/FROM media_files/.test(sql)) return [params[0] === 7 ? [{ owner_account_id: OWNER, clan_id: 9, usage_type: 'avatar' }] : []];
         return [[]];
     });

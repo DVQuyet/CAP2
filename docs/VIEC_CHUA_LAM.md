@@ -86,6 +86,23 @@ python -m fontTools.subset Backend/assets/fonts/NotoSans-$w.ttf --unicodes="U+00
 | Danh sách chưa có bảng tra tên ở cuối; PDF chưa có mục lục bấm được (bookmark) | S |
 | "Danh sách" gần với "Sổ gia phả" (`features/genealogy-book`, PDF từ máy chủ); cần chốt giữ cả hai hay gộp | cần người quyết |
 
+## Lượt 26/12/2026 tối – sửa theo soát mã đợt 5 (nhánh `d2612c-sua-s5`)
+
+Đã sửa các số 1 (phần tệp), 2, 3, 4, 6, 7, 17, 18 của báo cáo soát mã đợt 5; không có migration. Test chạy trên DB giả và SQLite, chưa chạy trên TiDB/MySQL thật.
+Người triển khai: `scripts/media-orphans.js --confirm` nay nhận **mã** in ở cuối báo cáo, không nhận số lượng.
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| `tree_updated` phát `person_id` và tọa độ mọi thẻ cho cả phòng dòng họ, gồm cả người bị ẩn (chỉ có id, không có tên) | S |
+| Khóa sửa tạm vẫn bao gồm người đã vào kho lưu trữ nếu cùng khoảng đời (cây không hiện người này nhưng gọi thẳng API thì sửa được) | S |
+| Chuyển họ không xóa dòng trong `member_tree_edit_keys`: khóa bị từ chối khi ở họ khác, nhưng quay lại họ cũ trong vòng 1 giờ thì dùng tiếp được | S |
+| Thành viên hết hạn khóa giữa lúc sửa vẫn còn hiện "đang sửa" đến khi đóng form hoặc ngắt kết nối | S |
+| `socketAuth.findSocketContext` không sắp theo `ac.id`: tài khoản chưa gắn hồ sơ mà có nhiều liên kết có thể vào phòng họ khác với họ mà API chọn | S |
+| Dọn tệp bỏ dở: URL nằm trong cột chữ không có khóa ngoại nên vẫn hở trong lúc quét; nên chạy lúc ít người dùng | S |
+| Chạy `tests-integration` (bố cục cây, quyền xem tệp, socket) trên `cap2_test` cho các câu SQL vừa đổi | S |
+
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
 Đã sửa, xem `git log 525e5c0..d2612c-be-f`: duyệt giữ vai trò; giới hạn gói đếm trong khóa (duyệt, thêm người, chuyển họ, lời mời, GEDCOM); admin thiếu `clan_id` trả 400; cấp khóa sửa cây trong một transaction; quản lý hoàn thành được mọi việc trong họ; gia đình ẩn không lộ loại quan hệ; phản hồi sửa người không trả email đăng nhập; lưu thông báo kết quả duyệt; dò mã đặt lại mật khẩu bằng nhiều yêu cầu cùng lúc. Không có migration. Test SQL thật: `tests-integration/capacity-approval.test.js`.

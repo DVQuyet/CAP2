@@ -1,6 +1,8 @@
 const crypto = require("crypto");
 const db = require("../../config/db");
-const { can, isMember } = require('../../config/permissions');
+const { MEMBER, can, isMember } = require('../../config/permissions');
+const { getAccountContext } = require('../../modules/member/memberAccount.helpers');
+const { applyFamilyVisibility } = require('../../modules/genealogy/treeVisibility');
 
 const TREE_EDIT_KEY_HEADER = "x-tree-edit-key";
 const TEMP_EDIT_TTL_MS = 60 * 60 * 1000;
@@ -92,10 +94,9 @@ function readTreeEditKeyFromRequest(req) {
   return "";
 }
 
-async function findValidTreeEditGrant(accountId, rawKey) {
+// keyHash bỏ trống: khóa còn hạn của tài khoản, bất kể khóa nào (mỗi tài khoản chỉ có một).
+async function findValidTreeEditGrant(accountId, keyHash) {
   await ensureMemberTreeEditKeysTable();
-  const submittedKey = String(rawKey || "").trim();
-  if (!submittedKey) return null;
 
   const [rows] = await db.query(
     `
@@ -111,12 +112,12 @@ async function findValidTreeEditGrant(accountId, rawKey) {
         TIMESTAMPDIFF(MICROSECOND, NOW(6), DATE_ADD(created_at, INTERVAL 1 HOUR)) / 1000 AS created_remaining_ms
       FROM member_tree_edit_keys
       WHERE member_account_id = ?
-        AND key_hash = ?
+        ${keyHash ? "AND key_hash = ?" : ""}
         AND expires_at > NOW()
         AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)
       LIMIT 1
     `,
-    [accountId, hashTreeEditKey(submittedKey)],
+    keyHash ? [accountId, keyHash] : [accountId],
   );
 
   return rows[0] || null;
@@ -124,7 +125,7 @@ async function findValidTreeEditGrant(accountId, rawKey) {
 
 async function loadClanRelationRows(clanId) {
   const [familyRows] = await db.query(
-    "SELECT id, father_id, mother_id FROM families WHERE clan_id = ? ORDER BY id ASC",
+    "SELECT id, father_id, mother_id, visibility FROM families WHERE clan_id = ? ORDER BY id ASC",
     [clanId],
   );
   const [childRows] = await db.query(
@@ -144,37 +145,6 @@ async function loadClanRelationRows(clanId) {
   };
 }
 
-function getDirectParentIds(personId, families, childRows) {
-  const child = asArray(childRows).find((row) => Number(row.person_id) === Number(personId));
-  if (!child) return [];
-  const family = asArray(families).find((row) => Number(row.id) === Number(child.family_id));
-  if (!family) return [];
-  return uniqueNumericIds([family.father_id, family.mother_id]);
-}
-
-function getDirectChildIds(personId, families, childRows) {
-  const ownedFamilyIds = asArray(families)
-    .filter(
-      (family) =>
-        Number(family.father_id) === Number(personId) || Number(family.mother_id) === Number(personId),
-    )
-    .map((family) => Number(family.id));
-
-  return uniqueNumericIds(
-    asArray(childRows)
-      .filter((row) => ownedFamilyIds.includes(Number(row.family_id)))
-      .map((row) => row.person_id),
-  );
-}
-
-function buildAllowedNodeIds(memberPersonId, families, childRows) {
-  return uniqueNumericIds([
-    memberPersonId,
-    ...getDirectParentIds(memberPersonId, families, childRows),
-    ...getDirectChildIds(memberPersonId, families, childRows),
-  ]);
-}
-
 async function buildGenerationEditScope(memberPersonId, clanId) {
   const [memberRows] = await db.query(
     "SELECT id, generation FROM people WHERE id = ? AND clan_id = ? LIMIT 1",
@@ -185,7 +155,7 @@ async function buildGenerationEditScope(memberPersonId, clanId) {
 
   if (!member || !Number.isInteger(memberGeneration) || memberGeneration <= 0) {
     return {
-      allowedNodeIds: uniqueNumericIds([memberPersonId]),
+      allowedNodeIds: member ? uniqueNumericIds([memberPersonId]) : [], // hồ sơ không còn ở họ cấp khóa thì không sửa được gì
       memberGeneration: null,
       allowedGenerations: [],
     };
@@ -195,9 +165,14 @@ async function buildGenerationEditScope(memberPersonId, clanId) {
     (value) => Number.isInteger(value) && value > 0,
   );
   const placeholders = allowedGenerations.map(() => "?").join(",");
-  const [peopleRows] = await db.query(
+  const [sameGenerationRows] = await db.query(
     `SELECT id FROM people WHERE clan_id = ? AND generation IN (${placeholders})`,
     [clanId, ...allowedGenerations],
+  );
+  // Khóa chỉ cấp cho thành viên thường: người bị ẩn trên cây của họ cũng nằm ngoài phạm vi sửa.
+  const { people: peopleRows } = applyFamilyVisibility(
+    { people: sameGenerationRows, ...(await loadClanRelationRows(clanId)) },
+    { role_name: MEMBER },
   );
 
   return {
@@ -232,14 +207,20 @@ async function buildTreeEditSession(grant) {
 }
 
 async function getTreeEditSessionForAccount(accountId, rawKey) {
-  const grant = await findValidTreeEditGrant(accountId, rawKey);
-  if (!grant) return null;
-  return buildTreeEditSession(grant);
+  const submittedKey = String(rawKey || "").trim();
+  return submittedKey ? sessionOf(accountId, await findValidTreeEditGrant(accountId, hashTreeEditKey(submittedKey))) : null;
 }
 
-async function activateTreeEditSessionForAccount(accountId, rawKey) {
-  const grant = await findValidTreeEditGrant(accountId, rawKey);
+// Chỉ để biết tài khoản đang được cấp quyền sửa ai (trạng thái "đang sửa" qua socket). Không dùng thay cho khóa khi ghi dữ liệu.
+async function getActiveTreeEditSession(accountId) {
+  return sessionOf(accountId, await findValidTreeEditGrant(accountId));
+}
+
+async function sessionOf(accountId, grant) {
   if (!grant) return null;
+  // Khóa chỉ dùng trong dòng họ đã cấp: người giữ khóa chuyển họ thì khóa hết hiệu lực ngay, không đợi hết hạn.
+  const context = await getAccountContext(accountId);
+  if (Number(context?.clan_id) !== Number(grant.clan_id)) return null;
   return buildTreeEditSession(grant);
 }
 
@@ -307,10 +288,8 @@ module.exports = {
   createTemporaryTreeEditKey,
   readTreeEditKeyFromRequest,
   getTreeEditSessionForAccount,
-  activateTreeEditSessionForAccount,
+  getActiveTreeEditSession,
+  activateTreeEditSessionForAccount: getTreeEditSessionForAccount,
   assertTreeMutationPermission,
   buildGenerationEditScope,
-  buildAllowedNodeIds,
-  getDirectParentIds,
-  getDirectChildIds,
 };

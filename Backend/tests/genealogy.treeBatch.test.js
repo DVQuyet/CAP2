@@ -35,7 +35,7 @@ test('Bố cục đầy đủ bỏ qua người ngoài họ, đếm cả lần l
     assert.equal(fake.find(/FROM people WHERE id/).length, 1);
     const writes = fake.find(/^UPDATE people/);
     assert.equal(writes.length, 1);
-    assert.deepEqual(writes[0].params, [1, 5, 2, 0, 1, 0, 2, 6, 1, 7, 2, 0, [1, 2]]);
+    assert.deepEqual(writes[0].params, [1, 5, 2, 0, 1, 0, 2, 6, 1, 7, 2, 0, 8, [1, 2]]);
     assert.equal(events[0].data.layout.nodes.length, 5);
 });
 

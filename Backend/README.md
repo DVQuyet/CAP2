@@ -293,7 +293,7 @@ Giới hạn tải tệp khai ở `src/config/uploadLimits.js`: mặc định 5,
 Hai biến `MAX_*` chỉ hạ được giới hạn; giá trị 50 MB cũ bị hạ về 5,9 MB. `MEDIA_DB_MAX_BYTES` chỉ đặt khi DB thật sự nhận tệp lớn hơn.
 `MAX_MEMORY_MEDIA_UPLOAD_BYTES` không còn dùng.
 
-Tệp tải lên bỏ dở: `node scripts/media-orphans.js --days 30` chỉ báo cáo. Xóa phải thêm `--delete --database <tên DB> --confirm <số tệp trong báo cáo>`; sao lưu `media_files` trước.
+Tệp tải lên bỏ dở: `node scripts/media-orphans.js --days 30` chỉ báo cáo. Xóa phải thêm `--delete --database <tên DB> --confirm <mã trong báo cáo>` (mã gắn với đúng danh sách tệp đã báo cáo, danh sách đổi thì phải xem lại); sao lưu `media_files` trước.
 
 ## Chạy Local
 

@@ -47,20 +47,19 @@ const normalizeBatchNodeChanges = (body) => {
     return [...byId.values()];
 };
 
-async function move(personId, body) {
-    const item = {
-        person_id: personId, tree_x: parseTreeInt(body.tree_x, 0), tree_y: parseTreeInt(body.tree_y, 0),
-    };
+async function move(personId, body, clanId) {
+    const item = { person_id: personId, tree_x: parseTreeInt(body.tree_x, 0), tree_y: parseTreeInt(body.tree_y, 0) };
     const hasOrder = Object.hasOwn(body, 'display_order');
     if (hasOrder) item.display_order = parseTreeInt(body.display_order, 0);
-    await repo.writePositions(db, [item], hasOrder);
+    if (!await repo.writePositions(db, [item], hasOrder, clanId)) reject(409, 'Người này vừa được chuyển sang dòng họ khác. Hãy tải lại cây.');
     return { treeX: item.tree_x, treeY: item.tree_y };
 }
 
 // resolveManagedClanId đã lấy dòng họ của manager. Khóa giới hạn được kiểm trước khi vào đây.
+// strict: có người không hợp lệ thì từ chối cả lô, ngược lại bỏ qua người đó.
 async function savePositions(connection, nodes, user, clanId, strict) {
     const ids = [...new Set(nodes.map(node => node.person_id).filter(id => id > 0))];
-    const people = await repo.readClans(connection, ids, strict);
+    const people = await repo.readClans(connection, ids);
     const manager = isManager(user);
     const allowed = new Map();
     let updated = 0;
@@ -82,7 +81,7 @@ async function savePositions(connection, nodes, user, clanId, strict) {
         updated++;
         allowed.set(node.person_id, node);
     }
-    await repo.writePositions(connection, [...allowed.values()], !strict);
+    await repo.writePositions(connection, [...allowed.values()], !strict, clanId);
     return updated;
 }
 

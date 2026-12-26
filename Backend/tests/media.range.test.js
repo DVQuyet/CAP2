@@ -90,7 +90,7 @@ test('ảnh bài viết: cùng họ chưa đủ, thành viên phải thấy bài
     const { canRead } = require('../src/shared/utils/mediaAccess');
     let rows = [];
     const db = createMockDb((sql) => {
-        if (/FROM accounts a/.test(sql)) return [[{ person_id: 5, person_clan: 9, account_clan: 9 }]];
+        if (/FROM accounts a/.test(sql)) return [[{ person_id: 5, clan_id: 9 }]];
         return [/FROM posts/.test(sql) ? rows : []];
     });
     for (const usage of ['post_image', 'other']) {
