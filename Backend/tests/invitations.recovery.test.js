@@ -112,10 +112,11 @@ test('lỗi commit giữa ba lượt kích hoạt: thử lại nối đúng phi�
     assert.deepEqual(snapshot(), after);
 });
 
-function interruptMembership(state) {
+function interruptMembership(state, onInsert) {
     state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 12');
     state.before = sql => {
         if (/^INSERT INTO account_clans/.test(sql)) {
+            onInsert?.();
             throw Object.assign(new Error('fixture'), { code: 'ER_BAD_NULL_ERROR' });
         }
     };
@@ -243,3 +244,34 @@ test('hai lời mời khác họ trước khi có hồ sơ: thử lại bước 
     for (const token of [first, duplicate, other]) assert.equal((await accept(token)).statusCode, 409);
     assert.deepEqual(snapshot(), done);
 });
+
+for (const existing of [true, false]) {
+    test(`bảng cũ chờ person_id: hết hạn khi gắn họ phải hoàn tác ${existing ? 'mật khẩu tài khoản thiếu hồ sơ' : 'tài khoản mới'}`, async t => {
+        const { state, accept, snapshot } = fixture(t);
+        const deadline = new Date('2030-01-01T12:00:00').getTime();
+        t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+        state.sqlite.prepare("UPDATE invitations SET expires_at = '2030-01-01 12:00:00' WHERE token_hash = ?")
+            .run(hashInviteToken(first));
+        state.sqlite.exec(existing
+            ? "UPDATE accounts SET person_id = NULL, profile_completed = 1, password = 'old' WHERE id = 12"
+            : 'DELETE FROM accounts WHERE id = 12');
+        interruptMembership(state, () => t.mock.timers.setTime(deadline));
+        const before = snapshot();
+        const failed = await accept(first);
+        assert.equal(failed.statusCode, 410);
+        assert.equal(failed.body.token, undefined);
+        assert.deepEqual(snapshot(), before);
+
+        const retry = await accept(duplicate);
+        assert.equal(retry.statusCode, 200);
+        assert.equal(retry.body.next, '/complete-profile');
+        const saved = snapshot();
+        assert.deepEqual(saved.invitations.map(i => i.status), ['expired', 'accepted']);
+        assert.equal(saved.accounts.filter(a => a.email === 'tk12@example.test').length, 1);
+        assert.deepEqual(saved.revisions, before.revisions);
+        assert.deepEqual(saved.events, []);
+        assert.equal((await accept(first)).statusCode, 410);
+        assert.equal((await accept(duplicate)).statusCode, 409);
+        assert.deepEqual(snapshot(), saved);
+    });
+}
