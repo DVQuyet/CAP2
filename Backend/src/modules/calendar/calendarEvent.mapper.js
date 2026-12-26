@@ -32,10 +32,12 @@ const normalizeReminderDays = (value) => {
 
 const canManageClanCalendar = (user) => can(user, 'clan.manage');
 
+// Quản lý chỉ quản lịch chung của dòng họ. Lịch cá nhân là của riêng người tạo: danh sách không hiện cho ai khác,
+// nên cũng không cho sửa, xóa (và đọc nội dung qua phản hồi) bằng cách đoán ID.
 const canManageCalendarEvent = (user, row) => {
   if (!row || !user?.id) return false;
-  if (canManageClanCalendar(user)) return true;
-  return Number(row.creator_account_id) === Number(user.id);
+  if (Number(row.creator_account_id) === Number(user.id)) return true;
+  return row.visibility === 'global' && canManageClanCalendar(user);
 };
 
 // user: người đang xem, để tính can_edit/can_delete; bỏ trống (gửi nhắc) thì cả hai là false.
