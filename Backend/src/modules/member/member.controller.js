@@ -5,7 +5,6 @@ module.exports = {
   ...require("./memberProfile.controller"),
   ...require("./memberAccount.controller"),
   ...require("./memberNotification.controller"),
-  ...require("./memberChat.controller"),
   ...require("./memberPost.controller"),
   ...require("./memberPostInteraction.controller"),
   ...require("./memberTask.controller"),

@@ -44,12 +44,12 @@ test('chỉ gắn vào route tạo mới, đứng sau verifyToken', () => {
         'POST /api/member/content/post': limits.contentCreateRateLimit,
         'POST /api/member/memories': limits.contentCreateRateLimit,
         'POST /api/member/posts/:id/comments': limits.commentCreateRateLimit,
-        'POST /api/member/chat': limits.chatSendRateLimit,
     };
     const content = new Set(Object.values(expected));
     assert.equal(content.has(undefined), false);
     const attached = {};
     for (const route of listRoutes()) {
+        assert.notEqual(route.path, '/api/member/chat');
         const index = route.handlers.findIndex((h) => content.has(h));
         if (index < 0) continue;
         attached[`${route.method} ${route.path}`] = route.handlers[index];

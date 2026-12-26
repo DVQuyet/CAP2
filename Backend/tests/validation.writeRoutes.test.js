@@ -57,7 +57,6 @@ const BODY_CASES = [
     ['POST', '/api/invitations/accept', [{ token: 'abc', password: ' Mk#12345 ', confirm_password: ' Mk#12345 ' }], [{ token: { a: 1 } }, { token: 'abc', password: 'x'.repeat(129) }]],
     ['PUT', '/api/member/password', [{ current_password: ' cu ', new_password: 'Moi#12345' }], [{ current_password: {}, new_password: 'x' }]],
     ['POST', '/api/member/tree-edit-session', [{ key: 'ABC', activate: false }, {}], [{ key: ['ABC'] }]],
-    ['POST', '/api/member/chat', [{ message: 'xin chào' }], [{ message: { a: 1 } }]],
     ['POST', '/api/member/reminders', [{ title: 'Họp họ', date: '2027-01-02', note: '' }], [{ title: 'Họp họ', date: ['2027-01-02'] }]],
     ['POST', '/api/member/content/profile', [{ bio: 'x', avatar_url: '', avatar_media_id: null }], [{ bio: {} }]],
     ...['notifications/:id/read', 'posts/:id/like', 'posts/:id', 'memories/:id'].map((p) => [

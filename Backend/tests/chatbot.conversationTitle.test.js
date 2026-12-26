@@ -8,7 +8,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const controller = require('../src/modules/chatbot/chatbotController');
-const memberChat = require('../src/modules/member/memberChat.controller');
 
 const SRC = path.join(__dirname, '..', 'src');
 const sourceFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true })
@@ -27,7 +26,7 @@ test('chỉ nơi tự đặt tiêu đề mới đọc cột title của conversa
     assert.deepEqual(readers, ['modules/chatbot/chatbotHistoryStore.js']);
 });
 
-test('hỏi, đọc lịch sử, đọc tin nhắn không trả tiêu đề thô', async () => {
+test('hỏi và đọc lịch sử không trả tiêu đề thô', async () => {
     const TITLE = 'Lê Thị Cúc là vợ lẽ của ai';
     createMockDb(async (sql) => {
         if (/FROM conversations/.test(sql)) return [[{ id: 5, account_id: 9, title: TITLE }]];
@@ -46,5 +45,4 @@ test('hỏi, đọc lịch sử, đọc tin nhắn không trả tiêu đề thô
     };
     await call(controller.history, { query: { clanId: 51 } });
     await call(controller.ask, { body: { message: 'Bạn làm được những gì?', clanId: 51, conversationId: 5 } });
-    await call(memberChat.getChatMessages, {});
 });

@@ -71,8 +71,6 @@ const ROUTE_PERMISSIONS = {
     'GET /api/me/context/people',
     'POST /api/me/context/person',
     'PUT /api/me/profile',
-    'GET /api/member/chat',
-    'POST /api/member/chat',
     'POST /api/member/content/post',
     'POST /api/member/content/profile',
     'GET /api/member/clan-stats',

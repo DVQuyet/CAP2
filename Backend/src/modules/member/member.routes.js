@@ -5,8 +5,7 @@ const { showClanStats } = require("../genealogy/clanStats.controller");
 const memberController = require("./member.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
-const { passwordChangeRateLimit, emailChangeRateLimit, contentCreateRateLimit, commentCreateRateLimit, chatSendRateLimit } = require("../../middleware/authRateLimit");
-const { chatbotRateLimit } = require("../chatbot/chatbotSecurity");
+const { passwordChangeRateLimit, emailChangeRateLimit, contentCreateRateLimit, commentCreateRateLimit } = require("../../middleware/authRateLimit");
 const { reminderCreateRateLimit, fundReportRateLimit, bookPdfRateLimit } = require("../../middleware/actionRateLimit");
 
 // Member dashboard: role 3 (member), 2 (manager), 1 (admin) khi có person_id.
@@ -22,9 +21,6 @@ router.get("/profile", verifyToken, checkRole(["admin", "manager", "member"]), m
 router.put("/profile", verifyToken, checkRole(["admin", "manager", "member"]), emailChangeRateLimit, schemas.updateMemberProfile, memberController.updateProfile);
 router.put("/password", verifyToken, checkRole(["admin", "manager", "member"]), passwordChangeRateLimit, schemas.changeMemberPassword, memberController.changePassword);
 router.post("/tree-edit-session", verifyToken, checkRole(["admin", "manager", "member"]), schemas.verifyTreeEditSession, memberController.verifyTreeEditSession);
-
-router.get("/chat", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getChatMessages);
-router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), chatSendRateLimit, chatbotRateLimit, schemas.memberChat, memberController.sendChatMessage);
 
 router.post("/reminders", verifyToken, checkRole(["manager", "member"]), reminderCreateRateLimit, schemas.createMemberReminder, memberController.createReminder);
 router.get("/tasks", verifyToken, checkRole(["member"]), memberController.getAssignedTasks);

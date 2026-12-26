@@ -47,7 +47,7 @@ Vượt giới hạn trả 429, `code: AUTH_RATE_LIMITED` (trợ lý: `CHATBOT_R
 | Xem lời mời; nhận lời mời; tạo lời mời | 30 / 15 phút; 10 / 15 phút; 30 / giờ | Địa chỉ máy; địa chỉ máy; tài khoản |
 | Tải tệp | 60 / 10 phút | Tài khoản |
 | Gửi bài viết và kỷ niệm (chung một hạn mức) | 30 / 10 phút | Tài khoản |
-| Bình luận; tin chat | 60 / 5 phút; 120 / 5 phút | Tài khoản |
+| Bình luận | 60 / 5 phút | Tài khoản |
 | Tạo thanh toán | 10 / 10 phút | Tài khoản |
 | Webhook SePay | 30 lần sai khóa / 15 phút | Địa chỉ máy |
 | Trợ lý; xưng hô trên cây | 30 / phút; 120 / phút | Tài khoản |
@@ -369,8 +369,6 @@ Prefix: `/api/member`
 | PUT | `/api/member/profile` | admin, manager, member | Cập nhật hồ sơ cá nhân. Đổi `email` phải kèm `current_password`: thiếu 400 `CURRENT_PASSWORD_REQUIRED`, sai 400 `CURRENT_PASSWORD_INCORRECT`, email sai định dạng 400 `EMAIL_INVALID`; chung hạn mức thử với đổi mật khẩu. Đổi xong token cũ bị thu hồi, phản hồi có `token` mới |
 | PUT | `/api/member/password` | admin, manager, member | Đổi mật khẩu |
 | POST | `/api/member/tree-edit-session` | admin, manager, member | Xác thực temporary tree edit key |
-| GET | `/api/member/chat` | admin, manager, member | Lịch sử của khung hỏi nhanh: 100 tin gần nhất, chung với `GET /api/chatbot/history` |
-| POST | `/api/member/chat` | admin, manager, member | Hỏi trợ lý từ khung hỏi nhanh: cùng câu trả lời, bộ lọc quyền và hạn mức với `POST /api/chatbot/ask`. Chưa có dòng họ thì trả câu hướng dẫn |
 | POST | `/api/member/reminders` | manager, member | Tạo nhắc việc |
 | GET | `/api/member/tasks` | member | Danh sách task được giao |
 | GET | `/api/member/events` | member | Danh sách sự kiện được giao/tham gia |
