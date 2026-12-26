@@ -189,6 +189,10 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
         };
     }
     if (!target) return null;
+    if (parsed.entities.adoptive) { // "Cha nuôi của X là ai?": chỉ cha mẹ nuôi, câu "Cha của X" giữ nguyên
+        const subject = isSelfReferenceName(parsed.entities.targetName) ? 'bạn' : relationshipEngine.personName(target);
+        return require('./adoptiveParents').adoptiveParentsAnswer({ clanId, parsed, target, subject });
+    }
     const parentResult = await relationshipEngine.getParentWithSpouseFallback(target.id, parsed.entities.parentType, { clanId });
     const isSelf = isSelfReferenceName(parsed.entities.targetName);
     const targetName = relationshipEngine.personName(target);

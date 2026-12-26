@@ -118,4 +118,11 @@ module.exports = [
     [KIN, 'Vợ của cháu nội tôi là ai?', /vợ của Phan Văn Phát là: Tiết Thị Quyên/, 'chỉ còn một cháu nội trai: trả lời thẳng', /Phan Thị Trúc|nội tôi/, WIDE],
     [KIN, 'vo cua chau noi toi la ai', /vợ của Phan Văn Phát là: Tiết Thị Quyên/, 'không dấu', /Phan Thị Trúc/, WIDE],
     [KIN, 'Chồng của cháu nội tôi là ai?', /chưa thấy dữ liệu chồng của Phan Thị Trúc/, '', /Phan Văn Phát|nội tôi/, WIDE],
+    // Con nuôi, con riêng của người hỏi; cha mẹ nuôi (26/12 đêm).
+    [KIN, 'Con riêng của tôi là ai?', /con riêng của Phan Văn Khải là: Mạc Thị Vy/, 'con ghi là con riêng trong gia đình của người hỏi', /Phan Văn Bách/, WIDE],
+    [KIN, 'Con nuôi của tôi là ai?', /chưa thấy dữ liệu con nuôi của Phan Văn Khải/, '', /chưa nắm/, WIDE],
+    [KIN, 'Cha nuôi của tôi là ai?', /chưa ghi cha nuôi của bạn/, 'không lấy cha ruột thay vào', /Phan Văn Vinh/, WIDE],
+    [KIN, 'Mẹ nuôi của Phan Văn Phước là ai?', /mẹ nuôi của Phan Văn Phước là: Bạch Thị Liên/, '', null, WIDE],
+    [KIN, 'Cha nuôi của Đinh Văn Phúc là ai?', /cha nuôi của Đinh Văn Phúc là: Đinh Văn Bình/, '', null, 'dinh'],
+    [KIN, 'cha nuoi cua Dinh Van Phuc la ai', /Đinh Văn Bình/, 'không dấu', /chưa tìm thấy/, 'dinh'],
 ];

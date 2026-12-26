@@ -69,6 +69,7 @@ const CHILDREN_OF = [
 // "Con của chú Nam ai lớn nhất?", "Con của ông Hưng ai là con cả?"
 const CHILD_RANK_ASK = words('^(?:các )?con (?:của )?(?<name>.+?),?(?: thì)? ai (?:là )?(?:con )?(?<rank>cả|trưởng|út|lớn nhất|lớn tuổi nhất|nhỏ nhất|nhỏ tuổi nhất|bé nhất)$');
 const LAST_CHILD = words('^(?:út|nhỏ nhất|nhỏ tuổi nhất|bé nhất)$');
+const OWN_LIST_FILTERS = new Set(['adopted', 'step']);
 
 function parseChildren(message) {
     const text = stripQuestionNoise(message);
@@ -89,10 +90,11 @@ function parseChildren(message) {
         const order = LAST_CHILD.test(ranked.groups.rank) ? 'last' : 'first';
         return { intent: 'list_children', confidence: 0.86, entities: { targetName: makeNameAlternatives(ranked.groups.name), order } };
     }
-    // "Con nuôi/con trưởng/con thứ hai của X là ai". "Con cả/con thứ hai của tôi" cũng nhận; "con nuôi của tôi" để tra xưng hô.
+    // "Con nuôi/con trưởng/con thứ hai của X là ai". "Con cả/con thứ hai của tôi", "con nuôi/con riêng của tôi" cũng nhận
+    // (bảng xưng hô không có "con nuôi", "con riêng"); "con ruột/con trai của tôi" để tra xưng hô.
     const typed = TYPED_CHILD.match(withoutAsk(text)) || BARE_CHILD.match(text);
     const kind = typed ? childFilterOf(typed.groups.kind) : null;
-    if (kind && (kind.order || !isSelf(typed.groups.name))) {
+    if (kind && (kind.order || OWN_LIST_FILTERS.has(kind.childFilter) || !isSelf(typed.groups.name))) {
         const sex = typed.groups.sex ? childFilterOf(typed.groups.sex) : {};
         const targetName = isSelf(typed.groups.name) ? ['tôi'] : makeNameAlternatives(typed.groups.name);
         return { intent: 'list_children', confidence: 0.88, entities: { targetName, ...sex, ...kind } };
@@ -219,8 +221,20 @@ function parentTypeOf(who) {
 // "Ai sinh ra bố tôi?", "Ai đẻ ra chú Nam"
 const WHO_GAVE_BIRTH = words('^ai (?:là người )?(?:đã )?(?:sinh|đẻ) ra (?<name>.+?)(?: vậy| thế)?$');
 
+// "Cha nuôi của tôi là ai?", "Mẹ nuôi của Đinh Văn Phúc tên gì?", "Ai là bố nuôi của X?" (trước đây cắt nhầm tên "nuôi của tôi").
+const ADOPTIVE_PARENT = words('^(?:ai là )?(?<who>cha mẹ|bố mẹ|ba mẹ|ba má|cha|bố|ba|mẹ|má) nuôi (?:của )?(?<name>.+?)$');
+
+function parseAdoptiveParents(text) {
+    const found = ADOPTIVE_PARENT.match(withoutAsk(text));
+    if (!found) return null;
+    const targetName = isSelf(found.groups.name) ? ['tôi'] : makeNameAlternatives(found.groups.name);
+    return { intent: 'find_parents', confidence: 0.86, entities: { parentType: parentTypeOf(found.groups.who), adoptive: true, targetName } };
+}
+
 function parseParents(message) {
     const stripped = stripQuestionNoise(message);
+    const adoptive = parseAdoptiveParents(stripped);
+    if (adoptive) return adoptive;
     const bare = cutHead(stripped, NAME_HEAD);
     // Sau khi bỏ "tên", câu "tên mẹ chú Nam" thiếu đuôi hỏi mà PARENT_OF cần.
     const text = bare === stripped ? bare : `${withoutAsk(bare)} là ai`;
