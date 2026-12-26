@@ -1,4 +1,5 @@
 import { apiRequest, buildApiUrl } from "../services/api";
+import i18n from "../i18n/i18n";
 
 async function parsePublicResponse(response, fallbackMessage) {
   const data = await response.json().catch(() => ({}));
@@ -15,7 +16,7 @@ export async function verifyInvitation(token) {
   const response = await fetch(
     buildApiUrl(`/api/invitations/verify?token=${encodeURIComponent(token || "")}`)
   );
-  return parsePublicResponse(response, "Không thể kiểm tra lời mời.");
+  return parsePublicResponse(response, i18n.t("apiErrors.invitation.verify"));
 }
 
 export async function acceptInvitation(payload) {
@@ -24,7 +25,7 @@ export async function acceptInvitation(payload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  return parsePublicResponse(response, "Không thể chấp nhận lời mời.");
+  return parsePublicResponse(response, i18n.t("apiErrors.invitation.accept"));
 }
 
 export const listInvitations = () =>

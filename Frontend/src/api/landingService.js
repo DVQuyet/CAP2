@@ -1,4 +1,5 @@
 import { buildApiUrl } from "../services/api";
+import i18n from "../i18n/i18n";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("auth_token") || localStorage.getItem("token");
@@ -41,12 +42,12 @@ async function adminRequest(method, path, body, fallbackMessage) {
   return data;
 }
 
-export const getAdminLanding = () => adminRequest("GET", "", undefined, "Không tải được nội dung trang chủ");
-export const updateLandingSection = (key, body) => adminRequest("PUT", `/sections/${key}`, body, "Không lưu được mục");
-export const reorderLandingSections = (keys) => adminRequest("PUT", "/sections/order", { keys }, "Không đổi được thứ tự");
-export const resetLandingSection = (key) => adminRequest("DELETE", `/sections/${key}`, undefined, "Không khôi phục được mặc định");
-export const createLandingItem = (key, body) => adminRequest("POST", `/sections/${key}/items`, body, "Không thêm được mục");
-export const updateLandingItem = (id, body) => adminRequest("PUT", `/items/${id}`, body, "Không lưu được mục");
-export const deleteLandingItem = (id) => adminRequest("DELETE", `/items/${id}`, undefined, "Không xóa được mục");
-export const reorderLandingItems = (key, ids) => adminRequest("PUT", `/sections/${key}/items/order`, { ids }, "Không đổi được thứ tự");
-export const seedLanding = (body) => adminRequest("POST", "/seed", body, "Không lấy được nội dung hiện tại");
+export const getAdminLanding = () => adminRequest("GET", "", undefined, i18n.t("apiErrors.landing.load"));
+export const updateLandingSection = (key, body) => adminRequest("PUT", `/sections/${key}`, body, i18n.t("apiErrors.landing.save"));
+export const reorderLandingSections = (keys) => adminRequest("PUT", "/sections/order", { keys }, i18n.t("apiErrors.landing.reorder"));
+export const resetLandingSection = (key) => adminRequest("DELETE", `/sections/${key}`, undefined, i18n.t("apiErrors.landing.reset"));
+export const createLandingItem = (key, body) => adminRequest("POST", `/sections/${key}/items`, body, i18n.t("apiErrors.landing.create"));
+export const updateLandingItem = (id, body) => adminRequest("PUT", `/items/${id}`, body, i18n.t("apiErrors.landing.save"));
+export const deleteLandingItem = (id) => adminRequest("DELETE", `/items/${id}`, undefined, i18n.t("apiErrors.landing.delete"));
+export const reorderLandingItems = (key, ids) => adminRequest("PUT", `/sections/${key}/items/order`, { ids }, i18n.t("apiErrors.landing.reorder"));
+export const seedLanding = (body) => adminRequest("POST", "/seed", body, i18n.t("apiErrors.landing.seed"));

@@ -1,8 +1,9 @@
 import { apiRequest } from "../services/api";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/billing";
 
-const request = async (endpoint, options = {}, fallbackError = "Yêu cầu billing thất bại") => {
+const request = async (endpoint, options = {}, fallbackError = i18n.t("apiErrors.billing.request")) => {
   try {
     return await apiRequest(`${BASE_URL}${endpoint}`, options);
   } catch (error) {
@@ -35,14 +36,14 @@ const request = async (endpoint, options = {}, fallbackError = "Yêu cầu billi
 };
 
 export const getBillingPlans = () => {
-  return request("/plans", {}, "Không thể lấy danh sách gói");
+  return request("/plans", {}, i18n.t("apiErrors.billing.loadPlans"));
 };
 
 export const getClanBilling = (clanId) => {
   return request(
     `/clans/${clanId}`,
     {},
-    "Không thể lấy thông tin gói của dòng họ"
+    i18n.t("apiErrors.billing.loadClanPlan")
   );
 };
 
@@ -50,7 +51,7 @@ export const getClanPayments = (clanId) => {
   return request(
     `/clans/${clanId}/payments`,
     {},
-    "Không thể lấy lịch sử thanh toán"
+    i18n.t("apiErrors.billing.loadPayments")
   );
 };
 
@@ -61,7 +62,7 @@ export const manualUpgradeClan = (clanId, payload) => {
       method: "PATCH",
       body: JSON.stringify(payload),
     },
-    "Không thể nâng cấp thử nghiệm"
+    i18n.t("apiErrors.billing.manualUpgrade")
   );
 };
 
@@ -72,7 +73,7 @@ export const createBillingPlan = (payload) => {
       method: "POST",
       body: JSON.stringify(payload),
     },
-    "Không thể thêm gói sử dụng"
+    i18n.t("apiErrors.billing.createPlan")
   );
 };
 
@@ -83,6 +84,6 @@ export const updateBillingPlan = (planId, payload) => {
       method: "PUT",
       body: JSON.stringify(payload),
     },
-    "Không thể cập nhật gói sử dụng"
+    i18n.t("apiErrors.billing.updatePlan")
   );
 };

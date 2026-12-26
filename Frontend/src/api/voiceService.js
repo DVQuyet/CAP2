@@ -1,5 +1,6 @@
 import { buildApiUrl } from "../services/api";
 import { getMediaToken } from "../shared/utils/auth";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/voice";
 
@@ -33,7 +34,7 @@ export const uploadVoiceRecording = async (blob, options = {}) => {
     body: formData,
   });
 
-  return parseResponse(response, "Khong the tai ghi am len.");
+  return parseResponse(response, i18n.t("apiErrors.voice.upload"));
 };
 
 export const getVoiceRecording = async (id) => {
@@ -41,7 +42,7 @@ export const getVoiceRecording = async (id) => {
     headers: getAuthHeaders(),
   });
 
-  return parseResponse(response, "Khong the tai ket qua ghi am.");
+  return parseResponse(response, i18n.t("apiErrors.voice.loadResult"));
 };
 
 export const getVoiceRecordings = async (limit = 50) => {
@@ -49,7 +50,7 @@ export const getVoiceRecordings = async (limit = 50) => {
     headers: getAuthHeaders(),
   });
 
-  return parseResponse(response, "Khong the tai danh sach ghi am.");
+  return parseResponse(response, i18n.t("apiErrors.voice.loadList"));
 };
 
 export const updateVoiceTranscript = async (id, transcript) => {
@@ -62,7 +63,7 @@ export const updateVoiceTranscript = async (id, transcript) => {
     body: JSON.stringify({ transcript }),
   });
 
-  return parseResponse(response, "Khong the cap nhat transcript.");
+  return parseResponse(response, i18n.t("apiErrors.voice.updateTranscript"));
 };
 
 export const retryVoiceRecording = async (id) => {
@@ -71,7 +72,7 @@ export const retryVoiceRecording = async (id) => {
     headers: getAuthHeaders(),
   });
 
-  return parseResponse(response, "Khong the xu ly lai ghi am.");
+  return parseResponse(response, i18n.t("apiErrors.voice.retry"));
 };
 
 export const getVoiceRecipientOptions = async () => {
@@ -79,7 +80,7 @@ export const getVoiceRecipientOptions = async () => {
     headers: getAuthHeaders(),
   });
 
-  return parseResponse(response, "Khong the tai danh sach nguoi nhan.");
+  return parseResponse(response, i18n.t("apiErrors.voice.loadRecipients"));
 };
 
 export const sendVoiceRecording = async (id, payload) => {
@@ -92,7 +93,7 @@ export const sendVoiceRecording = async (id, payload) => {
     body: JSON.stringify(payload),
   });
 
-  return parseResponse(response, "Khong the gui ghi am.");
+  return parseResponse(response, i18n.t("apiErrors.voice.send"));
 };
 
 export const getVoiceRecordingAudioUrl = (id) => {

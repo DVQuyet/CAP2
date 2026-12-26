@@ -1,8 +1,9 @@
 import { apiRequest } from "../services/api";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/payments";
 
-const request = async (endpoint, options = {}, fallbackError = "Yêu cầu thanh toán thất bại") => {
+const request = async (endpoint, options = {}, fallbackError = i18n.t("apiErrors.payment.request")) => {
   try {
     return await apiRequest(`${BASE_URL}${endpoint}`, options);
   } catch (error) {
@@ -35,7 +36,7 @@ export const createSepayPayment = (payload) => {
       method: "POST",
       body: JSON.stringify(payload),
     },
-    "Không thể tạo thanh toán SePay"
+    i18n.t("apiErrors.payment.createSepay")
   );
 };
 
@@ -43,7 +44,7 @@ export const getPaymentStatus = (orderCode) => {
   return request(
     `/status/${encodeURIComponent(orderCode)}`,
     {},
-    "Không thể kiểm tra trạng thái thanh toán"
+    i18n.t("apiErrors.payment.checkStatus")
   );
 };
 
@@ -53,6 +54,6 @@ export const cancelPendingPayment = (paymentId) => {
     {
       method: "PATCH",
     },
-    "Không thể hủy giao dịch chờ thanh toán"
+    i18n.t("apiErrors.payment.cancelPending")
   );
 };
