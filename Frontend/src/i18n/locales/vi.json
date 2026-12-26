@@ -850,7 +850,7 @@
       "bioPlaceholder": "Viết vài dòng giới thiệu...",
       "submitContent": "Gửi duyệt ảnh và tiểu sử",
       "changePassword": "Đổi mật khẩu",
-      "changePasswordHelp": "Mật khẩu mới sẽ được mã hóa và lưu lại trong database.",
+      "changePasswordHelp": "Mật khẩu mới sẽ được mã hóa rồi lưu lại.",
       "currentPassword": "Mật khẩu hiện tại",
       "emailChange": {
         "passwordLabel": "Mật khẩu hiện tại (cần để đổi email)",
@@ -878,14 +878,14 @@
       "loadFailed": "Không tải được thông tin cá nhân.",
       "notLinked": "Tài khoản chưa liên kết hồ sơ người nên chưa thể cập nhật.",
       "invalidGeneration": "Đời phải là một số hợp lệ.",
-      "basicSaved": "Đã lưu thông tin cơ bản vào database.",
+      "basicSaved": "Đã lưu thông tin cơ bản.",
       "basicSaveFailed": "Không thể lưu thông tin cá nhân.",
       "notLinkedContent": "Tài khoản chưa liên kết hồ sơ người nên chưa thể cập nhật ảnh/tiểu sử.",
       "uploadMissingUrl": "Tải ảnh lên thành công nhưng máy chủ không trả về URL.",
-      "contentSubmitted": "Đã lưu yêu cầu cập nhật ảnh và tiểu sử vào database để quản lý duyệt.",
+      "contentSubmitted": "Đã lưu yêu cầu cập nhật ảnh và tiểu sử để quản lý duyệt.",
       "contentSubmitFailed": "Lỗi gửi yêu cầu cập nhật hồ sơ.",
       "passwordRequired": "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.",
-      "passwordChanged": "Đã đổi mật khẩu và lưu vào database.",
+      "passwordChanged": "Đã đổi mật khẩu.",
       "passwordChangeFailed": "Không thể đổi mật khẩu.",
       "noAvatarSelected": "Chưa chọn ảnh",
       "clickEditAvatar": "Bấm để chỉnh sửa ảnh"
@@ -1063,13 +1063,13 @@
     },
     "admin": {
       "title": "Sự kiện & Công việc toàn hệ thống",
-      "description": "Theo dõi và quản lý công việc, sự kiện của tất cả dòng tộc.",
+      "description": "Theo dõi và quản lý công việc, sự kiện của tất cả dòng họ.",
       "clanTasks": "Công việc dòng họ {{clanName}}",
       "eventScopeNotice": "Quyền quản trị toàn hệ thống."
     },
     "manager": {
       "title": "Sự kiện & Công việc dòng họ",
-      "eventScopeNotice": "Điều phối công việc và sự kiện trong dòng tộc."
+      "eventScopeNotice": "Điều phối công việc và sự kiện trong dòng họ."
     },
     "actions": {
       "createEvent": "Tạo sự kiện",
@@ -1920,7 +1920,7 @@
         "accountsTitle": "Tăng trưởng tài khoản",
         "accountsSubtitle": "Số tài khoản được tạo",
         "clansTitle": "Tăng trưởng dòng họ",
-        "clansSubtitle": "Số dòng tộc được tạo",
+        "clansSubtitle": "Số dòng họ được tạo",
         "last12Months": "12 tháng gần nhất",
         "newAccounts": "Tài khoản mới",
         "newClans": "Dòng họ mới"
@@ -2545,7 +2545,7 @@
       "clanInfo": "Thông tin dòng họ",
       "managerClanInfoHelp": "Quản lý có thể chỉnh sửa tên dòng họ, lịch sử và địa chỉ nhà thờ/từ đường.",
       "memberClanInfoHelp": "Thành viên chỉ được xem thông tin dòng họ do quản trị viên cập nhật.",
-      "clanDbId": "ID dòng họ trong database",
+      "clanDbId": "ID dòng họ trong hệ thống",
       "clanId": "ID dòng họ",
       "clanName": "Tên dòng họ",
       "clanNamePlaceholder": "Ví dụ: Nguyễn Minh",
@@ -2608,7 +2608,7 @@
         "temporaryEditDisabled": "Đã tắt quyền chỉnh sửa tạm thời."
       },
       "errors": {
-        "loadTree": "Không thể tải cây gia phả từ database.",
+        "loadTree": "Không thể tải cây gia phả.",
         "loadKeys": "Không thể tải danh sách khóa còn hiệu lực.",
         "selectMemberForKey": "Vui lòng chọn ít nhất một thành viên cần cấp quyền.",
         "createKey": "Không thể tạo khóa sửa tạm thời.",
@@ -2633,7 +2633,7 @@
       "addPersonHint": "Thêm người vào cây gia phả",
       "addPersonAdminOnly": "Chỉ quản trị viên dòng họ mới được thêm người",
       "autoLayout": "Tự sắp xếp",
-      "autoLayoutHint": "Tự động sắp xếp lại và lưu vào database",
+      "autoLayoutHint": "Tự động sắp xếp lại và lưu",
       "autoLayoutViewerHint": "Thành viên chỉ được xem, không được tự sắp xếp",
       "exportPng": "Xuất ảnh",
       "validate": "Kiểm tra cây",
@@ -2684,10 +2684,10 @@
       "title": "Trích xuất dữ liệu gia phả",
       "sourceLabel": "Nguồn dữ liệu",
       "sourceText": "Văn bản",
-      "sourceVoice": "Transcript giọng nói",
+      "sourceVoice": "Văn bản từ giọng nói",
       "promptLabel": "Mô tả gia đình/dòng họ",
       "promptPlaceholder": "Ví dụ: Ông Nguyễn Văn A có vợ là bà Trần Thị B, hai người có con là Nguyễn Văn C",
-      "voiceHelp": "Bấm micro, đọc nội dung, bấm dừng rồi đợi hệ thống chuyển thành transcript.",
+      "voiceHelp": "Bấm micro, đọc nội dung, bấm dừng rồi đợi hệ thống chuyển thành chữ.",
       "draftNotice": "AI chỉ tạo dữ liệu nháp, chưa lưu vào cây.",
       "extract": "Trích xuất",
       "extracting": "Đang trích xuất...",
@@ -2729,7 +2729,7 @@
       "mother": "Mẹ",
       "from": "Người 1",
       "to": "Người 2",
-      "saveNotice": "Kiểm tra kỹ dữ liệu nháp trước khi lưu vào database.",
+      "saveNotice": "Kiểm tra kỹ dữ liệu nháp trước khi lưu.",
       "saveToTree": "Lưu vào cây",
       "saving": "Đang lưu...",
       "existingMatched": "Đã có trong cây",
@@ -2737,7 +2737,7 @@
       "createNewPerson": "Tạo người mới",
       "selectExistingHint": "Tên này trùng nhiều người. Hãy chọn đúng người đã tồn tại hoặc đổi tên nháp rõ hơn.",
       "saveSuccess": "Đã thêm {{count}} thành viên mới và dùng lại {{existingCount}} thành viên đã có.",
-      "confirmSave": "Lưu dữ liệu AI vào database? Sẽ tạo mới {{createCount}} người và dùng lại {{existingCount}} người đã có.",
+      "confirmSave": "Lưu dữ liệu AI vào gia phả? Sẽ tạo mới {{createCount}} người và dùng lại {{existingCount}} người đã có.",
       "birthYearNote": "Năm sinh AI",
       "deathYearNote": "Năm mất AI",
       "aiDraftNote": "Tạo từ AI gia phả, cần người quản lý kiểm tra lại.",
@@ -2746,8 +2746,8 @@
       "emptyUncertain": "Không có mục chưa chắc chắn.",
       "emptyWarnings": "Không có cảnh báo.",
       "errors": {
-        "emptyPrompt": "Vui lòng nhập mô tả hoặc transcript cần trích xuất.",
-        "emptyTranscript": "Không nhận được transcript từ bản ghi âm.",
+        "emptyPrompt": "Vui lòng nhập mô tả hoặc văn bản cần trích xuất.",
+        "emptyTranscript": "Không nhận được văn bản từ bản ghi âm.",
         "extractFailed": "Không thể trích xuất dữ liệu gia phả lúc này.",
         "noMembersToSave": "Chưa có thành viên hợp lệ để lưu.",
         "invalidRelationship": "Có quan hệ thiếu người hoặc tự liên kết chính mình. Vui lòng chỉnh sửa trước khi lưu.",
@@ -2984,9 +2984,9 @@
     "messages": {
       "loading": "Đang tải cây gia phả...",
       "loadError": "Không tải được cây gia phả.",
-      "saveLayoutError": "Không thể lưu bố cục cây vào database.",
+      "saveLayoutError": "Không thể lưu bố cục cây.",
       "autoLayoutConfirm": "Tự động sắp xếp lại sẽ ghi đè vị trí thủ công hiện tại. Bạn có chắc muốn tiếp tục?",
-      "autoLayoutSuccess": "Đã tự động sắp xếp và lưu bố cục mới vào database.",
+      "autoLayoutSuccess": "Đã tự động sắp xếp và lưu bố cục mới.",
       "autoLayoutError": "Không thể lưu bố cục mới.",
       "exportSuccess": "Đã xuất PNG.",
       "exportError": "Không thể xuất PNG",
@@ -3433,7 +3433,7 @@
       "restoreError": "Không thể phục hồi thành viên",
       "confirmDeletePermanently": "CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn tài khoản và hồ sơ thành viên này khỏi hệ thống. Bạn có chắc muốn tiếp tục?",
       "deleteError": "Không thể xóa vĩnh viễn thành viên",
-      "confirmDeleteAll": "CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn {{count}} bản ghi trong kho lưu trữ khỏi database. Không thể phục hồi. Bạn có chắc muốn tiếp tục?",
+      "confirmDeleteAll": "CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn {{count}} bản ghi trong kho lưu trữ. Không thể phục hồi. Bạn có chắc muốn tiếp tục?",
       "deleteAllError": "Không thể xóa tất cả bản ghi lưu trữ",
       "selectMemberRequired": "Vui lòng chọn một thành viên để lưu trữ.",
       "reasonRequired": "Vui lòng nhập lý do lưu trữ.",
@@ -3481,9 +3481,9 @@
       "futureBirth": "Ngày sinh không được lớn hơn ngày hiện tại."
     },
     "layoutStatus": {
-      "clearedLocal": "Đã xóa {{count}} layout local. Dữ liệu đăng nhập được giữ nguyên.",
-      "reloading": "Đang tải lại layout từ database...",
-      "saved": "Đã lưu layout vào database."
+      "clearedLocal": "Đã xóa {{count}} bố cục nháp trên máy này. Dữ liệu đăng nhập được giữ nguyên.",
+      "reloading": "Đang tải lại bố cục đã lưu...",
+      "saved": "Đã lưu bố cục."
     },
     "titleTools": {
       "dragHint": "Kéo để di chuyển tiêu đề, dùng nút bên dưới để đổi màu/cỡ chữ",
@@ -3695,7 +3695,7 @@
       "tag": "Về chúng tôi",
       "title": "Gia Phả Việt: Gìn giữ nguồn cội - Kết nối tương lai",
       "p1": "Gia phả không chỉ là danh sách tên tuổi, mà là dòng chảy linh thiêng của văn hóa và đạo đức. Trong kỷ nguyên số, chúng tôi mang sứ mệnh chuyển đổi những trang giấy ố vàng thành di sản trường tồn.",
-      "p2": "Gia Phả Việt được thiết kế dựa trên giá trị truyền thống, kết hợp cùng công nghệ quản lý dữ liệu hiện đại để giúp mỗi gia đình lưu giữ, kết nối và truyền lại câu chuyện dòng tộc.",
+      "p2": "Gia Phả Việt được thiết kế dựa trên giá trị truyền thống, kết hợp cùng công nghệ quản lý dữ liệu hiện đại để giúp mỗi gia đình lưu giữ, kết nối và truyền lại câu chuyện dòng họ.",
       "quote": "“Chim có tổ, người có tông.”",
       "imageAlt": "Đình làng truyền thống"
     },
@@ -3724,7 +3724,7 @@
           },
           "events": {
             "title": "Quản lý ngày lễ",
-            "desc": "Nhắc lịch đám giỗ, tết, các ngày kỷ niệm dòng tộc qua điện thoại và email."
+            "desc": "Nhắc lịch đám giỗ, tết, các ngày kỉ niệm dòng họ qua điện thoại và email."
           },
           "security": {
             "title": "Bảo mật & phân quyền",
@@ -3773,7 +3773,7 @@
       },
       "cta": {
         "title": "Sẵn sàng khởi tạo di sản số cho dòng họ?",
-        "subtitle": "Tham gia cùng hàng nghìn dòng tộc Việt Nam trong hành trình bảo tồn nguồn cội bền vững.",
+        "subtitle": "Tham gia cùng hàng nghìn dòng họ Việt Nam trong hành trình bảo tồn nguồn cội bền vững.",
         "start": "Bắt đầu ngay",
         "learnMore": "Tìm hiểu thêm"
       }
@@ -3922,7 +3922,7 @@
         "f1": {
           "date": "12 THÁNG 8, 2025",
           "title": "Ứng dụng AI vào phục dựng ảnh cũ cho gia tộc",
-          "desc": "Công nghệ trí tuệ nhân tạo giúp khôi phục hình ảnh tư liệu, tạo nên kho lưu trữ giàu cảm xúc cho dòng tộc Việt."
+          "desc": "Công nghệ trí tuệ nhân tạo giúp khôi phục hình ảnh tư liệu, tạo nên kho lưu trữ giàu cảm xúc cho dòng họ Việt."
         },
         "f2": {
           "date": "08 THÁNG 6, 2025",
@@ -4405,8 +4405,8 @@
       "toggleLike": "Không thể cập nhật lượt thích",
       "deletePost": "Không thể xóa bài đăng",
       "updatePost": "Không thể cập nhật bài đăng",
-      "deleteMemory": "Không thể xóa kỷ niệm",
-      "updateMemory": "Không thể cập nhật kỷ niệm",
+      "deleteMemory": "Không thể xóa kỉ niệm",
+      "updateMemory": "Không thể cập nhật kỉ niệm",
       "loadContributions": "Không thể tải danh sách đóng góp",
       "loadFundOverview": "Không thể tải tổng quan quỹ",
       "loadFundTransactions": "Không thể tải lịch sử giao dịch quỹ",
@@ -4453,10 +4453,10 @@
       "createEventTask": "Tạo công việc trong sự kiện thất bại",
       "updateEvent": "Cập nhật sự kiện thất bại",
       "deleteEvent": "Xóa sự kiện thất bại",
-      "loadPendingMemories": "Không thể lấy kỷ niệm chờ duyệt",
-      "loadPrivateMemoryUsage": "Không thể lấy mức dùng kỷ niệm riêng tư",
-      "approveMemory": "Phê duyệt kỷ niệm thất bại",
-      "rejectMemory": "Từ chối kỷ niệm thất bại",
+      "loadPendingMemories": "Không thể lấy kỉ niệm chờ duyệt",
+      "loadPrivateMemoryUsage": "Không thể lấy mức dùng kỉ niệm riêng tư",
+      "approveMemory": "Phê duyệt kỉ niệm thất bại",
+      "rejectMemory": "Từ chối kỉ niệm thất bại",
       "loadDuplicates": "Không thể tải gợi ý người trùng lặp",
       "dismissDuplicate": "Không thể lưu trạng thái không trùng"
     }
