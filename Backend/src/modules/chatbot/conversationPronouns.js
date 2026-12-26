@@ -85,8 +85,21 @@ function fits(profile, readings, self) {
     return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
 }
 
-function rememberedPeople(memory, readings, lookup) {
-    const younger = readings.every((reading) => reading.younger) && answersAreYounger(memory, lookup);
+// “Bác của Lâm là ai?” → “Bác ấy”: chỉ xét các bác vừa kể khi cách gọi và đời đều khớp.
+const OLDER_KIN = pattern('^(?<title>ông bà|ông|bà|bác|chú|cô|dì|cậu|dượng|thím|mợ)(?: nội| ngoại| trai| gái)? của\\b');
+function repeatsOlderKin(question, reference) {
+    const previous = OLDER_KIN.match(question || '');
+    if (!previous || previous.plainMatch) return false;
+    const titles = previous.groups.title.toLowerCase().split(/\s+/);
+    return titles.includes(reference.toLowerCase().split(/\s+/)[0]);
+}
+
+function rememberedPeople(memory, readings, lookup, reference = '') {
+    if (reference && !readings.some((reading) => reading.child) && repeatsOlderKin(memory?.lastQuestion, reference)
+        && answersAcrossGenerations(memory, lookup, (answer, subject) => answer < subject)) {
+        return memory.lastAnswerPeople;
+    }
+    const younger = readings.every((reading) => reading.younger) && answersAcrossGenerations(memory, lookup, (answer, subject) => answer > subject);
     // “Cô bé ấy” sau danh sách con trai cần hỏi lại, không lùi về mẹ hoặc người ở lượt trước.
     if (younger && readings.every((reading) => reading.child)) return memory.lastAnswerPeople;
     const answersFirst = younger || readings.some((reading) => reading.recent);
@@ -98,10 +111,13 @@ function rememberedPeople(memory, readings, lookup) {
 }
 
 // “Anh ấy”, “đứa đó” ưu tiên các con vừa kể khi biết tất cả đều ở đời sau người được hỏi.
-function answersAreYounger(memory, lookup) {
+function answersAcrossGenerations(memory, lookup, compare) {
     const generation = (person) => Number(lookup(person?.id)?.generation ?? person?.generation) || 0;
     const subject = memory?.lastSubject?.id && generation(memory.lastSubject);
-    return subject > 0 && memory.lastAnswerPeople?.length > 0 && memory.lastAnswerPeople.every((person) => person?.id && generation(person) > subject);
+    return subject > 0 && memory.lastAnswerPeople?.length > 0 && memory.lastAnswerPeople.every((person) => {
+        const answer = person?.id && generation(person);
+        return answer > 0 && compare(answer, subject);
+    });
 }
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
@@ -127,7 +143,7 @@ function describe(profile, candidate) {
 function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     const pronoun = findPronoun(message);
     if (!pronoun) return null;
-    const remembered = rememberedPeople(memory, pronoun.readings, lookup);
+    const remembered = rememberedPeople(memory, pronoun.readings, lookup, pronoun.text);
     if (!remembered.length) return null;
     const self = options.self || (options.selfId ? lookup(options.selfId) : null);
     const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self, remembered });

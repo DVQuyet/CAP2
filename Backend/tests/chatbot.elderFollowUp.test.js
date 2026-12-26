@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ask } = require('../scripts/chatbot-e2e/ask');
+const { rewritePronoun } = require('../src/modules/chatbot/conversationPronouns');
+
+async function dialogue(session, ...turns) {
+    for (const [question, expected] of turns) {
+        const { status, body } = await ask(question, session);
+        assert.equal(status, 200);
+        assert.match(body.answer, expected, question + ' → ' + body.answer);
+    }
+}
+
+for (const [i, [first, name, next, expected]] of [
+    ['Ông nội của Đinh Văn Lâm là ai?', /Đinh Công Thành/, 'Còn vợ ông ấy?', /vợ của Đinh Công Thành là: Nguyễn Thị Lựu/],
+    ['Ông ngoại của Phạm Minh Tuấn là ai?', /Đinh Công Thành/, 'Vợ ông đó là ai?', /vợ của Đinh Công Thành là: Nguyễn Thị Lựu/],
+    ['Bà nội của Đinh Thị Linh là ai?', /Trần Thị Lan/, 'Còn chồng bà ấy?', /chồng của Trần Thị Lan là: Đinh Văn Hòa/],
+    ['Ông bà nội của Đinh Văn Nam là ai?', /Đinh Văn Bình, Hoàng Thị Nga/, 'Còn vợ ông này?', /vợ của Đinh Văn Bình là: Hoàng Thị Nga/],
+    ['Cô của Đinh Thị Hạnh là ai?'.normalize('NFD'), /Đinh Thị Mai/, 'Còn chồng cô ấy?', /chồng của Đinh Thị Mai là: Phạm Văn Đức/],
+    ['Chú của Đinh Văn Nam là ai?', /Đinh Văn Phúc/, 'Chú kia sinh năm nào?', /Đinh Văn Phúc sinh ngày 12.12.1975/],
+].entries()) {
+    test(`${first} → ${next} theo người thân vừa trả lời dù cùng giới tính`, () =>
+        dialogue(`elder-same-gender-${i}`, [first, name], [next, expected]));
+}
+
+for (const [i, [next, options, choice, expected]] of [
+    ['Còn chồng bác ấy?', /5 người hợp với .*Đinh Thị Mai/, 'Đinh Thị Mai'.normalize('NFD'), /chồng của Đinh Thị Mai là: Phạm Văn Đức/],
+    ['Còn vợ bác trai này?', /2 người hợp với .*Đinh Văn Hòa, Phạm Văn Đức/, '2', /vợ của Phạm Văn Đức là: Đinh Thị Mai/],
+].entries()) {
+    test(`${next} chỉ hỏi lại giữa các bác rồi dùng lựa chọn`, () =>
+        dialogue(`elder-choice-${i}`, ['Bác của Đinh Văn Lâm là ai?', /Đinh Văn Hòa, Phạm Văn Đức/], [next, options], [choice, expected]));
+}
+
+test('“dì ấy” chỉ dì vừa trả lời, không đổi chủ thể khi hỏi về người khác hoặc thiếu đời', () => {
+    const subject = { id: 1, name: 'Vũ Hà', gender: 2, generation: 4 };
+    const aunt = { id: 2, name: 'Vũ Hạ', gender: 2, generation: 3 };
+    const memory = { lastSubject: subject, lastAnswerPeople: [aunt], lastQuestion: 'Dì của Vũ Hà là ai?' };
+    const resolve = (question, patch = {}) => rewritePronoun(question, { ...memory, ...patch }).person.id;
+    assert.equal(resolve('Chồng dì ấy là ai?'), 2);
+    assert.equal(resolve('Chồng cô ấy là ai?'), 1);
+    assert.equal(resolve('Mẹ cô bé ấy là ai?', { lastQuestion: 'Cô của Vũ Hà là ai?' }), 1);
+    assert.equal(resolve('Chồng dì ấy là ai?', { lastAnswerPeople: [{ ...aunt, generation: null }] }), 1);
+});
