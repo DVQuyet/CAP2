@@ -7,6 +7,8 @@ const {
   createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, roleToId, roleToName,
 } = require("./invitation.service");
+const { beginCapacityTransaction } = require("./invitationGate.service");
+const { findClan } = require("../manager/member.repository");
 const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
 
 const INVITE_TTL_HOURS = Number(process.env.INVITE_TTL_HOURS || 72);
@@ -47,20 +49,48 @@ async function readInvite(user, body) {
   return { invite: { email, role, generation, clanId, invitedBy: user?.id || user?.account_id || null } };
 }
 
-async function saveInvitation({ email, role, generation, clanId, invitedBy }, tokenHash, expiresAt) {
-  await db.query(
+// Thu hồi lời mời cũ và tạo lời mời mới cùng thành công hoặc cùng không. Khóa dòng họ để hai lượt mời cùng lúc
+// không để lại hai lời mời còn hiệu lực.
+async function saveInvitation(invite, tokenHash, expiresAt) {
+  const connection = await db.getConnection();
+  try {
+    await beginCapacityTransaction(connection);
+    await findClan(connection, invite.clanId);
+    const id = await replaceInvitation(connection, invite, tokenHash, expiresAt);
+    await connection.commit();
+    return id;
+  } catch (error) {
+    try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash, expiresAt) {
+  await connection.query(
     `UPDATE invitations
      SET status = 'revoked'
      WHERE email = ? AND clan_id = ? AND status = 'pending'`,
     [email, clanId]
   );
-  const [result] = await db.query(
+  const [result] = await connection.query(
     `INSERT INTO invitations
       (email, token_hash, invited_by_account_id, clan_id, role, generation, status, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
     [email, tokenHash, invitedBy, clanId, role, generation, expiresAt]
   );
   return result.insertId;
+}
+
+// Thư không tới tay người nhận thì không ai có đường dẫn: thu hồi để lời mời này không còn dùng được theo cách khác
+// (đăng nhập Google/Facebook tự nhận lời mời đang chờ theo email).
+async function revokeUndelivered(id) {
+  try {
+    await db.query("UPDATE invitations SET status = 'revoked' WHERE id = ? AND status = 'pending'", [id]);
+  } catch (error) {
+    console.error("revoke undelivered invitation error:", error);
+  }
 }
 
 async function createInvitation(user, body) {
@@ -79,7 +109,15 @@ async function createInvitation(user, body) {
     mail = await sendInviteEmail({ to: invite.email, inviteLink, expiresAt });
   } catch (error) {
     console.error("send invite email error:", error);
-    return refuse(500, "Khong gui duoc email moi. Kiem tra cau hinh SMTP.");
+    await revokeUndelivered(id);
+    return {
+      status: 502,
+      body: {
+        success: false,
+        code: "INVITE_EMAIL_FAILED",
+        message: "Chưa gửi được thư mời nên lời mời đã được thu hồi. Vui lòng kiểm tra địa chỉ email và thử lại.",
+      },
+    };
   }
 
   const { email, role, generation, clanId } = invite;

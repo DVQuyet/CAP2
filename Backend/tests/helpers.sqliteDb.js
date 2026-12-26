@@ -36,10 +36,19 @@ CREATE TABLE notifications (id INTEGER PRIMARY KEY, receiver_account_id INT, rec
   is_read INT DEFAULT 0, link_url TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE plans (id INTEGER PRIMARY KEY, code TEXT, name TEXT, price_vnd INT, billing_cycle TEXT, is_active INT DEFAULT 1);
 CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, clan_id INT UNIQUE, plan_id INT, status TEXT, started_at TEXT, expires_at TEXT, cancelled_at TEXT);
-CREATE TABLE invitations (id INTEGER PRIMARY KEY, email TEXT, clan_id INT, generation INT, status TEXT, accepted_at TEXT);
+CREATE TABLE invitations (id INTEGER PRIMARY KEY, email TEXT, token_hash TEXT UNIQUE, invited_by_account_id INT, clan_id INT, role TEXT DEFAULT 'member',
+  generation INT, status TEXT, expires_at TEXT, accepted_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE conversations (id INTEGER PRIMARY KEY, account_id INT, title TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_id INT, sender_type TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `;
+
+// Như mysql2: Date ghi vào cột DATETIME theo giờ địa phương của tiến trình.
+const localSqlTime = (date) => sqlTime(new Date(date.getTime() - date.getTimezoneOffset() * 60000));
+const sqlValue = (item) => {
+    if (item === undefined) return null;
+    if (item instanceof Date) return localSqlTime(item);
+    return typeof item === 'boolean' ? Number(item) : item;
+};
 
 const sqlTime = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
 
@@ -58,7 +67,7 @@ function expand(sql, params) {
     const text = sql.replace(/\?/g, () => {
         const value = params[index++];
         const list = Array.isArray(value) ? value : [value];
-        flat.push(...list.map((item) => (item === undefined ? null : typeof item === 'boolean' ? Number(item) : item)));
+        flat.push(...list.map(sqlValue));
         return list.map(() => '?').join(', ');
     });
     return { text, flat };
