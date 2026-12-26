@@ -553,3 +553,68 @@ for (const changedEmail of [false, true]) {
             [['clan_3', before[3], activated.revisions[3]]]);
     });
 }
+
+test('liên kết Google vừa được ghi ở tài khoản khác trước INSERT: hoàn tác kích hoạt rồi đọc lại', async t => {
+    const state = fixture(t);
+    const db = require('../src/config/db');
+    const connection = await db.getConnection();
+    const query = connection.query;
+    // Lượt khác đã ghi nhưng hai lần tra trước INSERT chưa thấy. Giữ bản ghi qua rollback của lượt thua.
+    state.insert('user_auth_providers', { provider: 'google', provider_id: '123', user_id: 13 });
+    const before = snapshot();
+    const account = () => state.all('SELECT * FROM accounts WHERE id = 12');
+    const pending = account();
+    let inserted = false;
+    connection.query = async (sql, params) => {
+        if (/FROM user_auth_providers uap/.test(sql)) return [[]];
+        if (/INSERT INTO user_auth_providers/.test(sql)) inserted = true;
+        try {
+            return await query(sql, params);
+        } catch (error) {
+            if (!/UNIQUE constraint failed: user_auth_providers/.test(error.message)) throw error;
+            throw Object.assign(error, { code: 'ER_DUP_ENTRY' });
+        }
+    };
+    t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+    const result = await social();
+    assert.ok(inserted);
+    assert.equal(result.user.id, 13);
+    assert.equal(result.treeClanId, undefined);
+    assert.equal(result.passwordVoided, undefined);
+    assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), [{ user_id: 13 }]);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'), [{ status: 'pending', accepted_at: null }]);
+    assert.deepEqual(state.all('SELECT receiver_account_id FROM notifications'), []);
+    assert.deepEqual(account(), pending);
+    assert.deepEqual(snapshot(), before);
+
+    const events = [];
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 200);
+    assert.equal((await social()).user.id, 13);
+    assertActivation(state, before, events);
+});
+
+test('trùng khóa nhưng liên kết không còn: không tự gắn theo email lần nữa sau khi hoàn tác', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const account = () => state.all('SELECT * FROM accounts WHERE id = 12');
+    const saved = account();
+    let attempts = 0;
+    state.before = sql => {
+        if (/^INSERT INTO user_auth_providers/.test(sql)) {
+            attempts++;
+            throw Object.assign(new Error('fixture duplicate'), { code: 'ER_DUP_ENTRY' });
+        }
+    };
+    await assert.rejects(social(), /Không tìm thấy liên kết OAuth/);
+    assert.equal(attempts, 1);
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.deepEqual(account(), saved);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'), [{ status: 'pending', accepted_at: null }]);
+    assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), []);
+    assert.deepEqual(state.all('SELECT receiver_account_id FROM notifications'), []);
+    assert.deepEqual(snapshot(), before);
+    state.before = null;
+    const events = [];
+    await callback(t, events);
+    assertActivation(state, before, events);
+});

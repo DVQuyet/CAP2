@@ -50,16 +50,17 @@ async function eligibleInvitation(connection, account, email, invitation) {
   return next;
 }
 
-async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }) {
+async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }, { insertOnly = false } = {}) {
+  const update = insertOnly ? "" : `ON DUPLICATE KEY UPDATE
+       user_id = VALUES(user_id),
+       provider_email = VALUES(provider_email),
+       avatar_url = VALUES(avatar_url),
+       updated_at = CURRENT_TIMESTAMP`;
   await connection.query(
     `INSERT INTO user_auth_providers
        (user_id, provider, provider_id, provider_email, avatar_url)
      VALUES (?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE
-       user_id = VALUES(user_id),
-       provider_email = VALUES(provider_email),
-       avatar_url = VALUES(avatar_url),
-       updated_at = CURRENT_TIMESTAMP`,
+     ${update}`,
     [accountId, provider, providerId, email, avatarUrl || null]
   );
 }
@@ -138,9 +139,10 @@ async function lockAccount(connection, linked, email) {
   return accounts[0];
 }
 
-async function resolveSocialLogin(connection, profile, { skipInvitation = false } = {}) {
+async function resolveSocialLogin(connection, profile, { skipInvitation = false, requireLinked = false } = {}) {
   const { email } = profile;
   let linked = await lockProvider(connection, profile);
+  if (requireLinked && !linked) throw new Error("Không tìm thấy liên kết OAuth sau khi trùng khóa.");
   // Khóa mã trước tài khoản như lượt nhận bằng mật khẩu, vì lượt đó có thể vừa tạo tài khoản.
   let invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
   let account = await lockAccount(connection, linked, email);
@@ -191,7 +193,14 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false 
   }
   // Lần đầu gắn: vô hiệu mật khẩu cũ và thu hồi token cũ trước, token mới ký sau mốc thu hồi.
   if (!linked) await voidPassword(connection, account.id);
-  await linkProvider(connection, { ...profile, accountId: account.id });
+  try {
+    // Hai email khác nhau có thể khóa hai tài khoản khác nhau. Khi gắn lần đầu,
+    // khóa duy nhất của nhà cung cấp quyết định lượt thắng, không chuyển liên kết.
+    await linkProvider(connection, { ...profile, accountId: account.id }, { insertOnly: !linked });
+  } catch (error) {
+    if (linked || error.code !== "ER_DUP_ENTRY") throw error;
+    return { refused: { code: "SOCIAL_LINK_CONFLICT" } };
+  }
   return {
     token: signSocialToken(fresh),
     user: buildSocialUser(fresh),
