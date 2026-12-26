@@ -18,7 +18,8 @@ test('chỉ nơi tự đặt tiêu đề mới đọc cột title của conversa
     const readers = [];
     for (const file of sourceFiles(SRC)) {
         const text = fs.readFileSync(file, 'utf8');
-        for (const [, columns] of text.matchAll(/SELECT\s+([^;]{0,300}?)\s+FROM\s+conversations\b/gi)) {
+        for (const { index } of text.matchAll(/FROM\s+conversations\b/gi)) {
+            const columns = text.slice(Math.max(0, index - 300), index).split(/SELECT/i).pop();
             if (/\btitle\b|\*/.test(columns)) readers.push(path.relative(SRC, file).replaceAll('\\', '/'));
         }
         assert.doesNotMatch(text, /JOIN\s+conversations\b/i, `${file} nối bảng conversations: kiểm xem có trả tiêu đề không`);

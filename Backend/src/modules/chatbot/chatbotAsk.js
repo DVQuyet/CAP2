@@ -9,6 +9,7 @@ const { finishAnswer } = require('./chatbotTurnResponse');
 const { toPositiveId } = require('./chatbotUtils');
 const { clarifyChild } = require('./childQuestions');
 const { resolvePendingClarification, rememberedPersonFor, persistPendingFromPayload } = require('./clarificationFlow');
+const { viewKey, visibleMemory } = require('./currentVisibility');
 const { rewriteEllipsis, findPronoun, rewritePronoun } = require('./conversationFlowService');
 const { buildConversationSessionId, getConversationMemory } = require('./conversationMemoryService');
 const { buildEventCommandPayload } = require('./handlers/eventCommands');
@@ -69,7 +70,7 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
             conversationId, message, user: req.user,
         });
         if (!res.locals) res.locals = {};
-        res.locals.chatbotTurn = { memorySessionId, conversationId, clanId, accountId, currentMemberId, message, rawMessage, user: req.user, forced: null, pending: null };
+        res.locals.chatbotTurn = { memorySessionId, conversationId, clanId, accountId, currentMemberId, message, rawMessage, user: req.user, forced: null, pending: null, viewKey: () => viewKey(clanId) };
         const memory = conversationMemory || await restoreMemoryFromHistory(conversationId, memorySessionId, { clanId, accountId, currentMemberId }).catch(() => null);
 
         const context = {
@@ -102,6 +103,8 @@ async function resolveQuestion(context, message, memory) {
     });
     if (resolution.clarification) return { response: await narrowedResponse(res, resolution) };
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
+    if (resolution.restarted) message = resolution.message;
+    memory = await visibleMemory(memory, { clanId, currentMemberId });
     const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
     if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
