@@ -9,7 +9,7 @@ export function normalizeMediaId(value) {
 }
 
 export function withMediaAccess(url) {
-  return appendMediaToken(url, getMediaToken(), { api: API_BASE_URL });
+  return appendMediaToken(url, getMediaToken(), { api: API_BASE_URL || window.location.origin });
 }
 
 export function mediaUrlFromId(mediaId) {

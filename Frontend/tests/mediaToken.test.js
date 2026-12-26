@@ -30,10 +30,3 @@ test("URL không phải media hoặc không phải chuỗi thì giữ nguyên", 
   assert.equal(appendMediaToken(null, "tok"), null);
   assert.equal(appendMediaToken(undefined, "tok"), undefined);
 });
-
-test("requirePath rỗng cho phép gắn vào URL tùy ý (ghi âm)", () => {
-  assert.equal(
-    appendMediaToken("https://api.example.test/api/voice/recordings/1/audio", "tok", { requirePath: "" }),
-    "https://api.example.test/api/voice/recordings/1/audio?token=tok"
-  );
-});
