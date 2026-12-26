@@ -90,3 +90,21 @@ test("gợi ý mang mã sự kiện khác thì không giao vào sự kiện đan
   await page.result.submitSingleAiTaskSuggestion({ ...task, event_id: 4 });
   assert.deepEqual(assigned.map((body) => body.event_id), [4]);
 });
+
+test("đóng hộp AI rồi nhập tay: bản AI về muộn không ghi đè; mở lại hộp thì xin được bản mới", async () => {
+  const page = openPage("");
+  page.result.setShowAiEventModal(true);
+  page.result.requestAiEventCreate("Giỗ tổ");
+  page.result.setShowAiEventModal(false);
+  page.result.setShowAiEventModal(true);
+  assert.equal(page.result.aiLoading, false, "hộp mở lại không bị khóa vì yêu cầu đã bỏ");
+  page.result.requestAiEventCreate("Họp họ");
+  requests[0].resolve(reply("Giỗ tổ"));
+  await settle();
+  assert.deepEqual(page.forms, []);
+  assert.equal(page.result.showAiEventModal, true);
+  requests[1].resolve(reply("Họp họ"));
+  await settle();
+  assert.deepEqual(page.forms.map((form) => form.title), ["Họp họ"]);
+  assert.equal(page.result.showAiEventModal, false);
+});
