@@ -225,7 +225,7 @@ async function approvePayment(user, body) {
     const [updateResult] = await repository.updatePaymentStatus(status, manager_note, transaction_id, clanId);
 
     if (!updateResult.affectedRows) {
-        return { status: 404, message: 'Không tìm thấy khoản đóng góp.' };
+        return { status: 404, message: 'Không tìm thấy khoản đóng góp đang chờ duyệt.' };
     }
 
     return {

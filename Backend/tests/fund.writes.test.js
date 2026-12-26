@@ -57,3 +57,19 @@ test('báo nộp quỹ đã ghi mà lỗi gửi thông báo thì vẫn thành c�
     assert.equal(res.body.success, true);
     assert.equal(log.mock.callCount(), 1);
 });
+
+test('khoản đã từ chối không bị lần duyệt thứ hai đổi thành đã thu', async () => {
+    let status = 'pending';
+    setup((sql, params) => {
+        if (!/^UPDATE event_contributions/.test(sql)) return undefined;
+        if (/AND status = 'pending'/.test(sql) && status !== 'pending') return [{ affectedRows: 0 }];
+        [status] = params;
+        return [{ affectedRows: 1 }];
+    });
+    const first = await call('approvePayment', { user: manager, body: { transaction_id: 1, status: 'rejected' } });
+    const second = await call('approvePayment', { user: manager, body: { transaction_id: 1, status: 'approved' } });
+    assert.equal(first.statusCode, 200);
+    assert.equal(second.statusCode, 404);
+    assert.equal(second.body.message, 'Không tìm thấy khoản đóng góp đang chờ duyệt.');
+    assert.equal(status, 'rejected');
+});

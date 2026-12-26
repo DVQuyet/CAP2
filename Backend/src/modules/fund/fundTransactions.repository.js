@@ -174,7 +174,7 @@ function insertPaymentNotification(accountId, title, message) {
 
 function updatePaymentStatus(status, manager_note, transaction_id, clanId) {
     return db.query(
-        'UPDATE event_contributions SET status = ?, manager_note = ? WHERE id = ? AND clan_id = ?',
+        "UPDATE event_contributions SET status = ?, manager_note = ? WHERE id = ? AND clan_id = ? AND status = 'pending'",
         [
             status,
             manager_note || null,
