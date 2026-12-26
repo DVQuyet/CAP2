@@ -53,7 +53,7 @@ test("thành viên tạo lịch cá nhân rồi xóa đúng lịch vừa tạo",
   const nextYear = String(Number(await year.inputValue()) + 1);
   await year.selectOption(nextYear);
   await expect(page.locator(".vn-selected-card h2")).toContainText(nextYear);
-  await page.getByRole("button", { name: "Thêm lịch", exact: true }).click();
+  await page.locator(".vn-agenda-header").getByRole("button").click(); // nút "Thêm lịch" (tên có kèm chữ của biểu tượng)
   const form = page.locator(".vn-event-form");
   await form.getByPlaceholder("Tên ngày lễ / sự kiện quan trọng").fill(title);
   const created = page.waitForResponse((res) =>
