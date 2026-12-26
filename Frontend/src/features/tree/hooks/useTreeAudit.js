@@ -12,7 +12,7 @@ export function useTreeAudit(editor) {
 
   // Kết quả kiểm tra quan hệ từ máy chủ (nếu có) gộp vào lỗi hồ sơ: thông báo, thẻ tô đỏ và hộp kiểm tra dùng chung một số.
   const applyAuditResult = useCallback((result) => {
-    const errors = mergeAuditErrors(validateTreeData(people, canonicalTree.families, canonicalTree.childRows), result,
+    const errors = mergeAuditErrors(validateTreeData(people, canonicalTree.families, canonicalTree.childRows, t), result,
       ({ from, to }) => t("tree.audit.generationWrong", { from: from ?? "?", to }));
     setAudit({ errors, source });
     setStatus(errors.size ? t("tree.messages.validationErrorCount", { count: errors.size }) : t("tree.messages.validationSuccess"));
@@ -27,7 +27,7 @@ export function useTreeAudit(editor) {
   // Dữ liệu hoặc ngôn ngữ đổi khi đang có lỗi: kiểm tra lại ngay lúc render (setState trong render, không qua effect).
   // Giữ lỗi máy chủ tới lần dữ liệu đổi tiếp theo. Ngừng kiểm tra tự động khi đã hết lỗi.
   if (validationErrors.size && audit.source !== source) {
-    const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
+    const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows, t);
     setAudit({ errors, source });
     if (!errors.size) setStatus(t("tree.messages.validationFixed"));
   }

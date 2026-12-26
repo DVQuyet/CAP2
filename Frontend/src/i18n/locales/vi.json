@@ -3293,6 +3293,14 @@
       "reasonPlaceholder": "Nhập lý do chi tiết...",
       "archiveNow": "Lưu trữ ngay"
     },
+    "treeIssues": {
+      "missingName": "Thiếu tên",
+      "gender": "Thiếu hoặc sai giới tính",
+      "fatherGender": "Người đang ở vai trò cha nhưng giới tính không phải nam",
+      "motherGender": "Người đang ở vai trò mẹ nhưng giới tính không phải nữ",
+      "duplicateParent": "Trùng quan hệ cha/mẹ - con",
+      "cycle": "Có vòng lặp quan hệ"
+    },
     "ageConstraint": {
       "sameBirth": "Cha/mẹ và con không được có cùng ngày tháng năm sinh.",
       "childOlder": "Ngày sinh của con phải nhỏ hơn của cha mẹ.",
