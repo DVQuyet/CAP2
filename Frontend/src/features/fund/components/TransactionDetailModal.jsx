@@ -1,7 +1,7 @@
 import { resolveImageUrl } from "../../../shared/utils/media";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
 import { formatCurrency } from "../model/fundLogic.js";
-import { approvalForTransaction } from "../model/clanFund.js";
+import { approvalForTransaction, canReviewTransaction } from "../model/clanFund.js";
 import FundModalClose from "./FundModalClose";
 
 function TransactionNotes({ t, selectedTransaction }) {
@@ -109,7 +109,7 @@ export default function TransactionDetailModal({
               </div>
             )}
             <TransactionNotes t={t} selectedTransaction={selectedTransaction} />
-            {selectedTransaction.status === 'pending' && (
+            {canReviewTransaction(selectedTransaction) && (
               <TransactionActions
                 t={t}
                 selectedTransaction={selectedTransaction}

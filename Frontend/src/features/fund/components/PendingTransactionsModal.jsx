@@ -1,6 +1,6 @@
 import { formatDateVN } from "../../../shared/utils/dateFormat";
 import { formatCurrency } from "../model/fundLogic.js";
-import { approvalForTransaction } from "../model/clanFund.js";
+import { approvalForTransaction, canReviewTransaction } from "../model/clanFund.js";
 import FundModalClose from "./FundModalClose";
 
 export default function PendingTransactionsModal({ t, pendingTransactions, setShowPendingModal, setApprovalData, setShowApprovalModal }) {
@@ -37,15 +37,17 @@ export default function PendingTransactionsModal({ t, pendingTransactions, setSh
                       {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
                     </td>
                     <td>
-                      <button
-                        className="btn-approve-v3-active"
-                        onClick={() => {
-                          setApprovalData(approvalForTransaction(tx, 'approved'));
-                          setShowApprovalModal(true);
-                        }}
-                      >
-                        {t("fund.modal.pending.approve")}
-                      </button>
+                      {canReviewTransaction(tx) ? (
+                        <button
+                          className="btn-approve-v3-active"
+                          onClick={() => {
+                            setApprovalData(approvalForTransaction(tx, 'approved'));
+                            setShowApprovalModal(true);
+                          }}
+                        >
+                          {t("fund.modal.pending.approve")}
+                        </button>
+                      ) : t("fund.modal.pending.expenseNotReviewable")}
                     </td>
                   </tr>
                 ))}

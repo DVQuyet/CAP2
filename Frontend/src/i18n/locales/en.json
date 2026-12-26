@@ -1452,7 +1452,8 @@
         "approve": "Approve Now",
         "noPending": "No transactions pending approval.",
         "income": "Income",
-        "expense": "Expense"
+        "expense": "Expense",
+        "expenseNotReviewable": "Expenses cannot be reviewed here yet"
       },
       "placeholders": {
         "campaignName": "e.g. Ancestor memorial fund 2026",

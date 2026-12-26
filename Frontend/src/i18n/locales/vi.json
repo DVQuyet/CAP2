@@ -1452,7 +1452,8 @@
         "approve": "Duyệt ngay",
         "noPending": "Không có giao dịch nào đang chờ duyệt.",
         "income": "Khoản thu",
-        "expense": "Khoản chi"
+        "expense": "Khoản chi",
+        "expenseNotReviewable": "Chưa duyệt được khoản chi tại đây"
       },
       "placeholders": {
         "campaignName": "Ví dụ: Quỹ giỗ tổ năm 2026",

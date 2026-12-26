@@ -12,3 +12,7 @@ export const approvalForTransaction = (tx, status) => ({
   person_name: tx.person_name,
   amount: tx.amount
 });
+
+// API duyệt chỉ nhận khoản thu; gửi id khoản chi sang đó sẽ duyệt nhầm khoản thu trùng id.
+// Giao dịch trong một đợt thu không kèm type vì đều là khoản thu.
+export const canReviewTransaction = (tx) => tx.status === "pending" && tx.type !== "expense";
