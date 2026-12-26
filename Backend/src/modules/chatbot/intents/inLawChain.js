@@ -12,8 +12,27 @@ const IN_LAW = words('\\b(?:dâu|rể)\\b');
 // Câu kết thúc ở người hỏi ("... bố tôi là ai?"); "... bố tôi sinh năm nào?" là câu hỏi thông tin người.
 const ENDS_AT_SELF = words('\\b{self}(?: (?:là ai|tên gì|tên là gì|là những ai|gồm những ai|gồm ai|có những ai|là người nào))?$');
 
+// "Cháu dâu của tôi là ai?", "Cháu rể tôi tên gì?": vợ của các cháu trai / chồng của các cháu gái của người hỏi.
+// Bảng xưng hô chưa có hai từ này nên trả ý định find_spouse kèm ofKin; handlers/spouseOfKin.js tra đồ thị rồi liệt kê.
+const GRANDCHILD_IN_LAW = words('^(?:ai là )?(?:các |những )?cháu (?<kind>dâu|rể)(?: của)? {self}(?: (?:là ai|tên gì|tên là gì|là những ai|gồm những ai|gồm ai|có những ai|là người nào))?$');
+const DAUGHTER_IN_LAW = words('^dâu$');
+
+function parseGrandchildInLaw(text) {
+    const found = GRANDCHILD_IN_LAW.match(text);
+    if (!found) return null;
+    const wife = DAUGHTER_IN_LAW.test(found.groups.kind);
+    return {
+        intent: 'find_spouse',
+        graphOnly: true,
+        confidence: 0.86,
+        entities: { spouseType: wife ? 'wife' : 'husband', targetName: ['tôi'], ofKin: { key: 'cháu', gender: wife ? 1 : 2, label: wife ? 'cháu dâu' : 'cháu rể', list: true } },
+    };
+}
+
 function parseInLawChain(message) {
     const text = stripQuestionNoise(message);
+    const grandchild = parseGrandchildInLaw(text);
+    if (grandchild) return grandchild;
     if (!IN_LAW.test(text) || !ENDS_AT_SELF.test(text)) return null;
     const expression = parseRelationshipExpression(message);
     if (expression.needsClarification || expression.base !== 'me' || !expression.chain.length) return null;

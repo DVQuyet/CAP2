@@ -121,7 +121,10 @@ function describeUnion(family, spouseWord) {
 }
 
 async function handleFindSpouse({ res, clanId, currentMemberId, parsed }) {
-    const { target, reply } = await require('../selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
+    // "Vợ của cháu trai tôi", "cháu dâu của tôi": người cháu tra theo xưng hô và lọc theo giới (handlers/spouseOfKin.js).
+    const { target, reply } = parsed.entities.ofKin
+        ? await require('./spouseOfKin').resolveSpouseKin({ res, clanId, currentMemberId, parsed })
+        : await require('../selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
     if (!target) return reply;
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const targetName = relationshipEngine.personName(target);

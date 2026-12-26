@@ -134,6 +134,15 @@ function spouseWithoutOf(text) {
     const name = found.groups.name.trim();
     return name && !SPOUSE_WORD.test(name) && !SELF_INSIDE.test(name) && !isSelf(name) ? found : null;
 }
+// "Vợ của cháu trai tôi", "chồng của cháu nội tôi": đích là một nhóm cháu của người hỏi, không phải tên người
+// ("gái tôi", "nội tôi"). Người cháu lọc theo giới: chữ "trai/gái" nếu có, không thì theo "vợ của" (nam) / "chồng của" (nữ).
+const GRANDCHILD_SELF = words('^(?:các |những |đứa |thằng )?(?<kin>cháu(?: nội| ngoại)?)(?: (?<sex>trai|gái))?(?: của)? {self}$');
+const [PATERNAL, MATERNAL, GIRL] = [words(' nội$'), words(' ngoại$'), words('^gái$')];
+function grandchildKin({ kin, sex }, type) {
+    const key = PATERNAL.test(kin) ? 'cháu nội' : MATERNAL.test(kin) ? 'cháu ngoại' : 'cháu'; // khóa luôn có dấu
+    const gender = sex ? (GIRL.test(sex) ? 2 : 1) : (type === 'husband' ? 2 : 1);
+    return { key, gender, label: `${key}${sex ? (gender === 2 ? ' gái' : ' trai') : ''}` };
+}
 // "Lý Thị Mơ là vợ ai?", "Trần Văn Nam là chồng của ai?": hỏi người bên kia của hôn nhân.
 const SPOUSE_OF_WHOM = words('^(?<name>.+?) là (?<who>vợ|chồng)(?: của)? (?:ai|người nào)$');
 // "Cô tôi lấy chồng chưa?", "Đinh Văn Lâm có vợ chưa": hỏi vợ/chồng (trước đây trả lời "cô bạn là …").
@@ -177,6 +186,11 @@ function parseSpouse(message) {
     }
     const spouse = SPOUSE_OF.match(withoutAsk(text)) || spouseWithoutOf(withoutAsk(text));
     if (!spouse) return null;
+    const grandchild = GRANDCHILD_SELF.match(spouse.groups.name.trim());
+    if (grandchild) {
+        const type = spouseType(spouse.groups.who);
+        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: type, targetName: ['tôi'], ofKin: grandchildKin(grandchild.groups, type) } };
+    }
     return {
         intent: 'find_spouse',
         confidence: 0.88,
