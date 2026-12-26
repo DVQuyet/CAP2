@@ -49,22 +49,23 @@ export default function ClanFundPage() {
         <CampaignLedgerModal {...campaignLedgerProps} />
       )}
 
-      {showApprovalModal && (
-        <FundApprovalModal {...approvalProps} />
-      )}
-
       {showGeneralForm && (
         <CashExpenseModal {...expenseProps} />
-      )}
-
-      {/* Transaction Detail Modal */}
-      {selectedTransaction && (
-        <TransactionDetailModal {...detailProps} />
       )}
 
       {/* Pending Transactions Modal */}
       {showPendingModal && (
         <PendingTransactionsModal {...pendingProps} />
+      )}
+
+      {/* Các hộp quỹ cùng bậc z: hộp mở từ hộp khác phải đứng sau trong DOM mới nằm trên. */}
+      {/* Transaction Detail Modal */}
+      {selectedTransaction && (
+        <TransactionDetailModal {...detailProps} />
+      )}
+
+      {showApprovalModal && (
+        <FundApprovalModal {...approvalProps} />
       )}
 
       <style
