@@ -17,7 +17,12 @@ const {
     verifySocialRegistrationToken,
 } = require('./socialAuth.service');
 
+const { clearLoginFailures } = require('../../middleware/authRateLimit');
+
 const GENERIC_FORGOT_MSG = 'Nếu email đã đăng ký, bạn sẽ nhận mã xác nhận trong vài phút.';
+// Mã băm giả (cùng độ khó với mã băm thật) để lần đăng nhập với email không tồn tại cũng tốn đúng một lần bcrypt.
+let dummyHash = null;
+const dummyPasswordHash = () => (dummyHash ||= bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10));
 
 function generateOtp() {
     return String(crypto.randomInt(100000, 1000000));
@@ -180,26 +185,16 @@ exports.login = async (req, res) => {
                      WHERE LOWER(TRIM(a.email)) = ?`;
         const [results] = await db.query(sql, [emailTrim]);
 
-        if (results.length === 0) {
-            return res.status(401).json({ success: false, message: "Email hoặc mật khẩu không chính xác!" });
-        }
+        // Luôn so mật khẩu, kể cả khi email không có tài khoản (so với mã băm giả), và chỉ nói "bị khóa/chờ duyệt"
+        // sau khi mật khẩu đúng: nội dung lẫn thời gian phản hồi đều không cho biết email nào đã đăng ký.
+        const user = results[0] || null;
+        const match = await bcrypt.compare(String(password), user ? String(user.password) : dummyPasswordHash()).catch(() => false);
 
-        const user = results[0];
-        const [archivedRows] = await db.query('SELECT id FROM archived_members WHERE account_id = ? LIMIT 1', [user.id]);
-        if (archivedRows.length > 0) {
-            return res.status(403).json({
-                success: false,
-                message: 'Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager.',
-            });
-        }
-        let match = false;
-        try {
-            match = await bcrypt.compare(String(password), user.password);
-        } catch (err) {
-            match = false;
-        }
-
-        if (match) {
+        if (user && match) {
+            const [archivedRows] = await db.query('SELECT id FROM archived_members WHERE account_id = ? LIMIT 1', [user.id]);
+            if (archivedRows.length > 0) {
+                return res.status(403).json({ success: false, message: 'Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager.' });
+            }
             if (user.status === 'rejected') {
                 return res.status(403).json({ success: false, message: 'Tài khoản của bạn đã bị từ chối đăng nhập. Vui lòng liên hệ quản trị viên.' });
             }
@@ -315,44 +310,41 @@ exports.requestPasswordReset = async (req, res) => {
     try {
         await ensurePasswordResetTokensTable();
         const [rows] = await db.query('SELECT id FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1', [email]);
-        if (rows.length === 0) return res.json({ success: true, message: GENERIC_FORGOT_MSG });
-        const accountId = rows[0].id;
-
-        // Chống spam email: mỗi tài khoản chỉ nhận một mã mới mỗi phút.
-        // Tính tuổi mã bằng đồng hồ của DB để không lệch múi giờ giữa DB và server.
-        const [existing] = await db.query(
-            'SELECT TIMESTAMPDIFF(SECOND, created_at, CURRENT_TIMESTAMP) AS age_seconds FROM password_reset_tokens WHERE account_id = ? LIMIT 1',
-            [accountId]
-        );
-        const ageSeconds = existing.length ? Number(existing[0].age_seconds) : null;
-        if (ageSeconds !== null && ageSeconds * 1000 < RESET_RESEND_COOLDOWN_MS) {
-            return res.json({ success: true, message: GENERIC_FORGOT_MSG });
-        }
-
-        const code = generateOtp();
-        const codeHash = await bcrypt.hash(code, 10);
-        const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MS);
-        await db.query(
-            `INSERT INTO password_reset_tokens (account_id, code_hash, expires_at, failed_attempts) VALUES (?, ?, ?, 0)
-             ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at),
-                                     failed_attempts = 0, created_at = CURRENT_TIMESTAMP`,
-            [accountId, codeHash, expiresAt]
-        );
-
-        try {
-            await sendResetEmail(email, code);
-        } catch (mailErr) {
-            console.error('❌ sendResetEmail:', mailErr);
-            await clearResetToken(accountId);
-            return res.status(500).json({ success: false, message: 'Không gửi được email. Kiểm tra SMTP và thử lại.' });
-        }
-
-        return res.json({ success: true, message: GENERIC_FORGOT_MSG });
+        // Trả lời ngay và giống hệt nhau dù email có tài khoản hay không; tạo mã và gửi thư chạy sau khi đã trả lời,
+        // để cả nội dung lẫn thời gian phản hồi (kể cả khi gửi thư lỗi) không cho biết email nào đã đăng ký.
+        res.json({ success: true, message: GENERIC_FORGOT_MSG });
+        if (!rows.length) return undefined;
+        return issueResetCode(rows[0].id, email).catch((error) => console.error('❌ requestPasswordReset:', error));
     } catch (error) {
         console.error('❌ requestPasswordReset:', error);
         return res.status(500).json({ success: false, message: 'Không thể gửi mã. Thử lại sau.' });
     }
 };
+
+async function issueResetCode(accountId, email) {
+    // Chống spam email: mỗi tài khoản chỉ nhận một mã mới mỗi phút (tuổi mã tính bằng đồng hồ của DB).
+    const [existing] = await db.query(
+        'SELECT TIMESTAMPDIFF(SECOND, created_at, CURRENT_TIMESTAMP) AS age_seconds FROM password_reset_tokens WHERE account_id = ? LIMIT 1',
+        [accountId]
+    );
+    const ageSeconds = existing.length ? Number(existing[0].age_seconds) : null;
+    if (ageSeconds !== null && ageSeconds * 1000 < RESET_RESEND_COOLDOWN_MS) return;
+
+    const code = generateOtp();
+    const codeHash = await bcrypt.hash(code, 10);
+    await db.query(
+        `INSERT INTO password_reset_tokens (account_id, code_hash, expires_at, failed_attempts) VALUES (?, ?, ?, 0)
+         ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at),
+                                 failed_attempts = 0, created_at = CURRENT_TIMESTAMP`,
+        [accountId, codeHash, new Date(Date.now() + RESET_CODE_TTL_MS)]
+    );
+    try {
+        await sendResetEmail(email, code);
+    } catch (mailErr) {
+        console.error('❌ sendResetEmail:', mailErr);
+        await clearResetToken(accountId); // thư không đi thì mã vô dụng: xóa để lần xin sau không bị chặn bởi thời gian chờ
+    }
+}
 
 // Cấp token chỉ-xem-media để đặt lên URL ảnh/ghi âm thay cho JWT đăng nhập.
 exports.getMediaToken = (req, res) => {
@@ -418,6 +410,7 @@ exports.resetPasswordWithCode = async (req, res) => {
         const hashed = await bcrypt.hash(newPassword, 10);
         await updatePasswordHash(db, token.account_id, hashed);
         invalidateAccountCache(token.account_id);
+        clearLoginFailures(token.account_email); // chủ tài khoản vừa chứng minh qua email: bỏ khóa đăng nhập do gõ sai trước đó
         disconnectAccountSockets(req, token.account_id);
         await clearResetToken(token.account_id);
 
