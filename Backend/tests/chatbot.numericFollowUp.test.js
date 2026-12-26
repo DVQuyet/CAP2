@@ -114,3 +114,33 @@ test('Câu nối không dấu vẫn phải hỏi con đầu hay con dâu của �
     assert.equal((await reply(session, 'con con dau thi sao')).clarification?.kind, 'ambiguous_term');
     assert.match((await reply(session, '1')).answer, eldest);
 });
+
+test('Đính chính cách gọi ngay khi đang chọn, rồi chọn lại sau đáp án', async () => {
+    const session = 'numeric-child-retry';
+    await reply(session, childQuestion);
+    assert.match((await reply(session, 'Ý tôi là số 2')).answer, daughterInLaw);
+    assert.match((await reply(session, 'Không phải số 2 mà là số 1')).answer, eldest);
+    assert.match((await reply(session, 'Còn vợ?')).answer, wife);
+    assert.match((await reply(session, 'Ý tôi là số 2')).answer, /chưa có danh sách/i);
+});
+
+test('Đổi cách gọi giữ nguyên trường năm sinh và không nhận số âm', async () => {
+    const session = 'numeric-child-birth';
+    await reply(session, 'con dau cua ong binh sinh nam nao');
+    assert.match((await reply(session, '1')).answer, /Đinh Văn Lâm sinh ngày 07.07.1970/);
+    const retry = await reply(session, 'Ý tôi là -2');
+    assert.equal(retry.clarification?.kind, 'ambiguous_term');
+    assert.doesNotMatch(retry.answer, /người nào/);
+    assert.match((await reply(session, '2')).answer, /Ngô Thị Hoa sinh ngày 14.02.1972/);
+});
+
+test('Chọn nhầm cha hoặc bà, hỏi lại đúng danh sách cách gọi', async () => {
+    const session = 'numeric-term-reopen';
+    const initial = await reply(session, 'ba toi la ai');
+    assert.match((await reply(session, '1')).answer, /Đinh Văn Hùng/);
+    const retry = await reply(session, 'Cho tôi chọn lại');
+    assert.equal(retry.clarification?.kind, 'ambiguous_term');
+    assert.deepEqual(retry.clarification.options.map(o => o.label), initial.clarification.options.map(o => o.label));
+    assert.match((await reply(session, '2')).answer, /Trần Thị Lan/);
+    assert.match((await reply(session, 'Bà ấy sinh năm nào?')).answer, /chưa ghi ngày sinh của Trần Thị Lan/);
+});

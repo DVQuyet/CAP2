@@ -22,6 +22,7 @@ const { normalizePlannedEntities } = require('./plannedEntities');
 const { resolvePossibleOrder } = require('./possibleOrder');
 const queryPlanner = require('./queryPlannerService');
 const relationshipEngine = require('./relationshipEngine');
+const { runWithQuestion } = require('./text/nameMatch');
 const { normalizeTypingDetailed } = require('./typingNormalizer');
 const { resolveViewerPersonId } = require('./viewerPerson');
 
@@ -84,10 +85,13 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         if ('response' in question) return question.response;
         if (isCommonChatShortcut(question.message)) return await answerShortcut(context, question.message);
 
-        const plan = await planQuestion(context, question);
-        if (!plan) return;
-        const responsePayload = await dispatchIntent(context, question, plan);
-        return await finishAnswer(context, question.message, plan, responsePayload);
+        // Khi chọn cách gọi, dấu của tên đến từ câu ban đầu, không phải từ “ý tôi là số 2”.
+        return await runWithQuestion(question.typedQuestion || rawMessage, async () => {
+            const plan = await planQuestion(context, question);
+            if (!plan) return;
+            const responsePayload = await dispatchIntent(context, question, plan);
+            return finishAnswer(context, question.message, plan, responsePayload);
+        });
     } catch (error) {
         console.error('chatbot ask error:', error);
         return res.status(500).json({
@@ -135,7 +139,8 @@ async function resolveQuestion(context, message, memory) {
     if (order.candidates) return { response: ambiguityResponse(res, 'kinship_birth_order', order.candidates, normalized.possibleOrder.title, clanId) };
     const kinOrderQuestion = await askKinOrderClarification({ res, clanId, currentMemberId, message });
     if (kinOrderQuestion) return { response: kinOrderQuestion };
-    return { message, memory };
+    const typedQuestion = resolution.option && resolution.pending.kind === 'ambiguous_term' ? resolution.pending.message : null;
+    return { message, memory, typedQuestion };
 }
 
 async function answerShortcut(context, message, prompt) {

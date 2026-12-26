@@ -111,15 +111,17 @@ function pickReply(answer, options) {
 async function resolvePendingClarification({ turn, message, memory, choiceId, kinOrderContext }) {
     const active = await loadPendingClarification(turn);
     const recent = memory?.lastLookupChoice;
-    const change = !choiceId && (active || recent)?.kind === 'ambiguous_person' ? correction(message) : null;
+    const kind = (active || recent)?.kind;
+    const change = !choiceId && (kind === 'ambiguous_person' || kind === 'ambiguous_term') ? correction(message) : null;
     const retry = isChoiceCorrection(change);
-    const pending = active || (retry && recent?.message === memory?.lastQuestion && recent);
+    const lastLookup = recent?.selectedMessage || recent?.message;
+    const pending = active || (retry && lastLookup === memory?.lastQuestion && recent);
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
     const picked = choiceId || change?.next === null ? null : pickReply(change?.next || message, options);
     const retryMiss = retry && (!picked || picked.status === 'none');
-    const revised = picked?.reason === 'selected_by_index' ? null : correctPending(change, pending, options);
+    const revised = kind === 'ambiguous_person' && picked?.reason !== 'selected_by_index' && correctPending(change, pending, options);
     if ((choiceId || retryMiss || revised || picked?.status !== 'none') && !(await pendingAllowed(turn, pending))) {
         await clearPendingClarification(turn);
         return { pending, option: null, message: pending.message || message, restarted: true };
@@ -127,7 +129,7 @@ async function resolvePendingClarification({ turn, message, memory, choiceId, ki
     if (picked?.status === 'invalid_index') {
         const prompt = options.length === 1 ? 'Chỉ có một lựa chọn. Bạn có muốn chọn mục 1 không?'
             : `Số thứ tự chưa hợp lệ. Bạn hãy chọn từ 1 đến ${options.length}.`;
-        return narrowPending(turn, pending, options, message, retry ? prompt + ' Ý bạn là người nào?' : prompt);
+        return narrowPending(turn, pending, options, message, retry && kind === 'ambiguous_person' ? prompt + ' Ý bạn là người nào?' : prompt);
     }
     if (retryMiss) return narrowPending(turn, pending, options, message);
     if (revised) {
@@ -144,6 +146,10 @@ async function resolvePendingClarification({ turn, message, memory, choiceId, ki
 
     if (pending.kind === 'ambiguous_term') {
         if (pending.termsKey && option.term) await rememberTermChoice(turn, pending.termsKey, option.term);
+        // Chỉ nhớ các câu tra cứu do bộ hỏi lại tạo. Gợi ý chứa tên người có thể đã cũ khi mở lại.
+        if (options.length > 1 && options.every((item) => item.message)) {
+            turn.lookupChoice = { ...pending, selectedMessage: option.message, options: options.map((item) => ({ ...item, hint: null })) };
+        }
         return { pending, option, message: option.message || pending.message || message };
     }
     const asked = pending.message || message;
