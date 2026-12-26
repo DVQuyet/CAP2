@@ -14,9 +14,10 @@ function listPendingUsers(clanId) {
     return db.query(sql, params);
 }
 
+// Giữ nguyên vai trò: quản lý đang chờ duyệt (admin tạo hoặc mời) được duyệt vẫn là quản lý.
 function approveUser(accountId, roleId) {
     return db.query(
-        "UPDATE accounts SET role_id = 3, status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
+        "UPDATE accounts SET status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
         [accountId, roleId]
     );
 }
