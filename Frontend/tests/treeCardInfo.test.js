@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cardExtraInfo, cardMeta, genderKey, initialsOf, lifeYears } from "../src/features/tree/utils/tree-editor/treeCardInfo.js";
+import { birthDateText, cardExtraInfo, cardMeta, genderKey, initialsOf, lifeYears } from "../src/features/tree/utils/tree-editor/treeCardInfo.js";
 
 // Bộ dịch giả: trả về khóa kèm tham số để kiểm tra đúng chuỗi được chọn.
 const t = (key, params) => (params ? `${key}:${Object.values(params).join(",")}` : key);
@@ -41,4 +41,12 @@ test("genderKey", () => {
   assert.equal(genderKey({ gender: 1 }), "male");
   assert.equal(genderKey({ gender: "2" }), "female");
   assert.equal(genderKey({}), "unknown");
+});
+
+test("ngày sinh ở kết quả tìm người theo dd/mm/yyyy, không bịa ngày khi chỉ biết tháng hoặc năm", () => {
+  assert.equal(birthDateText({ birth_date: "1990-07-07" }), "07/07/1990");
+  assert.equal(birthDateText({ birth_date: "1990-07-01", birth_date_precision: "month" }), "07/1990");
+  assert.equal(birthDateText({ birth_date: "1990-01-01", birth_date_precision: "year" }), "1990");
+  assert.equal(birthDateText({ birth_date: "1990-01-01", birth_date_precision: "unknown" }), "");
+  assert.equal(birthDateText({}), "");
 });

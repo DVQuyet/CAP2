@@ -1,9 +1,19 @@
 // Thông tin hiển thị trên thẻ của cây gia phả (hàm thuần, dùng chung cho thẻ một người và thẻ vợ chồng).
 import { LIVING_STATUS, livingStatus } from "../../model/livingStatus.js";
+import { formatDateVN } from "../../../../shared/utils/dateFormat.js";
 
 export function yearOf(value) {
   const match = String(value || "").match(/\d{4}/);
   return match ? match[0] : "";
+}
+
+// Ngày sinh dd/mm/yyyy; hồ sơ chỉ biết tháng hoặc năm thì không ghi ngày 01/01 giả.
+export function birthDateText(person) {
+  const precision = person?.birth_date_precision || "exact";
+  if (!person?.birth_date || precision === "unknown") return "";
+  const text = formatDateVN(person.birth_date);
+  if (precision === "month") return text.slice(3);
+  return precision === "exact" ? text : yearOf(person.birth_date);
 }
 
 export function lifeYears(person) {

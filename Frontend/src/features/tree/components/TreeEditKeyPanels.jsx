@@ -27,7 +27,7 @@ function KeyList({ items, emptyText, onCopy }) {
   );
 }
 
-export function TemporaryKeyPanel({ treeKeys }) {
+export function TemporaryKeyPanel({ treeKeys, onClose }) {
   const { t } = useTranslation();
   const {
     memberSearch, setMemberSearch, keySaving, keyErrorText, activeKeys, activeKeysLoading, loadActiveKeys, editableMembers,
@@ -37,8 +37,13 @@ export function TemporaryKeyPanel({ treeKeys }) {
   return (
     <div className="panel-card tree-key-panel tree-key-panel--compact">
       <div className="panel-header">
-        <h2>{t("tree.page.temporaryEditKey")}</h2>
-        <span>{t("tree.page.temporaryEditKeyHelp")}</span>
+        <div>
+          <h2>{t("tree.page.temporaryEditKey")}</h2>
+          <span>{t("tree.page.temporaryEditKeyHelp")}</span>
+        </div>
+        <button className="tree-key-close" type="button" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
+          <span className="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
       </div>
 
       <div className="tree-key-bulk">

@@ -4,6 +4,7 @@ import { getStoredUser } from "../../../shared/utils/auth";
 import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api/chatbotService";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { useLauncherAway } from "../hooks/useLauncherAway.js";
 import ChatWindow from "./ChatWindow";
 import "./AIChat.css";
 
@@ -12,6 +13,7 @@ const AIChatGateway = () => {
   const launcherRef = useRef(null);
   const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
+  const launcherAway = useLauncherAway(!open);
   const user = useMemo(() => getStoredUser() || {}, []);
   const fallbackAccountId = user.account_id || user.id || null;
 
@@ -61,7 +63,7 @@ const AIChatGateway = () => {
   };
 
   return (
-    <div className={`ai-chat-widget${open ? " is-open" : ""}`}>
+    <div className={`ai-chat-widget${open ? " is-open" : launcherAway ? " is-away" : ""}`}>
       {open ? (
         <ChatWindow
           context={context}

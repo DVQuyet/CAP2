@@ -85,10 +85,11 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person, exporting
 
 function EditorPersonInspector({ editor, scene, person, creation, exporting }) {
   const { t, clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
-  const { treeRealtime } = scene;
+  const { treeRealtime, accountPersonId } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
   const { openCreateDialog } = creation;
-  const kinship = useViewerKinship({ clanId: clan?.id || clan?.clan_id, tree: canonicalTree, personId: selectedPerson?.id });
+  // Tài khoản không gắn với ai trên cây (vd quản trị hệ thống) thì không có cách gọi: không hỏi máy chủ.
+  const kinship = useViewerKinship({ clanId: accountPersonId ? clan?.id || clan?.clan_id : null, tree: canonicalTree, personId: selectedPerson?.id });
   return (
     <PersonInspector
       person={selectedPerson}

@@ -1,0 +1,89 @@
+/* Đầu trang cây của quản lý. Nạp sau manager.css để chỉnh riêng trang này. */
+.manager-genealogy-page > .manager-data-header {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.manager-genealogy-page > .manager-data-header p {
+  color: var(--chrome-text);
+  text-shadow: 0 0 4px var(--chrome-bg-deep), 0 1px 2px var(--chrome-bg-deep);
+}
+
+.manager-genealogy-page .tree-panel-actions {
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.manager-genealogy-page .tree-panel-actions .mgr-btnGhost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: var(--fs-14);
+}
+
+/* Nền đặc: nút nằm trên nền đỏ, kiểu .is-active chung chỉ có nền trong suốt nên không đọc được chữ. */
+.manager-genealogy-page .tree-panel-actions .mgr-btnGhost.is-active {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-ink-brown-2);
+}
+
+/* Bảng neo dưới cả cụm nút (không che nút nào). Màu chữ đặt lại vì đầu trang dùng chữ trắng cho nền tối. */
+.manager-genealogy-page .tree-action-popover {
+  position: static;
+}
+
+.manager-genealogy-page .tree-key-panel--compact {
+  right: auto;
+  left: 0;
+  color: var(--color-ink-brown-2);
+}
+
+.manager-genealogy-page .tree-key-panel .panel-header {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.tree-key-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-ink-brown-2);
+  cursor: pointer;
+}
+
+.manager-genealogy-page .tree-preview-panel > .panel-header {
+  gap: 12px;
+}
+
+.manager-genealogy-page .tree-preview-panel > .panel-header > span {
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  .manager-genealogy-page .tree-panel-actions {
+    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .manager-genealogy-page .tree-panel-actions .mgr-btnGhost {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  .manager-genealogy-page .tree-action-popover:has(.tree-key-panel) {
+    grid-column: 1 / -1;
+  }
+}

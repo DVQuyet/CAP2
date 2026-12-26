@@ -2336,6 +2336,7 @@
       "stepsLabel": "Các bước nhập GEDCOM",
       "stepLabel": "Bước {{step}}/5 · {{name}}",
       "file": "Tệp GEDCOM",
+      "noFile": "Chưa chọn tệp",
       "fileHint": "Chọn một tệp .ged, tối đa 5 MiB.",
       "fileDetails": "{{name}} · {{size}} KiB",
       "cancel": "Hủy",

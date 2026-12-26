@@ -7,6 +7,7 @@ import ClanInfoModal from "../components/ClanInfoModal.jsx";
 import { GeneratedKeysModal, TemporaryKeyPanel } from "../components/TreeEditKeyPanels.jsx";
 import { useClanInfoForm } from "../hooks/useClanInfoForm.js";
 import { useTreeEditKeys } from "../hooks/useTreeEditKeys.js";
+import { useDismiss } from "../components/TreeToolbarParts/useDismiss";
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
 import TreeGedcomActions from "../components/GedcomImport/TreeGedcomActions";
 import { onSocketEvent } from "../../../services/socket";
@@ -14,6 +15,7 @@ import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "../../manager/pages/manager.css";
+import "./ManagerGenealogy.css";
 
 const EMPTY_LAYOUT = { line_routes: {}, card_sizes: {} };
 const EMPTY_TREE = { people: [], families: [], children: [], layoutSettings: EMPTY_LAYOUT, clan: null };
@@ -39,6 +41,14 @@ export default function GenealogySection() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const treeKeys = useTreeEditKeys(clan?.id, people, t);
   const clanInfo = useClanInfoForm({ clan, setTree, loadTree, t });
+  const keyPopoverRef = useRef(null);
+  const { isKeyPanelOpen, setIsKeyPanelOpen, keyModalOpen } = treeKeys;
+  const closeKeyPanel = useCallback(() => {
+    setIsKeyPanelOpen(false);
+    keyPopoverRef.current?.querySelector("button")?.focus();
+  }, [setIsKeyPanelOpen]);
+  // Hộp "khóa vừa tạo" đang mở phía trên thì bấm hay Esc ở hộp đó không đóng bảng bên dưới.
+  useDismiss(keyPopoverRef, isKeyPanelOpen && !keyModalOpen, closeKeyPanel);
   const treeReloadTimerRef = useRef(null);
 
   const scheduleReloadTree = useCallback(() => {
@@ -111,15 +121,16 @@ export default function GenealogySection() {
           <button className="mgr-btnGhost" type="button" onClick={clanInfo.openClanInfo}>
             {t("tree.page.clanInfo")}
           </button>
-          <div className="tree-action-popover">
+          <div className="tree-action-popover" ref={keyPopoverRef}>
             <button
-              className={`mgr-btnGhost ${treeKeys.isKeyPanelOpen ? "is-active" : ""}`}
+              className={`mgr-btnGhost ${isKeyPanelOpen ? "is-active" : ""}`}
               type="button"
-              onClick={() => treeKeys.setIsKeyPanelOpen((value) => !value)}
+              aria-expanded={isKeyPanelOpen}
+              onClick={() => setIsKeyPanelOpen((value) => !value)}
             >
               {t("tree.page.temporaryEditKey")}
             </button>
-            {treeKeys.isKeyPanelOpen ? <TemporaryKeyPanel treeKeys={treeKeys} /> : null}
+            {isKeyPanelOpen ? <TemporaryKeyPanel treeKeys={treeKeys} onClose={closeKeyPanel} /> : null}
           </div>
           <button className="mgr-btnGhost" type="button" onClick={loadTree} disabled={loading}>
             {t("common.reload")}
@@ -147,7 +158,7 @@ export default function GenealogySection() {
         </div>
       </div>
 
-      {treeKeys.keyModalOpen && <GeneratedKeysModal treeKeys={treeKeys} />}
+      {keyModalOpen && <GeneratedKeysModal treeKeys={treeKeys} />}
 
       {isFullscreen && (
         <div className="tree-fullscreen-overlay" role="dialog" aria-modal="true">
