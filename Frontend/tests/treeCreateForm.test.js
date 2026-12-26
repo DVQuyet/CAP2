@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CANVAS_PADDING, CARD_WIDTH, LEVEL_HEIGHT, SIBLING_GAP } from "../src/features/tree/model/config.js";
 import "./helpers.reactHarness.js";
 
-const { blankCreateForm } = await import("../src/features/tree/utils/tree-editor/treeRelations.js");
+const { blankCreateForm } = await import("../src/features/tree/utils/tree-editor/blankCreateForm.js");
 const source = {
   gender: 1, generation: "3", tree_x: "250", tree_y: 600,
   surname: "Đặng", branch: 0, hometown: "Hà Nội", account_email: "a@example.test",

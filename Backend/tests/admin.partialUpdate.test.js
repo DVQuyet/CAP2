@@ -71,7 +71,15 @@ test('sửa tài khoản chỉ gửi một phần: giữ họ tên và dòng h�
     fake.calls.length = 0;
     assert.equal((await call(admin.updateAccountAccess, '9', { role_id: 2 })).statusCode, 200);
     assert.equal(fake.find(/^DELETE FROM account_clans/).length, 0, 'quản lý không bị gỡ khỏi dòng họ');
-    assert.deepEqual(fake.find(/^INSERT INTO account_clans/)[0].params, [9, 3, 5]);
+    assert.deepEqual(fake.find(/^INSERT INTO account_clans/)[0].params, [9, 3, 5, 9]);
+});
+
+test('admin đổi ngày sự kiện: dời cả ngày bắt đầu và kết thúc mà các trang khác đang đọc', async () => {
+    const { fake } = database();
+    assert.equal((await call(admin.updateEvent, '4', { event_date: '2027-03-05', title: 'Giỗ cụ' })).statusCode, 200);
+    const [{ sql, params }] = fake.find(/^UPDATE events/);
+    assert.match(sql, /SET end_date = DATE_ADD\(\?, INTERVAL DATEDIFF\(end_date, COALESCE\(start_date, event_date\)\) DAY\), start_date = \?, event_date = \?, title = \? WHERE/);
+    assert.deepEqual(params, ['2027-03-05', '2027-03-05', '2027-03-05', 'Giỗ cụ', 4]);
 });
 
 test('sửa/xóa sự kiện, ảnh không tồn tại trả 404', async () => {

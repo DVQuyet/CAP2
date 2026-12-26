@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./helpers.reactHarness.js";
 
-const { relationLinkedIds } = await import("../src/features/tree/utils/tree-editor/treeRelations.js");
+const { relationLinkedIds } = await import("../src/features/tree/utils/tree-editor/relationCandidates.js");
 const families = [
   { id: 10, father_id: "1", mother_id: 2 },
   { id: "11", father_id: 1, mother_id: 3 },

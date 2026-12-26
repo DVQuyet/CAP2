@@ -1,22 +1,8 @@
-const { disconnectAccountSockets } = require('../../shared/utils/realtime');
+const { realtime } = require('./realtimeChannel');
 const moderation = require('./moderation.service');
 
 function send(res, { status, body }) {
     return status ? res.status(status).json(body) : res.json(body);
-}
-
-function realtime(req) {
-    return {
-        emitToAccount(accountId, eventName, payload) {
-            if (!req?.app?.locals?.emitToAccount || !accountId) return;
-            req.app.locals.emitToAccount(accountId, eventName, payload);
-        },
-        emitToClan(clanId, eventName, payload) {
-            if (!req?.app?.locals?.emitToClan || !clanId) return;
-            req.app.locals.emitToClan(clanId, eventName, payload);
-        },
-        disconnectAccount: id => disconnectAccountSockets(req, id),
-    };
 }
 
 async function getPendingUsers(req, res) {
@@ -76,7 +62,7 @@ async function approvePost(req, res) {
     const postId = req.params.id;
 
     try {
-        const result = await moderation.approvePost(req.user, postId, realtime(req));
+        const result = await moderation.approvePost(req.user, postId, req.body?.review_version, realtime(req));
         return send(res, result);
     } catch (error) {
         console.error('approvePost error:', error);
@@ -86,7 +72,7 @@ async function approvePost(req, res) {
 
 async function rejectPost(req, res) {
     const postId = req.params.id;
-    const { reason } = req.body;
+    const { reason } = req.body || {};
 
     try {
         const result = await moderation.rejectPost(req.user, postId, reason, realtime(req));
@@ -115,7 +101,7 @@ async function approveProfileUpdate(req, res) {
     const personId = req.params.id;
 
     try {
-        const result = await moderation.approveProfileUpdate(req.user, personId, realtime(req));
+        const result = await moderation.approveProfileUpdate(req.user, personId, req.body?.review_version, realtime(req));
         return send(res, result);
     } catch (error) {
         console.error('approveProfileUpdate error:', error);
@@ -128,7 +114,7 @@ async function approveProfileUpdate(req, res) {
 
 async function rejectProfileUpdate(req, res) {
     const personId = req.params.id;
-    const { reason } = req.body;
+    const { reason } = req.body || {};
 
     try {
         const result = await moderation.rejectProfileUpdate(req.user, personId, reason, realtime(req));
@@ -154,7 +140,7 @@ async function getPendingMemories(req, res) {
 
 async function approveMemory(req, res) {
     try {
-        const result = await moderation.approveMemory(req.user, req.params, realtime(req));
+        const result = await moderation.approveMemory(req.user, req.params, req.body?.review_version, realtime(req));
         return send(res, result);
     } catch (error) {
         console.error('approveMemory error:', error);

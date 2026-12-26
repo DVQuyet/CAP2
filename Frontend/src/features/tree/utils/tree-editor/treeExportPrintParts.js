@@ -1,4 +1,5 @@
 // Thành phần của bản in gập theo nhánh: chữ, màu, khối tiêu đề, chú thích, chân tờ. Vẽ bằng bút của model/export/printOps.js.
+import { isKnownDeceased } from "../../model/livingStatus.js";
 import { wrapWords } from "../../model/export/foldCards.js";
 import { createPen } from "../../model/export/printOps.js";
 import { TREE_THEME } from "./treeDisplayConfig.js";
@@ -32,7 +33,7 @@ export function createPrintLabels(t) {
     spouseNote: (spouse) => (spouse.rank || spouse.of || spouse.ended || spouse.concubine ? spouseTitle(spouse) : ""),
     childNote: (type) => (CHILD_NOTES.includes(type) ? t(`tree.export.compact.child.${type}`) : ""),
     years: (person, withGeneration) => [
-      lifeYears(person) || (person?.is_living != null && person.is_living !== "" && Number(person.is_living) === 0 ? t("tree.export.compact.deceased") : ""),
+      lifeYears(person) || (isKnownDeceased(person) ? t("tree.export.compact.deceased") : ""),
       withGeneration ? t("tree.export.compact.generation", { count: person.generation }) : "",
     ].filter(Boolean).join(" · "),
     groupTitle: ({ withAnchor, others }) => {

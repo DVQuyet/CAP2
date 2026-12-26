@@ -1,6 +1,7 @@
 // Ngày tháng trong gia phả: độ chính xác (đủ ngày / tháng / chỉ năm / ước lượng / không rõ),
 // âm lịch hay dương lịch, ngày giỗ âm lịch. Máy chủ luôn lưu ngày dương lịch kèm độ chính xác và loại lịch đã nhập.
 import { isoToVietnamDate, vietnamDateToIso } from "../../../../shared/utils/dateFormat";
+import { LIVING_STATUS, livingStatus } from "../../model/livingStatus.js";
 import { convertLunar2Solar, convertSolar2Lunar } from "../../../../shared/utils/lunarCalendar";
 
 export const DATE_PRECISION_OPTIONS = ["exact", "month", "year", "approximate", "unknown"];
@@ -63,11 +64,11 @@ export function suggestedAnniversary(deathIso) {
 }
 
 export function historicalFieldsFromPerson(person) {
-  const living = person?.is_living;
+  const status = livingStatus(person);
   return {
     ...fieldsFor(person, "birth"),
     ...fieldsFor(person, "death"),
-    is_living: living === null || living === undefined || living === "" ? (person?.id ? "unknown" : "1") : Number(living) === 0 ? "0" : "1",
+    is_living: status === LIVING_STATUS.DECEASED ? "0" : status === LIVING_STATUS.UNKNOWN && person?.id ? "unknown" : "1",
     death_anniversary_lunar: anniversaryToForm(person?.death_anniversary_lunar),
     source_type: person?.source_type || "",
     source_note: person?.source_note || "",

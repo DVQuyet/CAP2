@@ -6,6 +6,7 @@ import { findFounderIds } from "../model/layout/generationRows.js";
 import { buildCollapseStorageKey, resolveSelfPersonId } from "../utils/tree-editor/treeCollapse";
 import { computePathHighlight } from "../utils/treePathHighlight";
 import { useTreeScene } from "./useTreeScene";
+import { useCompactLayout } from "./useCompactLayout.js";
 import { buildGenerationLanes } from "../model/editorGeometry.js";
 import { relatedPersonIds, countChildren, directLineageIds, lineageControls, bloodLineIds, sameLineage } from "../model/editorLineage.js";
 
@@ -52,7 +53,7 @@ function useLineage(editor, displayNodes) {
 }
 
 export function useEditorScene(editor, layout) {
-  const { clan, enableRealtime, currentAccount, people, canonicalTree, autoLayout, canEditAll } = editor;
+  const { clan, enableRealtime, currentAccount, people, canonicalTree, canEditAll } = editor;
   const { treeStyle, lineRoutes } = layout;
   const treeSearch = useTreeSearch(people);
   const accountPersonId = resolveSelfPersonId(currentAccount, people);
@@ -71,13 +72,14 @@ export function useEditorScene(editor, layout) {
   const visiblePeople = treeViewMode.visibleData.people;
   const visibleFamilies = treeViewMode.visibleData.families;
   const visibleChildRows = treeViewMode.visibleData.childRows;
+  const { people: placedPeople, routes, references, routeShift } = useCompactLayout(editor, treeViewMode.visibleData, lineRoutes);
   const { renderPeople, renderPersonById, displayTree, lines, canvasSize } = useTreeScene({
-    people: visiblePeople,
+    people: placedPeople,
     families: visibleFamilies,
     childRows: visibleChildRows,
     cardOrientation: treeStyle.cardOrientation,
-    referencePlacements: autoLayout.references,
-    lineRoutes,
+    referencePlacements: references,
+    lineRoutes: routes,
     withControls: canEditAll,
   });
   const displayNodes = displayTree.nodes;
@@ -95,6 +97,6 @@ export function useEditorScene(editor, layout) {
   return {
     treeSearch, accountPersonId, treeViewMode, treeRealtime, visiblePeople, visibleFamilies,
     visibleChildRows, renderPeople, renderPersonById, displayNodes, displayNodeByPersonId,
-    displayNodeByPersonIdRef, lines, canvasSize, generationLanes, ...lineage,
+    displayNodeByPersonIdRef, routeShift, lines, canvasSize, generationLanes, ...lineage,
   };
 }

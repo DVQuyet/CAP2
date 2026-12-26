@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./helpers.reactHarness.js";
 
-const { relationCandidates } = await import("../src/features/tree/utils/tree-editor/treeRelations.js");
+const { relationCandidates } = await import("../src/features/tree/utils/tree-editor/relationCandidates.js");
 const source = { id: "1", generation: 3, gender: 1 };
 const ids = (relation, people, linked, families) =>
   relationCandidates(relation, source, people, linked, families).map((person) => person.id);

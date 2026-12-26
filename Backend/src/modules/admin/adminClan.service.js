@@ -1,4 +1,5 @@
 const repo = require('./adminClan.repository');
+const { updateClanDetails } = require('../clan/clan.repository');
 const { loadClanTreeForAdmin } = require('../member/memberTree.service');
 const { transaction, reject, checkPassword } = require('./adminTransaction');
 const { insertManager } = require('./adminAccount.repository');
@@ -64,7 +65,7 @@ async function createClan(clanName, history, hallAddress, body) {
   });
 }
 
-async function updateClan(clanId, clanName, history, hallAddress) {
+async function updateClan(clanId, clanName, details) {
   const clan = await repo.findClan(clanId);
   if (!clan) reject(404, 'Không tìm thấy dòng họ');
   const current = String(clan.clan_name || '').trim();
@@ -72,7 +73,7 @@ async function updateClan(clanId, clanName, history, hallAddress) {
       && await repo.nameExists(clanName, clanId)) {
     reject(409, 'Tên dòng họ này đã tồn tại');
   }
-  await repo.updateClan(clanId, clanName, history, hallAddress);
+  await updateClanDetails(clanId, clanName, details);
 }
 
 // Chỉ tài khoản thuộc riêng dòng họ mới bị xóa theo. Admin và người có hồ sơ (hoặc vai trò) ở họ khác được giữ lại.

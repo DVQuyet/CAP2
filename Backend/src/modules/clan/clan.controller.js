@@ -1,6 +1,8 @@
 const db = require("../../config/db");
 const bcrypt = require("bcryptjs");
 const { rejectWeakPassword } = require("../../shared/validation/passwordPolicy");
+const { normalizeEmail } = require("../invitations/invitation.service");
+const { isDbInputError, sendDbInputError } = require("../../shared/utils/dbInputError");
 const { ensureFreeSubscriptionForClan } = require("../billing/billing.service");
 
 // Đăng ký dòng họ + tài khoản Manager
@@ -33,6 +35,7 @@ exports.registerClanWithManager = async(req, res) => {
         return res.status(400).json({ success: false, message: "Thiếu tên hiển thị" });
     }
 
+    const emailTrim = normalizeEmail(email);
     const connection = await db.getConnection();
 
     try {
@@ -63,7 +66,7 @@ exports.registerClanWithManager = async(req, res) => {
         const personId = personResult.insertId;
 
         const [accountResult] = await connection.query(
-            "INSERT INTO accounts (email, password, person_id, role_id, status) VALUES (?, ?, ?, 2, 'active')", [String(email).trim(), hashedPassword, personId]
+            "INSERT INTO accounts (email, password, person_id, role_id, status) VALUES (?, ?, ?, 2, 'active')", [emailTrim, hashedPassword, personId]
         );
 
         // Thiếu liên kết này thì các trang xác định dòng họ qua account_clans không nhận ra quản lý vừa đăng ký.
@@ -86,6 +89,7 @@ exports.registerClanWithManager = async(req, res) => {
         if (error.code === "ER_DUP_ENTRY") {
             return res.status(400).json({ success: false, message: "Email đã tồn tại" });
         }
+        if (isDbInputError(error)) return sendDbInputError(res);
         return res.status(500).json({ success: false, message: "Lỗi đăng ký dòng họ + manager" });
     } finally {
         connection.release();

@@ -18,6 +18,7 @@ function setup(t, handler) {
     const mock = createMockDb((sql, params) => {
         if (/INFORMATION_SCHEMA/.test(sql)) return [[{ COLUMN_NAME: 'present' }]];
         if (/FROM plans/.test(sql)) return [[{ id: 2, code: 'PRO', price_vnd: 100000, billing_cycle: 'monthly' }]];
+        if (/^SELECT id FROM clans/.test(sql) && params[0] === row.clan_id) return [[{ id: row.clan_id }]];
         return handler(sql, params);
     });
     const getConnection = db.getConnection;
@@ -65,6 +66,18 @@ test('hai yêu cầu tạo đơn cùng lúc chỉ sinh một đơn chờ', async
     assert.deepEqual(results.map((res) => res.statusCode).sort(), [200, 400]);
     assert.deepEqual(results.find((res) => res.statusCode === 400).body.payment, pending);
     assert.equal(release.mock.callCount(), 2);
+});
+
+test('tạo đơn cho dòng họ không tồn tại trả 404, không ghi đơn', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { mock } = setup(t, (sql) => {
+        if (/INSERT INTO payments/.test(sql)) throw Object.assign(new Error('foreign key'), { code: 'ER_NO_REFERENCED_ROW_2' });
+    });
+    const res = mockRes();
+    await payment.createSepayPayment({ user: admin, body: { clan_id: 999999, plan_code: 'PRO' } }, res);
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.message, 'Không tìm thấy dòng họ.');
+    assert.equal(mock.find(/INSERT INTO payments/).length, 0);
 });
 
 test('tạo đơn lỗi khi ghi thì rollback, trả kết nối và không lộ lỗi DB', async (t) => {

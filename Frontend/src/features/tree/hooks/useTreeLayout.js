@@ -112,7 +112,7 @@ function useRemoteLayout(editor, settings) {
 function useLayoutReset(editor, settings, queue) {
   const { onReload, layoutSettings, t, setStatus } = editor;
   const { setTreeTitleLabel, databaseTreeStyle, setTreeStyle, setLineRoutes, setCardSizes } = settings;
-  const { resetPendingLayout } = queue;
+  const { replaceLayout } = queue;
   const resetLocalLayout = useCallback(() => {
     const removedKeys = clearFamilyTreeLocalStorage();
     const normalizedSettings = normalizeLayoutSettings(layoutSettings);
@@ -125,17 +125,16 @@ function useLayoutReset(editor, settings, queue) {
 
   const resetLayoutFromDatabase = useCallback(async () => {
     clearFamilyTreeLocalStorage();
-    resetPendingLayout();
     setTreeStyle(databaseTreeStyle);
     setTreeTitleLabel(normalizeTreeTitleLabel(databaseTreeStyle.titleLabel));
     setStatus(t("tree.layoutStatus.reloading"));
-    await onReload?.();
-  }, [databaseTreeStyle, onReload, resetPendingLayout, setStatus, setTreeStyle, setTreeTitleLabel, t]);
+    await replaceLayout(() => onReload?.());
+  }, [databaseTreeStyle, onReload, replaceLayout, setStatus, setTreeStyle, setTreeTitleLabel, t]);
 
   return { resetLocalLayout, resetLayoutFromDatabase };
 }
 
-function useLayoutActions(editor, view, settings, persistFullLayout) {
+function useLayoutActions(editor, view, settings, persistFullLayout, replaceLayout) {
   const { clan, onReload, t, confirm, setPeople, autoLayout, canEditAll, setStatus, setSaving } = editor;
   const { setMobileTreePanel } = view;
   const { setLineRoutes, cardSizes, setCardSizes } = settings;
@@ -149,13 +148,13 @@ function useLayoutActions(editor, view, settings, persistFullLayout) {
     try {
       setPeople(nextPeople);
       setLineRoutes({});
-      const saved = await persistFullLayout(nextPeople, {}, cardSizes);
+      const saved = await replaceLayout(() => persistFullLayout(nextPeople, {}, cardSizes));
       setStatus(saved ? t("tree.messages.autoLayoutSuccess") : t("tree.messages.autoLayoutError"));
       await onReload?.();
     } finally {
       setSaving(false);
     }
-  }, [canEditAll, confirm, t, setSaving, setStatus, autoLayout.people, setPeople, setLineRoutes, persistFullLayout, cardSizes, onReload]);
+  }, [canEditAll, confirm, t, setSaving, setStatus, autoLayout.people, setPeople, setLineRoutes, persistFullLayout, replaceLayout, cardSizes, onReload]);
 
   const resetLineRoutes = useCallback(async () => {
     if (!canEditAll) {
@@ -173,14 +172,14 @@ function useLayoutActions(editor, view, settings, persistFullLayout) {
     try {
       const nextPeople = autoLayout.people;
       setPeople(nextPeople);
-      const saved = await persistFullLayout(nextPeople, {}, {});
+      const saved = await replaceLayout(() => persistFullLayout(nextPeople, {}, {}));
       if (saved) await onReload?.();
       setStatus(saved ? t("tree.messages.saveSuccess") : t("tree.messages.saveLayoutError"));
     } finally {
       setSaving(false);
     }
   }, [
-    autoLayout.people, canEditAll, clan?.id, onReload, persistFullLayout, setCardSizes, setLineRoutes,
+    autoLayout.people, canEditAll, clan?.id, onReload, persistFullLayout, replaceLayout, setCardSizes, setLineRoutes,
     setMobileTreePanel, setPeople, setSaving, setStatus, t,
   ]);
 
@@ -232,6 +231,6 @@ export function useTreeLayout(editor, view) {
   }, [canEditAll, cardSizes, flushLayoutChanges, lineRoutes, onReload, people, persistFullLayout, setSaving, setStatus, t]);
 
   const resets = useLayoutReset(editor, settings, queue);
-  const actions = useLayoutActions(editor, view, settings, persistFullLayout);
+  const actions = useLayoutActions(editor, view, settings, persistFullLayout, queue.replaceLayout);
   return { ...settings, ...resets, ...actions, enqueueLayoutChanges, saveLayoutToDatabase };
 }

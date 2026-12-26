@@ -95,7 +95,7 @@ if (oauthConfigured.facebook) {
             try {
                 const email = getProfileEmail(profile);
                 if (!email) {
-                    const error = new Error('Khong lay duoc email tu Facebook. Vui long dung Google hoac tai khoan thuong.');
+                    const error = new Error('Không lấy được email từ Facebook. Vui lòng dùng Google hoặc tài khoản thường.');
                     error.code = 'FACEBOOK_EMAIL_REQUIRED';
                     throw error;
                 }
@@ -120,7 +120,7 @@ function requireOAuthConfig(provider) {
         if (oauthConfigured[provider]) return next();
         return res.status(503).json({
             success: false,
-            message: `${provider} OAuth chua duoc cau hinh tren backend.`,
+            message: `${provider} OAuth chưa được cấu hình trên máy chủ.`,
         });
     };
 }
@@ -130,7 +130,7 @@ function oauthCallback(provider) {
         if (!oauthConfigured[provider]) {
             return res.redirect(buildOAuthRedirectUrl({
                 error: `${provider}_not_configured`,
-                message: `${provider} OAuth chua duoc cau hinh tren backend.`,
+                message: `${provider} OAuth chưa được cấu hình trên máy chủ.`,
             }));
         }
 
@@ -139,7 +139,7 @@ function oauthCallback(provider) {
                 console.error(`${provider} OAuth callback error:`, error);
                 return res.redirect(buildOAuthRedirectUrl({
                     error: error.code || 'oauth_failed',
-                    message: 'Dang nhap mang xa hoi that bai.',
+                    message: 'Đăng nhập mạng xã hội thất bại.',
                 }));
             }
             if (result?.accountPending) return res.redirect(buildOAuthRedirectUrl(result));
@@ -153,10 +153,10 @@ function oauthCallback(provider) {
                 if (result?.accountDisabled) {
                     return res.redirect(buildOAuthRedirectUrl({
                         error: result.code || 'account_disabled',
-                        message: result.message || 'Tai khoan khong the dang nhap.',
+                        message: result.message || 'Tài khoản không thể đăng nhập.',
                     }));
                 }
-                return res.redirect(buildOAuthRedirectUrl({ error: 'oauth_failed', message: 'Dang nhap mang xa hoi that bai.' }));
+                return res.redirect(buildOAuthRedirectUrl({ error: 'oauth_failed', message: 'Đăng nhập mạng xã hội thất bại.' }));
             }
             return res.redirect(buildOAuthRedirectUrl({ code: createOAuthCode(result.token) }));
         })(req, res, next);

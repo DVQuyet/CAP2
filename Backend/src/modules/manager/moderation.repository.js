@@ -1,4 +1,6 @@
 const { db } = require('./common.service');
+const { REVIEWED_FIELDS } = require('./reviewVersion');
+const { vietnamIsoSql } = require('../../shared/utils/vietnamDateTime');
 
 function listPendingUsers(clanId) {
     let sql = `
@@ -22,8 +24,8 @@ function approveUser(conn, accountId, roleId) {
     );
 }
 
-function rejectUser(accountId, roleId) {
-    return db.query(
+function rejectUser(conn, accountId, roleId) {
+    return conn.query(
         "UPDATE accounts SET status = 'rejected' WHERE id = ? AND role_id = ? AND status = 'pending'", [accountId, roleId]
     );
 }
@@ -75,8 +77,14 @@ function findPostForRejection(postId) {
     );
 }
 
-function approvePost(postId) {
-    return db.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
+// Khóa mục đang chờ duyệt để nội dung không đổi giữa lúc so và lúc ghi. table: khóa của REVIEWED_FIELDS.
+function lockReviewed(conn, table, id) {
+    const status = table === 'people' ? 'moderation_status AS status' : 'status';
+    return conn.query(`SELECT ${status}, ${REVIEWED_FIELDS[table].join(', ')} FROM ${table} WHERE id = ? FOR UPDATE`, [id]);
+}
+
+function approvePost(conn, postId) {
+    return conn.query("UPDATE posts SET status = 'approved' WHERE id = ? AND status = 'pending'", [postId]);
 }
 
 function rejectPost(postId, rejectReason) {
@@ -114,31 +122,33 @@ function findProfile(personId) {
     );
 }
 
-function approveProfileUpdate(personId) {
-    return db.query(`
+// Điều kiện dòng họ: hồ sơ vừa bị chuyển sang họ khác thì quản lý họ cũ không còn quyết định được.
+function approveProfileUpdate(conn, personId, clanId) {
+    return conn.query(`
         UPDATE people
         SET
             bio = COALESCE(pending_bio, bio),
             avatar_url = COALESCE(pending_avatar_url, avatar_url),
-            avatar_media_id = COALESCE(pending_avatar_media_id, avatar_media_id),
+            avatar_media_id = CASE WHEN pending_avatar_url IS NOT NULL THEN pending_avatar_media_id
+                                   ELSE COALESCE(pending_avatar_media_id, avatar_media_id) END,
             pending_bio = NULL,
             pending_avatar_url = NULL,
             pending_avatar_media_id = NULL,
             moderation_status = 'none',
             moderation_reason = NULL
-        WHERE id = ? AND moderation_status = 'pending'`,
-        [personId]
+        WHERE id = ? AND COALESCE(clan_id, 0) = ? AND moderation_status = 'pending'`,
+        [personId, clanId || 0]
     );
 }
 
-function rejectProfileUpdate(personId, rejectReason) {
+function rejectProfileUpdate(personId, clanId, rejectReason) {
     return db.query(`
         UPDATE people
         SET
             moderation_status = 'rejected',
             moderation_reason = ?
-        WHERE id = ? AND moderation_status = 'pending'`,
-        [rejectReason, personId]
+        WHERE id = ? AND COALESCE(clan_id, 0) = ? AND moderation_status = 'pending'`,
+        [rejectReason, personId, clanId || 0]
     );
 }
 
@@ -151,7 +161,7 @@ function listPendingMemories(clanId) {
     }
 
     return db.query(
-        `SELECT fm.*, COALESCE(p.display_name, a.email) AS author_name, a.email AS author_email
+        `SELECT fm.*, ${vietnamIsoSql('fm.scheduled_publish_at')} AS scheduled_publish_vn, COALESCE(p.display_name, a.email) AS author_name, a.email AS author_email
          FROM family_memories fm
          LEFT JOIN accounts a ON a.id = fm.author_account_id
          LEFT JOIN people p ON p.id = fm.author_person_id
@@ -187,9 +197,9 @@ function findMemory(memoryId, clanId) {
     );
 }
 
-function approveMemory(memoryId, clanId, accountId) {
+function approveMemory(conn, memoryId, clanId, accountId) {
     const { where, values } = memoryFilter(memoryId, clanId);
-    return db.query(
+    return conn.query(
         `UPDATE family_memories SET status = 'approved', rejection_reason = NULL, approved_by_account_id = ?, approved_at = CURRENT_TIMESTAMP WHERE ${where} AND status = 'pending'`,
         [accountId, ...values]
     );
@@ -204,6 +214,7 @@ function rejectMemory(memoryId, clanId, reason) {
 }
 
 module.exports = {
+    lockReviewed,
     listPendingUsers, approveUser, rejectUser,
     listPendingPosts, findPostForApproval, findPostForRejection, approvePost, rejectPost,
     listPendingProfileUpdates, findProfile, approveProfileUpdate, rejectProfileUpdate,

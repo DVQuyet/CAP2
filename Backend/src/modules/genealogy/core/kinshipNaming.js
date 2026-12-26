@@ -16,6 +16,7 @@ const { describeConsanguine } = require('./kinshipConsanguine');
 const {
     affinalFromRelative,
     stepParentTerm,
+    describeStepLink,
     closestRelative,
     spouseWord,
     describeSpouseRelative,
@@ -41,6 +42,9 @@ const describeKinship = (graph, sourceIdInput, targetIdInput, options = {}) => {
         const label = `${pick(target, 'chồng', 'vợ', 'vợ/chồng')}${ended ? ' (đã kết thúc)' : ''}`;
         return { kind: 'affinal', category: 'spouse', label, genealogyLabel: label, relativeGeneration: 0, confidence: 0.98 };
     }
+
+    const stepLink = describeStepLink(graph, sourceId, targetId);
+    if (stepLink) return stepLink;
 
     // Người đích thân là vợ/chồng của họ hàng của mình.
     const viaTargetSpouse = closestRelative(graph, sourceId, graph.spouseIds(targetId), region);

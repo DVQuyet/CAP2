@@ -51,7 +51,7 @@ const postInteractionErrorResponse = (res, error, fallbackMessage) => {
   if (error?.code === "ER_BAD_FIELD_ERROR" || error?.code === "ER_NO_SUCH_TABLE") {
     postInteractionTablesReady = false;
   }
-  return res.status(500).json({ success: false, code: error?.code || null, message: fallbackMessage });
+  return res.status(500).json({ success: false, message: fallbackMessage });
 };
 
 const getApprovedClanPost = async (postId, clanId) => {

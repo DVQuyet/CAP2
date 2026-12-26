@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import {
   buildCollapseStorageKey,
   computeDefaultCollapseState,
+  toggleBranch,
   computeExpandForTarget,
   parseCollapseState,
   resolveSelfPersonId,
   serializeCollapseState,
 } from "../src/features/tree/utils/tree-editor/treeCollapse.js";
-import { getHiddenDescendantIds } from "../src/features/tree/utils/treeFilter.js";
+import { buildFamilyIndexes, getHiddenDescendantIds } from "../src/features/tree/utils/treeFilter.js";
 
 // 1 (+2 vợ) -> 3 (+4 vợ) -> 5 -> 6 -> 7 ; 3 cũng có con 8
 const people = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id }));
@@ -75,4 +76,26 @@ test("khóa lưu và tìm self theo tài khoản", () => {
   assert.equal(resolveSelfPersonId({ person_id: 3 }, people), 3);
   assert.equal(resolveSelfPersonId({ account_id: 5 }, [{ id: 9, account_id: 5 }]), 9);
   assert.equal(resolveSelfPersonId({}, people), null);
+});
+
+test("mở nhánh ở một nửa thẻ vợ chồng: con cháu hiện ngay dù cả hai người đang thu gọn", () => {
+  const people = [1, 2, 3, 4, 5, 6].map((id) => ({ id }));
+  const families = [{ id: 1, father_id: 1, mother_id: 2 }, { id: 2, father_id: 4, mother_id: 3 }];
+  const childRows = [{ family_id: 1, person_id: 3 }, { family_id: 2, person_id: 5 }, { family_id: 2, person_id: 6 }];
+  const indexes = buildFamilyIndexes(people, families, childRows);
+  const all = new Set([1, 2, 3, 4]);
+  const hidden = (collapsed) => [...getHiddenDescendantIds([...collapsed], people, families, childRows)].sort();
+  assert.deepEqual(hidden(toggleBranch(all, 2, indexes)), [5, 6]);
+  assert.deepEqual(hidden(toggleBranch(all, 2, indexes, { deep: true })), []);
+  assert.deepEqual([...toggleBranch(new Set(), 1, indexes)], [1]);
+  assert.deepEqual([...all], [1, 2, 3, 4], "không sửa tập cũ");
+});
+
+test("bấm +N ở nhánh đông chỉ mở thêm một đời, con có con cháu vẫn thu gọn", () => {
+  const people = [{ id: 1 }, { id: 2 }, ...Array.from({ length: 60 }, (_, index) => ({ id: index + 3 }))];
+  const families = [{ id: 1, father_id: 1 }, { id: 2, father_id: 2 }];
+  const childRows = [{ family_id: 1, person_id: 2 }, { family_id: 1, person_id: 3 }, ...people.slice(3).map(({ id }) => ({ family_id: 2, person_id: id }))];
+  const indexes = buildFamilyIndexes(people, families, childRows);
+  assert.deepEqual([...toggleBranch(new Set([1]), 1, indexes)], [2]);
+  assert.deepEqual([...toggleBranch(new Set([1]), 1, indexes, { deep: true })], []);
 });

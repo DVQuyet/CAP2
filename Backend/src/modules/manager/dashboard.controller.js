@@ -24,6 +24,7 @@ const {
     TREE_FAMILY_COLUMNS,
     TREE_PERSON_EXTRA_COLUMNS,
 } = require('../genealogy/treeQueries');
+const { updateClanDetails } = require('../clan/clan.repository');
 const { applyFamilyVisibility } = require('../genealogy/treeVisibility');
 const { isManager } = require('../../config/permissions');
 
@@ -57,8 +58,6 @@ const updateClanInfo = async(req, res) => {
         }
 
         const clanName = String(req.body.clan_name || '').trim();
-        const history = req.body.history == null ? '' : String(req.body.history).trim();
-        const hallAddress = req.body.hall_address == null ? '' : String(req.body.hall_address).trim();
 
         if (!clanName) {
             return res.status(400).json({ success: false, message: 'Tên dòng họ không được để trống' });
@@ -77,9 +76,7 @@ const updateClanInfo = async(req, res) => {
             return res.status(409).json({ success: false, message: 'Tên dòng họ này đã tồn tại' });
         }
 
-        await db.query(
-            'UPDATE clans SET clan_name = ?, history = ?, hall_address = ? WHERE id = ?', [clanName, history || null, hallAddress || null, clanId]
-        );
+        await updateClanDetails(clanId, clanName, req.body);
 
         const [rows] = await db.query(
             'SELECT id, clan_name, history, hall_address, created_at FROM clans WHERE id = ? LIMIT 1', [clanId]
@@ -129,8 +126,8 @@ const getFamilyTree = async(req, res) => {
                 p.email,
                 p.address,
                 p.hometown,
-                COALESCE(p.pending_avatar_url, p.avatar_url) AS avatar_url,
-                COALESCE(p.pending_avatar_media_id, p.avatar_media_id) AS avatar_media_id,
+                p.avatar_url,
+                p.avatar_media_id,
                 p.pending_avatar_url,
                 p.pending_avatar_media_id,
                 p.bio,

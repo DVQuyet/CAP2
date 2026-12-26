@@ -1,0 +1,19 @@
+/* Bảng cặp vợ chồng nổi trên cây, không chiếm chỗ (trước đây nằm trong luồng nên đẩy cây co lại một nửa).
+   Vùng quanh bảng không chặn chuột: đang chọn nhiều thẻ vẫn bấm và kéo được thẻ khác. */
+.fte-coupleOverlay {
+  position: fixed;
+  inset: auto 0 24px;
+  z-index: var(--z-overlay);
+  display: grid;
+  pointer-events: none;
+}
+
+.fte-coupleOverlay > .fte-inspector {
+  pointer-events: auto;
+}
+
+@media (max-width: 680px) {
+  .fte-coupleOverlay {
+    inset: auto 0 0;
+  }
+}

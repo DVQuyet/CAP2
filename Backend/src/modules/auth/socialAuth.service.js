@@ -1,10 +1,10 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const { getJwtSecret } = require("../../config/jwt");
+const { verifyJwt } = require("../../config/jwt");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
+const { invalidateAccountCache } = require("../../middleware/authMiddleware");
 const { beginCapacityTransaction } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
@@ -27,10 +27,9 @@ function getFrontendUrl() {
 }
 
 function verifySocialRegistrationToken(token) {
-  const secret = getJwtSecret();
-  const decoded = jwt.verify(String(token || ""), secret);
+  const decoded = verifyJwt(String(token || ""));
   if (decoded?.type !== "social_registration") {
-    const error = new Error("Token dang ky mang xa hoi khong hop le.");
+    const error = new Error("Token đăng ký mạng xã hội không hợp lệ.");
     error.code = "INVALID_SOCIAL_REGISTRATION_TOKEN";
     throw error;
   }
@@ -39,7 +38,7 @@ function verifySocialRegistrationToken(token) {
   const providerId = String(decoded.providerId || "").trim();
   const email = normalizeEmail(decoded.email);
   if (!provider || !providerId || !email) {
-    const error = new Error("Token dang ky mang xa hoi thieu thong tin.");
+    const error = new Error("Token đăng ký mạng xã hội thiếu thông tin.");
     error.code = "INVALID_SOCIAL_REGISTRATION_TOKEN";
     throw error;
   }
@@ -106,12 +105,12 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
   const normalizedProviderId = String(providerId || "").trim();
 
   if (!normalizedProvider || !normalizedProviderId) {
-    const error = new Error("Nha cung cap dang nhap khong hop le.");
+    const error = new Error("Nhà cung cấp đăng nhập không hợp lệ.");
     error.code = "INVALID_PROVIDER";
     throw error;
   }
   if (!normalizedEmail) {
-    const error = new Error("Khong lay duoc email tu tai khoan mang xa hoi.");
+    const error = new Error("Không lấy được email từ tài khoản mạng xã hội.");
     error.code = "SOCIAL_EMAIL_REQUIRED";
     throw error;
   }
@@ -128,6 +127,8 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
       provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
     });
     await connection.commit();
+    // Đăng nhập có thể vừa nhận lời mời (đổi trạng thái, vai trò): bỏ trạng thái tài khoản đang nhớ đệm.
+    if (result.token) invalidateAccountCache(result.user.id);
     return result;
   } catch (error) {
     try { await connection.rollback(); } catch (_) {}

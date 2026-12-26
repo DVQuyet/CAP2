@@ -9,6 +9,7 @@ import { MOBILE_MIN_ZOOM } from "../../model/viewportFit.js";
 import { fullName, toInt } from "../../utils/tree-editor/treePersonUtils.js";
 import TreeCanvasTitle from "./TreeCanvasTitle.jsx";
 import { MissingNextBar } from "./MissingNextBar.jsx";
+import PathBanner from "./PathBanner.jsx";
 import { CenterNoticeDialog } from "./index.js";
 import { DEFAULT_TREE_TITLE_LABEL } from "../../utils/tree-editor/treeStyle.js";
 
@@ -183,10 +184,10 @@ function EditorViewport({ editor, view, layout, scene, title, drag, dialogs, lay
 
 function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoomIn, zoomOut }) {
   const { mobileSpeedDialActions, toolbarToolGroups, treeStyleControls } = toolbar;
-  const { loading, t, people } = editor;
+  const { loading, people } = editor;
   const { scaleStore, treeDisplayMode, setTreeDisplayMode, treeFullscreen, isTreeMobile } = view;
-  const { pathHighlight, founderIds } = scene;
-  const { focusPerson, clearPathHighlight, handleFindMe, treeSearchProps, rootSelectorProps } = navigation;
+  const { pathHighlight, founderIds, renderPersonById } = scene;
+  const { focusPerson, clearPathHighlight, pathTour, stepPath, handleFindMe, treeSearchProps, rootSelectorProps } = navigation;
   const { fitTreeToScreen, toggleTreeFullscreen } = fit;
   // Về thủy tổ: người gốc ở đời nhỏ nhất (nhiều gốc thì lấy id nhỏ nhất); không có thì vừa khít cả cây.
   const handleGoToFounder = () => {
@@ -198,11 +199,7 @@ function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoom
   return (
     <>
       {pathHighlight ? (
-        <div className="fte-pathBanner" role="status">
-          <span className="material-symbols-outlined" aria-hidden="true">route</span>
-          <span>{t("tree.pathHighlight.banner", { count: pathHighlight.nodeIds.size })}</span>
-          <button type="button" onClick={clearPathHighlight}>{t("tree.pathHighlight.clear")}</button>
-        </div>
+        <PathBanner count={pathHighlight.nodeIds.size} tour={pathTour} personById={renderPersonById} onStep={stepPath} onClear={clearPathHighlight} />
       ) : null}
       {!loading && people.length > 0 ? (
         <TreeZoomControls

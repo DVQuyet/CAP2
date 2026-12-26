@@ -83,7 +83,7 @@ function yearOf(value) {
 
 export function lifeYears(person) {
   const birth = yearOf(person?.birth_date);
-  const death = Number(person?.is_living) === 0 ? yearOf(person?.death_date) : "";
+  const death = yearOf(person?.death_date); // có ngày mất là đã mất, kể cả khi is_living bỏ trống
   if (birth && death) return `${birth} – ${death}`;
   if (death) return `? – ${death}`;
   return birth;

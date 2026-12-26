@@ -29,7 +29,11 @@ const account = { id: 7, email: 'co@vd.vn', password: bcrypt.hashSync(PASSWORD, 
 
 const mockAccounts = ({ archived = false, tokenAgeSeconds = null } = {}) => createMockDb(async (sql, params) => {
     if (/FROM accounts a\s+LEFT JOIN people p/.test(sql)) return [params[0] === account.email ? [{ ...account }] : []];
-    if (/^SELECT id FROM accounts WHERE LOWER\(TRIM\(email\)\)/.test(sql)) return [params[0] === account.email ? [{ id: account.id }] : []];
+    // Như utf8mb4_unicode_ci: so email không phân biệt dấu.
+    if (/^SELECT id.* FROM accounts WHERE LOWER\(TRIM\(email\)\)/.test(sql)) {
+        const plain = params[0].normalize('NFD').replace(/\p{M}/gu, '');
+        return [plain === account.email ? [/email FROM/.test(sql) ? { id: account.id, email: ` ${account.email}` } : { id: account.id }] : []];
+    }
     if (/FROM archived_members WHERE account_id/.test(sql)) return [archived ? [{ id: 1 }] : []];
     if (/TIMESTAMPDIFF\(SECOND, created_at/.test(sql)) return [tokenAgeSeconds === null ? [] : [{ age_seconds: tokenAgeSeconds }]];
     return [[]];
@@ -90,6 +94,13 @@ test('quên mật khẩu: trả lời giống nhau cho email có và không có 
     assert.equal(mail.sent.length, 1);
     assert.equal(mail.sent[0].to, account.email);
     assert.equal(mock.find(/INSERT INTO password_reset_tokens/).length, 1);
+});
+
+test('quên mật khẩu: mã gửi tới email lưu trong DB, không gửi tới biến thể có dấu vừa gõ', async () => {
+    mail.sent = [];
+    mockAccounts();
+    await forgot('có@vd.vn');
+    assert.deepEqual(mail.sent.map(({ to }) => to), [account.email]);
 });
 
 test('quên mật khẩu: gửi thư lỗi vẫn trả câu chung và xóa mã vừa tạo', async () => {

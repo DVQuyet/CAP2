@@ -1,10 +1,11 @@
 const { parsePageParams, finishPage } = require("../../shared/utils/pagination");
 const db = require("../../config/db");
 const { getAccountContext } = require("./memberAccount.helpers");
+const { notificationScope } = require("./memberNotification.scope");
 
 exports.getNotifications = async (req, res) => {
   try {
-    const context = await getAccountContext(req.user.id);
+    const scope = notificationScope(req.user.id, await getAccountContext(req.user.id));
     const { limit, beforeId } = parsePageParams(req.query, { defaultLimit: 50, maxLimit: 100 });
     const cursorSql = beforeId
       ? 'AND (created_at, id) < (SELECT n.created_at, n.id FROM notifications n WHERE n.id = ?)'
@@ -13,16 +14,12 @@ exports.getNotifications = async (req, res) => {
       `
         SELECT id, type, title, message, is_read, link_url, created_at
         FROM notifications
-        WHERE (receiver_account_id = ?
-           OR (
-                receiver_account_id IS NULL
-                AND receiver_person_id = ?
-              ))
+        WHERE ${scope.where}
           ${cursorSql}
         ORDER BY created_at DESC, id DESC
         LIMIT ?
       `,
-      [req.user.id, context?.person_id || 0, ...(beforeId ? [beforeId] : []), limit + 1]
+      [...scope.params, ...(beforeId ? [beforeId] : []), limit + 1]
     );
 
     const page = finishPage(fetched, limit);
@@ -31,8 +28,8 @@ exports.getNotifications = async (req, res) => {
     const [[unread]] = await db.query(
       `SELECT COUNT(*) AS total FROM notifications
        WHERE is_read = 0
-         AND (receiver_account_id = ? OR (receiver_account_id IS NULL AND receiver_person_id = ?))`,
-      [req.user.id, context?.person_id || 0]
+         AND ${scope.where}`,
+      scope.params
     );
     return res.json({
       success: true,
