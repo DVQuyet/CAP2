@@ -71,7 +71,7 @@ async function replaceInvitation(connection, { email, role, generation, clanId, 
   await connection.query(
     `UPDATE invitations
      SET status = 'revoked'
-     WHERE email = ? AND clan_id = ? AND status = 'pending'`,
+     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending'`,
     [email, clanId]
   );
   const [result] = await connection.query(

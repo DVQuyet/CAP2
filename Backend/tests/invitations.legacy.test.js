@@ -1,0 +1,22 @@
+process.env.JWT_SECRET ||= 'test-secret';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
+const mail = require('../src/shared/utils/email');
+const { createInvitation } = require('../src/modules/invitations/invitation.controller');
+
+const email = 'moi@example.test';
+const pending = { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' };
+
+test('mời lại thu hồi cả email cũ có khoảng trắng, không ảnh hưởng họ khác hay email khác', async t => {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    t.mock.method(mail, 'isSmtpConfigured', () => true);
+    t.mock.method(mail, 'sendMail', async () => {});
+    const old = { ...pending, email: '  MOI@example.test ' };
+    state.insert('invitations', old, { ...old, clan_id: 7 }, { ...pending, email: 'khac@example.test' });
+    const res = await call(state, createInvitation, 20, { body: { email, role: 'member' } });
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id').map(row => row.status),
+        ['revoked', 'pending', 'pending', 'pending']);
+});
