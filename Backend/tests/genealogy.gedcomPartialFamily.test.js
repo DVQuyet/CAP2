@@ -75,3 +75,12 @@ test('Thiếu mã con báo đúng hộ và dòng, vẫn giữ liên kết với 
     assert.match(warning.message, /CHIL.*@F3@.*trống/);
     assert.deepEqual(families[0].children, ['@I4@']);
 });
+
+test('Báo mã hộ và người nếu một người vừa là cha vừa là mẹ hoặc là con của chính mình', () => {
+    assert.throws(() => buildGedcom({ people, families: [{ id: 7, father_id: 1, mother_id: '1' }] }),
+        /@F7@.*@I1@.*cha.*mẹ/);
+    for (const parent of ['father_id', 'mother_id']) {
+        assert.throws(() => buildGedcom({ people, families: [{ id: 8, [parent]: 2 }],
+            children: [{ family_id: 8, person_id: '2' }] }), /@F8@.*@I2@.*con.*chính mình/);
+    }
+});

@@ -123,6 +123,13 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         const motherId = personById.has(Number(family.mother_id)) ? Number(family.mother_id) : null;
         const kids = [...new Set(kidsByFamily.get(Number(family.id)))].filter(id => personById.has(id));
         if (!fatherId && !motherId && !kids.length) return;
+        if (fatherId && fatherId === motherId) {
+            throw new GedcomExportError(`Không thể xuất hộ @${ids.family(family.id)}@: @${ids.person(fatherId)}@ vừa là cha vừa là mẹ.`);
+        }
+        const self = kids.find(id => id === fatherId || id === motherId);
+        if (self) {
+            throw new GedcomExportError(`Không thể xuất hộ @${ids.family(family.id)}@: @${ids.person(self)}@ là con của chính mình.`);
+        }
         famList.push({ family, fatherId, motherId, kids });
         if (fatherId) push(famsOf, fatherId, family.id);
         if (motherId) push(famsOf, motherId, family.id);
