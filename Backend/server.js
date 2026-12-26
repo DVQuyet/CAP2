@@ -278,7 +278,11 @@ async function saveUpload(req, res) {
             ? { ...result, mediaUrl: url, originalFilename: file.originalname }
             : { ...result, imageUrl: url, mime_type: file.mimetype });
     } catch (error) {
-        console.error('Upload media error:', error);
+        // Không in cả đối tượng lỗi: error.sql chứa nguyên nội dung file.
+        console.error('Upload media error:', error.code || error.errno || '', error.message);
+        if (error.errno === 8025 || error.code === 'ER_NET_PACKET_TOO_LARGE') { // TiDB mặc định chỉ nhận mỗi dòng 6 MB
+            return res.status(413).json({ success: false, message: 'Tệp lớn hơn mức máy chủ lưu được. Vui lòng chọn tệp khoảng 5 MB trở xuống.' });
+        }
         return res.status(500).json({ success: false, message: 'Không thể lưu tệp vào database' });
     }
 }
