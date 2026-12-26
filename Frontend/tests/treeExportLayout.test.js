@@ -62,10 +62,35 @@ test("paper pages have the real size and the tree stays centred inside the margi
   });
 });
 
-test("a tiny tree is not blown up on A2 and a long clan name shrinks to the page", () => {
-  const plan = planExportPage({ content: { width: 240, height: 100 }, paper: PAPER.A2, header: { width: 5000, height: 94 } });
-  assert.equal(plan.tree.scale, 2);
+test("a tiny tree grows with the paper up to a limit and a long clan name shrinks to the page", () => {
+  const tiny = { content: { width: 240, height: 100 }, header: { width: 5000, height: 94 } };
+  const scales = [PAPER.A4, PAPER.A3, PAPER.A2].map((paper) => planExportPage({ ...tiny, paper }).tree.scale);
+  assert.ok(scales[0] < scales[1] && scales[1] < scales[2]);
+  assert.ok(scales[2] <= 4.41);
+  assert.equal(planExportPage({ ...tiny, paper: PAPER.A2, fill: false }).tree.scale, 1);
+  const plan = planExportPage({ ...tiny, paper: PAPER.A2 });
   assert.ok(5000 * plan.header.scale <= plan.page.width);
+});
+
+test("auto orientation follows the tree and spare height is shared around the title", () => {
+  const wide = planExportPage({ content: { width: 3000, height: 800 }, paper: PAPER.A3, orientation: ORIENTATION.AUTO, header, footer });
+  const tall = planExportPage({ content: { width: 800, height: 3000 }, paper: PAPER.A3, orientation: ORIENTATION.AUTO, header, footer });
+  assert.deepEqual([wide.orientation, tall.orientation], [ORIENTATION.LANDSCAPE, ORIENTATION.PORTRAIT]);
+  const portrait = planExportPage({ content: { width: 1500, height: 500 }, paper: PAPER.A3, orientation: ORIENTATION.PORTRAIT, header, footer });
+  const aboveTitle = portrait.header.y - portrait.margin;
+  const underTree = portrait.footer.y - portrait.tree.y - 500 * portrait.tree.scale;
+  const between = portrait.tree.y - portrait.header.y - header.height * portrait.header.scale;
+  assert.ok(between < aboveTitle && between < underTree && Math.abs(aboveTitle - underTree) < portrait.page.height * 0.1);
+});
+
+test("generations spread out to fill a portrait page", () => {
+  const auto = layoutTree(tree.people, tree.families, tree.childRows);
+  const scene = buildExportScene({ ...tree, people: auto.people, scope: EXPORT_SCOPE.ALL });
+  const compose = (fillPage) => composeExportPage({ scene, options: { ...DEFAULT_TREE_EXPORT_OPTIONS, paper: PAPER.A3, orientation: ORIENTATION.PORTRAIT, fillPage }, clanName: "Họ Mẫu", t, measure });
+  const [filled, plain] = [compose(true), compose(false)];
+  assert.ok(filled.bounds.height > plain.bounds.height);
+  assert.deepEqual(filled.nodes.map((node) => node.height), plain.nodes.map((node) => node.height));
+  assert.ok(filled.plan.tree.y + filled.bounds.height * filled.plan.tree.scale <= filled.plan.footer.y);
 });
 
 test("fit page wraps the tree at 1:1 and widens for a long title", () => {

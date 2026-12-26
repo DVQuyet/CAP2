@@ -77,8 +77,8 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
   );
 }
 
-function EditorPersonInspector({ editor, scene, person, creation }) {
-  const { clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
+function EditorPersonInspector({ editor, scene, person, creation, exporting }) {
+  const { t, clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
   const { treeRealtime } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
   const { openCreateDialog } = creation;
@@ -94,7 +94,15 @@ function EditorPersonInspector({ editor, scene, person, creation }) {
       canDelete={canEditAll && selectedCanEdit}
       notice={selectedNotice}
       facts={selectedPerson ? (
-        <PersonFacts person={selectedPerson} people={people} families={canonicalTree.families} childRows={canonicalTree.childRows} kinship={kinship} />
+        <>
+          <PersonFacts person={selectedPerson} people={people} families={canonicalTree.families} childRows={canonicalTree.childRows} kinship={kinship} />
+          <div className="fte-inspectorActions">
+            <button type="button" onClick={() => exporting.openBranchExport(selectedPerson.id)}>
+              <span className="material-symbols-outlined" aria-hidden="true">download</span>
+              {t("tree.export.branchAction")}
+            </button>
+          </div>
+        </>
       ) : null}
       onClose={() => {
         if (selectedPerson && selectedCanEdit) treeRealtime.stopEditing(selectedPerson.id);
@@ -211,8 +219,6 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
   const { genealogyAiOpen } = ai;
   return (
     <>
-      {exporting.exportDialogOpen && <TreeExportDialog exporting={exporting} treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} />}
-
       {coupleActionPerson ? (
         <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} />
       ) : null}
@@ -222,7 +228,9 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
       ) : null}
 
       {genealogyAiOpen && <GenealogyAiDialog ai={ai} t={t} VoiceRecorder={VoiceRecorder} />}
-      <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} />
+      <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} exporting={exporting} />
+      {/* Sau bảng thông tin người để nằm trên bảng đó: xuất xong quay lại bảng, chữ đang sửa dở vẫn còn. */}
+      {exporting.exportDialogOpen && <TreeExportDialog exporting={exporting} treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} />}
       <RelationDialogs editor={editor} dialogs={dialogs} creation={creation} relations={relations} />
       <ReviewDialogs editor={editor} audit={audit} dialogs={dialogs} navigation={navigation} />
       <MissingInfoDialog missing={missing} />

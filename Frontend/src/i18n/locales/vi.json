@@ -2969,7 +2969,7 @@
       "background": "Có màu nền",
       "includeTitle": "Tiêu đề và ngày xuất",
       "appearance": "Giao diện cây",
-      "title": "Xuất ảnh cây gia phả",
+      "title": "Xuất cây gia phả",
       "format": "Định dạng",
       "quality": "Độ nét",
       "pngHint": "PNG mở được ở mọi máy. Cây quá lớn thì tự giảm độ nét.",
@@ -2992,6 +2992,7 @@
       },
       "orientation": "Chiều giấy",
       "orientations": {
+        "auto": "Tự chọn",
         "wide": "Ngang",
         "tall": "Dọc"
       },
@@ -3015,9 +3016,10 @@
         "paperTiny": "Tên người in ra khoảng {{value}}pt, quá nhỏ để đọc.",
         "pixelSmall": "Tên người cao khoảng {{value}}px, hơi mờ khi xem.",
         "pixelTiny": "Tên người cao khoảng {{value}}px, không đọc được.",
-        "useBranch": "Khổ A2 cũng không đủ: hãy xuất theo nhánh.",
+        "useBranch": "Khổ A2 cũng không đủ: hãy ghép nhiều tờ hoặc xuất theo nhánh.",
         "useSharper": "Hãy xuất theo nhánh hoặc chọn SVG.",
-        "usePaper": "Dùng {{paper}}"
+        "usePaper": "Dùng {{paper}}",
+        "usePoster": "Ghép nhiều tờ {{paper}}"
       },
       "caption": {
         "eyebrow": "Gia phả",
@@ -3040,14 +3042,50 @@
       },
       "errors": {
         "tooLarge": "Máy không đủ bộ nhớ để tạo ảnh cỡ này. Hãy chọn độ nét thấp hơn, xuất theo nhánh hoặc chọn SVG.",
-        "render": "Không dựng được ảnh. Hãy thử lại, hoặc bỏ ảnh đại diện rồi xuất."
+        "render": "Không dựng được ảnh. Hãy thử lại, hoặc bỏ ảnh đại diện rồi xuất.",
+        "tooManySheets": "Bản ghép này cần quá nhiều tờ. Hãy chọn khổ giấy lớn hơn hoặc xuất theo nhánh."
       },
       "steps": {
         "fonts": "Đang tải font...",
         "render": "Đang dựng ảnh...",
         "photos": "Đang tải ảnh đại diện...",
         "encode": "Đang mã hoá...",
-        "raster": "Đang vẽ ảnh..."
+        "raster": "Đang vẽ ảnh...",
+        "sheet": "Đang vẽ tờ {{number}}/{{total}}..."
+      },
+      "pdfHint": "PDF in ra đúng khổ giấy. Chữ nằm trong ảnh nên không chọn hay tìm được.",
+      "pdfFitHint": "Chọn khổ giấy ở trên để PDF in ra đúng cỡ.",
+      "zipHint": "Mỗi tờ một ảnh PNG, gói chung trong một tệp ZIP.",
+      "pdfDone": "Đã xuất PDF.",
+      "posterDone": "Đã xuất {{count}} tờ và một tờ hướng dẫn ghép. Khi in chọn cỡ thật 100%.",
+      "fillPage": "Phóng cây cho đầy trang",
+      "cancelled": "Đã hủy xuất.",
+      "cancelExport": "Hủy xuất",
+      "sheets": "Số tờ",
+      "sheetModes": {
+        "one": "Một tờ",
+        "many": "Ghép nhiều tờ"
+      },
+      "namePt": "Tên người in nhỏ nhất",
+      "branchAction": "Xuất nhánh này",
+      "poster": {
+        "summary": "{{count}} tờ {{paper}} và một tờ hướng dẫn ghép",
+        "size": "Ghép xong rộng {{width}} cm, cao {{height}} cm. Tên người khoảng {{value}}pt.",
+        "crossed": "{{count}} thẻ nằm ngay đường ghép, dán lại sẽ liền.",
+        "tooMany": "Cần tới {{count}} tờ, quá nhiều để ghép. Hãy chọn khổ giấy lớn hơn hoặc xuất theo nhánh.",
+        "map": "Sơ đồ ghép {{count}} tờ",
+        "position": "Hàng {{row}}, cột {{column}}",
+        "sheetOf": "Tờ {{number}}/{{total}}",
+        "glueSheet": "Dán tờ {{number}} lên đây",
+        "glueRow": "Dán hàng {{row}} lên đây",
+        "guideTitle": "Cách ghép",
+        "steps": {
+          "print": "In trên giấy {{paper}}, cỡ thật 100% (không chọn \"vừa trang\"), mỗi tờ một mặt.",
+          "trim": "Tờ nào có đường gạch nối sát lề trái hoặc lề trên thì cắt bỏ phần lề ngoài đường đó.",
+          "glue": "Bôi keo vào mép dán ở cạnh phải, đặt tờ kế tiếp lên sao cho mép vừa cắt trùng đường gạch nối của mép dán và các đường của cây liền nhau.",
+          "rows": "Dán xong từng hàng, rồi dán hàng dưới lên mép dán ở cạnh dưới của hàng trên.",
+          "result": "Ghép đủ {{count}} tờ được tấm rộng {{width}} cm, cao {{height}} cm."
+        }
       }
     },
     "couple": {

@@ -2969,7 +2969,7 @@
       "background": "Include background",
       "includeTitle": "Title and export date",
       "appearance": "Tree appearance",
-      "title": "Export family tree image",
+      "title": "Export family tree",
       "format": "Format",
       "quality": "Sharpness",
       "pngHint": "PNG opens on any device. Very large trees are scaled down automatically.",
@@ -2992,6 +2992,7 @@
       },
       "orientation": "Orientation",
       "orientations": {
+        "auto": "Auto",
         "wide": "Landscape",
         "tall": "Portrait"
       },
@@ -3015,9 +3016,10 @@
         "paperTiny": "Names print at about {{value}}pt, too small to read.",
         "pixelSmall": "Names are about {{value}}px tall and look slightly blurry.",
         "pixelTiny": "Names are about {{value}}px tall and cannot be read.",
-        "useBranch": "Even A2 is too small: export a branch instead.",
+        "useBranch": "Even A2 is too small: join several sheets or export a branch.",
         "useSharper": "Export a branch or choose SVG.",
-        "usePaper": "Use {{paper}}"
+        "usePaper": "Use {{paper}}",
+        "usePoster": "Join several {{paper}} sheets"
       },
       "caption": {
         "eyebrow": "Family tree",
@@ -3040,14 +3042,50 @@
       },
       "errors": {
         "tooLarge": "This device does not have enough memory for an image this large. Choose a lower sharpness, export a branch, or choose SVG.",
-        "render": "The image could not be drawn. Try again, or export without profile photos."
+        "render": "The image could not be drawn. Try again, or export without profile photos.",
+        "tooManySheets": "This needs too many sheets. Choose larger paper or export a branch."
       },
       "steps": {
         "fonts": "Loading fonts...",
         "render": "Rendering...",
         "photos": "Loading profile photos...",
         "encode": "Encoding...",
-        "raster": "Drawing the image..."
+        "raster": "Drawing the image...",
+        "sheet": "Drawing sheet {{number}}/{{total}}..."
+      },
+      "pdfHint": "PDF prints at the exact paper size. Text is part of the picture, so it cannot be selected or searched.",
+      "pdfFitHint": "Choose a paper size above so the PDF prints at the right size.",
+      "zipHint": "One PNG per sheet, packed in a single ZIP file.",
+      "pdfDone": "PDF exported.",
+      "posterDone": "Exported {{count}} sheet(s) and an assembly guide. Print at 100% actual size.",
+      "fillPage": "Enlarge the tree to fill the page",
+      "cancelled": "Export cancelled.",
+      "cancelExport": "Cancel export",
+      "sheets": "Sheets",
+      "sheetModes": {
+        "one": "One sheet",
+        "many": "Several sheets"
+      },
+      "namePt": "Smallest printed name",
+      "branchAction": "Export this branch",
+      "poster": {
+        "summary": "{{count}} {{paper}} sheet(s) and an assembly guide",
+        "size": "Assembled size {{width}} × {{height}} cm. Names print at about {{value}}pt.",
+        "crossed": "{{count}} card(s) sit on a seam and line up again once glued.",
+        "tooMany": "This needs {{count}} sheets, too many to assemble. Choose larger paper or export a branch.",
+        "map": "Assembly map of {{count}} sheet(s)",
+        "position": "Row {{row}}, column {{column}}",
+        "sheetOf": "Sheet {{number}}/{{total}}",
+        "glueSheet": "Glue sheet {{number}} here",
+        "glueRow": "Glue row {{row}} here",
+        "guideTitle": "How to assemble",
+        "steps": {
+          "print": "Print on {{paper}} paper at 100% actual size (not \"fit to page\"), single-sided.",
+          "trim": "Where a sheet has a dashed line along its left or top margin, cut off the margin outside that line.",
+          "glue": "Put glue on the flap on the right edge, then lay the next sheet so its cut edge meets the dashed line of the flap and the tree lines join up.",
+          "rows": "Finish each row first, then glue the row below onto the flap at the bottom of the row above.",
+          "result": "All {{count}} sheets make a poster {{width}} cm wide and {{height}} cm tall."
+        }
       }
     },
     "couple": {

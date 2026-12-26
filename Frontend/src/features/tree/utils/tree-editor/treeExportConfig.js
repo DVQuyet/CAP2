@@ -81,7 +81,12 @@ export const DEFAULT_TREE_EXPORT_OPTIONS = {
   scope: "view",
   personId: null,
   paper: "fit",
-  orientation: "wide",
+  orientation: "auto",
+  // Phóng cây và giãn các đời cho đầy tờ giấy.
+  fillPage: true,
+  // "one": cả cây trên một tờ; "many": chia ra nhiều tờ để ghép, tên người không nhỏ hơn namePt.
+  sheets: "one",
+  namePt: 6,
   includeBackground: true,
   includeTitle: true,
   includeFooter: true,

@@ -66,7 +66,14 @@ async function buildFontCss() {
 
 // Nhúng font (Vietnamese/Latin) dưới dạng data URL để SVG hiển thị đúng dấu khi mở riêng hoặc rasterize.
 export function loadEmbeddedFontCss() {
-  if (!fontCssPromise) fontCssPromise = buildFontCss().catch(() => "");
+  if (!fontCssPromise) {
+    const attempt = buildFontCss().catch(() => "");
+    fontCssPromise = attempt;
+    // Không tải được font nào (mất mạng tạm thời) thì lần xuất sau thử lại, không giữ kết quả rỗng tới khi tải lại trang.
+    attempt.then((css) => {
+      if (!css && fontCssPromise === attempt) fontCssPromise = null;
+    });
+  }
   return fontCssPromise;
 }
 
