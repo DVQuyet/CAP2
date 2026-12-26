@@ -32,6 +32,12 @@ export default function useCalendarEventForm({ t, canCreateGlobal, selectedDate,
     resetEventForm();
   };
 
+  // Lịch vừa bị xóa: đóng form nếu đang sửa đúng lịch đó (xét lúc xóa xong, không phải lúc bấm).
+  const closeFormOf = (eventId) => {
+    setOpening((current) => (current?.eventId === eventId ? null : current));
+    setEditingEvent((current) => (current?.id === eventId ? null : current));
+  };
+
   const openCreateForm = (template = null) => {
     setEditingEvent(null);
     setEventForm({
@@ -51,7 +57,7 @@ export default function useCalendarEventForm({ t, canCreateGlobal, selectedDate,
     setEditingEvent(event);
     setSelectedDate((current) => fromDateKey(event.date || event.event_date) || current);
     setEventForm(eventToForm(event, canCreateGlobal));
-    setOpening({});
+    setOpening({ eventId: event.id });
   };
 
   const report = (text, tone) => {
@@ -84,6 +90,6 @@ export default function useCalendarEventForm({ t, canCreateGlobal, selectedDate,
   };
 
   return {
-    showEventForm, editingEvent, eventForm, setEventForm, resetEventForm, openCreateForm, openEditForm, closeEventForm, saveEvent, saving,
+    showEventForm, editingEvent, eventForm, setEventForm, closeFormOf, openCreateForm, openEditForm, closeEventForm, saveEvent, saving,
   };
 }
