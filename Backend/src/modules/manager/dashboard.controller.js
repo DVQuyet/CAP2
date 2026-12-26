@@ -26,6 +26,7 @@ const {
 } = require('../genealogy/treeQueries');
 const { updateClanDetails } = require('../clan/clan.repository');
 const { applyFamilyVisibility } = require('../genealogy/treeVisibility');
+const { getTreeRevision } = require('../genealogy/treeRevision');
 const { isManager } = require('../../config/permissions');
 
 const getClanInfo = async(req, res) => {
@@ -147,7 +148,6 @@ const getFamilyTree = async(req, res) => {
               ${ACTIVE_TREE_MEMBER_WHERE_SQL}
             ORDER BY p.generation, p.display_order, p.surname, p.middle_name, p.first_name, p.id
             `, [clanId]
-
         );
 
         const [familyRows] = await db.query(
@@ -188,6 +188,7 @@ const getFamilyTree = async(req, res) => {
             })),
             children: visibleTree.childRows,
             layoutSettings,
+            revision: getTreeRevision(clanId),
         });
     } catch (error) {
         console.error('getFamilyTree error:', error);
