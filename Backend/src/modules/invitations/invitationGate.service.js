@@ -49,7 +49,8 @@ async function checkAccountAndCapacity(connection, invitation, account) {
 }
 
 async function checkPersonClan(connection, invitation, account) {
-  const [people] = await connection.query("SELECT clan_id FROM people WHERE id = ? LIMIT 1", [account.person_id]);
+  // Giữ hồ sơ đúng họ từ lúc đối chiếu đến khi ghi xong kích hoạt, kể cả khi đang chuyển họ.
+  const [people] = await connection.query("SELECT clan_id FROM people WHERE id = ? LIMIT 1 FOR UPDATE", [account.person_id]);
   const clanId = people[0]?.clan_id;
   // Quyền xem/sửa đi theo dòng họ của hồ sơ, không theo lời mời: họ khác mời thì không được mở khóa tài khoản
   // đang chờ duyệt hoặc đã bị từ chối ở họ này.

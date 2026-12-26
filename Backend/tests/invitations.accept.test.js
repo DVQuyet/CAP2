@@ -8,13 +8,16 @@ const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
 
 const EMAIL = 'an@example.org';
 
-function fixture({ account, personClan = null, usage = {} } = {}) {
+function fixture({ account, personClan = null, movingTo = personClan, usage = {} } = {}) {
     const row = account && { id: 82, email: EMAIL, role_id: 3, status: 'pending', person_id: 11, profile_completed: 1, ...account };
     return createMockDb((sql) => {
         if (/FROM invitations/.test(sql)) {
             return [[{ id: 12, email: EMAIL, clan_id: 3, role: 'member', generation: 4, status: 'pending', expires_at: new Date(Date.now() + 3600e3) }]];
         }
-        if (/^SELECT clan_id FROM people/.test(sql)) return [[{ clan_id: personClan }]];
+        if (/^SELECT clan_id FROM people/.test(sql)) {
+            // READ COMMITTED: đọc thường thấy họ cũ, đọc có khóa chờ giao dịch chuyển họ hoàn tất.
+            return [[{ clan_id: /FOR UPDATE/.test(sql) ? movingTo : personClan }]];
+        }
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 3 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', plan_name: 'Thử', person_limit: 20, account_limit: 10 }]];
         if (/AS current_people/.test(sql)) return [[{ current_people: usage.people || 0 }]];
@@ -57,6 +60,23 @@ test('lời mời của đúng dòng họ vẫn kích hoạt được tài kho�
     fixture({ account: {}, personClan: 3 });
     assert.ok((await social()).token);
 });
+
+for (const method of ['password', 'google']) {
+    test(`chuyển họ đang ghi khi nhận lời mời qua ${method}: chờ hồ sơ và đối chiếu họ mới`, async () => {
+        const mock = fixture({ account: {}, personClan: 3, movingTo: 7 });
+        if (method === 'password') {
+            const res = await accept();
+            assert.equal(res.statusCode, 409);
+            assert.equal(res.body.code, 'ACCOUNT_IN_OTHER_CLAN');
+        } else {
+            const result = await social();
+            assert.equal(result.accountPending, true);
+            assert.equal(result.token, undefined);
+            assert.equal(result.treeClanId, undefined);
+        }
+        assert.equal(mock.find(/^(UPDATE accounts|INSERT INTO (account_clans|user_auth_providers)|UPDATE invitations SET status = 'accepted')/).length, 0);
+    });
+}
 
 const me = require('../src/modules/me/me.controller');
 
