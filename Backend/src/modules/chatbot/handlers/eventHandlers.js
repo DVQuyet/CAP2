@@ -5,19 +5,17 @@ const { queryOptional } = require('../chatbotUtils');
 const { needsCurrentPersonAnswer } = require('../dataIntentHandlers');
 const { computeClanFounders } = require('./generationHandlers');
 const relationshipEngine = require('../relationshipEngine');
+const { savedEventsByTitle } = require('../visibleCalendarEvents');
 const { daysBetween } = require('../../../shared/utils/isoCalendar');
 const { vietnamToday } = require('../../../shared/utils/vietnamDate');
 
-async function findEventsByKeyword({ clanId, accountId, keyword }) {
+async function findEventsByKeyword({ clanId, accountId, user, keyword }) {
     const like = `%${keyword}%`;
     const clanEvents = await queryOptional(
         `SELECT id, title, event_date, start_date, end_date FROM events WHERE clan_id = ? AND title LIKE ? ORDER BY COALESCE(start_date, event_date) ASC LIMIT 20`,
         [clanId, like]
     );
-    const calendarEvents = accountId ? await queryOptional(
-        `SELECT id, title, event_date, event_time FROM calendar_events WHERE clan_id = ? AND title LIKE ? AND (visibility = 'global' OR creator_account_id = ?) ORDER BY event_date ASC LIMIT 20`,
-        [clanId, like, accountId]
-    ) : [];
+    const calendarEvents = await savedEventsByTitle({ clanId, user, accountId, keyword });
     const iso = (value) => {
         const parts = dateParts(value);
         return parts ? `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}` : null;
@@ -44,10 +42,10 @@ function describeEventMatch(events, keyword, now = new Date()) {
     return null;
 }
 
-async function handlePersonAnniversary({ res, clanId, currentMemberId, accountId, parsed }) {
+async function handlePersonAnniversary({ res, clanId, currentMemberId, accountId, user, parsed }) {
     const entities = parsed.entities || {};
     if (entities.preferEvent) {
-        const events = await findEventsByKeyword({ clanId, accountId, keyword: entities.preferEvent });
+        const events = await findEventsByKeyword({ clanId, accountId, user, keyword: entities.preferEvent });
         const text = describeEventMatch(events, entities.preferEvent);
         if (text) return { success: true, intent: parsed.intent, answer: text, confidence: 0.82 };
     }
@@ -76,9 +74,9 @@ async function handlePersonAnniversary({ res, clanId, currentMemberId, accountId
     };
 }
 
-async function handleEventLookup({ clanId, accountId, parsed }) {
+async function handleEventLookup({ clanId, accountId, user, parsed }) {
     const keyword = String(parsed.entities?.keyword || '').trim();
-    const events = keyword ? await findEventsByKeyword({ clanId, accountId, keyword }) : [];
+    const events = keyword ? await findEventsByKeyword({ clanId, accountId, user, keyword }) : [];
     return {
         success: true,
         intent: parsed.intent,

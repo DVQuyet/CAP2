@@ -1,4 +1,4 @@
-const { isoFromParts } = require('../../shared/utils/isoCalendar');
+const { sameDayInYear } = require('../calendar/calendarRecurrence');
 // Sinh nhật còn bao lâu, đã mất bao lâu, nghề nghiệp, anh chị em khác mẹ/khác cha (intents/personExtra.js).
 // Chỉ đọc dữ liệu gia phả của đúng dòng họ; đồ thị đã lọc theo quyền người xem.
 const relationshipEngine = require('./relationshipEngine');
@@ -11,12 +11,12 @@ const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const nameOf = (person) => relationshipEngine.personName(person);
 const pad = (value) => String(value).padStart(2, '0');
-// Hàm thuần: số ngày đến sinh nhật dương lịch tới (người sinh 29/2 tính sang 1/3 ở năm không nhuận).
+// Hàm thuần: số ngày đến sinh nhật dương lịch tới (sinh 29/02 thì năm không nhuận tính 28/02, cùng cách với lịch).
 function describeBirthday(person, now = new Date()) {
     if (Number(person.is_living) === 0) return `${nameOf(person)} đã mất; gia phả tính ngày giỗ thay cho sinh nhật.`;
     const parts = !person.birth_date_precision || person.birth_date_precision === 'exact' ? dateParts(person.birth_date) : null;
     if (!parts) return `Gia phả chưa ghi ngày sinh đầy đủ của ${nameOf(person)}.`;
-    const iso = (year) => isoFromParts(year, parts.month, parts.day);
+    const iso = (year) => sameDayInYear(isoDate(person.birth_date), year);
     const year = vietnamParts(now).year;
     const next = daysUntil(iso(year), now) >= 0 ? iso(year) : iso(year + 1);
     const days = daysUntil(next, now);

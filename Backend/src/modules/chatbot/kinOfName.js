@@ -4,14 +4,15 @@ const relationshipEngine = require('./relationshipEngine');
 const memberSearch = require('./memberSearchService');
 const { splitKinshipTerms } = require('./kinshipTermService');
 const { makeNameAlternatives } = require('./intents/shared');
+const { splitShort } = require('./intents/kinOfNameText');
 
 // Tách ở chữ "của" cuối cùng: "con trai của vợ của chú Nam" -> cách gọi "con trai của vợ", người "chú Nam".
 const OF_NAME = /^(?<relation>.+) (?:của|cua) (?<owner>.+)$/iu;
-
 async function resolveKinOfName({ clanId, name, forced }) {
-    const found = OF_NAME.exec(String(name || '').trim());
+    const text = String(name || '').trim();
+    const found = OF_NAME.exec(text)?.groups || splitShort(text);
     if (!found) return null;
-    const { relation, owner } = found.groups;
+    const { relation, owner } = found;
     const { terms, rest } = splitKinshipTerms(relation);
     if (!terms.length || rest.some((word) => !/^(?:của|cua)$/iu.test(word)) || terms.some((term) => term.keys.length !== 1)) return null;
     const names = makeNameAlternatives(owner);

@@ -52,6 +52,51 @@ function longevity(people, thisYear) {
     return { answer: `${parts.join(' ')} (Tính theo năm, chỉ gồm người có đủ dữ liệu.)`, people: [dead, alive].filter(Boolean).map((item) => item.person) };
 }
 
+// Các con ghi trong gia phả của từng người: ruột và nuôi, không tính con riêng của vợ/chồng.
+function childrenByParent(graph) {
+    const found = new Map();
+    for (const [familyId, rows] of graph.childrenByFamily) {
+        const family = graph.families.get(Number(familyId));
+        const children = rows.filter((row) => row.child_type !== 'step' && graph.people.has(Number(row.person_id)));
+        for (const id of [family?.father_id, family?.mother_id].map(Number).filter((id) => graph.people.has(id))) {
+            found.set(id, [...(found.get(id) || []), ...children]);
+        }
+    }
+    return found;
+}
+
+// Con có thể đang ẩn với thành viên thường: nói rõ phạm vi, không khẳng định là gia phả chưa ghi.
+const visibleNote = (graph) => (graph.tier === 'public' ? ' Chỉ tính phần cây bạn được xem.' : '');
+
+// Người từ 18 tuổi, còn sống, chưa ghi con. gender: hỏi riêng con trai (1) hoặc con gái (2), kể trước người đã có con khác giới.
+function childless(graph, gender, thisYear) {
+    const children = childrenByParent(graph);
+    const adults = [...graph.people.values()].filter((person) => Number(person.is_living) === 1
+        && birthYearOf(person) && thisYear - birthYearOf(person) >= ADULT_AGE);
+    const none = adults.filter((person) => !(children.get(Number(person.id)) || []).length);
+    const scope = `từ ${ADULT_AGE} tuổi còn sống`;
+    const note = visibleNote(graph);
+    if (!gender) {
+        if (!none.length) return { answer: `Mọi người ${scope} đều đã được ghi con trong gia phả.${note}`, people: [] };
+        return { answer: `Gia phả chưa ghi con của ${none.length} người ${scope}: ${listText(none)}.${note}`, people: none };
+    }
+    const [what, other] = gender === 1 ? ['con trai', 'con gái'] : ['con gái', 'con trai'];
+    const matched = adults.filter((person) => {
+        const own = children.get(Number(person.id)) || [];
+        return own.length && !own.some((row) => Number(graph.people.get(Number(row.person_id)).gender) === gender);
+    });
+    const rest = none.length ? ` Ngoài ra ${none.length} người ${scope} chưa ghi con nào.` : '';
+    if (!matched.length) return { answer: `Trong những người ${scope}, ai đã ghi con cũng đều có ${what}.${rest}${note}`, people: [] };
+    return { answer: `Có ${matched.length} người ${scope} đã ghi ${other} mà chưa ghi ${what}: ${listText(matched)}.${rest}${note}`, people: matched };
+}
+
+function adoptiveParents(graph) {
+    const matched = [...childrenByParent(graph)].filter(([, rows]) => rows.some((row) => row.child_type === 'adopted')).map(([id]) => graph.people.get(id));
+    const note = visibleNote(graph);
+    if (!matched.length) return { answer: `Gia phả chưa ghi ai có con nuôi.${note}`, people: [] };
+    return { answer: `Gia phả ghi ${matched.length} người có con nuôi: ${listText(matched)}.${note}`, people: matched };
+}
+
 // Người từ 18 tuổi (theo năm sinh), còn sống, gia phả chưa ghi vợ/chồng.
 function unmarried(graph, gender, thisYear) {
     const married = new Set();
@@ -74,6 +119,8 @@ function describeMemberList(graph, entities, thisYear) {
     if (entities.kind === 'hometown') return describeByPlace(people, entities.place);
     if (entities.kind === 'adopted') return adoptedOf(graph);
     if (entities.kind === 'longevity') return longevity(people, thisYear);
+    if (entities.kind === 'childless') return childless(graph, entities.gender, thisYear);
+    if (entities.kind === 'adoptive_parents') return adoptiveParents(graph);
     return unmarried(graph, entities.gender, thisYear);
 }
 

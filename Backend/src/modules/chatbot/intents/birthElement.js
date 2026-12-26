@@ -16,6 +16,10 @@ const NAME_TAIL = words(`,?${IS} ${SIGN},?(?: và)?${IS}$`); // "Trần Thị Ma
 const BIRTH_TAIL = words(',? sinh (?:vào )?(?:năm )?\\d{4}$');
 const YEAR = words(`^(?:(?:người|con|bé|em bé|trẻ|ai) )?(?:sinh )?(?:vào )?(?:năm )?(?<year>\\d{4})(?: âm lịch)?${IS}`
     + ` (?:${ELEMENT}(?:,?(?: và)? ${SIGN})?|(?:${SIGN}|con gì)(?:,?(?: và)?${IS} ${ELEMENT})?)${END}`);
+// "Năm nay là năm con gì?", "Tết năm sau là năm gì?": can chi của năm âm lịch, không phải của một người.
+const THIS_YEAR = words(`^(?:tết )?năm (?<which>nay|này|sau|tới|ngoái|trước)(?: âm lịch)?${IS} (?:${SIGN}|con giáp (?:gì|nào)|con gì|${ELEMENT})(?:,?(?: và)?${IS} (?:${ELEMENT}|${SIGN}))?${END}`);
+const NEXT = words('^(?:sau|tới)$');
+const LAST = words('^(?:ngoái|trước)$');
 const NOT_PERSON = words('^(?:.*\\b)?(?:ai|người nào|năm (?:nay|sau|ngoái|tới)|giỗ|lễ|tết)(?:\\b.*)?$');
 
 // "Xem ngày cưới của bố mẹ tôi" là xem ngày đã ghi, không phải chọn ngày: để intents/marriageDate.js nhận.
@@ -33,9 +37,16 @@ const intent = (entities, confidence = 0.86) => ({ intent: 'birth_element', conf
 // "mang" gõ không dấu trong câu có dấu không phải "mạng": "Giỗ ông Nam mang gì?".
 const isPlainMang = (found) => /^mang$/i.test(found.groups.element || '');
 
+// "Bia mộ khắc tuổi của ông nội": "khắc" là khắc chữ, không phải xung khắc.
+const CARVED = words('\\b(?:bia|mộ|bia mộ|bia đá)(?: .+)? (?:khắc|có khắc|ghi) ');
+
 function parseBirthElement(message) {
     const text = stripQuestionNoise(message);
-    if (FORTUNE.some((form) => form.test(text))) return intent({ kind: 'fortune' });
+    const current = THIS_YEAR.match(text);
+    if (current && !isPlainMang(current)) {
+        return intent({ kind: 'current_year', offset: NEXT.test(current.groups.which) ? 1 : LAST.test(current.groups.which) ? -1 : 0 });
+    }
+    if (!CARVED.test(text) && FORTUNE.some((form) => form.test(text))) return intent({ kind: 'fortune' });
     const byYear = YEAR.match(text);
     if (byYear && !isPlainMang(byYear)) return intent({ kind: 'year', year: Number(byYear.groups.year) });
     const found = ASKS.map((form) => form.match(text)).find(Boolean);

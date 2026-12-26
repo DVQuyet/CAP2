@@ -3,8 +3,8 @@
     "files": {
         "scripts/chatbot-e2e-check.js": 680,
         "src/modules/auth/auth.controller.js": 425,
-        "src/modules/chatbot/dataIntentHandlers.js": 594,
-        "src/modules/chatbot/relationshipEngine.js": 765,
+        "src/modules/chatbot/dataIntentHandlers.js": 585,
+        "src/modules/chatbot/relationshipEngine.js": 749,
         "src/modules/genealogy/core/kinshipGraph.js": 434,
         "src/modules/genealogy/core/kinshipNaming.js": 451,
         "src/modules/genealogy/core/relationRules.js": 594,

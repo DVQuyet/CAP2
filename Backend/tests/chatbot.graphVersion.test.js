@@ -5,14 +5,15 @@ const db = require('../src/config/db');
 const graphVersion = require('../src/modules/chatbot/graphVersion');
 const engine = require('../src/modules/chatbot/relationshipEngine');
 
-test('computeGraphVersion trả số từ câu dấu vân tay, đủ 6 tham số clan (gồm chính sách dòng họ)', async () => {
+test('computeGraphVersion trả số từ câu dấu vân tay, đủ 7 tham số clan (gồm trạng thái tài khoản, chính sách dòng họ)', async () => {
     let seen;
     const version = await graphVersion.computeGraphVersion(7, async (sql, params) => {
         seen = { sql, params };
         return [[{ graph_version: 12345 }]];
     });
     assert.strictEqual(version, 12345);
-    assert.deepStrictEqual(seen.params, [7, 7, 7, 7, 7, 7]);
+    assert.deepStrictEqual(seen.params, [7, 7, 7, 7, 7, 7, 7]);
+    assert.match(seen.sql, /ac\.status/);
     assert.match(seen.sql, /cl\.genealogy_policy/);
     assert.ok(!graphVersion.FINGERPRINT_SQL_BASE.includes('genealogy_policy'), 'bản gốc (DB cũ) không đọc genealogy_policy');
     assert.match(seen.sql, /FROM people p/);
@@ -31,7 +32,7 @@ test('dấu vân tay gồm mọi cột người mà loadClanGraph đọc, kể c
     const fs = require('fs');
     const path = require('path');
     const { HISTORY_COLUMNS } = require('../src/modules/chatbot/peopleHistoryQuery');
-    const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'modules', 'chatbot', 'relationshipEngine.js'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'modules', 'chatbot', 'clanGraphRows.js'), 'utf8');
     const select = /const peopleSql = \(historicalFields\) => `\s*SELECT ([\s\S]*?)\$\{historicalFields\}/.exec(source);
     assert.ok(select, 'không tìm thấy câu SELECT người của loadClanGraph');
     const graphColumns = select[1].split(',').map((s) => s.trim().replace(/^p\./, '')).filter((c) => c && c !== 'clan_id');

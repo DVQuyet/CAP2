@@ -12,7 +12,7 @@ const GRANDCHILD = words('^(?<who>.+?) là cháu (?:gì|nội hay (?:cháu )?ngo
 const I_CALL = words(`^{self}(?: thì| phải)? (?:gọi|kêu) (?<target>.+?) ${ASK_TAIL}$`);
 // "Vợ của Khôi tôi gọi là gì?": người được gọi đứng trước. Cách gọi đứng ngay trước "tôi" ("… bố tôi gọi là gì")
 // thì "tôi" thuộc cụm đó, không phải người gọi.
-const TARGET_I_CALL = words('^(?<target>.+? của .+?)(?: thì)? {self}(?: phải| nên| sẽ| cần)? (?:gọi|kêu) (?:là gì|bằng gì|là chi|bằng chi)$');
+const TARGET_I_CALL = words('^(?<target>.+?)(?: thì)? {self}(?: phải| nên| sẽ| cần)? (?:gọi|kêu) (?:là gì|bằng gì|là chi|bằng chi)$');
 const endsWithKinTerm = (text) => {
     const last = splitKinshipTerms(text.split(/ (?:của|cua) /iu).pop());
     return last.terms.length > 0 && !last.rest.length;

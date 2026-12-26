@@ -7,6 +7,7 @@ const { getTableColumns } = require('./chatbotHistoryStore');
 const { sanitizeMessage } = require('./chatbotSecurity');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { updateConversationMemory } = require('./conversationMemoryService');
+const { hideRestrictedRows } = require('./hiddenRelations');
 const { runWithKinOrder } = require('./kinshipBirthOrder');
 const memberSearch = require('./memberSearchService');
 const relationshipEngine = require('./relationshipEngine');
@@ -67,10 +68,12 @@ async function loadChatbotContext({ clanId, currentMemberId, conversationId, mes
         const { where, params } = chatbotHistoryScope(columns, {
             conversationId, clanId, currentMemberId, accountId: toPositiveId(user?.id || user?.account_id),
         });
-        history = await filterHistoryRows(user, clanId, (await queryOptional(
-            `SELECT ${senderSelect}, message, intent FROM chatbot_messages WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT 10`,
+        // metadata chỉ để biết câu cũ nhắc tới ai (quan hệ nay đã ẩn), không gửi cho LLM.
+        const metadataSelect = columns.has('metadata') ? ', metadata' : '';
+        history = (await filterHistoryRows(user, clanId, (await queryOptional(
+            `SELECT ${senderSelect}, message, intent${metadataSelect} FROM chatbot_messages WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT 10`,
             params
-        )).reverse());
+        )).reverse(), currentMemberId)).map(({ metadata: _metadata, ...row }) => row);
     }
 
     return {
@@ -89,7 +92,8 @@ async function restoreMemoryFromHistory(conversationId, memorySessionId, scope =
     const { where, params } = chatbotHistoryScope(columns, { ...scope, conversationId });
     const rows = await queryOptional(`SELECT metadata FROM chatbot_messages WHERE ${where} ORDER BY id DESC LIMIT 4`, params);
     const filterMetadata = createChatbotMetadataFilter();
-    for (const row of rows) {
+    const allowed = await hideRestrictedRows(scope.clanId, rows, relationshipEngine.currentTier() !== 'public', scope.currentMemberId);
+    for (const row of allowed) {
         const meta = await filterMetadata(row.metadata);
         if (!meta?.turn) continue;
         return updateConversationMemory(memorySessionId, {

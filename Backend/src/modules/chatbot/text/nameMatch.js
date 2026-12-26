@@ -1,7 +1,7 @@
 // So tên người theo dấu. Khi người hỏi gõ có dấu, "Hòa" phải thắng "Hoa" và "Hóa"; khi cả câu không dấu
 // thì ba tên đó ngang nhau và nơi gọi phải hỏi lại.
 const { AsyncLocalStorage } = require('async_hooks');
-const { hasVietnameseMarks, tokenize, stripTone } = require('./vietnameseText');
+const { hasVietnameseMarks, tokenize, stripTone, stripAll } = require('./vietnameseText');
 const { repairAccents } = require('./repair');
 
 // Câu đang được trả lời có dấu hay không. Đặt một lần cho cả lượt hỏi (runWithQuestion).
@@ -65,4 +65,26 @@ function applyAccentScore(baseScore, queryName, candidateNames) {
     return baseScore * LEVEL_FACTOR[match.level];
 }
 
-module.exports = { runWithQuestion, typedWithAccents, restoreAccents, accentLevel, applyAccentScore };
+const TITLES = new Set(['ông', 'bà', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'cậu', 'dì', 'mợ', 'thím', 'dượng', 'cháu', 'cụ', 'cố', 'o', 'bá']);
+
+// Tên đã gõ có đúng là tên này không (khác với "gần giống"): mọi chữ đã gõ phải có trong tên.
+//   - Câu không dấu, hoặc tên gõ trọn từ ba chữ mà không có dấu nào ("Dinh Van Hung"): so không dấu.
+//   - Câu có dấu: tên chính (chữ cuối) đúng từng dấu; họ và đệm được sai thanh hoặc thiếu dấu ("Đổ Thị Hoa", "Dinh Văn Hòa").
+// "Đỗ Thị Hóa" không phải Ngô Thị Hoa: khác họ, khác dấu ở tên chính.
+function fitsTypedName(queryName, candidateNames = []) {
+    const typed = tokenize(queryName);
+    const title = typed.length > 1 && [...TITLES].some((word) => (typed[0].hasMark ? word === typed[0].lower : stripAll(word) === typed[0].lower));
+    const plain = !typedWithAccents(queryName) || (typed.length > 2 && !typed.some((token) => token.hasMark));
+    const same = (token, own, isMain) => own.some((item) => {
+        if (plain) return item.plain === token.plain;
+        if (isMain || item.lower === token.lower) return item.lower === token.lower;
+        return stripTone(item.lower) === token.noTone || (!token.hasMark && item.plain === token.plain);
+    });
+    const fits = (tokens, own) => tokens.length > 0 && tokens.every((token, index) => same(token, own, index === tokens.length - 1));
+    return candidateNames.filter(Boolean).some((name) => {
+        const own = tokenize(name);
+        return fits(typed, own) || (title && fits(typed.slice(1), own));
+    });
+}
+
+module.exports = { runWithQuestion, typedWithAccents, restoreAccents, accentLevel, applyAccentScore, fitsTypedName };

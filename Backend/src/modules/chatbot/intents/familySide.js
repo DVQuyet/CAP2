@@ -7,8 +7,8 @@ const { words, isSelf } = require('./accentMatch');
 const { splitKinshipTerms } = require('../kinshipTermService');
 
 const SIDE = '(?<side>nội|ngoại)';
-const OWNER = '(?:(?: của)? {self}| của (?<owner>.+?))?';
-const PREFIX = '(?:bên|họ|phía|đằng|nhà|họ hàng bên|bà con bên|người bên|những người bên)';
+const OWNER = '(?:(?: của)?(?: nhà| gia đình)? {self}| của (?<owner>.+?))?';
+const PREFIX = '(?:bên|họ|(?:họ|họ hàng|bà con|bên) nhà|phía|đằng|nhà|họ hàng bên|bà con bên|người bên|những người bên)';
 const LIST_TAIL = '(?:có những ai|gồm những ai|gồm có những ai|có ai|gồm ai|là những ai|có những người nào|gồm những người nào|những ai)';
 const COUNT_TAIL = '(?:có bao nhiêu người|có mấy người|gồm bao nhiêu người|gồm mấy người|bao nhiêu người|mấy người)';
 

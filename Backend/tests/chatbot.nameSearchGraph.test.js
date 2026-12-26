@@ -32,11 +32,12 @@ const wholeClanReads = (mock) => mock.find(/FROM people p .*WHERE p\.clan_id = \
 const as = (canSeeSensitive, fn) => relationshipEngine.runWithViewer({ canSeeSensitive }, fn);
 const exists = (name) => handlePersonExistsIntent({ clanId: CLAN, parsed: { intent: 'person_exists', entities: { rawName: name } }, planner: {} });
 
-test('gõ sai chính tả vẫn tìm ra người, không đọc lại toàn bộ people', async () => {
+test('gõ sai chính tả vẫn tìm ra người (để hỏi lại, không tự nhận), không đọc lại toàn bộ people', async () => {
     const mock = setup();
     const found = await as(false, () => memberSearch.resolvePerson({ clanId: CLAN, names: ['Trần Thị Lann'] }));
-    assert.equal(found.person?.id, 3);
-    assert.equal(found.person.clan_id, CLAN);
+    assert.equal(found.status, 'ambiguous');
+    assert.equal(found.near, true);
+    assert.deepEqual(found.candidates.map(({ id, clan_id: clan, nearMatch }) => [id, clan, nearMatch]), [[3, CLAN, true]]);
     await as(false, () => memberSearch.resolvePerson({ clanId: CLAN, names: ['Đinh Văn Hoaf'] }));
     assert.equal(wholeClanReads(mock), 0);
     assert.equal(mock.find(/am\.id IS NULL/).length, 1, 'đồ thị chỉ nạp một lần');
@@ -46,7 +47,7 @@ test('người bị ẩn với người hỏi không tìm ra được, kể cả
     setup();
     const search = () => memberSearch.resolvePerson({ clanId: CLAN, names: ['Lê Thị Cúcc'] });
     assert.equal((await as(false, search)).status, 'not_found');
-    assert.equal((await as(true, search)).person?.id, 2);
+    assert.deepEqual((await as(true, search)).candidates.map((item) => item.id), [2]);
     assert.match((await as(false, () => exists('Cúc'))).answer, /^Không tìm thấy/);
     assert.match((await as(true, () => exists('Cúc'))).answer, /^Có\. Lê Thị Cúc/);
 });

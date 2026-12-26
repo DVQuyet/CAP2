@@ -2,11 +2,11 @@
 // trò chuyện chung). Tách khỏi chatbotController để controller chỉ còn điều phối.
 const { plainLower } = require('./text/vietnameseText');
 const relationshipEngine = require('./relationshipEngine');
-const memberSearch = require('./memberSearchService');
 const chatbotAI = require('./chatbotAI');
-const { resolvePersonInfo, distinctBriefs } = require('./personInfoTarget');
+const { resolvePersonInfo, resolveExisting, distinctBriefs } = require('./personInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
+const { savedEventsBetween } = require('./visibleCalendarEvents');
 const { loadVisiblePeople, visiblePersonIds, generationStats, branchCount: countBranches, extremeLiving } = require('./visiblePeople');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
 const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts, isoDate } = require('./chatbotFormat');
@@ -238,12 +238,12 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
     };
 }
 
-async function handlePersonExistsIntent({ clanId, parsed, planner }) {
-    const rawName = parsed?.entities?.rawName || firstEntity(parsed);
-    const queryName = Array.isArray(rawName) ? rawName[0] : rawName;
+async function handlePersonExistsIntent({ clanId, parsed, planner, turn = null }) {
+    const queryName = [].concat(parsed?.entities?.rawName || firstEntity(parsed))[0];
     // Chỉ người mà người hỏi được thấy (bỏ hồ sơ lưu trữ và người bị ẩn theo quyền); đồ thị lỗi thì coi như không thấy ai.
     const people = await loadVisiblePeople(clanId).catch(() => []);
-    const matches = memberSearch.findPersonByName(queryName, people);
+    const { matches, reply } = await resolveExisting({ clanId, queryName, people, parsed, planner, turn });
+    if (reply) return reply;
     const best = matches[0] || null;
 
     if (!best) {
@@ -469,7 +469,7 @@ const EVENT_KIND_TYPES = {
     birthday: ['birthday'],
 };
 
-async function handleEventsIntent({ clanId, accountId = null, message, parsed, context, planner }) {
+async function handleEventsIntent({ clanId, accountId = null, user = null, message, parsed, context, planner }) {
     const entities = parsed?.entities && !Array.isArray(parsed.entities) ? parsed.entities : {};
     const asksAnniversary = /gi[oỗ]|giỗ|ky nhat|kỵ nhật/i.test(String(message || '').normalize('NFC'));
     const kind = entities.kind || (asksAnniversary ? 'death_anniversary' : null);
@@ -489,16 +489,7 @@ async function handleEventsIntent({ clanId, accountId = null, message, parsed, c
     );
 
     // Lịch do người dùng/quản lý thêm (kể cả qua trợ lý): lịch chung của dòng họ hoặc lịch cá nhân của chính người hỏi.
-    const calendarEvents = kind || !accountId ? [] : await queryOptional(
-        `SELECT title, event_date, event_time
-         FROM calendar_events
-         WHERE clan_id = ?
-           AND event_date BETWEEN ? AND ?
-           AND (visibility = 'global' OR creator_account_id = ?)
-         ORDER BY event_date ASC, event_time ASC
-         LIMIT 8`,
-        [clanId, fromIso, toIso, accountId]
-    );
+    const calendarEvents = kind ? [] : await savedEventsBetween({ clanId, user, accountId, from: fromIso, to: toIso });
 
     const personTypes = kind ? EVENT_KIND_TYPES[kind] || ['death_anniversary'] : ['death_anniversary', 'birthday'];
     const personEvents = await loadPersonEvents(clanId, { from: range.from, to: range.to, types: personTypes });

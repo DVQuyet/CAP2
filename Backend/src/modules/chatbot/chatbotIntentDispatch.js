@@ -69,9 +69,9 @@ async function dispatchIntent(context, question, plan) {
     } else if (parsed.intent === 'child_status') {
         responsePayload = await handleChildStatus({ res, clanId, currentMemberId, parsed });
     } else if (parsed.intent === 'person_anniversary') {
-        responsePayload = await handlePersonAnniversary({ res, clanId, currentMemberId, accountId, parsed });
+        responsePayload = await handlePersonAnniversary({ res, clanId, currentMemberId, accountId, user: turn.user, parsed });
     } else if (parsed.intent === 'event_lookup') {
-        responsePayload = await handleEventLookup({ clanId, accountId, parsed: withKeywordEntity(parsed) });
+        responsePayload = await handleEventLookup({ clanId, accountId, user: turn.user, parsed: withKeywordEntity(parsed) });
     } else if (parsed.intent === 'clan_info') {
         responsePayload = await handleClanInfoIntent({ parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'self_identity') {
@@ -97,7 +97,7 @@ async function dispatchRemainingIntent(context, { message, memory }, { parsed, p
     } else if (parsed.intent === 'person_info') {
         responsePayload = await handlePersonInfoIntent({ clanId, currentMemberId, message, parsed, context: chatbotContext, planner, turn });
     } else if (parsed.intent === 'person_exists') {
-        responsePayload = await handlePersonExistsIntent({ clanId, parsed, planner });
+        responsePayload = await handlePersonExistsIntent({ clanId, parsed, planner, turn });
     } else if (parsed.intent === 'clan_history') {
         responsePayload = await handleClanHistoryIntent({ message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'memories_stories') {
@@ -105,7 +105,7 @@ async function dispatchRemainingIntent(context, { message, memory }, { parsed, p
     } else if (parsed.intent === 'stats_count' || parsed.intent === 'family_analytics') {
         responsePayload = await handleStatsIntent({ clanId, message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'events_upcoming') {
-        responsePayload = await handleEventsIntent({ clanId, accountId, message, parsed, context: chatbotContext, planner });
+        responsePayload = await handleEventsIntent({ clanId, accountId, user: turn.user, message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'general_chat') {
         responsePayload = await handleGeneralChatIntent({ message, parsed, context: chatbotContext, planner });
     } else {

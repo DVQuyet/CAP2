@@ -4,10 +4,13 @@
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
 const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
+const { nearMatchAnswer } = require('./nearName');
 
 const KINDS = ['ambiguous_person', 'ambiguous_term', 'ambiguous_birth_order'];
 const FILLER = ['chọn', 'tôi', 'là', 'và', 'người', 'số', 'thứ', 'cái', 'bà', 'ông', 'cụ', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'con', 'của', 'sinh', 'đời', 'năm'];
 const ORDER_PREFIX = pattern('^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?(?<core>.+)$');
+// Chỉ có một người gần giống tên đã gõ ("có phải bạn hỏi ...?"): "đúng", "phải rồi", "ừ" là nhận người đó.
+const YES = pattern('^(?:dạ |vâng |ừ |ờ )?(?:đúng|phải|chính xác|vâng|ừ|ừm|ờ|dạ|ok|đúng vậy|đúng thế)(?: rồi| vậy| là người đó| người đó| ạ| nhé)*$');
 const ORDINALS = [['nhất', 1], ['đầu tiên', 1], ['hai', 2], ['ba', 3], ['tư', 4], ['bốn', 4], ['năm', 5]];
 
 function personName(person) {
@@ -40,13 +43,14 @@ function normalizeCandidates(candidates = []) {
 function buildClarificationResponse({ candidates = [], reason = 'ambiguous', context = {} } = {}) {
     const normalizedCandidates = normalizeCandidates(candidates);
     const subject = context.subject || context.name || 'người này';
-    const lines = normalizedCandidates.map((candidate) => {
+    const labels = normalizedCandidates.map((candidate) => {
         const meta = [
             candidate.birthYear ? String(candidate.birthYear) : null,
             candidate.generation ? `đời ${candidate.generation}` : null,
         ].filter(Boolean);
-        return `${candidate.index}. ${candidate.name}${meta.length ? ` (${meta.join(', ')})` : ''}`;
+        return `${candidate.name}${meta.length ? ` (${meta.join(', ')})` : ''}`;
     });
+    const lines = labels.map((label, index) => `${index + 1}. ${label}`);
 
     return {
         success: false,
@@ -54,9 +58,9 @@ function buildClarificationResponse({ candidates = [], reason = 'ambiguous', con
         needsClarification: true,
         reason,
         context,
-        answer: normalizedCandidates.length
+        answer: nearMatchAnswer({ subject: context.subject || context.name, candidates: normalizedCandidates, labels }) || (normalizedCandidates.length
             ? `Tôi tìm thấy ${normalizedCandidates.length} người khớp với "${subject}":\n\n${lines.join('\n')}\n\nBạn muốn hỏi người nào?`
-            : 'Tôi cần thêm thông tin để xác định đúng người bạn đang hỏi.',
+            : 'Tôi cần thêm thông tin để xác định đúng người bạn đang hỏi.'),
         candidates: normalizedCandidates.map(({ raw, ...candidate }) => candidate),
         pendingClarification: {
             reason,
@@ -103,6 +107,7 @@ function chooseOption(message, options = []) {
     const list = options.filter((item) => item && item.id !== undefined);
     const text = normalizeAccented(message);
     if (!list.length || !text || text.split(' ').length > 10) return { status: 'none' };
+    if (list.length === 1 && YES.match(text)) return { status: 'chosen', option: list[0], reason: 'confirmed' };
     const byOrder = pickByOrder(text, list);
     if (byOrder) return { status: 'chosen', option: byOrder, reason: 'selected_by_index' };
 

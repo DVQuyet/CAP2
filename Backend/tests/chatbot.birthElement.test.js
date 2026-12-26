@@ -86,3 +86,21 @@ test('người bị ẩn: thành viên thường không biết năm sinh, mệnh
     assert.doesNotMatch(JSON.stringify(member.payload), /Kín|1960|mệnh/);
     assert.match((await askProfile('Lê Thị Kín mệnh gì?', { canSeeSensitive: true })).answer, /Lê Thị Kín sinh năm Canh Tý \(1960\), mệnh Thổ – Bích Thượng Thổ/);
 });
+
+test('năm nay là năm con gì: theo ngày Việt Nam, trước Tết vẫn là năm âm lịch cũ', () => {
+    const { describeCurrentYear } = require('../src/modules/chatbot/birthElementHandler');
+    const { parse } = require('../src/modules/chatbot/intentParserService');
+    const asked = [['Năm nay là năm con gì?', 0], ['nam nay la nam con gi', 0], ['Năm sau là năm gì?', 1], ['Tết năm ngoái là năm con gì', -1]];
+    for (const [question, offset] of asked) assert.deepEqual(parse(question).entities, { kind: 'current_year', offset }, question);
+    assert.notEqual(parse('Năm nay có giỗ ai?').intent, 'birth_element');
+    assert.match(describeCurrentYear(0, new Date('2026-12-26T03:00:00Z')), /năm âm lịch 2026\) là năm Bính Ngọ \(con ngựa\).*Tết 17\/02\/2026 đến trước Tết 06\/02\/2027/);
+    assert.match(describeCurrentYear(0, new Date('2027-02-05T03:00:00Z')), /còn trước Tết nên năm âm lịch vẫn là 2026, năm Bính Ngọ.*Từ Tết 06\/02\/2027 mới sang năm Đinh Mùi/);
+    assert.match(describeCurrentYear(0, new Date('2027-02-05T17:30:00Z')), /năm âm lịch 2027\) là năm Đinh Mùi/, '0h30 mùng 1 giờ Việt Nam');
+    assert.match(describeCurrentYear(1, new Date('2026-12-26T03:00:00Z')), /^Năm sau \(năm âm lịch 2027\) là năm Đinh Mùi/);
+});
+
+test('bia mộ khắc tuổi không phải câu xem bói; khắc tuổi, hợp tuổi vẫn từ chối', () => {
+    const { parse } = require('../src/modules/chatbot/intentParserService');
+    assert.notEqual(parse('Bia mộ khắc tuổi của ông nội là bao nhiêu?').entities.kind, 'fortune');
+    for (const question of ['Tuổi Tý khắc tuổi nào?', 'Tuổi tôi hợp tuổi vợ không?']) assert.equal(parse(question).entities.kind, 'fortune', question);
+});

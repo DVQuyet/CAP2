@@ -8,6 +8,7 @@ const { parseEventEditCommand } = require('../eventEditCommandService');
 const { resolveKinshipReference } = require('../kinshipReferenceService');
 const memberSearch = require('../memberSearchService');
 const relationshipEngine = require('../relationshipEngine');
+const { visibleRows } = require('../visibleCalendarEvents');
 const { plainLower } = require('../text/vietnameseText');
 const { addDays } = require('../../../shared/utils/isoCalendar');
 const { vietnamToday } = require('../../../shared/utils/vietnamDate');
@@ -167,10 +168,10 @@ async function buildEventEditPayload(message, ctx) {
     const linked = await hasPersonLinkColumns();
     const today = vietnamToday();
     const sinceIso = addDays(today, -30);
-    const visible = await queryOptional(
+    const visible = await visibleRows(ctx.clanId, ctx.user, ctx.accountId, await queryOptional(
         `SELECT * FROM calendar_events WHERE clan_id = ? AND (visibility = 'global' OR creator_account_id = ?) AND (event_date >= ?${linked ? ' OR repeat_yearly = 1' : ''}) ORDER BY event_date ASC LIMIT 200`,
         [ctx.clanId, ctx.accountId, sinceIso]
-    );
+    ));
 
     const tokens = stripAccents(edit.keyword).split(/\s+/).filter(Boolean);
     const dateIso = (value) => {
