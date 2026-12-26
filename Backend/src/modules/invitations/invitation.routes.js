@@ -3,7 +3,7 @@ const router = express.Router();
 const invitationController = require("./invitation.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
-const { invitationVerifyRateLimit } = require("../../middleware/authRateLimit");
+const { invitationVerifyRateLimit, invitationAcceptRateLimit, invitationCreateRateLimit } = require("../../middleware/authRateLimit");
 
 // Health check - không cần token
 router.get("/health", (req, res) => {
@@ -11,7 +11,7 @@ router.get("/health", (req, res) => {
 });
 
 router.get("/verify", invitationVerifyRateLimit, invitationController.verifyInvitation);
-router.post("/accept", invitationController.acceptInvitation);
+router.post("/accept", invitationAcceptRateLimit, invitationController.acceptInvitation);
 
 router.get(
   "/",
@@ -24,6 +24,7 @@ router.post(
   "/",
   verifyToken,
   checkRole(["admin", "manager"]),
+  invitationCreateRateLimit,
   schemas.createInvitation,
   invitationController.createInvitation
 );

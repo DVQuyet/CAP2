@@ -1,80 +1,119 @@
-// Giới hạn số lần gọi các endpoint xác thực (đăng nhập, đăng ký, quên mật khẩu)
-// theo IP để chống dò mật khẩu / spam mã OTP. Lưu trong bộ nhớ, giống chatbotRateLimit.
-const DEFAULT_WINDOW_MS = Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000);
-const DEFAULT_MAX = Number(process.env.AUTH_RATE_LIMIT_MAX || 20);
-const MAX_BUCKETS = Number(process.env.AUTH_RATE_LIMIT_MAX_BUCKETS || 10000);
+// Giới hạn lượt gọi các endpoint xác thực và endpoint dễ bị lạm dụng (gửi email, tạo đơn, tải file).
+// Mỗi mục dưới đây là một hoặc nhiều lớp chạy nối tiếp; route nhận cả mảng: router.post(path, loginRateLimit, ...).
+// Lõi đếm ở rateLimitCore.js, khóa theo địa chỉ ở clientAddress.js.
+const { createRateLimit } = require('./rateLimitCore');
+const { clientKey } = require('./clientAddress');
 
-function createAuthRateLimit({ name, windowMs = DEFAULT_WINDOW_MS, max = DEFAULT_MAX, keyGenerator = null }) {
-    const buckets = new Map();
-    let lastCleanupAt = 0;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const envNumber = (name, fallback) => {
+    const value = Number(process.env[name]);
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+};
 
-    return function authRateLimit(req, res, next) {
-        const key = String((keyGenerator && keyGenerator(req)) || req.ip || 'anonymous');
-        const current = Date.now();
+const DEFAULT_WINDOW_MS = envNumber('AUTH_RATE_LIMIT_WINDOW_MS', 15 * MINUTE);
+const DEFAULT_MAX = envNumber('AUTH_RATE_LIMIT_MAX', 20);
 
-        if (current - lastCleanupAt > windowMs) {
-            lastCleanupAt = current;
-            for (const [bucketKey, bucket] of buckets.entries()) {
-                if (current > bucket.resetAt) buckets.delete(bucketKey);
-            }
-            if (buckets.size > MAX_BUCKETS) {
-                const overflow = buckets.size - MAX_BUCKETS;
-                for (const bucketKey of [...buckets.keys()].slice(0, overflow)) buckets.delete(bucketKey);
-            }
-        }
-
-        const bucket = buckets.get(key) || { count: 0, resetAt: current + windowMs };
-
-        if (current > bucket.resetAt) {
-            bucket.count = 0;
-            bucket.resetAt = current + windowMs;
-        }
-
-        bucket.count += 1;
-        buckets.set(key, bucket);
-
-        if (bucket.count > max) {
-            const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - current) / 1000));
-            res.set('Retry-After', String(retryAfterSec));
-            return res.status(429).json({
-                success: false,
-                code: 'AUTH_RATE_LIMITED',
-                limiter: name,
-                message: 'Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.',
-            });
-        }
-
-        return next();
-    };
+// Giữ chữ ký cũ cho nơi khác đang dùng (ai.routes): mặc định 20 lượt / 15 phút theo địa chỉ.
+function createAuthRateLimit({ name, windowMs = DEFAULT_WINDOW_MS, max = DEFAULT_MAX, keyGenerator = null, ...rest }) {
+    return createRateLimit({ name, windowMs, max, keyGenerator: keyGenerator || clientKey, ...rest });
 }
 
-// Giới hạn theo tài khoản đã đăng nhập (đặt sau verifyToken); chưa có req.user thì rơi về theo IP.
-const byAccount = (req) => (req.user?.id || req.user?.account_id ? `u${req.user.id || req.user.account_id}` : req.ip);
+// Theo tài khoản đã đăng nhập (đặt sau verifyToken); chưa có req.user thì rơi về theo địa chỉ.
+const byAccount = (req) => (req.user?.id || req.user?.account_id ? `u${req.user.id || req.user.account_id}` : clientKey(req));
+
+// Theo email gửi lên, kể cả email không có tài khoản: phản hồi giống nhau nên không lộ email nào tồn tại.
+const emailOf = (req) => String(req.body?.email ?? '').trim().toLowerCase();
+const byEmail = (req) => {
+    const email = emailOf(req);
+    return email ? `e:${email}` : null;
+};
+
+const LOCKED_MESSAGE = 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {minutes} phút hoặc dùng "Quên mật khẩu".';
+const RESET_CAP_MESSAGE = 'Bạn đã yêu cầu mã quá nhiều lần cho email này. Vui lòng thử lại sau {minutes} phút.';
+
+// Đăng nhập: chỉ lượt sai mới tính, theo địa chỉ và theo email (đổi IP vẫn không dò tiếp được một tài khoản).
+// Lớp thứ ba chặn việc gọi dồn dập kể cả khi đúng mật khẩu (mỗi lượt tốn một lần bcrypt).
+const loginFailuresByEmail = createRateLimit({
+    name: 'login-account',
+    windowMs: DEFAULT_WINDOW_MS,
+    max: envNumber('LOGIN_ACCOUNT_FAILURE_MAX', 10),
+    keyGenerator: byEmail,
+    count: 'failures',
+    resetOnSuccess: true,
+    message: LOCKED_MESSAGE,
+});
+const loginRateLimit = [
+    createRateLimit({ name: 'login-burst', windowMs: DEFAULT_WINDOW_MS, max: envNumber('LOGIN_BURST_MAX', 100) }),
+    createRateLimit({ name: 'login', windowMs: DEFAULT_WINDOW_MS, max: DEFAULT_MAX, count: 'failures', message: LOCKED_MESSAGE }),
+    loginFailuresByEmail,
+];
+
+// Quên mật khẩu: ngoài hạn mức theo địa chỉ còn trần theo email, để đổi IP cũng không dội thư vào một hộp thư
+// và không xin mã mới liên tục để đoán (mỗi mã chỉ được sai 5 lần).
+const forgotPasswordRateLimit = [
+    createRateLimit({ name: 'forgot-password', windowMs: DEFAULT_WINDOW_MS, max: 5 }),
+    createRateLimit({
+        name: 'forgot-password-account-hour',
+        windowMs: HOUR,
+        max: envNumber('FORGOT_PASSWORD_ACCOUNT_HOURLY_MAX', 5),
+        keyGenerator: byEmail,
+        message: RESET_CAP_MESSAGE,
+    }),
+    createRateLimit({
+        name: 'forgot-password-account-day',
+        windowMs: 24 * HOUR,
+        max: envNumber('FORGOT_PASSWORD_ACCOUNT_DAILY_MAX', 10),
+        keyGenerator: byEmail,
+        message: RESET_CAP_MESSAGE,
+    }),
+];
+
+// Đặt lại mật khẩu xong thì bỏ khóa đăng nhập của email đó (chủ tài khoản vào lại được ngay).
+function clearLoginFailures(email) {
+    const normalized = String(email ?? '').trim().toLowerCase();
+    if (normalized) loginFailuresByEmail.reset(`e:${normalized}`);
+}
 
 module.exports = {
     createAuthRateLimit,
-    loginRateLimit: createAuthRateLimit({ name: 'login' }),
-    registerRateLimit: createAuthRateLimit({ name: 'register', windowMs: 60 * 60 * 1000, max: 10 }),
-    forgotPasswordRateLimit: createAuthRateLimit({ name: 'forgot-password', max: 5 }),
-    oauthExchangeRateLimit: createAuthRateLimit({ name: 'oauth-exchange', max: 30 }),
+    clearLoginFailures,
+    loginRateLimit,
+    registerRateLimit: createRateLimit({ name: 'register', windowMs: HOUR, max: 10 }),
+    forgotPasswordRateLimit,
+    resetPasswordRateLimit: createRateLimit({ name: 'reset-password', windowMs: DEFAULT_WINDOW_MS, max: 10 }),
+    oauthExchangeRateLimit: createRateLimit({ name: 'oauth-exchange', windowMs: DEFAULT_WINDOW_MS, max: 30 }),
     // Chặn dò mật khẩu hiện tại bằng một token bị lộ.
-    passwordChangeRateLimit: createAuthRateLimit({
+    passwordChangeRateLimit: createRateLimit({
         name: 'password-change',
-        windowMs: Number(process.env.PASSWORD_CHANGE_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
-        max: Number(process.env.PASSWORD_CHANGE_RATE_LIMIT_MAX || 10),
+        windowMs: envNumber('PASSWORD_CHANGE_RATE_LIMIT_WINDOW_MS', 15 * MINUTE),
+        max: envNumber('PASSWORD_CHANGE_RATE_LIMIT_MAX', 10),
         keyGenerator: byAccount,
     }),
     // Upload ảnh/video/ghi âm đều vào MySQL LONGBLOB nên cần chặn spam làm phình DB.
-    uploadRateLimit: createAuthRateLimit({
+    uploadRateLimit: createRateLimit({
         name: 'upload',
-        windowMs: Number(process.env.UPLOAD_RATE_LIMIT_WINDOW_MS || 10 * 60 * 1000),
-        max: Number(process.env.UPLOAD_RATE_LIMIT_MAX || 60),
+        windowMs: envNumber('UPLOAD_RATE_LIMIT_WINDOW_MS', 10 * MINUTE),
+        max: envNumber('UPLOAD_RATE_LIMIT_MAX', 60),
         keyGenerator: byAccount,
     }),
     // Endpoint không cần đăng nhập: chặn dò token lời mời.
-    invitationVerifyRateLimit: createAuthRateLimit({
+    invitationVerifyRateLimit: createRateLimit({
         name: 'invitation-verify',
-        max: Number(process.env.INVITATION_VERIFY_RATE_LIMIT_MAX || 30),
+        windowMs: DEFAULT_WINDOW_MS,
+        max: envNumber('INVITATION_VERIFY_RATE_LIMIT_MAX', 30),
     }),
-    resetPasswordRateLimit: createAuthRateLimit({ name: 'reset-password', max: 10 }),
+    // Nhận lời mời không cần đăng nhập và mỗi lượt tốn một lần bcrypt.
+    invitationAcceptRateLimit: createRateLimit({ name: 'invitation-accept', windowMs: DEFAULT_WINDOW_MS, max: 10 }),
+    // Gửi lời mời = gửi email tới địa chỉ bất kỳ: giới hạn theo tài khoản người gửi.
+    invitationCreateRateLimit: createRateLimit({
+        name: 'invitation-create',
+        windowMs: HOUR,
+        max: envNumber('INVITATION_CREATE_RATE_LIMIT_MAX', 30),
+        keyGenerator: byAccount,
+    }),
+    // Tạo đơn thanh toán sinh bản ghi chờ: giới hạn theo tài khoản.
+    paymentCreateRateLimit: createRateLimit({ name: 'payment-create', windowMs: 10 * MINUTE, max: 10, keyGenerator: byAccount }),
+    // Webhook thanh toán: chỉ tính lượt sai khóa bí mật, nên lượt hợp lệ của cổng thanh toán không bị chặn.
+    paymentWebhookRateLimit: createRateLimit({ name: 'payment-webhook', windowMs: DEFAULT_WINDOW_MS, max: 30, count: 'failures' }),
 };

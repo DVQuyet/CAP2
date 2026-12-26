@@ -3,17 +3,19 @@ const router = express.Router();
 
 const paymentController = require('./payment.controller');
 const { verifyToken, checkRole } = require('../../middleware/authMiddleware');
-
+const { paymentCreateRateLimit, paymentWebhookRateLimit } = require('../../middleware/authRateLimit');
 
 router.post(
   '/sepay/create',
   verifyToken,
   checkRole(['manager', 'admin']),
+  paymentCreateRateLimit,
   paymentController.createSepayPayment
 );
 
 router.post(
   '/sepay/webhook',
+  paymentWebhookRateLimit,
   paymentController.handleSepayWebhook
 );
 

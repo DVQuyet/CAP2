@@ -21,7 +21,7 @@ const { buildAllowedOrigins } = require('./src/config/cors');
 getJwtSecret();
 
 const app = express();
-app.set("trust proxy", 1);
+app.set("trust proxy", require("./src/middleware/clientAddress").trustProxySetting());
 
 // 1. Cấu hình middleware toàn cục
 const allowedOrigins = buildAllowedOrigins();

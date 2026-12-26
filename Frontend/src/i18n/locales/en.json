@@ -82,6 +82,8 @@
         "title": "Could not load data",
         "network": "Cannot reach the server. Please check your connection and try again.",
         "server": "The server is busy or having trouble. Please try again in a few minutes.",
+        "rateLimited": "Too many attempts. Please try again in a few minutes.",
+        "rateLimitedMinutes": "Too many attempts. Please try again in {{minutes}} minute(s).",
         "forbidden": "Your session has expired or you do not have access to this content.",
         "notFound": "The requested content was not found.",
         "generic": "Something went wrong. Please try again."
