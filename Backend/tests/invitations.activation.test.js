@@ -457,3 +457,43 @@ test('đổi email sau kích hoạt: link đã dùng và link bị thay không t
     assert.deepEqual(snapshot(), afterChange);
     assert.equal(events.length, 1);
 });
+
+for (const winner of ['Google', 'mật khẩu']) {
+    test(`cùng lời mời: ${winner} hoàn tất khi lượt kia thử lại sau khóa chéo, cây chỉ đổi một lần`, async t => {
+        const state = fixture(t);
+        const before = snapshot();
+        const events = [];
+        const passwordLogin = () => call(state, acceptInvitation, null, { body, events });
+        let interrupted = false;
+        let accepted;
+        let saved;
+        // SQLite chỉ có một kết nối. Cho lượt thắng chạy sau rollback, trước BEGIN kế tiếp.
+        state.before = async sql => {
+            if (!interrupted && /^UPDATE invitations SET status = CASE/.test(sql)) {
+                interrupted = true;
+                throw Object.assign(new Error('fixture deadlock'), { code: 'ER_LOCK_DEADLOCK' });
+            }
+            if (interrupted && /^SET TRANSACTION/.test(sql)) {
+                state.before = null;
+                assert.equal(state.sqlite.isTransaction, false);
+                assert.deepEqual(snapshot(), before);
+                assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'pending' }]);
+                if (winner === 'Google') await callback(t, events);
+                else accepted = await passwordLogin();
+                saved = snapshot();
+            }
+        };
+        if (winner === 'Google') {
+            const refused = await passwordLogin();
+            assert.equal(refused.statusCode, 409);
+            assert.equal(refused.body.token, undefined);
+        } else {
+            await callback(t, events);
+            assert.equal(accepted.statusCode, 200);
+        }
+        assert.deepEqual(snapshot(), saved);
+        assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), [{ user_id: 12 }]);
+        assert.equal((await passwordLogin()).statusCode, 409);
+        assertActivation(state, before, events);
+    });
+}
