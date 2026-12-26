@@ -5,6 +5,15 @@ const { watchSession } = require('./sessionWatch');
 
 const treeSocketKey = (clanId, personId, socketId) => `${Number(clanId)}:${Number(personId)}:${socketId}`;
 
+// Dữ liệu client gửi có thể là bất cứ gì (null, chuỗi, đối tượng không đổi được ra số). Lỗi ném ra trong handler
+// socket.io không có ai bắt và làm dừng cả tiến trình, nên chỉ nhận số hoặc chuỗi. Không hợp lệ thì trả null.
+function readPersonId(data) {
+    const value = data?.person_id || data?.personId;
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    const id = Number(value);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 function emitTreePresence({ app, io }, clanId) {
     if (!clanId) return;
     const onlineMap = new Map();
@@ -76,11 +85,10 @@ function leaveRooms(server, socket, { clanId }) {
 // Không xử lý 'family_tree_leave' (bản giao diện cũ còn gửi): clan_<id> là phòng chung của bảng tin, lịch và cây.
 function registerEditingHandlers(server, socket, { accountId, clanId }) {
     const { app } = server;
-    socket.on('person_editing_start', async (data = {}) => {
+    socket.on('person_editing_start', async (data) => {
         try {
-            if (!Number.isFinite(clanId) || clanId <= 0) return;
-            const targetPersonId = Number(data.person_id || data.personId);
-            if (!Number.isFinite(targetPersonId) || targetPersonId <= 0) return;
+            const targetPersonId = readPersonId(data);
+            if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
             const [targetRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [targetPersonId, clanId]);
             if (!targetRows.length) return;
             app.locals.treeEditing.set(treeSocketKey(clanId, targetPersonId, socket.id), {
@@ -95,10 +103,9 @@ function registerEditingHandlers(server, socket, { accountId, clanId }) {
         }
     });
 
-    socket.on('person_editing_stop', (data = {}) => {
-        if (!Number.isFinite(clanId) || clanId <= 0) return;
-        const targetPersonId = Number(data.person_id || data.personId);
-        if (!Number.isFinite(targetPersonId) || targetPersonId <= 0) return;
+    socket.on('person_editing_stop', (data) => {
+        const targetPersonId = readPersonId(data);
+        if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
         app.locals.treeEditing.delete(treeSocketKey(clanId, targetPersonId, socket.id));
         emitTreePresence(server, clanId);
     });
