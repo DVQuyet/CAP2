@@ -1,7 +1,6 @@
 {
     "limit": 400,
     "files": {
-        "scripts/chatbot-e2e-check.js": 680,
         "src/modules/auth/auth.controller.js": 425,
         "src/modules/chatbot/dataIntentHandlers.js": 585,
         "src/modules/chatbot/relationshipEngine.js": 749,
