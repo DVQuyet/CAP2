@@ -23,7 +23,7 @@ Việc phải làm khi đưa lên bản thật nằm ở `TRIEN_KHAI_2026_12.md`
 | # | Vấn đề | Lựa chọn | Đề xuất | Nếu để nguyên |
 | --- | --- | --- | --- | --- |
 | 1 | **[BM]** Lịch sử git có email và mật khẩu băm của tài khoản thật (22 email); repo đang **công khai** (dòng 985) | Chuyển repo sang riêng tư; đổi mật khẩu; viết lại lịch sử git | Chuyển riêng tư và đổi mật khẩu ngay; viết lại lịch sử sau | Ai cũng tải về được và thử dò mật khẩu |
-| 2 | **[BM]** Đổi email không cần xác minh, trong khi đăng nhập Google/Facebook tìm tài khoản theo email (dòng 55) | Bắt xác minh email mới; chỉ ghép khi email đã xác minh; giữ nguyên | Gửi mã tới email mới trước khi đổi | Người này có thể đặt trước email của người khác |
+| 2 | **Đã xử lý 26/12** (nhánh `d2612c-qd-taikhoan`: đổi email hỏi mật khẩu hiện tại; lần đầu gắn Google thì vô hiệu mật khẩu cũ, Facebook không tự gắn; còn lại xem `VIEC_CHUA_LAM.md`). ~~**[BM]** Đổi email không cần xác minh, trong khi đăng nhập Google/Facebook tìm tài khoản theo email (dòng 55)~~ | Bắt xác minh email mới; chỉ ghép khi email đã xác minh; giữ nguyên | Gửi mã tới email mới trước khi đổi | Người này có thể đặt trước email của người khác |
 | 3 | **[BM]** Quản lý và quản trị đọc được kỷ niệm "riêng tư" (dòng 86) | Chặn; hoặc giữ và ghi rõ trên màn hình | Giữ, vì quản lý phải duyệt, nhưng ghi rõ "quản lý vẫn xem được" | Người dùng tưởng chỉ mình họ đọc được |
 | 4 | Nút duyệt **khoản chi** gửi nhầm sang nơi duyệt khoản thu (dòng 151) | Ẩn nút; làm luồng duyệt chi | Ẩn nút ngay, làm luồng riêng khi cần | Có thể duyệt nhầm một khoản thu trùng số |
 | 5 | Khách chuyển tiền hai lần cho một đơn (dòng 149) | Lưu lại lần hai để hoàn tiền; giữ nguyên | Lưu lại và báo quản trị | Chỉ biết khi tự đối chiếu trên trang SePay |

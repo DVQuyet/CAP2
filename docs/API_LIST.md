@@ -76,9 +76,9 @@ Prefix: `/api/auth`
 | GET | `/api/auth/me` | Token đăng nhập | Tài khoản hiện tại. Tài khoản chờ duyệt cũng gọi được |
 | GET | `/api/auth/media-token` | Đăng nhập | Cấp token ảnh để gắn vào đường dẫn ảnh, ghi âm |
 | GET | `/api/auth/google` | Public | Bắt đầu đăng nhập Google; chưa cấu hình thì 503 |
-| GET | `/api/auth/google/callback` | Public | Google gọi về, chuyển hướng tới Frontend kèm mã dùng một lần |
+| GET | `/api/auth/google/callback` | Public | Google gọi về, chuyển hướng tới Frontend kèm mã dùng một lần. Lần đầu gắn vào tài khoản có sẵn (tìm theo email đã xác minh): mật khẩu cũ bị vô hiệu, token cũ bị thu hồi. Email chưa xác minh: lỗi `SOCIAL_EMAIL_UNVERIFIED` |
 | GET | `/api/auth/facebook` | Public | Bắt đầu đăng nhập Facebook; chưa cấu hình thì 503 |
-| GET | `/api/auth/facebook/callback` | Public | Facebook gọi về, như Google |
+| GET | `/api/auth/facebook/callback` | Public | Facebook gọi về, như Google; nhưng không tự gắn vào tài khoản có sẵn theo email (`SOCIAL_EMAIL_UNVERIFIED`), chỉ nhận liên kết có từ trước hoặc đăng ký mới |
 | POST | `/api/auth/oauth/exchange` | Public | Đổi mã dùng một lần (sống 60 giây) lấy token đăng nhập |
 | GET | `/api/auth/social-registration` | Token đăng ký mạng xã hội | Thông tin điền sẵn cho form đăng ký |
 
@@ -361,7 +361,7 @@ Prefix: `/api/member`
 | PATCH | `/api/member/notifications/read-all` | admin, manager, member | Đánh dấu tất cả thông báo đã đọc |
 | PATCH | `/api/member/notifications/:id/read` | admin, manager, member | Đánh dấu một thông báo đã đọc |
 | GET | `/api/member/profile` | admin, manager, member | Hồ sơ của tôi; member không thấy vợ/chồng, con của gia đình bị ẩn |
-| PUT | `/api/member/profile` | admin, manager, member | Cập nhật hồ sơ cá nhân |
+| PUT | `/api/member/profile` | admin, manager, member | Cập nhật hồ sơ cá nhân. Đổi `email` phải kèm `current_password`: thiếu 400 `CURRENT_PASSWORD_REQUIRED`, sai 400 `CURRENT_PASSWORD_INCORRECT`, email sai định dạng 400 `EMAIL_INVALID`; chung hạn mức thử với đổi mật khẩu. Đổi xong token cũ bị thu hồi, phản hồi có `token` mới |
 | PUT | `/api/member/password` | admin, manager, member | Đổi mật khẩu |
 | POST | `/api/member/tree-edit-session` | admin, manager, member | Xác thực temporary tree edit key |
 | GET | `/api/member/chat` | admin, manager, member | Lịch sử của khung hỏi nhanh: 100 tin gần nhất, chung với `GET /api/chatbot/history` |
