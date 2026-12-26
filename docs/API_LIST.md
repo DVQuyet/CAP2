@@ -68,9 +68,9 @@ Prefix: `/api/auth`
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | Đăng ký tài khoản member |
-| POST | `/api/auth/login` | Public | Đăng nhập |
+| POST | `/api/auth/login` | Public | Đăng nhập. Tài khoản bị từ chối: 403 kèm `rejection_reason` |
 | POST | `/api/auth/forgot-password` | Public | Gửi mã đặt lại mật khẩu |
-| POST | `/api/auth/reset-password` | Public | Đặt lại mật khẩu bằng mã |
+| POST | `/api/auth/reset-password` | Public | Đặt lại mật khẩu bằng mã. Sai mã, hết hạn hay email không có đều trả cùng một câu; sai 5 lần thì mã hết hiệu lực |
 | POST | `/api/auth/register-clan` | Public | Đã ngừng: luôn trả 410 `ROUTE_GONE`. Dùng `/register-clan-manager` |
 | POST | `/api/auth/register-clan-manager` | Public | Đăng ký dòng họ kèm tài khoản manager |
 | GET | `/api/auth/me` | Token đăng nhập | Tài khoản hiện tại. Tài khoản chờ duyệt cũng gọi được |
@@ -92,7 +92,7 @@ Prefix: `/api/invitations`
 | GET | `/api/invitations/verify` | Public | Xem lời mời theo token. 400 thiếu token, 404 không có, 409 đã dùng hoặc bị thu hồi, 410 hết hạn |
 | POST | `/api/invitations/accept` | Public | Nhận lời mời, đặt mật khẩu. 400 `WEAK_PASSWORD`; 404, 409, 410 như trên; 409 `ACCOUNT_IN_OTHER_CLAN` |
 | GET | `/api/invitations` | admin, manager | Danh sách lời mời |
-| POST | `/api/invitations` | admin, manager | Tạo và gửi lời mời. Manager chỉ mời thành viên vào họ mình (403); email đang có tài khoản hoạt động: 409. Lời mời cũ còn chờ của email đó bị thu hồi |
+| POST | `/api/invitations` | admin, manager | Tạo và gửi lời mời. Manager chỉ mời thành viên vào họ mình (403); email đang có tài khoản hoạt động: 409. Lời mời cũ còn chờ của email đó bị thu hồi. Gửi thư lỗi: 502 `INVITE_EMAIL_FAILED` |
 
 ## Hồ sơ và góc nhìn của tôi
 
@@ -100,7 +100,7 @@ Prefix: `/api/me`
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
-| PUT | `/api/me/profile` | Đăng nhập | Hoàn thiện hoặc sửa hồ sơ, trả token mới. Member đã hoàn thiện hồ sơ mà gửi tiểu sử, ảnh đại diện: 403 (phải qua `/api/member/content/profile`) |
+| PUT | `/api/me/profile` | Đăng nhập | Hoàn thiện hoặc sửa hồ sơ, trả token mới. Member đã hoàn thiện hồ sơ mà gửi tiểu sử, ảnh đại diện: 403 (phải qua `/api/member/content/profile`). Ngày sinh sai: 400 |
 | GET | `/api/me/context` | Đăng nhập | Dòng họ và người đang chọn làm góc nhìn |
 | GET | `/api/me/context/people` | Đăng nhập | Danh sách người để chọn; `search`, `limit` (≤ 200). Bỏ người đã lưu trữ, bỏ người bị ẩn với member. 400 `CLAN_CONTEXT_REQUIRED` khi chưa có dòng họ |
 | POST | `/api/me/context/person` | Đăng nhập | Chọn góc nhìn (chỉ ghi vào `account_people`). 400, 403, 404, 409 |
@@ -149,8 +149,8 @@ Prefix: `/api/payments`
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
 | POST | `/api/payments/sepay/create` | manager, admin | Tạo thanh toán SePay |
-| POST | `/api/payments/sepay/webhook` | Public/webhook | Nhận webhook SePay (cần khóa bí mật). Chỉ `transferType` = `in` được xác nhận; `out` trả 200 và bỏ qua, giá trị khác trả 400 |
-| GET | `/api/payments/status/:orderCode` | manager, admin | Kiểm tra trạng thái thanh toán |
+| POST | `/api/payments/sepay/webhook` | Public/webhook | Nhận webhook SePay (cần khóa bí mật). Chỉ `transferType` = `in` được xác nhận; `out` trả 200 và bỏ qua, giá trị khác trả 400. Nội dung chứa mã của nhiều đơn: 200, không xác nhận đơn nào, lưu dấu vết vào từng đơn |
+| GET | `/api/payments/status/:orderCode` | manager, admin | Kiểm tra trạng thái thanh toán. SePay lỗi hoặc quá hạn chờ vẫn trả 200 với trạng thái trong DB; `reconciliation.reason` có thể là `api_error`, `ambiguous_transfer` (nội dung có nhiều mã đơn) |
 | PATCH | `/api/payments/:paymentId/cancel` | manager, admin | Hủy giao dịch đang chờ |
 
 ## Chatbot
@@ -268,7 +268,7 @@ Prefix: `/api/manager`
 | GET | `/api/manager/stats` | admin, manager | Thống kê manager |
 | GET | `/api/manager/tree` | admin, manager | Lấy cây gia phả |
 | GET | `/api/manager/clan-info` | admin, manager | Lấy thông tin dòng họ |
-| PUT | `/api/manager/clan-info` | admin, manager | Cập nhật thông tin dòng họ. Admin phải gửi `clan_id` (body hoặc query), thiếu thì 400 |
+| PUT | `/api/manager/clan-info` | admin, manager | Cập nhật thông tin dòng họ; trường không gửi thì giữ nguyên. Admin phải gửi `clan_id` (body hoặc query), thiếu thì 400 |
 | GET | `/api/manager/members` | admin, manager | Danh sách thành viên |
 | POST | `/api/manager/members` | admin, manager | Tạo thành viên |
 | GET | `/api/manager/members/:id/relations` | admin, manager | Lấy quan hệ của thành viên |
@@ -285,14 +285,14 @@ Prefix: `/api/manager`
 | GET | `/api/manager/pending` | admin, manager | Danh sách user chờ duyệt |
 | POST | `/api/manager/approve/:id` | admin, manager | Duyệt user |
 | POST | `/api/manager/reject/:id` | admin, manager | Từ chối user |
-| GET | `/api/manager/pending-posts` | admin, manager | Bài viết chờ duyệt |
-| POST | `/api/manager/approve-post/:id` | admin, manager | Duyệt bài viết |
+| GET | `/api/manager/pending-posts` | admin, manager | Bài viết chờ duyệt, kèm `review_version` |
+| POST | `/api/manager/approve-post/:id` | admin, manager | Duyệt bài viết. Gửi `review_version` thì nội dung đã đổi trả 409 `CONTENT_CHANGED` |
 | POST | `/api/manager/reject-post/:id` | admin, manager | Từ chối bài viết |
-| GET | `/api/manager/pending-profiles` | admin, manager | Hồ sơ chờ duyệt |
-| POST | `/api/manager/approve-profile/:id` | admin, manager | Duyệt cập nhật hồ sơ |
+| GET | `/api/manager/pending-profiles` | admin, manager | Hồ sơ chờ duyệt, kèm `review_version` |
+| POST | `/api/manager/approve-profile/:id` | admin, manager | Duyệt cập nhật hồ sơ. `review_version`, 409 như duyệt bài viết |
 | POST | `/api/manager/reject-profile/:id` | admin, manager | Từ chối cập nhật hồ sơ |
-| GET | `/api/manager/pending-memories` | admin, manager | Kỷ niệm chờ duyệt |
-| POST | `/api/manager/approve-memory/:id` | admin, manager | Duyệt kỷ niệm |
+| GET | `/api/manager/pending-memories` | admin, manager | Kỷ niệm chờ duyệt, kèm `review_version`; giờ hẹn dạng ISO `+07:00` |
+| POST | `/api/manager/approve-memory/:id` | admin, manager | Duyệt kỷ niệm. `review_version`, 409 như duyệt bài viết |
 | POST | `/api/manager/reject-memory/:id` | admin, manager | Từ chối kỷ niệm |
 | GET | `/api/manager/media` | admin, manager | Quản lý thư viện/media |
 | GET | `/api/manager/events` | admin, manager | Danh sách sự kiện manager |
@@ -337,13 +337,13 @@ Prefix: `/api/manager`
 | POST | `/api/manager/fund/campaigns` | admin, manager | Tạo chiến dịch quỹ |
 | GET | `/api/manager/fund/campaigns/:id` | admin, manager | Chi tiết chiến dịch quỹ |
 | PATCH | `/api/manager/fund/campaigns/:id` | admin, manager | Cập nhật chiến dịch quỹ; không có trong dòng họ thì 404 |
-| GET | `/api/manager/fund/transactions` | admin, manager | Lịch sử giao dịch quỹ |
+| GET | `/api/manager/fund/transactions` | admin, manager | Lịch sử giao dịch quỹ, kèm `evidence_media_id` (ảnh minh chứng) |
 | GET | `/api/manager/fund/export` | admin, manager | Export Excel quỹ |
 | POST | `/api/manager/fund/import` | admin, manager | Import Excel quỹ |
 | POST | `/api/manager/fund/approve` | admin, manager | Duyệt hoặc từ chối khoản đóng góp đang chờ; khoản đã xử lý trả 404 |
 | GET | `/api/manager/fund/stats` | admin, manager | Thống kê quỹ |
 | POST | `/api/manager/fund/income` | admin, manager | Thêm khoản thu |
-| POST | `/api/manager/fund/expense` | admin, manager | Thêm khoản chi |
+| POST | `/api/manager/fund/expense` | admin, manager | Thêm khoản chi. Bắt buộc có `note` (thiếu thì 400) |
 
 Member đi qua cổng vai trò của các route ghi cây nhưng phải có khóa sửa còn hạn, và chỉ sửa được thông tin, vị trí của người trong phạm vi.
 Tạo hoặc xóa người, nối quan hệ (kể cả xem trước), tạo hoặc sửa gia đình, thêm con: member luôn nhận 403 (`shared/utils/treeEditPermissions.js`).
@@ -364,8 +364,8 @@ Prefix: `/api/member`
 | PUT | `/api/member/profile` | admin, manager, member | Cập nhật hồ sơ cá nhân |
 | PUT | `/api/member/password` | admin, manager, member | Đổi mật khẩu |
 | POST | `/api/member/tree-edit-session` | admin, manager, member | Xác thực temporary tree edit key |
-| GET | `/api/member/chat` | admin, manager, member | Lấy lịch sử chat |
-| POST | `/api/member/chat` | admin, manager, member | Gửi tin chat |
+| GET | `/api/member/chat` | admin, manager, member | Lịch sử của khung hỏi nhanh: 100 tin gần nhất, chung với `GET /api/chatbot/history` |
+| POST | `/api/member/chat` | admin, manager, member | Hỏi trợ lý từ khung hỏi nhanh: cùng câu trả lời, bộ lọc quyền và hạn mức với `POST /api/chatbot/ask`. Chưa có dòng họ thì trả câu hướng dẫn |
 | POST | `/api/member/reminders` | manager, member | Tạo nhắc việc |
 | GET | `/api/member/tasks` | member | Danh sách task được giao |
 | GET | `/api/member/events` | member | Danh sách sự kiện được giao/tham gia |
@@ -385,7 +385,7 @@ Prefix: `/api/member`
 | PATCH | `/api/member/memories/:id` | admin, manager, member | Sửa kỷ niệm: tác giả còn ở họ đó, hoặc quản lý họ đó |
 | DELETE | `/api/member/memories/:id` | admin, manager, member | Xóa kỷ niệm, quyền như sửa |
 | GET | `/api/member/fund/campaigns` | admin, manager, member | Danh sách chiến dịch quỹ |
-| GET | `/api/member/fund/transactions` | admin, manager, member | Lịch sử giao dịch quỹ |
+| GET | `/api/member/fund/transactions` | admin, manager, member | Lịch sử giao dịch quỹ; member chỉ nhận `evidence_media_id` của khoản mình nộp |
 | GET | `/api/member/fund/campaigns/:id` | admin, manager, member | Chi tiết chiến dịch quỹ |
 | POST | `/api/member/fund/report-payment` | admin, manager, member | Báo đã thanh toán/đóng góp |
 | GET | `/api/member/fund/stats` | admin, manager, member | Thống kê quỹ |
@@ -455,7 +455,7 @@ Kết nối bị ngắt khi token hết hạn, và máy chủ kiểm lại tài 
 | `family_tree_editing_users` | Danh sách người đang sửa cây gia phả, lọc như trên |
 | `post_feed_updated` | Feed bài viết thay đổi |
 | `calendar_updated` | Lịch/sự kiện thay đổi |
-| `pending_approval_changed` | Có thay đổi trong danh sách chờ duyệt |
+| `pending_approval_changed` | Có thay đổi trong danh sách chờ duyệt; chỉ gửi tới tài khoản quản lý của họ đó |
 | `chatbot_answered` | Trợ lý trả lời xong một câu của tài khoản |
 
 ## Endpoint frontend đang gọi nhưng chưa thấy route backend tương ứng

@@ -9,10 +9,10 @@ Số dòng dưới đây tính theo mã sau khi gộp; mục đã sửa thì ch�
 
 | Mục | Kết luận |
 |---|---|
-| 1. Xác thực và phiên | Có vấn đề: B, Q đã sửa; P1, P2, P3, P4, P5, P6 còn mở |
+| 1. Xác thực và phiên | Có vấn đề: B, Q, P4, P5, P6 đã sửa; P1, P2 cần quyết; P3 còn mở |
 | 2. Phân quyền | Ổn, xem bảng theo router bên dưới; P9 cần quyết |
 | 3. Dữ liệu vào | SQL ổn; O đã sửa; L là ghi chú |
-| 4. Đầu ra, header, log | D, E, H, I đã sửa; P7, P8 còn mở |
+| 4. Đầu ra, header, log | D, E, H, I, P7, P8 đã sửa |
 | 5. Giới hạn lượt gọi | C, G đã sửa; N còn một phần |
 | 6. Tải và phục vụ tệp | Ổn |
 | 7. Giao diện | O đã sửa; P3 còn mở; phần còn lại ổn |
@@ -36,7 +36,7 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
   không phải địa chỉ trong DB. Hai địa chỉ có thể thuộc hai người, nên có thể mất tài khoản.
 - Cách sửa: quên mật khẩu, đặt lại mật khẩu, đăng ký, đăng ký dòng họ chỉ nhận email ASCII (`middleware/plainEmail.js`).
   Đăng nhập không chặn, để không khóa tài khoản cũ lỡ có ký tự lạ.
-- Trạng thái: đã sửa ở `2401f6d`. Nên làm thêm trong module auth: gửi thư tới email đọc từ DB thay vì email người dùng gõ.
+- Trạng thái: đã sửa ở `2401f6d`. Đã làm thêm ở `d959ef8`: thư gửi tới email đọc từ DB.
 
 ## Mức Vừa
 
@@ -82,7 +82,7 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
 - Chỗ: `Backend/src/modules/member/memberProfile.controller.js:74`.
 - Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu, chủ tài khoản mất quyền vào. Email mới cũng không được kiểm định dạng.
 - Cách sửa: hỏi mật khẩu hiện tại khi email thay đổi, kiểm định dạng (dùng lại quy tắc của `plainEmail.js`), báo về email cũ.
-- Trạng thái: chưa sửa, thuộc phần người khác.
+- Trạng thái: cần chủ dự án quyết, xem "Cần người quyết" trong `VIEC_CHUA_LAM.md`.
 
 ### P2. Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh
 - Chỗ: `Backend/src/modules/auth/socialAuth.accounts.js:130`, `auth.controller.js` (`register`), `clan.controller.js` (`registerClanWithManager`).
@@ -96,20 +96,21 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
 - **H.** Bộ xử lý lỗi chung trả câu báo của thư viện cho client. Đã sửa ở `190a898` (`middleware/errorHandler.js`).
 - **I.** Origin lạ bị trả 500 kèm log stack, phản hồi thiếu header bảo mật. Đã sửa ở `190a898`: trả 403, header đặt trước CORS.
 - **J.** `jwt.verify` không ghi rõ thuật toán. Đã sửa ở `2ae6689` qua `verifyJwt`. Thư viện hiện tại với khóa chuỗi vốn chỉ nhận HS*, nên đây là làm chắc thêm.
-  Còn hai chỗ chưa đổi vì người khác đang sửa: `shared/utils/mediaAccess.js:23`, `modules/auth/socialAuth.service.js:31`.
+  Token đăng ký mạng xã hội đã đổi ở `e9a5365`. Còn `shared/utils/mediaAccess.js:23`.
 - **K.** `JWT_SECRET` ngắn không được cảnh báo. Đã sửa ở `e6c6005`: dưới 32 ký tự thì cảnh báo khi khởi động.
+- **P4.** Câu "còn n lần thử" cho biết email có tài khoản. Đã sửa ở `6dbac21`: một câu chung, vẫn so mã giả để thời gian trả lời đều nhau.
+- **P5.** Đổi mật khẩu còn nhánh so bản rõ với cột mật khẩu. Đã bỏ ở `cee267e`. Cách kiểm tài khoản cũ còn lưu bản rõ: `VIEC_CHUA_LAM.md`, mục "backend đợt 2".
+- **P6.** Nhận lời mời không ghi `password_changed_at`. Đã sửa ở `5b867ad`, có xóa cache tài khoản.
+- **P7.** Module ghi âm trả `error.message` thô. Đã sửa ở `c1fc0b9`.
+- **P8.** Bình luận, thích bài trả mã lỗi DB. Đã sửa ở `31566d8`.
 
 Chưa sửa:
 - **N.** Sự kiện socket không giới hạn lượt; mỗi `person_editing_start` là một truy vấn DB (`Backend/src/socket/realtimeServer.js`).
   Phần token hết hạn mà socket vẫn mở thì nhánh tích hợp đã sửa (`sessionWatch.js`). Chưa có giới hạn riêng: `/api/member/reminders`, tạo lịch, báo đóng quỹ,
   xuất PDF sổ gia phả. Phần người khác.
 - **P3.** `Backend/src/modules/auth/auth.routes.js:168,170`: đăng nhập mạng xã hội không dùng `state`; `Frontend/src/features/auth/pages/AuthCallback.jsx:39`
-  còn nhận `token` thẳng từ URL. Người khác có thể khiến trình duyệt đăng nhập vào tài khoản của họ mà người dùng không biết. Phần người khác.
-- **P4.** `auth.controller.js:404`: câu "còn n lần thử" khác câu chung, cho biết email có tài khoản. Phần người khác.
-- **P5.** `memberAccount.controller.js:69`: còn nhánh so bản rõ với cột mật khẩu. Ai đọc được mã băm sẽ dùng chính mã băm làm mật khẩu hiện tại. Nên bỏ. Phần người khác.
-- **P6.** `invitation.controller.js:360`: đặt mật khẩu nhưng không ghi `password_changed_at`, không xóa cache tài khoản, nên token cũ (nếu có) còn dùng được. Phần người khác.
-- **P7.** `voice/backend/backendRoutes.js:737`: lỗi 500 trả `error.message` thô, có thể lộ chi tiết SQL. Phần người khác.
-- **P8.** `memberPosts.helpers.js` (`postInteractionErrorResponse`): trả mã lỗi DB cho client. Phần người khác.
+  còn nhận `token` thẳng từ URL. Người khác có thể khiến trình duyệt đăng nhập vào tài khoản của họ mà người dùng không biết.
+  Chưa làm ở `d2612c-be-g`: phải sửa cùng Frontend và thử với Google/Facebook thật, chỉ thêm `state` ở backend thì đường `/auth/callback` vẫn hở.
 
 ## Ghi chú
 
@@ -118,7 +119,7 @@ Chưa sửa:
 - **L.** `mediaReferenceGuard` nhận diện theo tên trường (`*_media_id`, `*_url`), dừng ở độ sâu 4 và không thấy body multipart.
   Đã tìm trong các route hiện có và chưa thấy trường nào lọt. Route mới phải giữ cách đặt tên này.
 - Giới hạn tải 50 MB trong RAM đã được nhánh tích hợp hạ còn 5,9 MB (`config/uploadLimits.js`).
-- `fund.service.js:90`: `campaign_id`, `year` từ query ghép vào tên tệp tải về, nên ép về số.
+- `fund.service.js`: `campaign_id`, `year` từ query ghép vào tên tệp tải về. Đã sửa ở `99498dd`: chỉ nhận số.
 - `shared/utils/treeEditPermissions.js`: khóa sửa cây lưu cả bản rõ (`raw_key`) dù đã có `key_hash`. Khóa ngẫu nhiên, gắn tài khoản, sống 1 giờ nên rủi ro thấp.
   Tệp này còn `CREATE/ALTER TABLE` trong `src/`, trái quy ước CLAUDE.md.
 - Các route trợ lý (`/ask`, `/message`, `/voice`, feedback, xóa lịch sử) kiểm dữ liệu trong handler, không gắn schema chung.
