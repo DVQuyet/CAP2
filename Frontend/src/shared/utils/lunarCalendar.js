@@ -218,10 +218,10 @@ export function formatLunarFromSolar(value) {
   return `${pad2(lunar.day)}/${pad2(lunar.month)}/${lunar.year}${lunar.leap ? " nhuận" : ""}`;
 }
 
-export function formatLunarFullFromSolar(value) {
+export function formatLunarFullFromSolar(value, leapLabel = "nhuận") {
   const lunar = getLunarInfoFromSolar(value);
   if (!lunar) return "";
-  return `${pad2(lunar.day)}/${pad2(lunar.month)}/${lunar.year}${lunar.leap ? " nhuận" : ""}`;
+  return `${pad2(lunar.day)}/${pad2(lunar.month)}/${lunar.year}${lunar.leap ? ` ${leapLabel}` : ""}`;
 }
 
 export function formatLunarDayMonthFromSolar(value) {

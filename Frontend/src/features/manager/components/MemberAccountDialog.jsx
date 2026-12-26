@@ -8,7 +8,7 @@ function MemberField({ form, onChange, name, label, type = "text", children, wid
   const id = useId();
   const value = form[name];
   const control = { id, name, value, onChange, className: "mgr-field", ...props };
-  const lunar = type === "date" && formatLunarFullFromSolar(value);
+  const lunar = type === "date" && formatLunarFullFromSolar(value, t("vnCalendar.leap"));
 
   let field;
   if (children) field = <select {...control}>{children}</select>;

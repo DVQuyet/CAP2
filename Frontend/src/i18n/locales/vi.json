@@ -444,7 +444,17 @@
         "currentRelations": "Quan hệ hiện tại",
         "branch": "Nhánh/Chi",
         "note": "Ghi chú",
-        "noInfo": "Chưa có"
+        "noInfo": "Chưa có",
+        "noSpouse": "Chưa có vợ/chồng",
+        "familyLine": "Gia đình #{{id}}: {{spouse}} - {{status}} - con: {{children}}",
+        "familyStatus": {
+          "active": "đang chung sống",
+          "widowed": "góa",
+          "divorced": "đã ly hôn",
+          "separated": "ly thân",
+          "annulled": "đã hủy",
+          "unknown": "không rõ"
+        }
       },
       "messages": {
         "loadError": "Không thể tải thành viên từ database",
@@ -3810,6 +3820,7 @@
   },
   "apiErrors": {
     "generic": "Có lỗi xảy ra.",
+    "genealogyBookPdf": "Không thể tải PDF sổ gia phả",
     "admin": {
       "loadClans": "Không lấy được danh sách dòng họ",
       "createClan": "Tạo dòng họ thất bại",

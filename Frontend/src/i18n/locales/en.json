@@ -444,7 +444,17 @@
         "currentRelations": "Current Relations",
         "branch": "Branch",
         "note": "Note",
-        "noInfo": "None"
+        "noInfo": "None",
+        "noSpouse": "No spouse yet",
+        "familyLine": "Family #{{id}}: {{spouse}} - {{status}} - children: {{children}}",
+        "familyStatus": {
+          "active": "together",
+          "widowed": "widowed",
+          "divorced": "divorced",
+          "separated": "separated",
+          "annulled": "annulled",
+          "unknown": "unknown"
+        }
       },
       "messages": {
         "loadError": "Could not load members from database",
@@ -3810,6 +3820,7 @@
   },
   "apiErrors": {
     "generic": "Something went wrong.",
+    "genealogyBookPdf": "Could not download the genealogy book PDF",
     "admin": {
       "loadClans": "Could not load the clan list",
       "createClan": "Could not create the clan",
