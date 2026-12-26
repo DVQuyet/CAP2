@@ -65,10 +65,9 @@ async function askWhichPerson({ clanId, subject, matches, parsed, planner }) {
 }
 
 async function findMatches({ clanId, names, kinship }) {
-    if (kinship) return kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' && kinship.candidates) || [];
     // Thử mọi cách viết tên ("Ông Bình" và "Bình").
-    const found = await memberSearch.resolvePerson({ clanId, names, limit: MAX_CHOICES + 1 });
-    return found.status === 'resolved' ? [found.person] : found.candidates || [];
+    const found = kinship || await memberSearch.resolvePerson({ clanId, names, limit: MAX_CHOICES + 1 });
+    return { matches: found.status === 'resolved' ? [found.person] : found.candidates || [], requiresChoice: found.requiresChoice };
 }
 
 async function resolvePersonInfo({ clanId, currentMemberId, names, parsed, planner, turn }) {
@@ -84,8 +83,8 @@ async function resolvePersonInfo({ clanId, currentMemberId, names, parsed, plann
     if (kinship?.reply) return { reply: kinship.reply };
     const chosen = await takeChosen(turn, parsed.relationOf ? [subject] : names, { clanId, isOverview });
     if (chosen) return { people: [chosen] };
-    const matches = await findMatches({ clanId, names, kinship });
-    if (isNear(matches) || (matches.length > 1 && (isOverview || matches.length > MAX_ANSWERED))) {
+    const { matches, requiresChoice } = await findMatches({ clanId, names, kinship });
+    if (requiresChoice || isNear(matches) || (matches.length > 1 && (isOverview || matches.length > MAX_ANSWERED))) {
         return { reply: await askWhichPerson({ clanId, subject, matches, parsed, planner }) };
     }
     return { people: matches };

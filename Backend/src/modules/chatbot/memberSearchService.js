@@ -1,6 +1,7 @@
 const db = require('../../config/db');
 const relationshipEngine = require('./relationshipEngine');
 const { createCache } = require('../../platform/cache');
+const { resolveYoungPersonTitle } = require('./youngPersonTitle');
 
 const { applyAccentScore, fitsTypedName } = require('./text/nameMatch');
 const { toNFC, stripAll } = require('./text/vietnameseText');
@@ -286,11 +287,12 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
             if (!graph.people.has(Number(all[index].id))) all.splice(index, 1);
         }
     }
-    if (!all.length) return { status: 'not_found', candidates: [] };
     // Câu SQL tìm tên không lấy độ chính xác của ngày và ngày giỗ âm; thiếu chúng thì "mất năm 1950" bị hiểu là 01/01/1950.
     if (graph) all.forEach((row, index) => { all[index] = { ...graph.people.get(Number(row.id)), ...row }; });
     const fitting = all.filter((row) => uniqueNames.some((name) => fitsTypedName(name, allNamesOf(row))));
     if (!fitting.length) {
+        const title = resolveYoungPersonTitle(rawNames, graph, (name) => findPersonByName(name, clanPeople), limit);
+        if (title) return title;
         const near = nearMatchesOf(all, uniqueNames);
         return near.length ? { status: 'ambiguous', near: true, candidates: near } : { status: 'not_found', candidates: [] };
     }

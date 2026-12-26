@@ -13,6 +13,8 @@ const DAY = 'Đợt 2: giỗ và sinh nhật';
 const OUTSIDE = 'Đợt 2: ngoài phạm vi, riêng tư';
 
 module.exports = [
+    [DIALECT, 'Con Yến là ai?', /Phan Thị Yến/, '', null, WIDE],
+    [DIALECT, 'Thằng Bách là con ai?', /Phan Văn Khải[\s\S]*Châu Thị Phượng/, '', null, WIDE],
     [TALK, 'Phan Văn Quang là ai?', /Phan Văn Quang/, '', null, WIDE, 'wide-dd1'],
     [TALK, 'Vợ ông ấy tên gì?', /Lưu Thị Thảo/, '', /Khuê/, WIDE, 'wide-dd1'],
     [TALK, 'Bà đó còn sống không?', /Lưu Thị Thảo[\s\S]*đã mất/, '', null, WIDE, 'wide-dd1'],
