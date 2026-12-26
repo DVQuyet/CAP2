@@ -10,6 +10,7 @@ const { updateConversationMemory } = require('./conversationMemoryService');
 const { hideRestrictedRows } = require('./hiddenRelations');
 const { runWithKinOrder } = require('./kinshipBirthOrder');
 const memberSearch = require('./memberSearchService');
+const { loadOpenMemories } = require('./openMemories');
 const relationshipEngine = require('./relationshipEngine');
 const { runWithRequestMemo } = require('./requestMemo');
 const { runWithQuestion } = require('./text/nameMatch');
@@ -49,14 +50,7 @@ async function loadChatbotContext({ clanId, currentMemberId, conversationId, mes
          FROM people WHERE id = ? LIMIT 1`,
         [currentMemberId]
     );
-    const recentMemories = await queryOptional(
-        `SELECT title, content, created_at
-         FROM family_memories
-         WHERE clan_id = ? AND status = 'approved'
-           AND visibility = 'clan'
-         ORDER BY created_at DESC LIMIT 5`,
-        [clanId]
-    );
+    const recentMemories = await loadOpenMemories(clanId);
     let history = [];
     if (conversationId && await memberSearch.tableExists('chatbot_messages')) {
         const columns = await getTableColumns('chatbot_messages');

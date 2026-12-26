@@ -4,6 +4,7 @@ const { canSeeSensitiveRelations } = require('../genealogy/treeVisibility');
 const { toPositiveId } = require('./chatbotUtils');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
 const { hideRestrictedRows } = require('./hiddenRelations');
+const { hideClosedMemories } = require('./openMemories');
 
 async function filterMetadataValue(value, getViewerPersonId) {
     if (Array.isArray(value)) return Promise.all(value.map((item) => filterMetadataValue(item, getViewerPersonId)));
@@ -79,7 +80,7 @@ function createChatbotHistoryFilter(user, clanId) {
 // Lọc các tin cũ (lịch sử trả về client và ngữ cảnh hội thoại gửi LLM) theo quyền hiện tại của người đọc.
 async function filterHistoryRows(user, clanId, rows = [], viewerPersonId = null) {
     const filterRow = createChatbotHistoryFilter(user, clanId);
-    const allowed = await hideRestrictedRows(clanId, rows, canSeeSensitiveRelations(user), viewerPersonId);
+    const allowed = await hideRestrictedRows(clanId, await hideClosedMemories(clanId, rows), canSeeSensitiveRelations(user), viewerPersonId);
     return Promise.all(allowed.map(filterRow));
 }
 
