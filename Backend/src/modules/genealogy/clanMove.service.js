@@ -31,4 +31,14 @@ async function checkClanMove(conn, personId, currentClanId, nextClanId, { accoun
     return lockClanCapacity(conn, to, usesAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
 }
 
-module.exports = { checkClanMove };
+const MOVE_AND_LINK_MESSAGE = 'Không thể vừa chuyển dòng họ vừa đổi quan hệ trong cùng một lần lưu. '
+    + 'Hãy chuyển dòng họ trước, rồi thêm quan hệ trong cây của dòng họ mới.';
+
+// Bản nháp quan hệ luôn thuộc dòng họ cũ: ghi cả hai thì người ở họ mới còn gia đình lại nằm ở họ cũ.
+// Gọi sau khi áp body lên bản nháp, trước khi ghi. Trả kết quả cùng dạng với checkClanMove.
+function checkMoveWithoutLinks(draft, currentClanId, nextClanId) {
+    if (clanIdOrNull(currentClanId) === clanIdOrNull(nextClanId) || !draft.touchedFamilies.size) return { ok: true };
+    return { ok: false, status: 400, code: 'CLAN_MOVE_WITH_RELATIONS', message: MOVE_AND_LINK_MESSAGE };
+}
+
+module.exports = { checkClanMove, checkMoveWithoutLinks };

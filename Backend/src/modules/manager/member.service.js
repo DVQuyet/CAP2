@@ -38,7 +38,7 @@ const {
     loadTreeEditKeyTargets,
     resolveManagedClanId,
 } = require('./managerClan.service');
-const { checkClanMove } = require('../genealogy/clanMove.service');
+const { checkClanMove, checkMoveWithoutLinks } = require('../genealogy/clanMove.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
@@ -315,6 +315,7 @@ async function saveMemberProfile(conn, full, person, body, user) {
         'relation_note', 'union_type', 'wife_rank', 'husband_rank'].some(has)) {
         applyMarriageToDraft(draft, { person_id: id }, body);
     }
+    assertAllowed(checkMoveWithoutLinks(draft, full.clan_id, person.clan_id));
     await members.updatePerson(conn, id, person);
     await evaluateAndCommit(draft, readOverrideOptions(body, user, 'all'), 'update_member');
 }

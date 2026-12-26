@@ -24,6 +24,17 @@ const call = async (handler, id, body) => {
     await handler({ params: { id }, body, query: {}, headers: {}, user: { id: 1, role_id: 1, role_name: 'admin' }, app: { locals: {} } }, res);
     return res;
 };
+// Đồ thị họ 3 có thêm người 51 để làm cha; người 5 chưa có quan hệ nào.
+const withRelative = () => {
+    const base = database(false);
+    const db = require('../src/config/db');
+    const { query, getConnection } = db;
+    const run = (sql, params) => (/FROM people p[\s\S]*WHERE p\.clan_id = \? AND am\.id IS NULL/.test(sql)
+        ? [[person, { ...person, id: 51, first_name: 'Cha', generation: 1 }]] : query(sql, params));
+    db.query = async (sql, params) => run(sql, params);
+    db.getConnection = async () => ({ ...(await getConnection()), query: db.query });
+    return base;
+};
 const names = { display_name: 'Đinh An', surname: 'Đinh', middle_name: '', first_name: 'An' };
 
 for (const [name, handler, id, body] of [
@@ -61,5 +72,24 @@ for (const [name, handler, id, body] of [
         const moved = await call(handler, id, { ...body, clan_id: 4 });
         assert.equal(moved.statusCode, 200, JSON.stringify(moved.body));
         assert.ok(free.find(/^UPDATE people/)[0].params.includes(4));
+    });
+}
+
+for (const [name, handler, id] of [
+    ['form sửa người', tree.updateTreePerson, '5'],
+    ['màn hình quản lý', manager.updateMemberByManager, '9'],
+]) {
+    test(`${name}: không vừa chuyển họ vừa thêm quan hệ (gia đình sẽ nằm ở họ cũ)`, async () => {
+        for (const relation of [{ parent_father_id: 51 }, { children_ids: [51] }]) {
+            const fake = withRelative();
+            const res = await call(handler, id, { ...relation, clan_id: 4 });
+            assert.equal(res.statusCode, 400, JSON.stringify(res.body));
+            assert.equal(res.body.code, 'CLAN_MOVE_WITH_RELATIONS');
+            assert.match(res.body.message, /chuyển dòng họ trước/);
+            assert.equal(fake.find(/^(INSERT INTO (families|children)|UPDATE people|COMMIT)/).length, 0);
+        }
+        withRelative();
+        const empty = await call(handler, id, { parent_father_id: null, parent_mother_id: null, clan_id: 4 });
+        assert.equal(empty.statusCode, 200, `ô quan hệ để trống không chặn việc chuyển: ${JSON.stringify(empty.body)}`);
     });
 }

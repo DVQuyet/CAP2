@@ -15,7 +15,7 @@ const { applyCreateRelation, applyLinkBodyToDraft, MARRIAGE_BODY_KEYS } = requir
 const { normalizePrecision, normalizeChildType } = require('./core');
 const { reject, checkLimit } = require('./treeInput');
 const { planAccountUpdate, newAccount, saveAccount } = require('./treeAccount.service');
-const { checkClanMove } = require('./clanMove.service');
+const { checkClanMove, checkMoveWithoutLinks } = require('./clanMove.service');
 const repo = require('./treePerson.repository');
 
 const nullableText = (value) => {
@@ -267,6 +267,7 @@ async function update(personId, body, user, scope, mediaUrl) {
         }
         const draft = await RelationDraft.load(conn, current.clan_id);
         applyProfile(draft, personId, person, body, reorder);
+        checkLimit(checkMoveWithoutLinks(draft, current.clan_id, person.clan_id));
         await repo.update(conn, personId, person);
         const result = await evaluateAndCommit(draft, readOverrideOptions(body, user, scope), 'update_person');
         await saveAccount(conn, personId, person.clan_id, account, true);
