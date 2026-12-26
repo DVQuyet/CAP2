@@ -1,6 +1,7 @@
 // Báo kết quả duyệt cho người gửi: lưu vào thông báo (người đang ngoại tuyến vẫn thấy khi đăng nhập lại) và phát realtime.
 // Chỉ gọi sau khi kết quả duyệt đã ghi. Lỗi một kênh không chặn kênh kia và không làm hỏng thao tác duyệt.
 const { createNotification } = require('./common.service');
+const { getClanManagerAccounts } = require('./managerClan.service');
 const { tryDelivery } = require('./notification.service');
 
 const LINKS = { user: '/user/dashboard', post: '/user/submissions', memory: '/user/time-capsule', profile: '/user/profile' };
@@ -23,21 +24,20 @@ async function notifyApprovalResult(realtime, receiverId, { relatedType, related
     }));
 }
 
-function emitPendingChange(realtime, clanId, type, action, id) {
-    realtime.emitToClan(clanId, "pending_approval_changed", {
-        type,
-        action,
-        id: Number(id),
-        clanId,
-        at: new Date().toISOString(),
-    });
+// Chỉ báo cho quản lý của dòng họ: thành viên không được biết ai đang có gì chờ duyệt.
+async function emitPendingChange(realtime, clanId, type, action, id) {
+    const managers = await tryDelivery('danh sách quản lý', () => getClanManagerAccounts(clanId));
+    const payload = { type, action, id: Number(id), clanId, at: new Date().toISOString() };
+    for (const accountId of managers || []) {
+        await tryDelivery('thay đổi chờ duyệt qua socket', () => realtime.emitToAccount(accountId, 'pending_approval_changed', payload));
+    }
 }
 
 const POST_TITLES = { approved: 'Bài viết đã được duyệt', rejected: 'Bài viết bị từ chối' };
 
 // Sau khi bài viết đổi trạng thái: màn chờ duyệt và bảng tin tải lại, tác giả nhận thông báo. post: { id, clan_id, author_account_id }.
 async function announcePostResult(realtime, post, status, { actor, message }) {
-    emitPendingChange(realtime, post.clan_id, 'post', status, post.id);
+    await emitPendingChange(realtime, post.clan_id, 'post', status, post.id);
     if (status === 'approved') {
         realtime.emitToClan(post.clan_id, 'post_feed_updated', {
             action: 'post_approved',

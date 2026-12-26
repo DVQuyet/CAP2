@@ -62,7 +62,7 @@ async function updatePostStatus(postId, status, { actor, realtime }) {
   if (!post) return false;
   if (!await repo.updatePostStatus(postId, status)) return true; // không đổi gì thì không báo lại tác giả
   if (POST_MESSAGES[status]) await announcePostResult(realtime, post, status, { actor, message: POST_MESSAGES[status] });
-  else emitPendingChange(realtime, post.clan_id, 'post', status, postId);
+  else await emitPendingChange(realtime, post.clan_id, 'post', status, postId);
   return true;
 }
 

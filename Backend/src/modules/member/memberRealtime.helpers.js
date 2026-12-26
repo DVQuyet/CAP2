@@ -24,17 +24,6 @@ const emitNotificationToAccount = async (req, receiverAccountId, payload) => {
 
 };
 
-const emitToClan = (req, clanId, eventName, payload) => {
-  const io = req.app?.locals?.io;
-
-  if (!io || !clanId) {
-    return;
-  }
-
-  io.to(`clan_${clanId}`).emit(eventName, payload);
-
-};
-
 const notifyManagersAboutPendingApproval = async (req, {
   clanId,
   relatedType,
@@ -52,8 +41,6 @@ const notifyManagersAboutPendingApproval = async (req, {
     at: new Date().toISOString(),
   };
 
-  emitToClan(req, clanId, "pending_approval_changed", realtimePendingPayload);
-
   let managerAccountIds = [];
 
   try {
@@ -67,6 +54,8 @@ const notifyManagersAboutPendingApproval = async (req, {
 
   await Promise.all(
     managerAccountIds.map(async (managerAccountId) => {
+      // Chỉ quản lý nhận: thành viên không được biết ai đang có gì chờ duyệt.
+      io?.to(`account_${managerAccountId}`).emit("pending_approval_changed", realtimePendingPayload);
       try {
         await ensureNotificationSchema();
 
@@ -85,13 +74,6 @@ const notifyManagersAboutPendingApproval = async (req, {
           ]
         );
 
-        if (io) {
-          io.to(`account_${managerAccountId}`).emit(
-            "pending_approval_changed",
-            realtimePendingPayload
-          );
-        }
-
         await emitNotificationToAccount(req, managerAccountId, {
           id: notificationResult.insertId,
           type: "pending_approval",
@@ -104,21 +86,12 @@ const notifyManagersAboutPendingApproval = async (req, {
           relatedId: Number(relatedId),
         });
       } catch (error) {
-        console.error("notify manager pending approval error:", error);
-
-        if (io) {
-          io.to(`account_${managerAccountId}`).emit(
-            "pending_approval_changed",
-            realtimePendingPayload
-          );
-        }
-      }
+        console.error("notify manager pending approval error:", error);      }
     })
   );
 };
 
 module.exports = {
   emitNotificationToAccount,
-  emitToClan,
   notifyManagersAboutPendingApproval,
 };

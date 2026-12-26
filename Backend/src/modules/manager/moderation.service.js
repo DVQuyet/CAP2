@@ -74,7 +74,7 @@ async function approveUser(user, accountId, realtime) {
     if (response) return response;
     invalidateAccountCache(accountId);
 
-    emitPendingChange(realtime, clanId, "user", "approved", accountId);
+    await emitPendingChange(realtime, clanId, "user", "approved", accountId);
 
     await notifyApprovalResult(realtime, accountId, {
         title: "Tài khoản đã được duyệt", message: "Tài khoản của bạn đã được trưởng họ duyệt.",
@@ -96,7 +96,7 @@ async function rejectUser(user, accountId, reason, realtime) {
     invalidateAccountCache(accountId);
     realtime.disconnectAccount(accountId);
 
-    emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
+    await emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
 
     await notifyApprovalResult(realtime, accountId, {
         title: ACCOUNT_REJECTED.title, message: reason || ACCOUNT_REJECTED.defaultMessage,
@@ -161,7 +161,7 @@ async function approveProfileUpdate(user, personId, seenVersion, realtime) {
         conn => moderation.approveProfileUpdate(conn, personId));
     if (refused) return refused;
 
-    emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
+    await emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
 
     await notifyApprovalResult(realtime, person.account_id, {
         title: "Cập nhật hồ sơ đã được duyệt", message: "Thông tin hồ sơ của bạn đã được trưởng họ duyệt.",
@@ -185,7 +185,7 @@ async function rejectProfileUpdate(user, personId, reason, realtime) {
     const [result] = await moderation.rejectProfileUpdate(personId, rejectReason);
     if (!result.affectedRows) return alreadyHandled('Yêu cầu cập nhật hồ sơ');
 
-    emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
+    await emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
 
     await notifyApprovalResult(realtime, person.account_id, {
         title: "Cập nhật hồ sơ bị từ chối", message: rejectReason,
@@ -231,7 +231,7 @@ async function approveMemory(user, params, seenVersion, realtime) {
         conn => moderation.approveMemory(conn, memoryId, clanId, user.id));
     if (refused) return refused;
 
-    emitPendingChange(realtime, memory.clan_id, "memory", "approved", memoryId);
+    await emitPendingChange(realtime, memory.clan_id, "memory", "approved", memoryId);
 
     await notifyApprovalResult(realtime, memory.author_account_id, {
         title: "Kỷ niệm đã được duyệt", message: "Kỷ niệm của bạn đã được trưởng họ duyệt.",
@@ -263,7 +263,7 @@ async function rejectMemory(user, params, body, realtime) {
     const [result] = await moderation.rejectMemory(memoryId, clanId, reason);
     if (!result.affectedRows) return alreadyHandled('Kỷ niệm');
 
-    emitPendingChange(realtime, memory.clan_id, "memory", "rejected", memoryId);
+    await emitPendingChange(realtime, memory.clan_id, "memory", "rejected", memoryId);
 
     await notifyApprovalResult(realtime, memory.author_account_id, {
         title: "Kỷ niệm bị từ chối", message: reason,

@@ -28,7 +28,7 @@ test('duyệt: lưu một thông báo cho tác giả, bảng tin của đúng d�
     const sent = [];
     assert.equal((await setStatus('approved', sent)).statusCode, 200);
     assert.deepEqual(notices(state), [{ receiver_account_id: 12, type: 'approval_result', title: 'Bài viết đã được duyệt' }]);
-    assert.deepEqual(sent, ['pending_approval_changed@họ 3', 'post_feed_updated@họ 3', 'new_notification@12']);
+    assert.deepEqual(sent, ['pending_approval_changed@20', 'post_feed_updated@họ 3', 'new_notification@12']);
     assert.deepEqual(state.all('SELECT status, rejection_reason FROM posts'), [{ status: 'approved', rejection_reason: null }]);
 
     assert.equal((await setStatus('approved', sent)).statusCode, 200);
@@ -42,6 +42,6 @@ test('từ chối có báo; đưa về chờ duyệt thì không báo; bài khô
     const sent = [];
     await setStatus('pending', sent);
     assert.equal(notices(state).length, 1);
-    assert.deepEqual(sent, ['pending_approval_changed@họ 3']);
+    assert.deepEqual(sent, ['pending_approval_changed@20']);
     assert.equal((await setStatus('approved', [], '99')).statusCode, 404);
 });
