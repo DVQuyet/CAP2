@@ -2,6 +2,7 @@ import { useLanguage } from "../../../../i18n/LanguageContext";
 import useDismissable from "../../../../shared/hooks/useDismissable";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
 import ImageUpload from "../../../../shared/components/ImageUpload";
+import HometownInput from "../../../../shared/components/HometownInput";
 import HistoricalPersonFields from "./HistoricalPersonFields";
 import RelationOptionsFields from "./RelationOptionsFields";
 
@@ -204,7 +205,7 @@ export default function CreatePersonDialog({
 
           <label className="is-wide">
             {t("tree.inspector.fields.hometown")}
-            <input
+            <HometownInput
               value={form.hometown || ""}
               onChange={(event) => setField("hometown", event.target.value)}
             />

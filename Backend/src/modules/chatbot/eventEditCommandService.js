@@ -1,7 +1,7 @@
 // Đọc yêu cầu sửa/xóa sự kiện trong lịch bằng câu tự nhiên:
 //   "đổi giờ họp họ chủ nhật sang 9h", "dời họp chi sang 25/10", "xóa nhắc giỗ ông nội".
 // Chỉ phân tích câu; việc tìm sự kiện (chỉ của chính người hỏi) và bước xác nhận do chatbotController làm.
-
+const { weekday } = require('../../shared/utils/isoCalendar');
 const { extractDate, extractTime, detectType, extractPersonPhrase } = require('./eventCommandService');
 
 // "xóa lịch sử" là xóa lịch sử chat, không phải xóa sự kiện: loại ra bằng lookahead.
@@ -30,7 +30,7 @@ function parseTarget(text, now, lunarToSolar) {
         keyword,
         type: type === 'death_anniversary' || type === 'birthday' ? type : null,
         personPhrase: extractPersonPhrase(keyword, type),
-        filter: date ? { date: date.isoDate, weekday: WEEKDAY_WORDS.test(text) ? new Date(`${date.isoDate}T00:00:00`).getDay() : null } : null,
+        filter: date ? { date: date.isoDate, weekday: WEEKDAY_WORDS.test(text) ? weekday(date.isoDate) : null } : null,
     };
 }
 

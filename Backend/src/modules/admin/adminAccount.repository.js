@@ -1,5 +1,6 @@
 const db = require("../../config/db");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
+const { ADMIN, isRoleId } = require("../../config/permissions");
 
 const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = null, archivedByAccountId, reason, connection = db }) => {
   await ensureArchivedMembersTable();
@@ -13,19 +14,24 @@ const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = nul
   }
 
   if (accountId) {
-    const [accountRows] = await connection.query("SELECT * FROM accounts WHERE id = ? LIMIT 1", [accountId]);
+    const [accountRows] = await connection.query("SELECT id, email, role_id, person_id FROM accounts WHERE id = ? LIMIT 1", [accountId]);
     account = accountRows[0] || null;
     if (!person && account?.person_id) {
       const [personRows] = await connection.query("SELECT * FROM people WHERE id = ? LIMIT 1", [account.person_id]);
       person = personRows[0] || null;
     }
   } else if (person?.id) {
-    const [accountRows] = await connection.query("SELECT * FROM accounts WHERE person_id = ? LIMIT 1", [person.id]);
+    const [accountRows] = await connection.query("SELECT id, email, role_id, person_id FROM accounts WHERE person_id = ? LIMIT 1", [person.id]);
     account = accountRows[0] || null;
   }
 
   if (!person && !account) {
     return { ok: false, status: 404, message: "Không tìm thấy dữ liệu cần lưu trữ" };
+  }
+
+  // Lưu trữ là khóa đăng nhập: không để admin tự khóa mình hoặc khóa admin khác.
+  if (account && isRoleId(account.role_id, ADMIN)) {
+    return { ok: false, status: 400, message: "Không xóa tài khoản Admin qua màn hình này" };
   }
 
   const archiveAccountId = account?.id ? Number(account.id) : -Number(person.id);
@@ -47,7 +53,8 @@ const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = nul
       archivedByAccountId,
       clanId,
       reason,
-      JSON.stringify(account || {}),
+      // Chỉ giữ email: mật khẩu băm và mã xác thực không được rời bảng accounts.
+      JSON.stringify(account ? { email: account.email } : {}),
       person ? JSON.stringify(person) : null,
     ]
   );
@@ -114,6 +121,13 @@ async function insertPerson(connection, personPayload) {
     personPayload
   );
   return result.insertId;
+}
+
+async function getProfile(connection, personId) {
+  const [rows] = await connection.query(
+    "SELECT clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1", [personId]
+  );
+  return rows[0] || null;
 }
 
 async function saveProfile(connection, account, personPayload) {
@@ -195,6 +209,6 @@ function setStatus(connection, targetId, st) {
 }
 
 module.exports = {
-  archivePersonOrAccountForAdmin, listAccounts, clanExists, insertPerson, saveProfile, insertManager,
+  archivePersonOrAccountForAdmin, listAccounts, clanExists, insertPerson, getProfile, saveProfile, insertManager,
   insertAccount, assignClan, clearClans, getAccount, setEmail, setRole, setStatus,
 };

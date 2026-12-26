@@ -1,3 +1,5 @@
+const { eventStatusSql, eventStatusParams } = require('../../shared/utils/eventStatus');
+const { vietnamToday, vietnamMidnight } = require('../../shared/utils/vietnamDate');
 const db = require('../../config/db');
 const { createNotification } = require('../../shared/utils/notifications');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
@@ -112,13 +114,7 @@ const ensureManagerEventsForCalendarSchema = async () => {
   managerEventSchemaReady = true;
 };
 
-const addDaysIso = (isoDate, days) => {
-  const date = new Date(`${isoDate}T00:00:00`);
-  date.setDate(date.getDate() + days);
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-};
-
-const buildManagerEventsForCalendar = async ({ clanId, from, to }) => {
+const buildManagerEventsForCalendar = async ({ clanId, from, to, today }) => {
   if (!clanId || !from || !to) return [];
   await ensureManagerEventsForCalendarSchema();
 
@@ -131,12 +127,7 @@ const buildManagerEventsForCalendar = async ({ clanId, from, to }) => {
       e.description,
       COALESCE(e.start_date, e.event_date) AS start_date,
       COALESCE(e.end_date, e.start_date, e.event_date) AS end_date,
-      CASE
-        WHEN COALESCE(e.end_date, e.start_date, e.event_date) < CURDATE() THEN 'ended'
-        WHEN COALESCE(e.start_date, e.event_date) <= CURDATE()
-          AND COALESCE(e.end_date, e.start_date, e.event_date) >= CURDATE() THEN 'ongoing'
-        ELSE 'upcoming'
-      END AS status
+      ${eventStatusSql} AS status
     FROM events e
     WHERE e.clan_id = ?
       AND COALESCE(e.start_date, e.event_date) IS NOT NULL
@@ -144,7 +135,7 @@ const buildManagerEventsForCalendar = async ({ clanId, from, to }) => {
       AND COALESCE(e.start_date, e.event_date) <= ?
     ORDER BY COALESCE(e.start_date, e.event_date) ASC, e.id ASC
     `,
-    [clanId, from, to]
+    [...eventStatusParams(today), clanId, from, to]
   );
 
   const events = [];
@@ -186,7 +177,7 @@ const buildManagerEventsForCalendar = async ({ clanId, from, to }) => {
           updated_at: null,
         });
       }
-      current = addDaysIso(current, 1);
+      current = addDays(current, 1);
       if (events.length > 2000) break;
     }
   }
@@ -373,12 +364,12 @@ const getPersonDisplayName = (person) => {
 const buildYearlyPersonEvents = async ({ clanId, from, to, personIds = [] }) => {
   if (!clanId || !from || !to) return [];
 
-  const fromDate = new Date(`${from}T00:00:00`);
-  const toDate = new Date(`${to}T00:00:00`);
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
   if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) return [];
 
-  const fromYear = fromDate.getFullYear();
-  const toYear = toDate.getFullYear();
+  const fromYear = fromDate.getUTCFullYear();
+  const toYear = toDate.getUTCFullYear();
 
   await ensureGenealogySchema();
   await ensureArchivedMembersTable();
@@ -458,10 +449,10 @@ const buildYearlyPersonEvents = async ({ clanId, from, to, personIds = [] }) => 
 
       for (let year = fromYear; year <= toYear; year += 1) {
         let eventDate = `${year}-${month}-${day}`;
-        const parsed = new Date(`${eventDate}T00:00:00`);
+        const parsed = new Date(eventDate);
 
         // Nếu sinh 29/02, năm không nhuận sẽ hiển thị 28/02.
-        if (Number.isNaN(parsed.getTime()) || parsed.getMonth() + 1 !== Number(month)) {
+        if (Number.isNaN(parsed.getTime()) || parsed.getUTCMonth() + 1 !== Number(month)) {
           if (month === '02' && day === '29') eventDate = `${year}-02-28`;
           else continue;
         }
@@ -618,10 +609,12 @@ const notifyEventRecipients = async (eventRow) => {
 
 // Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler thì chỉ một instance gửi, tránh trùng.
 // windowStart (sự kiện lặp): lần nhắc trước ngày này thuộc về năm trước nên vẫn được giành. Trả null nếu không giành được.
+// Không ghi dấu sớm hơn ngày đó: đồng hồ DB chậm hơn Node lúc nửa đêm sẽ khiến lần quét sau gửi trùng.
 const claimAndNotify = async (event, windowStart = null) => {
+  const start = windowStart && vietnamMidnight(windowStart);
   const [claim] = await db.query(
-    `UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND ${windowStart ? '(reminder_sent_at IS NULL OR reminder_sent_at < ?)' : 'reminder_sent_at IS NULL'}`,
-    windowStart ? [event.id, windowStart] : [event.id]
+    `UPDATE calendar_events SET reminder_sent_at = ${start ? 'GREATEST(NOW(), FROM_UNIXTIME(?))' : 'NOW()'} WHERE id = ? AND ${start ? '(reminder_sent_at IS NULL OR reminder_sent_at < FROM_UNIXTIME(?))' : 'reminder_sent_at IS NULL'}`,
+    start ? [start, event.id, start] : [event.id]
   );
   if (!claim.affectedRows) return null;
 
@@ -659,25 +652,25 @@ const loadAutoDates = async (events, today) => {
 };
 
 // Sự kiện lặp hằng năm có ngày gốc đã qua: nhắc theo lần lặp kế tiếp. eventId: chỉ xét một sự kiện (vừa tạo).
-const processRecurringReminders = async ({ clanId = null, eventId = null, limit = 50 }) => {
+const processRecurringReminders = async ({ today, clanId = null, eventId = null, limit = 50 }) => {
   if (limit <= 0 || !(await hasPersonLinkColumns())) return [];
   const [events] = await db.query(
-    `SELECT *, DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today_iso, DATE_FORMAT(reminder_sent_at, '%Y-%m-%d') AS sent_on
+    `SELECT *, UNIX_TIMESTAMP(reminder_sent_at) AS sent_seconds
     FROM calendar_events
     WHERE repeat_yearly = 1
-      AND event_date < DATE_SUB(CURDATE(), INTERVAL 1 DAY)${clanId == null ? '' : ' AND clan_id = ?'}${eventId == null ? '' : ' AND id = ?'}
+      AND event_date < ?${clanId == null ? '' : ' AND clan_id = ?'}${eventId == null ? '' : ' AND id = ?'}
     ORDER BY id ASC`,
-    [clanId, eventId].filter((value) => value != null)
+    [addDays(today, -1), clanId, eventId].filter((value) => value != null)
   );
   if (!events.length) return [];
 
-  const today = events[0].today_iso;
   const autoDates = await loadAutoDates(events, today);
   const summary = [];
   for (const event of events) {
     if (summary.length >= limit) break;
     const occurrence = nextOccurrence(event, today, autoDates.get(`${event.person_id}|${event.type}`));
-    const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn: event.sent_on });
+    const sentOn = event.sent_seconds == null ? null : vietnamToday(Number(event.sent_seconds) * 1000);
+    const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn });
     if (!windowStart) continue;
     const result = await claimAndNotify({ ...event, event_date: occurrence }, windowStart);
     if (result) summary.push(result);
@@ -688,14 +681,15 @@ const processRecurringReminders = async ({ clanId = null, eventId = null, limit 
 // clanId = null: quét toàn hệ thống (scheduler, admin). Có clanId: chỉ nhắc lịch của dòng họ đó.
 const processDueReminders = async (clanId = null) => {
   await ensureCalendarSchema();
+  const today = vietnamToday();
   const [events] = await db.query(
     `SELECT * FROM calendar_events
-    WHERE reminder_sent_at IS NULL
-      AND DATE_SUB(event_date, INTERVAL reminder_days DAY) <= CURDATE()
-      AND event_date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)${clanId == null ? '' : ' AND clan_id = ?'}
+    WHERE reminder_sent_at IS NULL${clanId == null ? '' : ' AND clan_id = ?'}
+      AND DATE_SUB(event_date, INTERVAL reminder_days DAY) <= ?
+      AND event_date >= ?
     ORDER BY event_date ASC, id ASC
     LIMIT 50`,
-    clanId == null ? [] : [clanId]
+    [clanId, today, addDays(today, -1)].filter(value => value != null)
   );
 
   const summary = [];
@@ -703,7 +697,7 @@ const processDueReminders = async (clanId = null) => {
     const result = await claimAndNotify(event);
     if (result) summary.push(result);
   }
-  return [...summary, ...(await processRecurringReminders({ clanId, limit: 50 - summary.length }))];
+  return [...summary, ...(await processRecurringReminders({ today, clanId, limit: 50 - summary.length }))];
 };
 
 exports.listEvents = async (req, res) => {
@@ -716,8 +710,9 @@ exports.listEvents = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không xác định được dòng họ để xem lịch.' });
     }
 
-    const from = toIsoDate(req.query.from || req.query.date_from) || `${new Date().getFullYear()}-01-01`;
-    const to = toIsoDate(req.query.to || req.query.date_to) || `${new Date().getFullYear()}-12-31`;
+    const today = vietnamToday();
+    const from = toIsoDate(req.query.from || req.query.date_from) || `${today.slice(0, 4)}-01-01`;
+    const to = toIsoDate(req.query.to || req.query.date_to) || `${today.slice(0, 4)}-12-31`;
 
     // Sự kiện lặp hằng năm có ngày gốc trước `from` vẫn phải được lấy để sinh bản cho năm đang xem.
     const withRecurrence = await hasPersonLinkColumns();
@@ -742,7 +737,7 @@ exports.listEvents = async (req, res) => {
     const autoPersonEvents = await buildYearlyPersonEvents({ clanId, from, to });
     // Lặp hằng năm cho sự kiện gắn người, đồng thời không trùng ngày giỗ/sinh nhật tự tính (theo người + loại + năm).
     const { userEvents, autoEvents: personEvents } = applyYearlyRecurrence({ userEvents: dbEvents, autoEvents: autoPersonEvents, from, to });
-    const managerEvents = await buildManagerEventsForCalendar({ clanId, from, to });
+    const managerEvents = await buildManagerEventsForCalendar({ clanId, from, to, today });
     const events = [...userEvents, ...personEvents, ...managerEvents].sort((a, b) => {
       const dateCompare = String(a.event_date || a.date).localeCompare(String(b.event_date || b.date));
       if (dateCompare !== 0) return dateCompare;
@@ -829,14 +824,11 @@ exports.createEvent = async (req, res) => {
     const [rows] = await db.query('SELECT * FROM calendar_events WHERE id = ? LIMIT 1', [result.insertId]);
     const created = rows[0];
 
-    const reminderDate = new Date(eventDate);
-    reminderDate.setDate(reminderDate.getDate() - reminderDays);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (repeatYearly && new Date(`${eventDate}T00:00:00`) < today) {
+    const today = vietnamToday();
+    const reminderDate = addDays(eventDate, -reminderDays);
+    if (repeatYearly && eventDate < today) {
       // Ngày gốc đã qua: chỉ nhắc nếu lần lặp kế tiếp đã tới hạn. Lỗi thì lần quét nền sau nhắc lại.
-      const sent = await processRecurringReminders({ eventId: created.id }).catch((error) => {
+      const sent = await processRecurringReminders({ today, eventId: created.id }).catch((error) => {
         console.error('calendar recurring reminder error:', error);
         return [];
       });
@@ -976,7 +968,7 @@ exports.startCalendarReminderScheduler = (app) => {
   schedulerStarted = true;
   const run = async () => {
     try {
-      await processDueReminders();
+      if (require('./reminderSchedule').canSendRemindersNow()) await processDueReminders();
     } catch (error) {
       console.error('calendar reminder scheduler error:', error.message);
     }

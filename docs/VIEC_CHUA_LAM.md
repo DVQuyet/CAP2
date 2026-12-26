@@ -6,6 +6,18 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – bảng thông tin người trên cây (nhánh `d2612-cay-1`)
+
+Đã làm: dòng "Bạn gọi người này là" (`useViewerKinship`, `model/viewerKinship.js`), tuổi hoặc hưởng thọ, số con cháu (`PersonFacts`);
+can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.js`); ô quê quán có gợi ý tỉnh; nút và ô nhập cao từ 44px.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây: ở 1280px khung chat che thẻ vừa được đưa vào giữa (`?focus=&highlight=`). Phép căn giữa nằm ở `features/tree/hooks/useTreeNavigation.js` (`usePersonFocus` dùng `rect.width / 2`, `useFitPath` dùng `rect.width / 2` và `rect.width - padding * 2`), chưa sửa vì hooks đang được dọn. Đề xuất: thêm hàm thuần `visibleViewport(rect, coverRect)` ở `model/viewportFocus.js`, trả vùng còn trống bên trái khung chat (khung chat gắn thuộc tính `data-tree-cover`, đọc `getBoundingClientRect()` một lần lúc căn; không giao nhau hoặc vùng trống hẹp hơn một thẻ thì dùng cả `rect`), rồi thay `rect` bằng vùng đó ở cả hai chỗ | S |
+| `utils/treeValidation.js`: 10 thông báo lỗi dữ liệu còn viết cứng tiếng Việt, bản tiếng Anh vẫn hiện tiếng Việt. Nên trả mã lỗi và dịch lúc hiển thị (`EditorWorkspace`, `GenealogyAuditDialog`, `useTreeAudit`); chưa sửa vì nằm trong phần rà soát hồ sơ | S |
+| "Bạn gọi người này là" dùng chung hạn mức 30 lượt/phút với khung chat (`chatbotRateLimit`): xem nhanh nhiều người có thể làm khung chat báo hỏi quá nhanh. Cân nhắc tách hạn mức cho `GET /relationship/:id` | S |
+| Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
@@ -15,7 +27,18 @@ Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** 
 | Backend: trả `pathPeople: [{ id, name }]` ở `answerViewerKinshipChain` và nhánh "tôi và X" của `handleCompareRelationship` (đang thiếu `evidence`), để thẻ người ở giữa đường có tên | S |
 | Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
 | Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
-| Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
+
+## Lượt 26/12/2026 backend cây và quản trị (nhánh `d2612-be-b`)
+
+Đã sửa 16 nhóm lỗi, xem `git log 1a7c3ed..d2612-be-b`. Việc còn mở, tìm thấy khi đọc mã nhưng chưa sửa:
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Lưu toàn bộ bố cục gửi cả `people` lẫn `positions` trong một yêu cầu, `BODY_LIMIT` là 2 MB: cây khoảng hơn 1.400 người (ước tính, chưa đo) sẽ bị 413. Nên cho giao diện chỉ gửi `positions` | S |
+| Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
+| `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
+| Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
+| `manager/event.service.js` và `calendar.controller.js` còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy; hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
 
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
 
@@ -916,6 +939,16 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 
 - **Nhánh `d2312-quet`** (chưa push, chưa gộp vào `tu-dong-2026-12-11`): Đợt 1–4 của `docs/KE_HOACH_SUA_GIAO_DIEN.md` đã sửa và kiểm trên trình duyệt; số đo và danh sách còn mở ở mục 6 của file đó.
 - **Chưa làm:** Đợt 5 (sửa bộ dò, dữ liệu thử lớn cho `cap2_test`); chụp lại bộ ảnh mẫu `docs/anh/cay-0112`; thử điện thoại thật, Safari, Firefox.
+
+## Ngày giờ Việt Nam ở Backend (nhánh `d2612-cx-gio`, 26/12)
+
+- **Đã xong:** "hôm nay", tuổi, nhắc lịch, trạng thái sự kiện, thống kê quỹ tính theo giờ Việt Nam. Mã mới lấy ngày từ `shared/utils/vietnamDate.js`, cộng trừ ngày bằng `shared/utils/isoCalendar.js`; không dùng `CURDATE()` hay `new Date().getDate()` để lấy hôm nay. Cột DATE đã là ngày trên lịch, không đổi múi giờ lần nữa.
+- **Còn dùng giờ máy chủ hoặc giờ DB** (sai từ 0h đến 7h sáng khi máy chạy UTC):
+  - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
+  - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
+- **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
+- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
+- **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
 
 ## Module quản lý: việc còn mở sau đợt sửa 26/12 (nhánh `d2612-cx-mgrbug`)
 

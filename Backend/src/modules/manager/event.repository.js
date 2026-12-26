@@ -1,8 +1,10 @@
 const { db } = require('./common.service');
-const { computeManagerEventStatusSql, eventStatusSql } = require('./event.service');
+const { computeManagerEventStatusSql } = require('./event.service');
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 
 const eventOrder = alias => `COALESCE(TO_DAYS(COALESCE(${alias}.start_date, ${alias}.event_date)), 0)`;
-const writeStatus = eventStatusSql('?', '?');
+const writeStatus = "CASE WHEN DATE(?) < ? THEN 'ended' WHEN DATE(?) <= ? THEN 'ongoing' ELSE 'upcoming' END";
+const writeStatusParams = (start, end, today = vietnamToday()) => [end, today, start, today];
 
 function listEvents(clanId, { paged, beforeId, limit }) {
     let sql = `
@@ -64,7 +66,7 @@ function insertEvent(clanId, { title, eventDate, startDate, endDate, description
             INSERT INTO events (clan_id, title, event_date, start_date, end_date, status, description)
             VALUES (?, ?, ?, ?, ?, ${writeStatus}, ?)
             `,
-        [clanId, title, eventDate || startDate, startDate, endDate || startDate, endDate || startDate, startDate, description || null]
+        [clanId, title, eventDate || startDate, startDate, endDate || startDate, ...writeStatusParams(startDate, endDate || startDate), description || null]
     );
 }
 
@@ -81,7 +83,7 @@ function updateEvent(eventId, clanId, { title, eventDate, startDate, endDate, de
         `;
     const finalEndDate = endDate || startDate;
     const params = [title, eventDate || startDate, startDate, finalEndDate,
-        finalEndDate, startDate, description || null, eventId];
+        ...writeStatusParams(startDate, finalEndDate), description || null, eventId];
     if (clanId != null) {
         sql += ' AND clan_id = ?';
         params.push(clanId);

@@ -19,6 +19,7 @@ async function lockClan(connection, clanId) {
     await connection.query('SELECT id FROM clans WHERE id = ? LIMIT 1 FOR UPDATE', [clanId]);
 }
 
+// ORDER BY id: khi dữ liệu cũ có vòng quan hệ, đời tính ra phụ thuộc thứ tự duyệt nên thứ tự hàng phải cố định.
 async function readGraph(connection, clanId) {
     const [peopleRows] = await connection.query(
         `
@@ -30,6 +31,7 @@ async function readGraph(connection, clanId) {
         ${ARCHIVED_MEMBER_JOIN_SQL}
         WHERE p.clan_id = ? AND am.id IS NULL
         GROUP BY p.id
+        ORDER BY p.id
         `,
         [clanId]
     );
@@ -40,6 +42,7 @@ async function readGraph(connection, clanId) {
                source_type, source_note, visibility
         FROM families
         WHERE clan_id = ?
+        ORDER BY id
         `,
         [clanId]
     );

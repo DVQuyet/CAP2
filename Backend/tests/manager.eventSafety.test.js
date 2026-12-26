@@ -4,20 +4,21 @@ const { createMockDb } = require('./helpers.mockDb');
 const events = require('../src/modules/manager/event.repository');
 const service = require('../src/modules/manager/managerEvent.service');
 
-const data = { title: 'Họp họ', startDate: '2026-12-25', endDate: '2026-12-26' };
+const data = { title: 'Họp họ', startDate: '2026-12-20', endDate: '2026-12-21' };
 for (const [name, run] of [
     ['danh sách', () => events.listEvents(7, {})],
     ['thống kê', () => events.countEvents(7)],
     ['thêm mới', () => events.insertEvent(7, data)],
     ['cập nhật', () => events.updateEvent(8, 7, data)],
 ]) {
-    test('trạng thái sự kiện theo ngày Việt Nam khi ' + name, async () => {
+    test('trạng thái sự kiện theo ngày Việt Nam khi ' + name, async t => {
+        t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T18:00:00Z') }); // 1 giờ sáng 26/12 ở Việt Nam
         const mock = createMockDb(() => [[]]);
         await run();
         const [{ sql, params }] = mock.calls;
         assert.doesNotMatch(sql, /CURDATE\(\)/);
-        assert.match(sql, /DATE\(UTC_TIMESTAMP\(\) \+ INTERVAL 7 HOUR\)/);
-        assert.match(sql, /< .* THEN 'ended'.*<= .* THEN 'ongoing'/);
+        assert.match(sql, /< (\?|'2026-12-26') THEN 'ended'.*<= (\?|'2026-12-26').*THEN 'ongoing'/);
+        if (sql.includes("< ? THEN 'ended'")) assert.equal(params.filter(value => value === '2026-12-26').length, 2);
         assert.equal(sql.match(/\?/g)?.length, params.length);
     });
 }

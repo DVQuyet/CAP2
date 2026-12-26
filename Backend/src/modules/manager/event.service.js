@@ -46,14 +46,12 @@ const ensureManagerEventScheduleColumns = async() => {
     hasEnsuredManagerEventScheduleColumns = true;
 };
 
-const today = 'DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)';
-const eventStatusSql = (start, end) => `CASE
-    WHEN ${end} < ${today} THEN 'ended'
-    WHEN ${start} <= ${today} THEN 'ongoing'
-    ELSE 'upcoming' END`;
-const computeManagerEventStatusSql = eventStatusSql(
-    'COALESCE(e.start_date, e.event_date)', 'COALESCE(e.end_date, e.start_date, e.event_date)'
-);
+const { eventStatusSql, eventStatusParams } = require('../../shared/utils/eventStatus');
+const { format } = require('mysql2');
+// eventTask ghép đoạn SQL bằng template literal. Bind mỗi lần ghép để không giữ ngày lúc khởi động.
+const computeManagerEventStatusSql = {
+    toString: () => format(eventStatusSql, eventStatusParams()),
+};
 
 const normalizeManagerEventDates = (body = {}) => {
     const startDate = body.start_date || body.startDate || body.event_start_date || body.event_date || body.eventDate || null;
@@ -192,7 +190,7 @@ const enqueueClanAboutManagerEventNotification = (req, payload) => {
 module.exports = {
     hasEnsuredManagerEventScheduleColumns,
     ensureManagerEventScheduleColumns,
-    computeManagerEventStatusSql, eventStatusSql,
+    computeManagerEventStatusSql,
     normalizeManagerEventDates,
     getClanActiveAccountsForEvent,
     formatManagerEventDateRange,

@@ -4,6 +4,7 @@ const relationshipEngine = require('./relationshipEngine');
 const { dateParts, isoDate, ageOf, birthYearOf } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { canChiOf, canChiName } = require('./zodiacHandler');
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 
 const MAX_LISTED = 30;
 const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
@@ -17,16 +18,16 @@ function lunarYearOf(person, toLunar) {
 
 function matcherOf(filter, { reference, now, toLunar }) {
     const age = (person) => ageOf(person, now)?.age;
-    const year = (person) => birthYearOf(person);
+    const thisYear = vietnamParts(now).year;
     switch (filter.type) {
     case 'over': return (person) => (filter.inclusive ? age(person) >= filter.value : age(person) > filter.value);
     case 'under': return (person) => age(person) < filter.value;
-    case 'turning': return (person) => now.getFullYear() - year(person) === filter.value;
+    case 'turning': return (person) => thisYear - birthYearOf(person) === filter.value;
     case 'zodiac': return (person) => (lunarYearOf(person, toLunar) + 8) % 12 === filter.branch;
     case 'same_branch': return (person) => (lunarYearOf(person, toLunar) - lunarYearOf(reference, toLunar)) % 12 === 0;
-    case 'same_year': return (person) => year(person) === year(reference);
-    case 'older': return (person) => year(person) < year(reference);
-    default: return (person) => year(person) > year(reference);
+    case 'same_year': return (person) => birthYearOf(person) === birthYearOf(reference);
+    case 'older': return (person) => birthYearOf(person) < birthYearOf(reference);
+    default: return (person) => birthYearOf(person) > birthYearOf(reference);
     }
 }
 
@@ -36,7 +37,7 @@ function headingOf(filter, { reference, now, self, toLunar }) {
     switch (filter.type) {
     case 'over': return `${filter.inclusive ? 'từ' : 'trên'} ${filter.value} tuổi${filter.inclusive ? ' trở lên' : ''}`;
     case 'under': return `dưới ${filter.value} tuổi`;
-    case 'turning': return `tròn ${filter.value} tuổi trong năm ${now.getFullYear()} (tính theo năm sinh)`;
+    case 'turning': return `tròn ${filter.value} tuổi trong năm ${vietnamParts(now).year} (tính theo năm sinh)`;
     case 'zodiac': return `tuổi ${BRANCHES[filter.branch]}`;
     case 'same_branch': return `cùng con giáp với ${who} (tuổi ${canChiName(lunarYearOf(reference, toLunar))})`;
     case 'same_year': return `cùng năm sinh với ${who}${from}`;

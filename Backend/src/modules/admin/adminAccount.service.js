@@ -2,6 +2,7 @@ const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const bcrypt = require("bcryptjs");
 const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isRoleId } = require("../../config/permissions");
 const { transaction, reject, checkPassword } = require('./adminTransaction');
+const { clanMoveError } = require('../genealogy/clanMove.service');
 const repo = require('./adminAccount.repository');
 
 const buildDisplayNameFromParts = (surname, middleName, firstName) => {
@@ -138,26 +139,44 @@ async function updateSecurity(connection, targetId, selfId, acc, body) {
   return securityChanged;
 }
 
+const PROFILE_KEYS = ['display_name', 'first_name', 'middle_name', 'surname', 'clan_id'];
+
+// Trường không gửi thì lấy giá trị đang lưu; đổi họ/đệm/tên mà không gửi tên hiển thị thì ghép lại tên hiển thị.
+function mergeProfile(current, body) {
+  const merged = { ...current };
+  if (['first_name', 'middle_name', 'surname'].some(key => Object.hasOwn(body, key))) merged.display_name = null;
+  for (const key of PROFILE_KEYS) if (Object.hasOwn(body, key)) merged[key] = body[key];
+  return merged;
+}
+
+// Trả { securityChanged, clanIds }: clanIds là các dòng họ có cây thay đổi.
 async function updateAccountAccess(targetId, selfId, body) {
   return transaction(async connection => {
     const acc = await repo.getAccount(connection, targetId);
     if (!acc) reject(404, 'Không tìm thấy tài khoản');
     const securityChanged = await updateSecurity(connection, targetId, selfId, acc, body);
     let personId = acc.person_id;
-    if (['display_name', 'first_name', 'middle_name', 'surname', 'clan_id'].some(key => Object.hasOwn(body, key))) {
-      const values = await profileValues(connection, body, normalizeText(body.email));
+    const current = personId ? await repo.getProfile(connection, personId) : null;
+    const clanIds = new Set();
+    if (PROFILE_KEYS.some(key => Object.hasOwn(body, key))) {
+      const values = await profileValues(connection, mergeProfile(current, body), normalizeText(body.email) || acc.email);
+      const moveError = current && await clanMoveError(personId, current.clan_id, values[0], connection);
+      if (moveError) reject(400, moveError);
       personId = await repo.saveProfile(connection, acc, values);
+      [current?.clan_id, values[0]].filter(Boolean).forEach(id => clanIds.add(Number(id)));
     }
     if (Object.hasOwn(body, 'clan_id') || body.role_id !== undefined) {
       const roleId = body.role_id === undefined ? acc.role_id : Number(body.role_id);
-      const clanId = body.clan_id === null || body.clan_id === "" || body.clan_id === undefined ? null : Number(body.clan_id);
+      const clanSent = Object.hasOwn(body, 'clan_id');
+      const wanted = clanSent ? body.clan_id : current?.clan_id;
+      const clanId = wanted === null || wanted === "" || wanted === undefined ? null : Number(wanted);
       if (isRoleId(roleId, MANAGER) && clanId !== null && Number.isFinite(clanId) && personId) {
         await repo.assignClan(connection, targetId, clanId, personId);
-      } else if (!isRoleId(roleId, MANAGER) || clanId === null) {
+      } else if (!isRoleId(roleId, MANAGER) || clanSent) {
         await repo.clearClans(connection, targetId);
       }
     }
-    return securityChanged;
+    return { securityChanged, clanIds: [...clanIds] };
   });
 }
 

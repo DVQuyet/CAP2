@@ -3,7 +3,7 @@
 const EOL = '\r\n';
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MAX_VALUE_LENGTH = 200; // GEDCOM giới hạn 255 ký tự/dòng; cắt sớm bằng CONC.
-
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 
 // '@' trong giá trị phải viết '@@'.
@@ -129,7 +129,7 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         famList[famList.length - 1].kids.forEach((kidId) => push(famcOf, kidId, family.id));
     });
 
-    const date = `${now.getUTCDate()} ${MONTHS[now.getUTCMonth()]} ${now.getUTCFullYear()}`;
+    const { day, month, year } = vietnamParts(now);
     const lines = [
         '0 HEAD',
         '1 SOUR GIAPHAVIET',
@@ -139,7 +139,7 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         '2 FORM LINEAGE-LINKED',
         '1 CHAR UTF-8',
         '1 LANG Vietnamese',
-        `1 DATE ${date}`,
+        `1 DATE ${day} ${MONTHS[month - 1]} ${year}`,
         '1 SUBM @SUBM1@',
     ];
     if (clean(clanName)) pushValueLines(lines, 1, 'FILE', `${clean(clanName)}.ged`);

@@ -1,6 +1,7 @@
 // Schema các route ghi của khu quản lý (/api/manager/*), tách khỏi schemas.js để file đó không dài thêm.
 // Chỉ chặn sai kiểu và quá cỡ; controller giữ kiểm tra nghiệp vụ và thông báo cũ, trường lạ đi qua nguyên vẹn.
 const { validate, v } = require('./validate');
+const { layoutNodes } = require('./treeSchemas');
 
 const MONEY_MAX = 1000000000000;
 const text = (label, max = 255) => v.string({ max, label });
@@ -95,15 +96,6 @@ const updateManagerEvent = validate({ params: idParam('ID sự kiện'), body: e
 const deleteManagerEvent = validate({ params: idParam('ID sự kiện'), body: { clan_id: nullableId('dòng họ') } });
 
 // ---- Cây ----
-const layoutNodes = () => v.array(
-    v.object({
-        person_id: nullableId('person_id'),
-        id: nullableId('id'),
-        tree_x: v.number({ label: 'tree_x' }),
-        tree_y: v.number({ label: 'tree_y' }),
-    }),
-    { max: 20000, label: 'danh sách vị trí' }
-);
 const saveTreeLayoutBatch = validate({
     body: {
         clan_id: nullableId('dòng họ'),

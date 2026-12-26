@@ -1,3 +1,4 @@
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 // Định dạng dùng chung cho câu trả lời của trợ lý: ngày kiểu Việt theo độ chính xác, tuổi,
 // và mô tả ngắn một người (đời, năm sinh, cha mẹ) để phân biệt người trùng tên.
 
@@ -48,11 +49,7 @@ function ageOf(person, now = new Date()) {
     const birth = dateParts(person?.birth_date);
     const precision = person?.birth_date_precision || 'exact';
     if (!birth || precision === 'unknown') return null;
-    const end = Number(person?.is_living) === 0 || person?.death_date ? dateParts(person?.death_date) : {
-        year: now.getFullYear(),
-        month: now.getMonth() + 1,
-        day: now.getDate(),
-    };
+    const end = Number(person?.is_living) === 0 || person?.death_date ? dateParts(person?.death_date) : vietnamParts(now);
     if (!end) return null;
     let age = end.year - birth.year;
     if (precision === 'exact' && (end.month < birth.month || (end.month === birth.month && end.day < birth.day))) age -= 1;
