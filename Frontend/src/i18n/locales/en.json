@@ -3086,6 +3086,45 @@
         "hint": "The legal ban on marriage within 3 generations always applies; the other settings are customs and warnings."
       }
     },
+    "missing": {
+      "title": "Profiles to complete",
+      "progress": "Clan profile completeness",
+      "complete": "{{complete}} of {{total}} people complete",
+      "hintEdit": "Select a person to open their profile and fill in what is missing.",
+      "hintView": "Select a person to find them on the tree. If you know the missing details, please tell your clan manager.",
+      "filter": "Filter by missing detail",
+      "filters": {
+        "all": "All",
+        "birth": "Birth date",
+        "birthPartial": "Incomplete birth date",
+        "death": "Death date or anniversary",
+        "deathPartial": "Anniversary unknown",
+        "parents": "Parents",
+        "gender": "Gender",
+        "hometown": "Hometown",
+        "photo": "Photo"
+      },
+      "tags": {
+        "birth": "Birth date",
+        "birthPartial": "Day and month of birth",
+        "death": "Death date or anniversary",
+        "deathPartial": "Death anniversary",
+        "parents": "Parents",
+        "gender": "Gender",
+        "hometown": "Hometown",
+        "photo": "Photo"
+      },
+      "lacks": "Missing:",
+      "count": "People with missing details: {{count}}",
+      "more": "Show more ({{count}})",
+      "allDone": "Wonderful! Every profile in the clan is complete.",
+      "filterDone": "Well done! Nobody is missing this detail.",
+      "left": "Profiles left to complete: {{count}}",
+      "noOther": "Nobody else is on this list",
+      "next": "Next: {{name}}",
+      "backToList": "Back to the list of profiles to complete",
+      "stop": "Close completion suggestions"
+    },
     "formErrors": {
       "nameRequired": "Please enter the member name.",
       "invalidDate": "{{field}} is invalid (dd/mm/yyyy).",
@@ -3815,6 +3854,13 @@
       "hometown": "Hometown",
       "death_date": "Deceased with a death or memorial date",
       "count": "({{have}}/{{total}} people)",
+      "missing": "See who has no {{what}} ({{n}})",
+      "lacks": {
+        "birth_date": "birth date",
+        "photo": "photo",
+        "hometown": "hometown",
+        "death_date": "death date or anniversary"
+      },
       "fill": "Complete in the family tree"
     },
     "months": {

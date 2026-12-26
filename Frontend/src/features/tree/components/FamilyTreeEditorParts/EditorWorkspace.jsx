@@ -8,6 +8,7 @@ import { motionMs } from "../../utils/tree-editor/treeFlash";
 import { MOBILE_MIN_ZOOM } from "../../model/viewportFit.js";
 import { fullName, toInt } from "../../utils/tree-editor/treePersonUtils.js";
 import TreeCanvasTitle from "./TreeCanvasTitle.jsx";
+import { MissingNextBar } from "./MissingNextBar.jsx";
 import { CenterNoticeDialog } from "./index.js";
 import { DEFAULT_TREE_TITLE_LABEL } from "../../utils/tree-editor/treeStyle.js";
 
@@ -225,7 +226,7 @@ function WorkspaceControls({ editor, view, scene, navigation, fit, toolbar, zoom
   );
 }
 
-export function EditorWorkspace({ editor, view, layout, scene, title, drag, dialogs, layers, creation, audit, navigation, fit, toolbar }) {
+export function EditorWorkspace({ editor, view, layout, scene, title, drag, dialogs, layers, creation, audit, navigation, fit, toolbar, missing }) {
   const { toolbarPrimaryActions, toolbarToolGroups, treeStyleControls } = toolbar;
   const { t, canEditLimited } = editor;
   const { transformApiRef, syncView, setTransformReady, treeDisplayMode, setTreeDisplayMode, isTreeMobile } = view;
@@ -271,6 +272,7 @@ export function EditorWorkspace({ editor, view, layout, scene, title, drag, dial
           <div className="fte-workspace">
             <EditorViewport editor={editor} view={view} layout={layout} scene={scene} title={title}
               drag={drag} dialogs={dialogs} layers={layers} creation={creation} />
+            <MissingNextBar missing={missing} />
             <WorkspaceControls editor={editor} view={view} scene={scene} navigation={navigation}
               fit={fit} toolbar={toolbar} zoomIn={zoomIn} zoomOut={zoomOut} />
           </div>

@@ -88,6 +88,9 @@
 .cst-meterHead small { color: var(--text-muted); font-size: var(--fs-13); }
 .cst-meter { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--cst-single) 18%, var(--color-white)); }
 .cst-meter i { display: block; height: 100%; border-radius: inherit; background: var(--cst-single); }
+.cst-missing { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; margin-block: -8px -12px; color: var(--accent); font-size: var(--fs-14); font-weight: 600; }
+.cst-missing .material-symbols-outlined { font-size: 20px; }
+.cst-missing:focus-visible { border-radius: var(--radius-xs); outline: none; box-shadow: var(--ui-ring); }
 .cst-fill { justify-self: start; text-decoration: none; }
 
 /* Hộp số liệu khi rê chuột */
