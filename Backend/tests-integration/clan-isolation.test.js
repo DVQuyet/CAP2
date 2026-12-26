@@ -29,12 +29,12 @@ test.before(async () => {
     ctx.personB2 = await createTempPerson({ clanId: clanB, name: 'SpouseB', gender: 2, generation: 2 });
     const [post] = await db.query(
         "INSERT INTO posts (clan_id, author_id, description, content, status) VALUES (?, ?, 'ITEST mô tả', 'ITEST nội dung', 'approved')",
-        [clanB, ctx.memberB.personId]
+        [clanB, ctx.memberB.id] // posts.author_id là id tài khoản
     );
     ctx.postB = post.insertId;
     const [pendingPost] = await db.query(
         "INSERT INTO posts (clan_id, author_id, description, content, status) VALUES (?, ?, 'ITEST chờ duyệt', 'ITEST chờ duyệt', 'pending')",
-        [clanB, ctx.memberB.personId]
+        [clanB, ctx.memberB.id]
     );
     ctx.pendingPostB = pendingPost.insertId;
     const [event] = await db.query(
