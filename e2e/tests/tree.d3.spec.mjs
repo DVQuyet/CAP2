@@ -13,9 +13,8 @@ test.beforeEach(async ({ page }) => {
   await expect(card(page, grandson)).toBeVisible();
 });
 
-// Đỏ ngày 26/12 ở 1280x800: thẻ được đánh dấu is-searchMatch và is-selected nhưng nằm dưới mép cửa sổ (tỉ lệ trong khung nhìn 0),
-// trang không tự cuộn tới thẻ. Chưa xác định là lỗi mã hay bài test đòi quá; xem docs/VIEC_CHUA_LAM.md.
-test.fixme("chọn kết quả tìm kiếm đưa thẻ người cần tìm vào khung nhìn", async ({ page }) => {
+// Khung cây ở 1280x800 dài quá mép dưới cửa sổ: thẻ phải được đưa vào giữa phần còn nhìn thấy, không phải giữa cả khung.
+test("chọn kết quả tìm kiếm đưa thẻ người cần tìm vào khung nhìn", async ({ page }) => {
   const toolbar = page.locator(".fte2-toolbarSearch");
   const input = toolbar.getByRole("searchbox");
   await input.fill(grandson);

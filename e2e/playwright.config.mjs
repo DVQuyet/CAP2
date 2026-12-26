@@ -30,7 +30,8 @@ export default defineConfig({
     {
       command: "node fake-llm.mjs",
       url: `http://127.0.0.1:${LLM_PORT}/health`,
-      reuseExistingServer: false,
+      // LLM giả không giữ trạng thái và không nối DB: ở máy cho dùng lại bản đang chạy. Backend và Vite thì không (tránh chạy nhầm mã cũ hay DB khác).
+      reuseExistingServer: !process.env.CI,
       env: { ...process.env, FAKE_LLM_PORT: String(LLM_PORT) },
     },
     {
@@ -53,7 +54,10 @@ export default defineConfig({
       },
     },
     {
-      command: `npx vite --port ${FRONTEND_PORT} --strictPort`,
+      // E2E_FRONTEND=build: chạy trên bản build (vite build + preview) để tái hiện lỗi chỉ có ở bản build.
+      command: process.env.E2E_FRONTEND === "build"
+        ? `npx vite build && npx vite preview --port ${FRONTEND_PORT} --strictPort`
+        : `npx vite --port ${FRONTEND_PORT} --strictPort`,
       cwd: "../Frontend",
       url: FRONTEND_URL,
       reuseExistingServer: false,
