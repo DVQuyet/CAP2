@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import useAsyncData from "../../../shared/hooks/useAsyncData";
+import { useAuditRequest } from "./useAuditRequest.js";
 import { auditFamilyTreeAPI, getGenealogyPolicyAPI, listRelationOverridesAPI } from "../api";
 import { useStableCallback } from "./useStableCallback.js";
 
@@ -8,25 +8,25 @@ import { useStableCallback } from "./useStableCallback.js";
 export default function useGenealogyAuditData(clanId, onAudit) {
   const notifyAudit = useStableCallback(onAudit);
 
-  const loadAudit = useCallback(async () => {
-    const result = await auditFamilyTreeAPI(clanId);
-    notifyAudit(result);
+  const loadAudit = useCallback(async (signal) => {
+    const result = await auditFamilyTreeAPI(clanId, signal);
+    if (!signal.aborted) notifyAudit(result);
     return result;
   }, [clanId, notifyAudit]);
 
   const loadOverrides = useCallback(
-    () => listRelationOverridesAPI(clanId).then((result) => result?.overrides || [], () => []),
+    (signal) => listRelationOverridesAPI(clanId, signal).then((result) => result?.overrides || [], () => []),
     [clanId],
   );
 
   const loadPolicy = useCallback(
-    () => getGenealogyPolicyAPI(clanId).then((result) => result?.policy || null, () => null),
+    (signal) => getGenealogyPolicyAPI(clanId, signal).then((result) => result?.policy || null, () => null),
     [clanId],
   );
 
-  const audit = useAsyncData(loadAudit);
-  const overrides = useAsyncData(loadOverrides, { initialData: [] });
-  const policy = useAsyncData(loadPolicy);
+  const audit = useAuditRequest(loadAudit);
+  const overrides = useAuditRequest(loadOverrides, { initialData: [] });
+  const policy = useAuditRequest(loadPolicy);
 
   return {
     audit: audit.data,

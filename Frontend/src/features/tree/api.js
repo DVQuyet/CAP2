@@ -93,8 +93,8 @@ export const previewRelationsAPI = (data) =>
 
 const clanQuery = (clanId) => (clanId ? `?clan_id=${encodeURIComponent(clanId)}` : "");
 
-export const auditFamilyTreeAPI = (clanId) =>
-  managerRequest(`/tree/audit${clanQuery(clanId)}`, { method: "GET" }, apiError("audit"));
+export const auditFamilyTreeAPI = (clanId, signal) =>
+  managerRequest(`/tree/audit${clanQuery(clanId)}`, { method: "GET", signal }, apiError("audit"));
 
 export const recomputeGenerationsAPI = (clanId) =>
   managerRequest(
@@ -103,8 +103,8 @@ export const recomputeGenerationsAPI = (clanId) =>
     apiError("updateGeneration")
   );
 
-export const getGenealogyPolicyAPI = (clanId) =>
-  managerRequest(`/tree/genealogy-policy${clanQuery(clanId)}`, { method: "GET" }, apiError("loadPolicy"));
+export const getGenealogyPolicyAPI = (clanId, signal) =>
+  managerRequest(`/tree/genealogy-policy${clanQuery(clanId)}`, { method: "GET", signal }, apiError("loadPolicy"));
 
 export const updateGenealogyPolicyAPI = (clanId, policy) =>
   managerRequest(
@@ -113,8 +113,8 @@ export const updateGenealogyPolicyAPI = (clanId, policy) =>
     apiError("savePolicy")
   );
 
-export const listRelationOverridesAPI = (clanId) =>
-  managerRequest(`/tree/relation-overrides${clanQuery(clanId)}`, { method: "GET" }, apiError("loadOverrides"));
+export const listRelationOverridesAPI = (clanId, signal) =>
+  managerRequest(`/tree/relation-overrides${clanQuery(clanId)}`, { method: "GET", signal }, apiError("loadOverrides"));
 
 export const createPersonAPI = (data) =>
   managerRequestWithConfirmation(

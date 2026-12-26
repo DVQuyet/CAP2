@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTreeViewport } from "./useTreeViewport";
 import { TREE_DISPLAY_MODE } from "../utils/tree-editor/treeDisplayConfig.js";
+import { useTreeTimeout } from "./useTreeTimeout.js";
 
 const TREE_MOBILE_QUERY = "(max-width: 760px)";
 // Hệ số phóng chữ = FAR_ZOOM_TEXT_TARGET / zoom, để tên trên màn hình luôn khoảng 9px trở lên.
@@ -60,6 +61,7 @@ export function useTreeEditorView(initialDisplayMode = TREE_DISPLAY_MODE.DETAIL)
 }
 
 export function useTreeFullscreen({ treeFullscreen, setTreeFullscreen }, fitTreeToScreen) {
+  const scheduleFit = useTreeTimeout();
   useEffect(() => {
     document.body.classList.toggle("fte-bodyFullscreen", treeFullscreen);
 
@@ -81,7 +83,7 @@ export function useTreeFullscreen({ treeFullscreen, setTreeFullscreen }, fitTree
 
   return () => {
     setTreeFullscreen((value) => !value);
-    window.setTimeout(() => fitTreeToScreen(260), 120);
+    scheduleFit(() => fitTreeToScreen(260), 120);
   };
 }
 

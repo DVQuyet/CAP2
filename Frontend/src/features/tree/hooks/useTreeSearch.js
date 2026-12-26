@@ -29,7 +29,7 @@ function matchesPerson(person, normalizedQuery) {
   if (!normalizedQuery) return false;
   const fields = [
     personName(person),
-    `doi ${person?.generation ?? ""}`,
+    `đời ${person?.generation ?? ""}`,
     `generation ${person?.generation ?? ""}`,
     person?.generation,
     person?.birth_date,

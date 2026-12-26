@@ -12,15 +12,17 @@ export function findCardElement(personId, root = typeof document === "undefined"
     || null;
 }
 
+// Trả hàm dừng nháy, hoặc null khi thẻ không có trên màn hình.
 export function flashTreeCard(personId, root) {
-  const element = findCardElement(personId, root);
-  if (!element) return false;
+  let element = findCardElement(personId, root);
+  if (!element) return null;
   element.classList.remove(FLASH_CLASS);
   // Đọc lại layout để animation chạy lại khi bấm liên tiếp vào cùng một thẻ.
   void element.offsetWidth;
   element.classList.add(FLASH_CLASS);
-  window.setTimeout(() => element.classList.remove(FLASH_CLASS), FLASH_MS);
-  return true;
+  const clear = () => { element?.classList.remove(FLASH_CLASS); element = null; };
+  const timer = window.setTimeout(clear, FLASH_MS);
+  return () => { window.clearTimeout(timer); clear(); };
 }
 
 // Thời lượng hiệu ứng phóng/di chuyển cây: 0 khi người dùng bật "giảm chuyển động" trong hệ điều hành.
