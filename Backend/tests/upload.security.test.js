@@ -46,7 +46,7 @@ function setup() {
         mock = createMockDb((sql, params) => {
             if (/INFORMATION_SCHEMA/.test(sql)) return [[{ COLUMN_NAME: 'access_key' }]];
             if (/FROM accounts WHERE/.test(sql)) return [[{ id: params[0], role_id: params[0] === 1 ? 1 : 2, status: 'active' }]];
-            if (/FROM accounts a/.test(sql)) return [params[0] === 22 ? [{ person_id: 5, person_clan: 9, account_clan: 9 }] : []];
+            if (/FROM accounts a/.test(sql)) return [params[0] === 22 ? [{ person_id: 5, clan_id: 9 }] : []];
             if (/FROM media_files/.test(sql)) return [[file]];
             if (/FROM landing_sections/.test(sql)) return [published ? [{ image_url: '/api/media/7?k=' + key },
                 { image_url: '/uploads/a.png' }, { image_url: '/uploads/fake.png' }] : []];

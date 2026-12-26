@@ -181,7 +181,7 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
 Áp dụng cho `/api/media/:id` và `/uploads/*` (mã: `Backend/src/shared/utils/mediaAccess.js`, `mediaReferences.js`). Xét lần lượt:
 
 1. Admin và người tải tệp lên: xem được.
-2. Người cùng dòng họ ghi trên tệp: xem được ảnh đại diện. Ảnh bài viết và tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
+2. Người đang ở dòng họ ghi trên tệp (dòng họ hiện tại của hồ sơ, không tính liên kết họ cũ còn sót): xem được ảnh đại diện. Ảnh bài viết và tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
 3. Người thấy được một dòng dữ liệu trong họ mình đang dùng tệp (theo id hoặc theo URL đã lưu):
    - hồ sơ trên cây, bài viết đã duyệt, mã QR đợt quỹ: cả họ; bài chờ duyệt hoặc bị từ chối: tác giả và quản lý;
    - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ); danh sách người được chọn chỉ có tác dụng khi kỷ niệm đang ở chế độ chọn người đọc, riêng tư thì chỉ tác giả và quản lý;
