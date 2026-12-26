@@ -26,6 +26,7 @@ const HANDLERS = {
     lunar_date: (ctx) => require('./lunarDateHandler').handleLunarDate(ctx), // đổi ngày âm/dương, Tết, ngày sinh âm
     member_list: (ctx) => require('./memberListHandler').handleMemberList(ctx), // quê quán, con nuôi, thọ nhất, độc thân
     hometown_list: (ctx) => require('./hometownHandler').handleHometownList(ctx), // ai cùng quê với X, bao nhiêu người quê Y
+    missing_info: (ctx) => require('./missingInfoHandler').handleMissingInfo(ctx), // ai chưa có ngày sinh, ảnh, ngày giỗ; hồ sơ còn thiếu
     person_extra: (ctx) => require('./personExtraHandler').handlePersonExtra(ctx), // sinh nhật, mất bao lâu, nghề, khác mẹ
     scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
 };

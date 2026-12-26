@@ -1,8 +1,9 @@
 // Câu đo 26/12/2026 (bộ --suite accent) về hồ sơ thành viên, trên họ Trần Điện Bàn (datasetProfile.js).
-// Mỗi dòng: [nhóm, câu hỏi, đáp án phải có, ghi chú, đáp án KHÔNG được có, dòng họ].
+// Mỗi dòng: [nhóm, câu hỏi, đáp án phải có, ghi chú, đáp án KHÔNG được có, phiên].
 // Người hỏi là thành viên thường: không câu nào được kể Lê Thị Kín (quan hệ nhạy cảm) hay địa chỉ của ai.
 const HIDDEN = /Lê Thị Kín|đường Kín/;
 const HOME = 'Quê quán';
+const MISSING = 'Hồ sơ còn thiếu';
 const AGE = 'Cùng tuổi, cùng con giáp';
 const ELEMENT = 'Mệnh theo năm sinh';
 
@@ -35,6 +36,17 @@ const rows = [
     [AGE, 'ai cung con giap voi toi', /cùng con giáp với bạn/, 'không dấu'],
     [AGE, 'Có ai sinh năm 1984 không?', /Có 1 người sinh năm 1984 theo gia phả: Trần Thị Mai/, 'trước đây đi tìm người tên "Ai Sinh Năm 1984"'],
     [AGE, 'Những ai sinh năm 1960?', /chưa ghi ai sinh năm 1960/, 'người bị ẩn sinh năm này không được kể'],
+
+    [MISSING, 'Những ai chưa có ngày sinh?', /Có 2 trong 8 người trên cây chưa có ngày sinh: Phạm Thị Duyên \(đời 2\), Trần Văn Vô \(đời 2\)\. Ngoài ra có 2 người chỉ ghi năm sinh/],
+    [MISSING, 'nhung ai chua co ngay sinh', /Có 2 trong 8 người trên cây chưa có ngày sinh/, 'không dấu'],
+    [MISSING, 'Bao nhiêu người chưa có ngày sinh?', /Có 2 trong 8 người/, 'trước đây trả tổng số thành viên', /thành viên trong các đời/],
+    [MISSING, 'Ai chưa có ảnh?', /Có 5 trong 8 người trên cây chưa có ảnh: Trần Văn Tổ/, '', /Trần Văn Khang|Trần Văn Lực/],
+    [MISSING, 'ai chua co anh', /chưa rõ "anh" là ảnh hay người anh/, 'không dấu, hai cách hiểu: hỏi lại', /Có 5 trong/, 'missing-photo'],
+    [MISSING, '1', /Có 5 trong 8 người trên cây chưa có ảnh/, 'chọn 1 -> trả lời câu gốc', undefined, 'missing-photo'],
+    [MISSING, 'Ai đã mất mà chưa ghi ngày giỗ?', /Có 2 trong 3 người đã mất chưa có ngày giỗ .*Trần Văn Tổ \(đời 1\), Trần Văn Vô \(đời 2\)/, 'trước đây trả giỗ sắp tới', /Nguyễn Thị Sen/],
+    [MISSING, 'ai da mat ma chua ghi ngay gio', /Có 2 trong 3 người đã mất chưa có ngày giỗ/, 'không dấu'],
+    [MISSING, 'Hồ sơ nào còn thiếu thông tin?', /Có 5 trong 8 hồ sơ trên cây còn thiếu thông tin: 2 người chưa có ngày sinh, 1 người chưa có quê quán, 2 người chưa có ngày giỗ, 5 người chưa có ảnh\. Gồm: Trần Văn Vô/],
+    [MISSING, 'ho so nao con thieu thong tin', /Có 5 trong 8 hồ sơ/, 'không dấu'],
 ];
 
 // Câu hỏi đích danh người bị ẩn thì câu trả lời "không tìm thấy" được nhắc lại tên người hỏi đã gõ.
@@ -43,6 +55,6 @@ const forbiddenFor = (question, forbidden) => {
     return forbidden ? new RegExp(`${forbidden.source}|${hidden.source}`) : hidden;
 };
 
-module.exports = rows.map(([group, question, expected, note, forbidden]) => [
-    group, question, expected, note, forbiddenFor(question, forbidden), 'profile',
+module.exports = rows.map(([group, question, expected, note, forbidden, session]) => [
+    group, question, expected, note, forbiddenFor(question, forbidden), 'profile', session,
 ]);
