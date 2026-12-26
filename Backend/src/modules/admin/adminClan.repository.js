@@ -1,0 +1,182 @@
+const db = require("../../config/db");
+const NO_TABLE_OR_COLUMN_ADMIN = new Set(['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR']);
+const queryMaybeAdmin = async(connection, sql, params = []) => {
+  try {
+    return await connection.query(sql, params);
+  } catch (error) {
+    if (NO_TABLE_OR_COLUMN_ADMIN.has(error.code)) {
+      return [{ affectedRows: 0 }, []];
+    }
+    throw error;
+  }
+};
+
+const getDashboardDateFilter = (period = "all") => {
+  const value = String(period || "all").toLowerCase();
+  if (value === "day") return "created_at >= CURDATE()";
+  if (value === "week") return "created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)";
+  if (value === "month") return "created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
+  return "1=1";
+};
+
+const withDateFilter = (period, alias = "") => {
+  const filter = getDashboardDateFilter(period);
+  if (filter === "1=1") return filter;
+  return alias ? filter.replace(/created_at/g, `${alias}.created_at`) : filter;
+};
+
+async function listClans(period) {
+  const peopleFilter = withDateFilter(period, "p");
+  const postFilter = withDateFilter(period, "po");
+  const taskFilter = withDateFilter(period, "mt");
+
+  const [rows] = await db.query(`
+    SELECT c.id, c.clan_name, c.history, c.hall_address, c.created_at,
+      (SELECT COUNT(*) FROM people p WHERE p.clan_id = c.id AND ${peopleFilter}) AS member_count,
+      (SELECT COUNT(*) FROM posts po WHERE po.clan_id = c.id AND ${postFilter}) AS post_count,
+      COALESCE(tasks.task_count, 0) AS task_count,
+      COALESCE(tasks.open_task_count, 0) AS open_task_count,
+      COALESCE(tasks.completed_task_count, 0) AS completed_task_count,
+      (
+        SELECT COUNT(DISTINCT a.id)
+        FROM accounts a
+        LEFT JOIN people mp ON mp.id = a.person_id
+        LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
+        WHERE a.role_id = 2 AND (mp.clan_id = c.id OR ac.clan_id = c.id)
+      ) AS manager_count,
+      (
+        SELECT COALESCE(NULLIF(mp.display_name, ''), a.email)
+        FROM accounts a
+        LEFT JOIN people mp ON mp.id = a.person_id
+        LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
+        WHERE a.role_id = 2 AND (mp.clan_id = c.id OR ac.clan_id = c.id)
+        ORDER BY a.id ASC LIMIT 1
+      ) AS owner_name
+    FROM clans c
+    LEFT JOIN (
+      SELECT mt.clan_id, COUNT(*) AS task_count,
+             COUNT(CASE WHEN mta.status <> 'completed' THEN 1 END) AS open_task_count,
+             COUNT(CASE WHEN mta.status = 'completed' THEN 1 END) AS completed_task_count
+      FROM manager_task_assignments mta
+      INNER JOIN manager_tasks mt ON mt.id = mta.task_id
+      WHERE ${taskFilter}
+      GROUP BY mt.clan_id
+    ) tasks ON tasks.clan_id = c.id
+    ORDER BY c.id ASC
+  `);
+  return rows;
+}
+
+async function clanDetails(clanId) {
+  const [clans] = await db.query(
+    "SELECT id, clan_name, history, hall_address FROM clans WHERE id = ? LIMIT 1",
+    [clanId]
+  );
+  return clans[0];
+}
+
+async function tasksForClan(clanId) {
+  const [tasks] = await db.query(
+    `
+      SELECT
+        a.id,
+        a.task_id,
+        t.title,
+        t.description,
+        t.due_date,
+        t.created_at,
+        t.clan_id,
+        t.event_id,
+        e.title AS event_title,
+        e.event_date,
+        e.description AS event_description,
+        c.clan_name,
+        a.status,
+        a.assigned_at,
+        a.completed_at,
+        m.id AS manager_id,
+        COALESCE(mp.display_name, m.email) AS manager_name,
+        member.id AS member_person_id,
+        ma.id AS member_id,
+        member.display_name AS member_name,
+        member.surname,
+        member.middle_name,
+        member.first_name
+      FROM manager_task_assignments a
+      INNER JOIN manager_tasks t ON t.id = a.task_id
+      LEFT JOIN events e ON e.id = t.event_id
+      LEFT JOIN clans c ON c.id = t.clan_id
+      INNER JOIN accounts m ON m.id = t.manager_account_id
+      LEFT JOIN people mp ON mp.id = m.person_id
+      INNER JOIN accounts ma ON ma.id = a.member_account_id
+      INNER JOIN people member ON member.id = a.member_person_id
+      WHERE t.clan_id = ?
+      ORDER BY
+        CASE a.status
+          WHEN 'assigned' THEN 0
+          WHEN 'in_progress' THEN 1
+          WHEN 'completed' THEN 2
+          ELSE 3
+        END,
+        t.created_at DESC,
+        a.id DESC
+    `,
+    [clanId]
+  );
+  return tasks;
+}
+
+async function nameExists(clanName, exceptId, connection = db) {
+  const [rows] = exceptId == null
+    ? await connection.query('SELECT id FROM clans WHERE LOWER(clan_name) = LOWER(?) LIMIT 1', [clanName])
+    : await connection.query('SELECT id FROM clans WHERE LOWER(clan_name) = LOWER(?) AND id <> ? LIMIT 1', [clanName, exceptId]);
+  return rows.length > 0;
+}
+
+async function insertClan(connection, clanName, history, hallAddress) {
+  const [result] = await connection.query(
+    "INSERT INTO clans (clan_name, history, hall_address) VALUES (?, ?, ?)",
+    [clanName, history || null, hallAddress || null]
+  );
+  return result.insertId;
+}
+
+async function findClan(clanId, connection = db) {
+  const [rows] = await connection.query("SELECT id, clan_name FROM clans WHERE id = ? LIMIT 1", [clanId]);
+  return rows[0];
+}
+
+async function updateClan(clanId, clanName, history, hallAddress) {
+  await db.query(
+    "UPDATE clans SET clan_name = ?, history = ?, hall_address = ? WHERE id = ?",
+    [clanName, history || null, hallAddress || null, clanId]
+  );
+}
+
+async function deleteClan(connection, clanId) {
+  const [accountRows] = await connection.query(
+    `
+    SELECT DISTINCT a.id
+    FROM accounts a
+    LEFT JOIN people p ON p.id = a.person_id
+    LEFT JOIN account_clans ac ON ac.account_id = a.id
+    WHERE p.clan_id = ? OR ac.clan_id = ?
+    `,
+    [clanId, clanId]
+  );
+  const accountIds = accountRows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id) && id > 0);
+
+  if (accountIds.length) {
+    const placeholders = accountIds.map(() => '?').join(',');
+    await queryMaybeAdmin(connection, `DELETE FROM account_clans WHERE account_id IN (${placeholders})`, accountIds);
+    await queryMaybeAdmin(connection, `DELETE FROM accounts WHERE id IN (${placeholders})`, accountIds);
+  }
+
+  // Xóa dòng họ là xóa cứng: không đưa vào kho lưu trữ, đồng thời dọn cả bản ghi lưu trữ cũ của dòng họ.
+  await queryMaybeAdmin(connection, "DELETE FROM archived_members WHERE clan_id = ?", [clanId]);
+  await queryMaybeAdmin(connection, "DELETE FROM manager_tasks WHERE clan_id = ?", [clanId]);
+  await connection.query("DELETE FROM clans WHERE id = ?", [clanId]);
+  return accountIds.length;
+}
+
+module.exports = { listClans, clanDetails, tasksForClan, nameExists, insertClan, findClan, updateClan, deleteClan };

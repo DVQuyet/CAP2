@@ -1,4 +1,5 @@
 const { createHash } = require('node:crypto');
+const { insertRows } = require('./relationBatch.repository');
 const db = require('../../config/db');
 const { loadActivePeople } = require('./gedcomPreview.repository');
 
@@ -35,8 +36,8 @@ function previewHash(buffer, clanId, snapshot) {
 }
 
 async function reserve(conn, clanId, userId, key, digest) {
-    await conn.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
-    const [[prior]] = await conn.query('SELECT file_sha256, result_json FROM gedcom_imports WHERE clan_id = ? AND idempotency_key = ? FOR UPDATE', [clanId, key]);
+    await conn.query('SELECT id FROM clans WHERE id = ? LIMIT 1 FOR UPDATE', [clanId]);
+    const [[prior]] = await conn.query('SELECT file_sha256, result_json FROM gedcom_imports WHERE clan_id = ? AND idempotency_key = ? LIMIT 1 FOR UPDATE', [clanId, key]);
     if (prior) return { prior };
     const [row] = await conn.query('INSERT INTO gedcom_imports (clan_id,user_id,idempotency_key,file_sha256) VALUES (?,?,?,?)', [clanId,userId,key,digest]);
     return { id: row.insertId };
@@ -51,18 +52,12 @@ async function insertPerson(conn, clanId, values) {
     return row.insertId;
 }
 
-async function updatePerson(conn, clanId, id, values) {
-    await conn.query('UPDATE people SET ? WHERE clan_id = ? AND id = ?', [values, clanId, id]);
-}
-
 async function insertFamily(conn, clanId, father, mother, family) {
     const [row] = await conn.query(`INSERT INTO families (clan_id, father_id, mother_id, marriage_date, marriage_date_precision)
         VALUES (?,?,?,?,?)`, [clanId, father, mother, family.marriage_date, family.marriage_date_precision]);
     return row.insertId;
 }
 
-async function insertChild(conn, family, child) {
-    await conn.query('INSERT INTO children (family_id, person_id) VALUES (?,?)', [family, child]);
-}
+const insertChildren = (conn, links) => insertRows(conn, 'INSERT INTO children (family_id, person_id)', links);
 
-module.exports = { transaction, fields, snapshot, previewHash, reserve, finish, insertPerson, updatePerson, insertFamily, insertChild };
+module.exports = { transaction, fields, snapshot, previewHash, reserve, finish, insertPerson, insertFamily, insertChildren };

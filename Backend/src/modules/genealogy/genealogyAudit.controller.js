@@ -7,7 +7,6 @@ const { getClanGenealogyPolicy, saveClanGenealogyPolicy } = require('./genealogy
 const {
     RelationDraft,
     loadClanRows,
-    publicIssue,
     withRelationTransaction,
 } = require('./relationCommand.service');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
@@ -22,13 +21,7 @@ const resolveClan = async (req, res) => {
     return clanId;
 };
 
-const loadConfirmedIssueKeys = async (clanId) => {
-    const [rows] = await db.query(
-        'SELECT DISTINCT issue_key FROM genealogy_relation_overrides WHERE clan_id = ?',
-        [clanId]
-    );
-    return new Set(rows.map((row) => row.issue_key));
-};
+const audit = require('./genealogyAudit.service');
 
 // Kiểm tra toàn bộ gia phả: lỗi, vấn đề trái luật (đánh dấu đã xác nhận nếu có lưu vết), cảnh báo, gợi ý sửa đời.
 const auditFamilyTree = async (req, res) => {
@@ -36,16 +29,12 @@ const auditFamilyTree = async (req, res) => {
         const clanId = await resolveClan(req, res);
         if (clanId == null) return undefined;
         await ensureGenealogySchema();
-        const [rows, policy, confirmedKeys] = await Promise.all([
+        const [rows, policy] = await Promise.all([
             loadClanRows(db, clanId),
             getClanGenealogyPolicy(clanId),
-            loadConfirmedIssueKeys(clanId),
         ]);
         const graph = core.buildKinshipGraph(rows);
-        const issues = core.validateGraph(graph, { policy }).map((issue) => ({
-            ...publicIssue(issue),
-            confirmed: confirmedKeys.has(core.issueKey(issue)),
-        }));
+        const issues = await audit.confirmedIssues(clanId, graph, policy);
         const generationChanges = core.generationChanges(graph, policy).map((change) => ({
             person_id: change.personId,
             from: change.from,
@@ -130,20 +119,7 @@ const listRelationOverrides = async (req, res) => {
         if (clanId == null) return undefined;
         await ensureGenealogySchema();
         const limit = Math.min(500, Math.max(1, Number(req.query?.limit) || 200));
-        const [rows] = await db.query(
-            `
-            SELECT o.id, o.action, o.issue_code, o.severity, o.message, o.person_ids, o.family_id, o.reason,
-                   o.source_type, o.source_note, o.created_at, o.account_id,
-                   COALESCE(p.display_name, a.email) AS confirmed_by
-            FROM genealogy_relation_overrides o
-            LEFT JOIN accounts a ON a.id = o.account_id
-            LEFT JOIN people p ON p.id = a.person_id
-            WHERE o.clan_id = ?
-            ORDER BY o.created_at DESC, o.id DESC
-            LIMIT ?
-            `,
-            [clanId, limit]
-        );
+        const rows = await audit.listOverrides(clanId, limit);
         return res.json({
             success: true,
             overrides: rows.map((row) => ({

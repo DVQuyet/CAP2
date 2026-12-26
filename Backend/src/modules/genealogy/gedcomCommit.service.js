@@ -1,4 +1,5 @@
 const { createHash } = require('node:crypto');
+const { updatePeople } = require('./gedcomMerge.repository');
 const repo = require('./gedcomImport.repository');
 const { buildPreview } = require('./gedcomPreview.service');
 const { parseGedcom, GedcomError } = require('./gedcomParser');
@@ -26,13 +27,11 @@ function decisionsFor(raw, preview, targets) {
     }
     return decisions;
 }
-
 function importedFields(person) {
     return Object.fromEntries(repo.fields.filter(field => person[field] != null &&
         (!field.endsWith('_precision') || person[field.slice(0, -10)] != null)).map(field => [field, person[field]]));
 }
-
-async function merge(conn, clanId, person, target, conflicts) {
+function merge(pending, person, target, conflicts) {
     const changes = {};
     for (const [field, incoming] of Object.entries(importedFields(person))) {
         if (incoming === '') continue;
@@ -45,17 +44,17 @@ async function merge(conn, clanId, person, target, conflicts) {
             conflicts.push({ importRef: person.importRef, targetPersonId: target.id, field, existing, incoming });
         }
     }
-    if (Object.keys(changes).length) await repo.updatePerson(conn, clanId, target.id, changes);
+    if (Object.keys(changes).length) pending.set(target.id, { ...pending.get(target.id), ...changes });
     Object.assign(target, changes);
 }
 
 async function writePeople(conn, clanId, preview, targets, decisions, result) {
-    const ids = new Map();
+    const ids = new Map(), pending = new Map();
     for (const person of preview.people) {
         const decision = decisions.get(person.importRef);
         if (decision?.action === 'skip') { result.skipped++; continue; }
         if (decision?.action === 'merge') {
-            await merge(conn, clanId, person, targets.get(decision.targetPersonId), result.conflicts);
+            merge(pending, person, targets.get(decision.targetPersonId), result.conflicts);
             ids.set(person.importRef, decision.targetPersonId);
             result.merged++;
         } else {
@@ -63,6 +62,7 @@ async function writePeople(conn, clanId, preview, targets, decisions, result) {
             result.created.people++;
         }
     }
+    await updatePeople(conn, clanId, pending);
     return ids;
 }
 
