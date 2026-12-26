@@ -466,7 +466,7 @@ useEffect(() => {
               {filteredPosts.map((post) => (
                 <article key={post.post_id} className="pending-pro-item">
                   <div className="pending-pro-main">
-                    <MediaPreview url={withMediaAccess(post.image_url)} t={t} />
+                    <MediaPreview url={withMediaAccess(post.image_url)} type={isVideoUrl(post.image_url) ? "video" : "image"} t={t} />
 
                     {!post.image_url && (
                       <div className="pending-pro-avatar pending-pro-avatar-soft">

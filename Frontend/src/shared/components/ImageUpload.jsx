@@ -89,9 +89,11 @@ const ImageUpload = ({
         onUploadSuccess?.(previewUrl, { ...result, mimeType: result.mimeType || result.mime_type || file.type });
       } else {
         setError(result.message || t("shared.upload.failed"));
+        setPreview(normalizedValue || null);
       }
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
+      setPreview(normalizedValue || null); // tải lỗi thì không để ảnh vừa chọn hiện như đã lưu
     } finally {
       setLoading(false);
     }
@@ -353,6 +355,7 @@ const ImageUpload = ({
                 onLoad={(event) => {
                   setCropImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight });
                 }}
+                onError={() => { resetCropState(); setError(t("shared.upload.invalidImage")); }}
               />
               <div className="avatar-crop-mask" aria-hidden="true" />
               <div className="avatar-crop-circle" aria-hidden="true" />
