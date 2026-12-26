@@ -278,3 +278,27 @@ test('thu hồi lời mời trùng lỗi thì hoàn tác cả kích hoạt, lầ
     assert.notEqual(getTreeRevision(3), before[3]);
     assert.equal(getTreeRevision(7), before[7]);
 });
+
+test('Google bỏ qua link trùng mới hơn đã hết hạn, chỉ kích hoạt và báo cây một lần bằng link còn hạn', async t => {
+    const state = fixture(t);
+    const expired = 'c'.repeat(40);
+    state.insert('invitations', {
+        email, clan_id: 3, status: 'pending', expires_at: '2020-01-01 00:00:00',
+        token_hash: hashInviteToken(expired), role: 'manager',
+    });
+    const before = snapshot();
+    const events = [];
+    const retry = () => call(state, acceptInvitation, null, { body: { ...body, token: expired }, events });
+    assert.equal((await retry()).statusCode, 410);
+    assert.deepEqual(snapshot(), before);
+    await callback(t, events);
+    assert.equal((await retry()).statusCode, 410);
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 409);
+    assert.deepEqual(state.all('SELECT status, role_id FROM accounts WHERE id = 12'), [{ status: 'active', role_id: 3 }]);
+    assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id'),
+        [{ status: 'accepted' }, { status: 'expired' }]);
+    assert.deepEqual(events.map(event => event.room), ['clan_3']);
+    assert.equal(events[0].data.previous_revision, before[3]);
+    assert.equal(events[0].data.revision, getTreeRevision(3));
+    assert.equal(getTreeRevision(7), before[7]);
+});
