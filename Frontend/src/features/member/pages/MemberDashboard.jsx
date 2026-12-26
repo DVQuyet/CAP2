@@ -455,7 +455,7 @@ export default function MemberDashboard() {
           <div className="member-feed">
             {posts.slice(0, 3).map((post) => (
               <article className="member-post-card" key={post.id}>
-                {post.image_url && <img src={post.image_url} alt="" />}
+                {post.image_url && <img src={post.image_url} alt="" loading="lazy" decoding="async" />}
                 <div>
                   <strong>{post.author_name || t("posts.modal.detail.member")}</strong>
                   <span>{formatDate(post.created_at, t, true)}</span>
