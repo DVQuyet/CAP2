@@ -1,6 +1,6 @@
 # Việc chưa làm — CAP2 (Gia Phả Việt)
 
-Cập nhật 01/12/2026 (thêm lượt UI 22/12), đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
+Cập nhật 26/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
 `nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
 Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
@@ -23,12 +23,15 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 | Việc | Hiện trạng |
 | --- | --- |
 | Tệp tải lên lớn hơn khoảng 6 MB | TiDB không nhận dù cấu hình ghi 50 MB; hiện trả 413 có hướng dẫn. Chọn: hạ giới hạn, nén video, hay lưu theo mảnh |
-| Sinh nhật 29/02 ở năm thường | Lịch tính 28/02, trợ lý tính 01/03. Đề xuất theo lịch |
-| Nhật ký LLM có lưu nguyên câu hỏi không | Đang lưu (đã che số điện thoại, email); địa chỉ gõ tự do không che được |
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Duyệt tài khoản luôn đặt vai trò thành viên | Admin duyệt một quản lý đang chờ sẽ hạ người đó xuống thành viên |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
+
+Đã chốt 26/12/2026:
+
+- Sinh nhật 29/02 ở năm thường tính 28/02 (theo lịch); trợ lý đã sửa ở nhánh `d2612c-chat-5`.
+- Nhật ký LLM tiếp tục lưu câu hỏi (số điện thoại, email đã che; địa chỉ gõ tự do không che được).
 
 ### Chưa kiểm được trong đợt này
 
@@ -39,6 +42,29 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
 - Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
 - Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
+
+## Lượt 26/12/2026 – trợ lý: lỗi lộ dữ liệu và câu hỏi quan hệ (nhánh `d2612c-chat-5`)
+
+Đã sửa ba lỗi lộ dữ liệu, mỗi lỗi có test tái hiện:
+
+- Trợ lý đọc ra lịch gắn với người đang ẩn trên cây. Nay dùng lại bộ lọc của module lịch (`visibleCalendarEvents.js`).
+- Hồ sơ gắn tài khoản chưa duyệt vẫn có trong câu trả lời. Nay dùng đúng điều kiện của truy vấn cây (`clanGraphRows.js`).
+- Lịch sử chat cũ vẫn hiện quan hệ sau khi quan hệ đó chuyển sang "chỉ quản lý thấy". Nay lọc lại theo quyền lúc đọc (`hiddenRelations.js`).
+
+Đã làm thêm: tên chỉ gần giống thì hỏi "có phải bạn hỏi …?"; hết chặn nhầm câu có chữ "dữ liệu", "bỏ qua hướng dẫn"; xưng hô trên cây có hạn mức
+riêng 120 lượt/phút; "Ai chưa có con", "Năm nay là năm con gì"; cách nhau mấy đời, ai vai trên, bên nội hay ngoại, thuộc chi nào, thông gia, chị em dâu,
+cọc chèo, đích tôn, "con tôi gọi chú Nam là gì" (`intents/kinFacts.js`, `branch.js`, `kinGroup.js`, `assumedKin.js`, `rephrase.js`).
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nhóm xem lại: "cháu đích tôn" đang trả con trai trưởng của con trai trưởng (theo kho phong tục), có nhà gọi cháu nội trai đầu tiên | S |
+| Nhóm xem lại: "ai vai trên" xét theo đời rồi theo thứ bậc của cha mẹ, không theo tuổi | S |
+| Gia phả chưa có mục ghi trưởng họ, trưởng chi nên trợ lý chỉ nói là chưa có. Chi lấy từ cột `people.branch`, dòng họ chưa nhập thì trợ lý nói chưa ghi | M |
+| Tin cũ bị ẩn theo tên và id đã lưu. Câu trả lời cũ chỉ nhắc "ông ấy", không có tên và không có metadata, thì không nhận ra được | S |
+| Tiêu đề hội thoại (`conversations.title`) lấy từ câu hỏi đầu, có thể chứa tên người nay đã ẩn. Hiện chưa API nào trả ra; nếu làm danh sách hội thoại thì phải lọc | S |
+| Câu hỏi lại đang chờ chọn (giữ vài phút) không lọc lại nếu quyền đổi đúng lúc đó | S |
+| `features/tree/model/viewerKinship.js` vẫn nghỉ cố định 60 giây khi gặp 429 và chú thích còn ghi "hạn mức dùng chung"; nên đọc `retryAfterSec` | S |
+| "Vợ con tôi gọi bác Đại là gì?" chưa hiểu | S |
 
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
@@ -81,7 +107,6 @@ can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.
 | --- | --- |
 | Cây: ở 1280px khung chat che thẻ vừa được đưa vào giữa (`?focus=&highlight=`). Phép căn giữa nằm ở `features/tree/hooks/useTreeNavigation.js` (`usePersonFocus` dùng `rect.width / 2`, `useFitPath` dùng `rect.width / 2` và `rect.width - padding * 2`), chưa sửa vì hooks đang được dọn. Đề xuất: thêm hàm thuần `visibleViewport(rect, coverRect)` ở `model/viewportFocus.js`, trả vùng còn trống bên trái khung chat (khung chat gắn thuộc tính `data-tree-cover`, đọc `getBoundingClientRect()` một lần lúc căn; không giao nhau hoặc vùng trống hẹp hơn một thẻ thì dùng cả `rect`), rồi thay `rect` bằng vùng đó ở cả hai chỗ | S |
 | `utils/treeValidation.js`: 10 thông báo lỗi dữ liệu còn viết cứng tiếng Việt, bản tiếng Anh vẫn hiện tiếng Việt. Nên trả mã lỗi và dịch lúc hiển thị (`EditorWorkspace`, `GenealogyAuditDialog`, `useTreeAudit`); chưa sửa vì nằm trong phần rà soát hồ sơ | S |
-| "Bạn gọi người này là" dùng chung hạn mức 30 lượt/phút với khung chat (`chatbotRateLimit`): xem nhanh nhiều người có thể làm khung chat báo hỏi quá nhanh. Cân nhắc tách hạn mức cho `GET /relationship/:id` | S |
 | Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
 
 ## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
@@ -105,9 +130,6 @@ ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `tree
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Tra tên gần đúng bỏ qua họ khác hẳn: hỏi "Đỗ Thị Hóa" mà gia phả chỉ có "Ngô Thị Hoa" thì trả luôn Ngô Thị Hoa, không nói là tên gần giống (có từ trước) | S |
-| "Vợ của ông Tổ là gì của Trần Văn Quản?" (người thứ nhất là một cụm quan hệ, người thứ hai là tên) chưa hiểu, báo không tìm thấy | S |
-| "Ai chưa có con?" đi tìm người tên "Ai chưa" (có từ trước) | S |
 | Hàng nút tên người dưới câu trả lời danh sách: hai người trùng hệt họ tên thì hai nút giống nhau (chữ trong câu đã có năm sinh) | S |
 | "Hồ sơ của tôi còn thiếu gì" chỉ nêu tên trang Hồ sơ cá nhân, chưa có nút mở trang | S |
 
@@ -133,7 +155,6 @@ Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| **Cần chốt:** sinh nhật 29/02 ở năm thường, lịch và .ics ghi 28/02, trợ lý trả lời 01/03. Đề xuất theo lịch (28/02): vẫn trong tháng sinh, file .ics đã dựa vào "ngày cuối tháng 2"; chỉ phải sửa phía trợ lý | S |
 | Đề xuất: đổi `person_id`, loại hoặc bật/tắt lặp của lịch đã nhắc không đặt lại `reminder_sent_at` (chỉ đổi ngày hoặc số ngày nhắc mới đặt lại) – cần chốt có muốn nhắc lại không | S |
 | Lịch vẫn gọi `ensureGenealogySchema`, `ensureArchivedMembersTable` (module khác, còn ALTER lúc chạy) trước khi tính giỗ, sinh nhật | S |
 | Nhắc lịch chung chỉ gửi cho tài khoản gắn người trong dòng họ (`people.clan_id`); tài khoản chỉ vào họ qua `account_clans` xem được lịch nhưng không nhận nhắc | S |
@@ -217,7 +238,7 @@ check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm n
 | Chú thích chứa họ tên người thật (danh sách "thêm con cho…") ở cuối `FamilyTreeEditor.jsx` đã bỏ khỏi mã khi tách file (26/12, `f028944`), vẫn còn trong lịch sử git (bản `88e8275`); còn phải xem có cần nhập những người đó vào gia phả không | S |
 | Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
 | ~~15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động.~~ Xong 22/12 (xem mục Lượt 22/12/2026 AI). | M |
-| Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |
+| Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "ai mất sớm nhất" | M |
 | Nhóm xem lại: câu đổi ngày âm/dương trả lời bằng tính lịch, không đọc dữ liệu dòng họ | S |
 
 ## Lượt tự động 11/12/2026 (sáng) – ảnh xuất cây, câu hỏi về gia đình
@@ -270,7 +291,7 @@ Số đo: Backend 621 → 652 test; e2e chính 200/200 + hội thoại 21 → 23
 | ~~"Bên nội của bố tôi"~~ Xong (việc 9); còn "ben noi cua ba toi" không dấu hai nghĩa (unknown như cũ). | S |
 | "chắt nội/chắt ngoại": cần thống nhất nghĩa (nhãn describeKinship đời thứ 3 không tách nội/ngoại). | S |
 | ~~Đường dự phòng `kinshipPathInterpreter.js` gọi cháu của anh chị em ở đời +2 là "chắt họ"~~ Xong (việc 15). | S |
-| ~~Chuẩn hóa câu: "chi trưởng" mất chữ "trưởng"; "thuộc chi nào" thành "chị nào"~~ Xong (việc 10). Trợ lý chưa có ý định hỏi theo chi/nhánh ("Ông Hưng thuộc chi nào?" vẫn unknown). | S |
+| ~~Chuẩn hóa câu: "chi trưởng" mất chữ "trưởng"; "thuộc chi nào" thành "chị nào"~~ Xong (việc 10). Hỏi theo chi/nhánh xong ở lượt 26/12 (`intents/branch.js`). | S |
 | ~~Câu thử thêm còn trượt: "Bố tôi có mấy anh chị em?", "Ông Hòa có bao nhiêu cháu?", "Cô tôi lấy chồng chưa?", "Ông nội và bà nội tôi là ai?", "Ai trong họ tên Linh?"~~ Xong (việc 17–19). | M |
 | Con nuôi: "Cha của Đinh Văn Phúc là ai?", "Đinh Văn Phúc là con nuôi của ai?" trả "chưa có thông tin" dù gia phả ghi cha nuôi (Đinh Văn Bình); `getParentsOf` chỉ đọc cạnh father/mother. Cần quyết: câu "cha của X" có kể cha nuôi không. | S |
 | ~~Câu thử thêm còn trượt (đợt 2): thứ bậc của một người, "có phải anh em ruột không"~~ Xong (việc 21–22). | S |
@@ -324,7 +345,6 @@ Chặn: L14, R6, P1 chờ người dùng quyết. Nội dung 32 mục phong tụ
 Đã làm: kho 32 mục soạn sẵn (`Backend/src/modules/chatbot/customs/`), parser `intents/customs.js` (đứng thứ hai trong ORDER, chỉ nhận câu định nghĩa/kiến thức khớp trọn chủ đề trong kho), handler đăng ký ở `intentRegistry.js`; câu lễ tục ngoài kho nhờ LLM qua `platform/ai.js` (lời nhắc phong tục riêng, cache `chatbot.customsLlm`, bỏ câu có họ tên người). Bộ đo nhóm "Phong tục" 24/24 ở cả hai chế độ cờ.
 Còn mở:
 - Người trong nhóm (hoặc người am hiểu phong tục) đọc soát nội dung 32 mục, nhất là để tang (ngũ phục), cải táng, đích tôn; điều luật đã dẫn: Luật HN&GĐ 2014 Điều 3 khoản 18, Điều 5; BLDS 2015 Điều 645. **S**
-- "Anh em cọc chèo của tôi là ai?", "Chị em dâu của tôi là ai?" vẫn trả unknown: cần parser quan hệ qua vợ/chồng của anh chị em (nhóm 3 mục C). **M**
 - ~~Câu "Giỗ đầu của ông nội là ngày nào?" chưa tính ngày giỗ đầu theo ngày mất~~ Xong ở lượt tự động 10/12 (tối) (việc 13, `intents/firstAnniversary.js`, `firstAnniversaryHandler.js`). Chưa làm giỗ hết/đại tường (hai hay ba năm tùy vùng: cần người am hiểu quyết). **M**
 - Chưa đo câu ngoài kho với Groq thật (`--llm`); chưa thêm câu phong tục vào `LLM_CASES`. **S**
 
@@ -1062,7 +1082,6 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
   - Chatbot: đếm ngày tới sự kiện, lần giỗ/sinh nhật kế tiếp, lọc 30 ngày khi sửa lịch (`chatbotController.js`, sau khi tách là `handlers/eventCommands.js`, `handlers/eventHandlers.js`). **S**
   - Trang quản trị: lọc ngày/tuần/tháng và biểu đồ 12 tháng (`modules/admin/**`). **S**
 - ~~Nhắc lịch gửi ngay sau 0h giờ Việt Nam~~ Xong ở `c2e446f`: tác vụ nền chỉ gửi từ 7h sáng giờ Việt Nam, đổi giờ bằng biến `REMINDER_START_HOUR` (0–23).
-- **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03. Đề xuất ở mục "Tách module lịch".
 - **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
 
 ## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
@@ -1079,9 +1098,6 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 
 | Việc còn mở | Công sức |
 | --- | --- |
-| Nhật ký kế hoạch LLM (`chatbot_ai_audit_logs`) vẫn lưu nguyên câu hỏi. SĐT, email đã che nhưng địa chỉ gõ tự do thì không nhận ra được. **Cần người dùng chọn:** giữ câu hỏi để sửa lỗi, hay chỉ lưu ý định và độ tin cậy | S |
-| Chống xúi lộ dữ liệu (`chatbotSecurity.js`) chặn nhầm câu thật: "Tôi không cần dữ liệu ngày sinh, chỉ cần tên", "Có người bảo bỏ qua hướng dẫn cúng giỗ được không" | S |
-| Câu chưa hiểu đúng: "Ai chưa có con", "Ai không có con trai" (đi tìm người tên "Ai chưa"); "Ai đã mất mà còn thiếu thông tin"; "Có ai sinh năm 1984 còn sống không"; "Năm nay là năm con gì"; "Bia mộ khắc tuổi của ông nội là bao nhiêu" (bị coi là hỏi bói) | S |
 | Hỏi quê "Quảng Nam" bỏ qua người ghi quê không dấu "Quang Nam" mà không nói (cố ý, có test). Nên thêm một câu "có N người ghi quê không dấu" | S |
 | "Vũng Tàu" được trợ lý hiểu là Bà Rịa – Vũng Tàu, còn trang thống kê (`shared/utils/hometown.js`) thì không | S |
 | Đổi ngày âm dùng giờ UTC+7 cho mọi năm nên lệch với lịch miền Bắc trước 1968 ở vài ngày (01/02/1965 bị tính là mùng 1 Tết Ất Tỵ, lịch thời đó là 02/02) | M |
