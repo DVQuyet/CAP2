@@ -16,13 +16,14 @@ const findPeople = async (clanId) => {
     return [...new Map(rows.map((row) => [Number(row.id), row])).values()];
 };
 
-const findFamilies = async (clanId) => {
-    const [rows] = await db.query('SELECT id, father_id, mother_id, visibility FROM families WHERE clan_id = ?', [clanId]);
+// executor: kết nối người gọi đang giữ (nếu có), để không mượn thêm kết nối từ pool.
+const findFamilies = async (clanId, executor = db) => {
+    const [rows] = await executor.query('SELECT id, father_id, mother_id, visibility FROM families WHERE clan_id = ?', [clanId]);
     return rows;
 };
 
-const findChildLinks = async (clanId) => {
-    const [rows] = await db.query(
+const findChildLinks = async (clanId, executor = db) => {
+    const [rows] = await executor.query(
         'SELECT c.family_id, c.person_id FROM families f INNER JOIN children c ON c.family_id = f.id WHERE f.clan_id = ?',
         [clanId]
     );

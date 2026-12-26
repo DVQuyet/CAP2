@@ -69,10 +69,10 @@ function buildPersonName(person) {
 }
 
 // Người được chọn có thể bị ẩn khỏi thành viên thường sau lúc chọn: xét lại như khi chọn mới.
-async function canStillView(account, person, clanId) {
+async function canStillView(connection, account, person, clanId) {
   if (isAdminRole(account)) return true;
   if (Number(person.clan_id) !== clanId) return false;
-  return (await withoutHiddenPeople(clanId, { role_id: account.role_id }, [person], row => row.id)).length > 0;
+  return (await withoutHiddenPeople(clanId, { role_id: account.role_id }, [person], row => row.id, connection)).length > 0;
 }
 
 // Người mà tài khoản đang đại diện. "Góc nhìn" đã lưu (account_people) chỉ dùng khi người đó còn trong dòng họ hiện tại
@@ -81,9 +81,9 @@ async function findCurrentPerson(connection, account, clanId) {
   const mappedId = toPositiveId(account.mapped_person_id);
   const ownId = toPositiveId(account.account_person_id) || toPositiveId(account.membership_person_id);
   if (mappedId && mappedId !== ownId && (clanId || isAdminRole(account))) {
-    await ensureArchivedMembersTable();
+    await ensureArchivedMembersTable(connection);
     const mapped = await repository.findSavedViewPerson(connection, mappedId);
-    if (mapped && await canStillView(account, mapped, clanId)) return mapped;
+    if (mapped && await canStillView(connection, account, mapped, clanId)) return mapped;
   }
   return ownId ? repository.findContextPerson(connection, ownId) : null;
 }
@@ -318,7 +318,7 @@ async function setCurrentPerson(connection, user, body) {
   }
 
   await repository.ensureAccountPeopleTable();
-  await ensureArchivedMembersTable();
+  await ensureArchivedMembersTable(connection);
   // READ COMMITTED: chờ khóa hồ sơ xong phải thấy người vừa nhận hồ sơ đó.
   await beginCapacityTransaction(connection);
 
@@ -342,7 +342,7 @@ async function setCurrentPerson(connection, user, body) {
     return failure(403, "Thành viên không thuộc dòng họ hiện tại.");
   }
   // Người bị ẩn trên cây: trả lời như không tồn tại, không để lộ tên.
-  if (!(await withoutHiddenPeople(clanId, user, [person], row => row.id)).length) {
+  if (!(await withoutHiddenPeople(clanId, user, [person], row => row.id, connection)).length) {
     await connection.rollback();
     return failure(404, "Không tìm thấy thành viên trong gia phả.");
   }
