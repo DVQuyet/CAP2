@@ -63,13 +63,11 @@ async function askWhichPerson({ clanId, subject, matches, parsed, planner }) {
     };
 }
 
-async function findMatches({ clanId, currentMemberId, names, parsed, turn }) {
-    const kinship = await resolveInfoTarget({ clanId, currentMemberId, names, parsed, turn });
-    if (kinship?.reply) return { reply: kinship.reply };
-    if (kinship) return { matches: kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' && kinship.candidates) || [] };
+async function findMatches({ clanId, names, kinship }) {
+    if (kinship) return kinship.status === 'resolved' ? [kinship.person] : (kinship.status === 'ambiguous' && kinship.candidates) || [];
     // Thử mọi cách viết tên ("Ông Bình" và "Bình").
     const found = await memberSearch.resolvePerson({ clanId, names, limit: MAX_CHOICES + 1 });
-    return { matches: found.status === 'resolved' ? [found.person] : found.candidates || [] };
+    return found.status === 'resolved' ? [found.person] : found.candidates || [];
 }
 
 async function resolvePersonInfo({ clanId, currentMemberId, names, parsed, planner, turn }) {
@@ -80,10 +78,12 @@ async function resolvePersonInfo({ clanId, currentMemberId, names, parsed, plann
     // "Con của Hùng": lựa chọn là một người con, khác với lựa chọn Hùng nào (relatedInfoTarget tự nhận).
     const subject = parsed.relationOf ? `${parsed.relationOf.label} của ${names[0]}` : names[0];
     const isOverview = !parsed.subtype || parsed.subtype === 'overview';
+    // Câu có danh xưng ("bà cô Hùng") xét trước: gọi sai vai thì nói đúng vai của người vừa chọn (titledKinSuggestion.js).
+    const kinship = await resolveInfoTarget({ clanId, currentMemberId, names, parsed, turn });
+    if (kinship?.reply) return { reply: kinship.reply };
     const chosen = await takeChosen(turn, parsed.relationOf ? [subject] : names, { clanId, isOverview });
     if (chosen) return { people: [chosen] };
-    const { reply, matches } = await findMatches({ clanId, currentMemberId, names, parsed, turn });
-    if (reply) return { reply };
+    const matches = await findMatches({ clanId, names, kinship });
     if (matches.length > 1 && (isOverview || matches.length > MAX_ANSWERED)) {
         return { reply: await askWhichPerson({ clanId, subject, matches, parsed, planner }) };
     }
