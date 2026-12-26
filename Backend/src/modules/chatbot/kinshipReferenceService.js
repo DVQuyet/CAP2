@@ -58,10 +58,7 @@ async function resolveKinshipReference({ clanId, currentMemberId, names = [], ch
             if (!chain.ok) return null;
             // Chỉ lấy họ hàng ruột khi người hỏi không nói "họ" ("chú tôi" không gồm chú họ).
             const lastKey = keys[keys.length - 1];
-            let matches = chain.last.filter((item) => / họ$/.test(lastKey) || !/(^|\s)họ(\s|$)/.test(String(item.label || '')));
-            // "cụ bà", "cụ ông": lọc theo giới tính.
-            const gender = spoken && spoken[0].text === 'cụ bà' ? 2 : (spoken && spoken[0].text === 'cụ ông' ? 1 : null);
-            if (gender) matches = matches.filter((item) => Number(item.person?.gender) === gender);
+            const matches = chain.last.filter((item) => / họ$/.test(lastKey) || !/(^|\s)họ(\s|$)/.test(String(item.label || '')));
             const found = matches.map((item) => graph.people.get(Number(item.id))).filter(Boolean);
             if (found.length === 1) return { status: 'resolved', person: found[0], label: accentedLabel, expression };
             if (found.length > 1) return { status: 'ambiguous', candidates: found, label: accentedLabel, expression };

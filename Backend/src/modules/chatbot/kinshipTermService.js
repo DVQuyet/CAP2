@@ -1,10 +1,6 @@
 // Nhận diện từ xưng hô trong câu hỏi ("bà nội", "ông chú", "em họ"...) và so với nhãn quan hệ
 // do describeKinship (genealogy/core) sinh ra — cùng nguồn với câu "X là gì của tôi".
-//
-// Làm trên chữ CÓ dấu. Chỉ khi người dùng gõ không dấu mới tra bảng cụm không dấu; cụm còn mơ hồ
-// ("ba toi": ba = bố hay bà?) thì trả danh sách khả năng để hỏi lại thay vì đoán.
-
-// Bảng từ nằm ở text/lexicon/kinship.js; dạng không dấu và bảng mơ hồ do text/lexicon tự sinh.
+// Chỉ tra bảng không dấu khi người dùng gõ không dấu. Giữ mọi cách đọc mơ hồ để hỏi lại.
 const { stripAll, toNFC, hasVietnameseMarks } = require('./text/vietnameseText');
 const lexicon = require('./text/lexicon');
 
@@ -81,9 +77,13 @@ function labelAlternatives(label) {
 
 // So một kết quả describeKinship với một từ xưng hô. Trả null nếu không khớp,
 // hoặc { label, uncertain } (uncertain = nhãn còn nhiều khả năng, vd "bác/chú").
-function matchKinshipLabel(structural, termKey) {
+function matchKinshipLabel(structural, termKey, gender) {
     const entry = getKinshipTerm(termKey);
-    if (!entry || !structural?.label) return null;
+    if (!entry || !structural?.label || (entry.gender && Number(gender) !== entry.gender)) return null;
+    if (entry.depth && structural.category === 'ancestor') {
+        const hit = structural.depthSource === entry.depth && (!entry.side || structural.side === entry.side);
+        return hit ? { label: structural.label, uncertain: false } : null;
+    }
     const alternatives = labelAlternatives(structural.label);
     const uncertain = alternatives.length > 1;
 

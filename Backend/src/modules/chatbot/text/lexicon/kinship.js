@@ -21,10 +21,8 @@ const KINSHIP_TERMS = [
     { key: 'ông bà ngoại', forms: ['ông bà ngoại'], labels: ['ông ngoại', 'bà ngoại'] },
     { key: 'ông', forms: ['ông', 'ôn'], noPlain: ['ôn'], qualifiers: ['nội', 'ngoại'] },
     { key: 'bà', forms: ['bà', 'mệ'], noPlain: ['mệ'], qualifiers: ['nội', 'ngoại'] },
-    { key: 'cụ nội', forms: ['cụ nội', 'cố nội', 'cụ ông nội', 'cụ bà nội'], noPlain: ['cụ ông nội', 'cụ bà nội'] },
-    { key: 'cụ ngoại', forms: ['cụ ngoại', 'cố ngoại'] },
-    { key: 'cụ', forms: ['cụ', 'cố', 'cụ ông', 'cụ bà', 'cụ tổ'], noPlain: ['cụ tổ'], qualifiers: ['nội', 'ngoại'] },
-    { key: 'kỵ', forms: ['kỵ', 'kị', 'sơ', 'ông sơ', 'bà sơ'], noPlain: ['kị', 'sơ', 'ông sơ', 'bà sơ'], qualifiers: ['nội', 'ngoại'] },
+    ...require('./ancestors').ANCESTORS,
+    { key: 'kỵ', depth: 4, forms: ['kỵ', 'kị', 'sơ'], noPlain: ['kị', 'sơ'], qualifiers: ['nội', 'ngoại'] },
     // Anh chị em của ông bà
     { key: 'ông chú', forms: ['ông chú'], qualifiers: ['họ'] },
     { key: 'ông bác', forms: ['ông bác'], qualifiers: ['họ'] },
@@ -38,7 +36,8 @@ const KINSHIP_TERMS = [
     { key: 'bà thím', forms: ['bà thím'], qualifiers: ['họ'] }, { key: 'bà mợ', forms: ['bà mợ'], noPlain: ['bà mợ'], qualifiers: ['họ'] },
     { key: 'ông dượng', forms: ['ông dượng'], noPlain: ['ông dượng'], qualifiers: ['họ'] },
     // Anh chị em của cha mẹ và vợ/chồng họ
-    { key: 'bác', forms: ['bác', 'bác ruột', 'bác trai', 'bác gái'], qualifiers: ['họ', 'trai', 'gái', 'ruột'] },
+    { key: 'bác', forms: ['bác', 'bác ruột'], qualifiers: ['họ', 'trai', 'gái', 'ruột'] },
+    ...['bác trai', 'bác gái'].map((key, i) => ({ key, forms: [key], gender: i + 1, labels: ['bác', key], qualifiers: ['họ'] })),
     { key: 'chú', forms: ['chú', 'chú ruột'], qualifiers: ['họ', 'ruột'] },
     { key: 'cô', forms: ['cô', 'cô ruột', 'o'], noPlain: ['o'], qualifiers: ['họ', 'ruột'] },
     { key: 'cậu', forms: ['cậu', 'cậu ruột'], qualifiers: ['họ', 'ruột'] },
@@ -52,7 +51,7 @@ const KINSHIP_TERMS = [
     { key: 'cậu họ', forms: ['cậu họ'] },
     { key: 'dì họ', forms: ['dì họ'] },
     // Anh chị em
-    { key: 'anh chị em', forms: ['anh chị em', 'anh chị em ruột', 'anh em', 'chị em', 'anh em ruột'], categories: ['sibling'] },
+    { key: 'anh chị em', forms: ['anh chị em', 'anh chị em ruột', 'anh em', 'chị em', 'anh em ruột', 'a chị e', 'a chị em', 'anh chị e'], categories: ['sibling'] },
     { key: 'anh trai', forms: ['anh trai', 'anh ruột'] },
     { key: 'chị gái', forms: ['chị gái', 'chị ruột'] },
     { key: 'em trai', forms: ['em trai'] },
@@ -76,6 +75,7 @@ const KINSHIP_TERMS = [
     { key: 'cháu', forms: ['cháu'], qualifiers: ['nội', 'ngoại', 'họ', 'trai', 'gái'] },
     { key: 'cháu nội', forms: ['cháu nội'] },
     { key: 'cháu ngoại', forms: ['cháu ngoại'] },
+    { key: 'cháu họ', forms: ['cháu họ'] },
     { key: 'chắt', forms: ['chắt'], qualifiers: ['nội', 'ngoại', 'họ'] },
     // "con cháu của X" là mọi hậu duệ trực hệ của X (không phải "con của cháu").
     { key: 'con cháu', forms: ['con cháu', 'hậu duệ'], categories: ['descendant'] },

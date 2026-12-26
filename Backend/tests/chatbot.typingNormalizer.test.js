@@ -153,13 +153,13 @@ test('normalizer: "ba co toi" không dấu KHÔNG bị đổi sang cụ (mơ h�
     assert.strictEqual(normalizeTyping('ba co toi la ai'), 'ba co toi la ai');
     assert.strictEqual(normalizeTyping('ba co cua toi la ai'), 'ba co cua toi la ai');
     assert.strictEqual(normalizeTyping('ong co toi la ai'), 'cu ong toi la ai');
-    assert.strictEqual(normalizeTyping('ba co noi toi la ai'), 'cu noi toi la ai');
+    assert.strictEqual(normalizeTyping('ba co noi toi la ai'), 'cu ba noi toi la ai');
 });
 
 test('parser: "ba co toi" không dấu là mơ hồ giữa cụ và bà cô; có dấu thì rõ ràng', () => {
     const plain = parse('ba co toi la ai');
     assert.strictEqual(plain.intent, 'find_by_kinship');
-    assert.deepStrictEqual(plain.entities.ambiguousTerms, ['cụ', 'bà cô']);
+    assert.deepStrictEqual(plain.entities.ambiguousTerms, ['cụ bà', 'bà cô']);
     const accented = parse('bà cô tôi là ai');
     assert.strictEqual(accented.entities.kinshipTerm, 'bà cô');
     assert.strictEqual(accented.entities.ambiguousTerms, null);

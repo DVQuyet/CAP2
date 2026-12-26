@@ -180,7 +180,7 @@ function parseKinshipCallTerm(message) {
     return { intent: 'kinship_call_term', confidence: 0.84, entities: { term: entry.term, phrase: entry.phrase } };
 }
 
-const RELATION_TO_ME = words('^(?<name>.+?) là gì của (?:{self}|con|em|cháu)$');
+const RELATION_TO_ME = words('^(?<name>.+?) (?:là gì (?:của|với)|có (?:quan hệ|họ) gì với) (?:{self}|con|em|cháu)$');
 
 function parseRelationshipToCurrentUser(message) {
     const found = RELATION_TO_ME.match(stripQuestionNoise(message));

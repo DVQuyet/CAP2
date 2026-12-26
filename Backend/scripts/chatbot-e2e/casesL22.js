@@ -16,7 +16,7 @@ module.exports = [
     [TITLED, 'Bà cô Năm còn sống không?', /Trần Thị Năm còn sống/],
     [TITLED, 'Bà cô Năm có chồng chưa?', /chưa thấy dữ liệu chồng của Trần Thị Năm/, '', /cô Năm"/],
     [TITLED, 'bà cô út là ai', /^Trần Thị Năm: đời thứ 2/, 'út = con út trong anh chị em của ông nội', UNKNOWN],
-    [TITLED, 'Ông chú Nam là ai?', /chưa tìm thấy/, 'Trần Văn Nam là chú, không phải ông chú: không đoán', /Trần Văn Nam:/],
+    [TITLED, 'Ông chú Nam là ai?', /Trần Văn Nam là chú của bạn/, 'gợi ý đúng vai của Nam', /Trần Văn Nam:|Trần Thị Năm|0900000008|@|Số 8 đường Mẫu/],
     [TITLED, 'Bà cô Năm là ai?', /chưa tìm thấy/, 'họ Đinh không có bà cô Năm; không trả Đinh Văn Nam', /Đinh Văn Nam/, 'dinh'],
     [TITLED, 'Bà cô Mai là ai?', /^Đinh Thị Mai: đời thứ 2/, '', /Bùi Thị Mai/, 'dinh'],
     [TITLED, 'Bà cô Mai của tôi là ai?', /^Đinh Thị Mai: đời thứ 2/, '', UNKNOWN, 'dinh'],

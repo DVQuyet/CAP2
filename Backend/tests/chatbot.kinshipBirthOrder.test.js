@@ -30,8 +30,8 @@ test('tên riêng viết hoa và cụm không phải thứ bậc không bị coi
 });
 
 test('"ong co" không dấu là cụ khi theo sau là noi/ngoai/toi/minh/cua; "ba co toi" mơ hồ (bà cố/bà cô) nên giữ nguyên để hỏi lại', () => {
-    assert.equal(normalizeTyping('ong co noi toi la ai'), 'cu noi toi la ai');
-    assert.equal(normalizeTyping('ba co noi toi la ai'), 'cu noi toi la ai');
+    assert.equal(normalizeTyping('ong co noi toi la ai'), 'cu ong noi toi la ai');
+    assert.equal(normalizeTyping('ba co noi toi la ai'), 'cu ba noi toi la ai');
     assert.equal(normalizeTyping('ong co toi la ai'), 'cu ong toi la ai');
     // "ba co cua toi": vừa là bà cố vừa là bà cô -> không tự đổi sang cụ (parser coi là mơ hồ, controller hỏi lại).
     assert.equal(normalizeTyping('ba co cua toi la ai'), 'ba co cua toi la ai');

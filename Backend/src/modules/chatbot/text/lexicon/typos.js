@@ -6,7 +6,7 @@ const re = (source, flags = 'giu') => new RegExp(source, flags);
 //   'lower'  : chỉ đổi khi token viết thường và token đứng trước không viết hoa (không phải một phần tên người)
 //   'family' : chỉ đổi "nôi" -> "nội" ngay sau ông/bà/họ
 const ABBREVIATIONS = [
-    [re(`${B}a\\s*\\/\\s*c\\s*\\/\\s*e${E}`), 'anh chị em', 'anh chi em'],
+    [re(`${B}(?:a\\s*\\/\\s*c\\s*\\/\\s*e|a\\s+chị\\s+(?:e|em)|anh\\s+chị\\s+e)${E}`), 'anh chị em', 'anh chi em'],
     [re(`${B}a\\s*\\/\\s*e${E}`), 'anh em', 'anh em'],
     [re(`${B}c\\s*\\/\\s*e${E}`), 'chị em', 'chi em'],
     [re(`${B}dc${E}`), 'được', null, 'lower'],
@@ -52,7 +52,7 @@ const ABBREVIATIONS = [
     [re(`${B}(ông|bà)\\s+(cố)(?:\\s+(nội|ngoại))?${E}`), 'cụ $1 $3', null, 'ancestor'],
     // "ong/ba co noi/ngoai", "ong co toi/minh/cua" (không dấu) = cụ. Chỉ khi cả câu không dấu, viết thường và có từ đi sau
     // như trên, tránh nhầm với "bà cô" (em gái của ông/bà nội).
-    [re(`${B}(ong|ba)\\s+co(?=\\s+(?:noi|ngoai)${E})`), 'cu', null, 'plainCu'],
+    [re(`${B}(ong|ba)\\s+co(?=\\s+(?:noi|ngoai)${E})`), 'cu $1', null, 'plainCu'],
     // "ba co toi/minh/cua" cố ý KHÔNG đổi: vừa là "bà cố" vừa là "bà cô" (em gái của ông nội), nên để
     // intentParserService.parseKinshipLookup coi là mơ hồ và hỏi lại. "ông cô" không phải xưng hô nên chắc chắn là "ông cố".
     [re(`${B}(ong)\\s+co(?=\\s+(?:toi|minh|cua)${E})`), 'cu $1', null, 'plainCu'],

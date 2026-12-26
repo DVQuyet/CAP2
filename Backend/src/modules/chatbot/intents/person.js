@@ -1,6 +1,6 @@
 // Parser ý định đọc chữ có dấu (bước L8): một người có trong gia phả không, thông tin một người.
 // Tên người cắt theo vị trí trên câu gốc nên giữ nguyên dấu ("Hòa" không thành "hoa").
-// "nam" không dấu đứng sau "sinh/mất" vẫn nhận là "năm" (sinh nam nào): "sinh nam" không phải cách nói khác.
+const { overviewTitle } = require('../titledKinSuggestion');
 const { splitKinshipTerms, normalizeAccented } = require('../kinshipTermService');
 const { nameBeforeField } = require('./personFields');
 const { collapseSelfOf } = require('./selfOf');
@@ -110,7 +110,7 @@ function overviewTargetOk(target) {
 function parsePersonInfo(message) {
     const text = stripQuestionNoise(message);
     const field = (FIELDS.find(([, pattern]) => pattern.test(text)) || [null])[0];
-    const asksOverview = OVERVIEW.some((pattern) => pattern.test(text));
+    const asksOverview = OVERVIEW.some((pattern) => pattern.test(text)) || (!field && Boolean(overviewTitle(text)));
     if (!field && !NOTE_WORDS.test(text) && !asksOverview) return null;
 
     const target = collapseSelfOf(personTarget(text));

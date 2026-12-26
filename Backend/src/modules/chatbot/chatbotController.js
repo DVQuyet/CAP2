@@ -798,19 +798,13 @@ async function handleFindParents({ res, clanId, currentMemberId, parsed }) {
 
 async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySessionId = null, accountId = null }) {
     if (!currentMemberId) {
-        return {
-            success: true,
-            intent: parsed.intent,
-            answer: needsCurrentPersonAnswer(),
-            confidence: 0.2,
-            needsPersonSelection: true,
-        };
+        return { success: true, intent: parsed.intent, answer: needsCurrentPersonAnswer(), confidence: 0.2, needsPersonSelection: true };
     }
     const entities = parsed.entities || {};
     let term = entities.kinshipTerm;
+    let found;
     let readingNote = null; // "mợ" chưa rõ vùng, chỉ một nghĩa có người: nói rõ cách hiểu (L12)
-    // Từ gõ không dấu có thể hiểu thành nhiều xưng hô ("ba co" = bà cố / bà cô). Tra dữ liệu cho từng cách hiểu:
-    // chỉ một cách có người -> trả lời luôn; không cách nào có người -> báo chưa thấy; nhiều cách ra những người khác nhau -> hỏi lại.
+    // Giữ kết quả từng cách đọc để không phải duyệt lại đồ thị khi đã chọn được nghĩa.
     const rememberedTermChoice = Array.isArray(entities.ambiguousTerms) ? rememberedTerm(memorySessionId, entities.ambiguousTerms) || await regionalTermChoice({ clanId, accountId, terms: entities.ambiguousTerms }) : null;
     if (rememberedTermChoice) term = rememberedTermChoice; // đã chọn trong hội thoại, theo vùng dòng họ hoặc theo tài khoản (từ như "mợ"): không hỏi lại
     if (!rememberedTermChoice && Array.isArray(entities.ambiguousTerms) && entities.ambiguousTerms.length > 1) {
@@ -820,15 +814,15 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
             const people = await relationshipEngine.findPeopleByKinshipTerm(currentMemberId, option, { clanId });
             lookups.push({ option, people });
         }
+        found = lookups[0].people;
         const withPeople = lookups.filter((item) => item.people.length);
         const sameIds = (item) => item.people.map((match) => Number(match.person?.id ?? match.id)).sort().join(',');
         const allSame = withPeople.length > 1 && withPeople.every((item) => sameIds(item) === sameIds(withPeople[0]));
         if (withPeople.length === 1 || allSame) {
-            term = withPeople[0].option;
+            ({ option: term, people: found } = withPeople[0]);
             readingNote = allSame ? null : regionalReadingNote(options, term);
         } else if (withPeople.length > 1) {
-            // "cụ" là cách gọi chung; ở đây nó là nghĩa "bà cố" của câu gõ không dấu nên ghi rõ để người dùng nhận ra.
-            const labelOf = (option) => (option !== 'cụ' ? option : options.includes('bà cô') ? 'cụ (bà cố)' : 'cụ (cố)');
+            const labelOf = (option) => (option === 'cụ' ? 'cụ (cố)' : option === 'cụ bà' ? 'cụ bà (bà cố)' : option);
             const described = withPeople.map((item) => `"${labelOf(item.option)}" (${item.people.map((match) => match.name).join(', ')})`);
             return {
                 success: true,
@@ -847,26 +841,29 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
             };
         }
     }
-    // "chú út của bạn" thay vì "chú của bạn" khi câu hỏi có thứ bậc.
-    const termText = labelWithOrder(term);
+    found ??= await relationshipEngine.findPeopleByKinshipTerm(currentMemberId, term, { clanId });
+    return formatKinshipMatches({ parsed, term, termText: labelWithOrder(term), found, readingNote });
+}
 
-    const found = await relationshipEngine.findPeopleByKinshipTerm(currentMemberId, term, { clanId });
+function formatKinshipMatches({ parsed, term, termText, found, readingNote }) {
+    const { entities } = parsed;
     // "chú ruột": chỉ giữ nhãn đúng bằng từ hỏi (bỏ "chú họ").
     const matches = entities.strict
-        ? found.filter((item) => String(item.label).replace(/\s*\(.*?\)\s*/g, ' ').trim() === term)
+        ? found.filter((item) => term === 'anh chị em'
+            ? item.siblingKind === 'full'
+            : String(item.label).replace(/\s*\(.*?\)\s*/g, ' ').trim() === term)
         : found;
+    const countScope = entities.count && term === 'cháu'
+        ? ' Tôi tính cả cháu nội, cháu ngoại, cháu bên anh chị em và cháu họ.' : '';
     if (!matches.length) {
         return {
-            success: true,
-            intent: parsed.intent,
+            success: true, intent: parsed.intent,
             answer: entities.count
-                ? `Theo dữ liệu gia phả hiện tại, chưa ghi nhận ${termText} nào của bạn.`
+                ? `Theo dữ liệu gia phả hiện tại, chưa ghi nhận ${termText} nào của bạn.${countScope}`
                 : `Theo dữ liệu gia phả hiện tại, tôi chưa tìm thấy ${termText} của bạn.`,
-            confidence: 0.5,
-            people: [],
+            confidence: 0.5, people: [],
         };
     }
-
     // Nhóm theo nhãn để không lẫn ruột với họ ("chú: …; chú họ: …").
     const groups = new Map();
     for (const match of matches) {
@@ -878,7 +875,8 @@ async function handleFindByKinship({ clanId, currentMemberId, parsed, memorySess
     const grouped = () => [...groups].map(([label, items]) => `${label}: ${names(items)}`).join('; ');
     let answer;
     if (entities.count) {
-        answer = `Theo dữ liệu gia phả hiện tại, bạn có ${matches.length} ${termText}: ${groups.size === 1 ? names(matches) : grouped()}.`;
+        const list = groups.size === 1 && !countScope ? names(matches) : grouped();
+        answer = `Theo dữ liệu gia phả hiện tại, bạn có ${matches.length} ${termText}${countScope ? ' — ' : ': '}${list}.${countScope}`;
     } else if (groups.size === 1) {
         const [label, items] = [...groups][0];
         answer = label === term

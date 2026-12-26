@@ -6,7 +6,7 @@ const QUESTION_WORDS = [
     // tự xưng, sở hữu, nối
     'tôi', 'mình', 'tui', 'tớ', 'của', 'là', 'và', 'với', 'thì', 'trong', 'ở',
     // từ hỏi
-    'ai', 'gì', 'nào', 'đâu', 'mấy', 'bao', 'nhiêu', 'không', 'chưa', 'sao',
+    'ai', 'gì', 'nào', 'đâu', 'mấy', 'bao', 'nhiêu', 'không', 'chưa', 'sao', 'đứa', 'tất', 'hay',
     // thông tin người
     'tên', 'sinh', 'mất', 'năm', 'ngày', 'tháng', 'tuổi', 'quê', 'sống', 'còn', 'đã', 'có', 'người', 'những', 'gồm', 'gọi',
     // sự kiện

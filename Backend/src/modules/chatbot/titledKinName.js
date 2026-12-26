@@ -2,7 +2,7 @@
 // "bà cô" = chị/em gái của ông bà, "ông chú" = em trai của ông, "bà thím" = vợ của ông chú... (nhãn describeKinship).
 // Tìm những người mang đúng cách gọi đó với người hỏi trên đồ thị của dòng họ (đã lọc theo quyền xem), rồi lọc theo tên;
 // chữ sau danh xưng là từ thứ bậc ("út", "năm") thì lọc thêm theo thứ tự trong nhóm anh chị em của ông/bà.
-// Không ai khớp thì báo chưa tìm thấy, không trả người cùng tên mà mang cách gọi khác (vd. "Năm" gõ có dấu không phải "Nam").
+// Chỉ gợi ý tên khác vai ở bước hỏi tổng quan, không dùng nhầm người khi hỏi dữ liệu hồ sơ.
 const relationshipEngine = require('./relationshipEngine');
 const { splitKinshipTerms } = require('./kinshipTermService');
 const { orderFromWord, rankIn } = require('./kinshipBirthOrder');
@@ -14,7 +14,7 @@ const KIN = new Set(['chú', 'bác', 'cô', 'dì', 'cậu', 'thím', 'mợ', 'd�
 const SPOUSE_KIN = new Set(['thím', 'mợ', 'dượng']);
 const ORDER_WORDS = ['cả', 'trưởng', 'út', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'];
 // Câu không dấu: "ba co" còn đọc được là "bà cố" (cụ), "ong co" là "ông cố".
-const PLAIN_EXTRA = [['bà cố', 'cụ'], ['ông cố', 'cụ']];
+const PLAIN_EXTRA = [['bà cố', 'cụ bà'], ['ông cố', 'cụ ông']];
 
 const isCompound = (key) => {
     const [elder, kin, ...more] = String(key || '').split(' ');

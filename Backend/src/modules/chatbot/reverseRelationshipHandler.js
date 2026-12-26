@@ -1,6 +1,4 @@
 // "X gọi tôi là gì?" (L15): X xưng hô với người hỏi thế nào. Đồ thị gia phả trả lời, không gọi LLM:
-// findRelationship(X, người hỏi) cho nhãn người hỏi đối với X (chiều ngược của "X là gì của tôi"),
-// findRelationship(người hỏi, X) cho nhãn X đối với người hỏi để câu trả lời dễ hiểu.
 // Đồ thị đã lọc theo quyền người xem (relationshipEngine.runWithViewer); câu trả lời chỉ có tên và xưng hô.
 const relationshipEngine = require('./relationshipEngine');
 const explanationService = require('./relationshipExplanationService');
@@ -31,21 +29,22 @@ async function handleReverseRelationship({ res, resolveNamedPerson, clanId, curr
     const backward = await relationshipEngine.findRelationship(other.id, currentMemberId, { clanId });
     if (!backward.found) return notFound(intent, otherName);
     const forward = await relationshipEngine.findRelationship(currentMemberId, other.id, { clanId });
+    const askingRole = parsed.entities.askGrandchild && forward.found;
+    const relation = askingRole ? forward : backward;
     const who = forward.found ? `${otherName} (${forward.relationshipLabel} của bạn)` : otherName;
-    const path = explanationService.explainRelationship(backward, { viewerIsSource: false });
+    const path = !askingRole && explanationService.explainRelationship(backward, { viewerIsSource: false });
     return {
-        success: true,
-        intent,
-        answer: `${who} gọi bạn là ${backward.relationshipLabel}.${path ? ` ${path}` : ''}`,
-        confidence: Math.min(backward.confidence, parsed.confidence || 0.86),
-        relationshipPath: backward.relationshipPath,
-        pathNodes: backward.pathNodes,
-        relationshipKey: backward.relationshipKey,
-        relationshipLabel: backward.relationshipLabel,
-        evidence: backward.evidence,
-        pathVisualizer: explanationService.buildPathVisualizer(backward),
-        sourcePerson: { id: backward.sourcePerson.id, name: backward.sourceName },
-        targetPerson: { id: backward.targetPerson.id, name: backward.targetName },
+        success: true, intent,
+        answer: askingRole
+            ? `${otherName} là ${forward.relationshipLabel} của bạn. ${otherName} gọi bạn bằng ${backward.relationshipLabel}.`
+            : `${who} gọi bạn là ${backward.relationshipLabel}.${path ? ` ${path}` : ''}`,
+        confidence: Math.min(relation.confidence, parsed.confidence || 0.86),
+        relationshipPath: relation.relationshipPath, pathNodes: relation.pathNodes,
+        relationshipKey: relation.relationshipKey, relationshipLabel: relation.relationshipLabel,
+        evidence: relation.evidence,
+        pathVisualizer: explanationService.buildPathVisualizer(relation),
+        sourcePerson: { id: relation.sourcePerson.id, name: relation.sourceName },
+        targetPerson: { id: relation.targetPerson.id, name: relation.targetName },
     };
 }
 
