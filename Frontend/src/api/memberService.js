@@ -1,6 +1,7 @@
 import { buildApiUrl } from "../services/api";
 import { mediaUrlFromId } from "../shared/utils/media";
 import { getTreeEditKeyHeader } from "../services/treeEditSession";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/member";
 
@@ -47,7 +48,7 @@ export const getMemberDashboard = async () =>
       // Kèm khóa sửa tạm (nếu có) để server trả thông tin liên hệ của những người được phép sửa.
       headers: { ...getAuthHeaders(), ...getTreeEditKeyHeader() },
     },
-    "Không thể tải dữ liệu thành viên",
+    i18n.t("apiErrors.member.loadDashboard"),
   );
 
 export const verifyTreeEditSession = async (key, options = {}) =>
@@ -61,7 +62,7 @@ export const verifyTreeEditSession = async (key, options = {}) =>
       },
       body: JSON.stringify({ key, activate: options.activate !== false }),
     },
-    "Không thể xác thực temporary edit key",
+    i18n.t("apiErrors.member.verifyEditKey"),
   );
 
 export const updateMemberProfile = async (payload) =>
@@ -75,7 +76,7 @@ export const updateMemberProfile = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể cập nhật thông tin",
+    i18n.t("apiErrors.member.updateInfo"),
   );
 
 export const changeMemberPassword = async (payload) =>
@@ -89,7 +90,7 @@ export const changeMemberPassword = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể đổi mật khẩu",
+    i18n.t("apiErrors.member.changePassword"),
   );
 
 export const getMemberChat = async () =>
@@ -98,7 +99,7 @@ export const getMemberChat = async () =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải lịch sử chat",
+    i18n.t("apiErrors.member.loadChat"),
   );
 
 export const sendMemberChat = async (message) =>
@@ -112,7 +113,7 @@ export const sendMemberChat = async (message) =>
       },
       body: JSON.stringify({ message }),
     },
-    "Không thể gửi tin nhắn",
+    i18n.t("apiErrors.member.sendMessage"),
   );
 
 export const createMemberReminder = async (payload) =>
@@ -126,7 +127,7 @@ export const createMemberReminder = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể tạo nhắc việc",
+    i18n.t("apiErrors.member.createReminder"),
   );
 
 export const getMemberTasks = async () =>
@@ -135,7 +136,7 @@ export const getMemberTasks = async () =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải công việc được giao",
+    i18n.t("apiErrors.member.loadTasks"),
   );
 
 export const getMemberEvents = async (params = {}) =>
@@ -147,7 +148,7 @@ export const getMemberEvents = async (params = {}) =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải danh sách sự kiện",
+    i18n.t("apiErrors.member.loadEvents"),
   );
 
 export const updateMemberTaskStatus = async (taskId, status) =>
@@ -161,7 +162,7 @@ export const updateMemberTaskStatus = async (taskId, status) =>
       },
       body: JSON.stringify({ status }),
     },
-    "Không thể cập nhật trạng thái công việc",
+    i18n.t("apiErrors.member.updateTaskStatus"),
   );
 
 export const proposeProfileUpdate = async (payload) =>
@@ -175,7 +176,7 @@ export const proposeProfileUpdate = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể gửi yêu cầu cập nhật hồ sơ",
+    i18n.t("apiErrors.member.submitProfile"),
   );
 
 export const submitMaterial = async (payload) =>
@@ -189,7 +190,7 @@ export const submitMaterial = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể gửi tư liệu đóng góp",
+    i18n.t("apiErrors.member.submitContribution"),
   );
 
 export const getGeneralPosts = async ({ beforeId, limit } = {}) => {
@@ -206,7 +207,7 @@ const requestGeneralPosts = (path) =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải bài viết",
+    i18n.t("apiErrors.member.loadPosts"),
   );
 
 export const getPostComments = async (postId) =>
@@ -215,7 +216,7 @@ export const getPostComments = async (postId) =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải bình luận bài viết",
+    i18n.t("apiErrors.member.loadComments"),
   );
 
 export const addPostComment = async (postId, payload) =>
@@ -229,7 +230,7 @@ export const addPostComment = async (postId, payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể thêm bình luận",
+    i18n.t("apiErrors.member.addComment"),
   );
 
 export const togglePostLike = async (postId) =>
@@ -242,14 +243,14 @@ export const togglePostLike = async (postId) =>
         ...getAuthHeaders(),
       },
     },
-    "Không thể cập nhật lượt thích",
+    i18n.t("apiErrors.member.toggleLike"),
   );
 
 export const deletePost = async (postId) =>
   requestJson(
     `/posts/${postId}`,
     { method: "DELETE", headers: getAuthHeaders() },
-    "Không thể xóa bài đăng",
+    i18n.t("apiErrors.member.deletePost"),
   );
 
 export const updatePost = async (postId, payload) =>
@@ -260,14 +261,14 @@ export const updatePost = async (postId, payload) =>
       headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify(payload),
     },
-    "Không thể cập nhật bài đăng",
+    i18n.t("apiErrors.member.updatePost"),
   );
 
 export const deleteMemory = async (memoryId) =>
   requestJson(
     `/memories/${memoryId}`,
     { method: "DELETE", headers: getAuthHeaders() },
-    "Không thể xóa kỷ niệm",
+    i18n.t("apiErrors.member.deleteMemory"),
   );
 
 export const updateMemory = async (memoryId, payload) =>
@@ -278,7 +279,7 @@ export const updateMemory = async (memoryId, payload) =>
       headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify(payload),
     },
-    "Không thể cập nhật kỷ niệm",
+    i18n.t("apiErrors.member.updateMemory"),
   );
 
 export const getMySubmissions = async () =>
@@ -287,7 +288,7 @@ export const getMySubmissions = async () =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải danh sách đóng góp",
+    i18n.t("apiErrors.member.loadContributions"),
   );
 
 export const uploadImage = async (file, options = {}) => {
@@ -302,7 +303,7 @@ export const uploadImage = async (file, options = {}) => {
     headers: getAuthHeaders(),
     body: formData,
   });
-  const result = await parseResponse(res, "Không thể tải ảnh lên");
+  const result = await parseResponse(res, i18n.t("apiErrors.member.uploadImage"));
 
   const mediaId = result.mediaId || result.media_id || null;
   const imageUrl = result.url || result.imageUrl || (mediaId ? mediaUrlFromId(mediaId) : "");
@@ -321,7 +322,7 @@ export const getFundOverview = async () =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải tổng quan quỹ",
+    i18n.t("apiErrors.member.loadFundOverview"),
   );
 
 export const getFundTransactions = async () =>
@@ -330,7 +331,7 @@ export const getFundTransactions = async () =>
     {
       headers: getAuthHeaders(),
     },
-    "Không thể tải lịch sử giao dịch quỹ",
+    i18n.t("apiErrors.member.loadFundTransactions"),
   );
 
 export const submitFundContribution = async (payload) =>
@@ -344,5 +345,5 @@ export const submitFundContribution = async (payload) =>
       },
       body: JSON.stringify(payload),
     },
-    "Không thể gửi thông báo đóng góp",
+    i18n.t("apiErrors.member.notifyContribution"),
   );

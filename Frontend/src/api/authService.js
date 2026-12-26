@@ -1,4 +1,5 @@
 import { buildApiUrl } from "../services/api";
+import i18n from "../i18n/i18n";
 
 const BASE_URL = "/api/auth";
 
@@ -19,7 +20,7 @@ async function postAuth(path, body, fallbackError) {
             msg.includes("NetworkError");
         throw new Error(
             isNetwork
-                ? "Không kết nối được máy chủ API. Hãy chạy Backend (npm run dev, cổng 3000) và để Vite proxy /api."
+                ? i18n.t("common.states.error.network")
                 : msg || fallbackError,
             { cause: fetchErr }
         );
@@ -45,7 +46,7 @@ export const loginAPI = async (data) => {
         return await postAuth(
             "/login",
             { email: data.email, password: data.password },
-            "Email hoặc mật khẩu không chính xác"
+            i18n.t("apiErrors.auth.login")
         );
     } catch (error) {
         console.error("Lỗi Login API:", error.message);
@@ -55,8 +56,8 @@ export const loginAPI = async (data) => {
 
 // Đổi mã dùng một lần từ URL callback (đăng nhập Google/Facebook) lấy JWT; không để token nằm trên URL.
 export const exchangeOAuthCodeAPI = async (code) => {
-    const result = await postAuth("/oauth/exchange", { code }, "Mã đăng nhập không hợp lệ hoặc đã hết hạn.");
-    if (!result.token) throw new Error("Mã đăng nhập không hợp lệ hoặc đã hết hạn.");
+    const result = await postAuth("/oauth/exchange", { code }, i18n.t("apiErrors.auth.oauthCode"));
+    if (!result.token) throw new Error(i18n.t("apiErrors.auth.oauthCode"));
     return result.token;
 };
 
@@ -69,7 +70,7 @@ export const fetchMeAPI = async (token) => {
 
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(result.message || "Khong lay duoc thong tin tai khoan.");
+        throw new Error(result.message || i18n.t("auth.callback.noAccountInfo"));
     }
     return result;
 };
@@ -78,7 +79,7 @@ export const fetchSocialRegistrationProfileAPI = async (token) => {
     const res = await fetch(buildApiUrl(`${BASE_URL}/social-registration?token=${encodeURIComponent(token)}`));
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(result.message || "Khong lay duoc thong tin dang ky mang xa hoi.");
+        throw new Error(result.message || i18n.t("auth.register.errors.socialProfile"));
     }
     return result;
 };
@@ -90,7 +91,7 @@ export const registerAPI = async (data) => {
     try {
         const clanId = Number(String(data.clan_id ?? "").trim());
         if (!Number.isInteger(clanId) || clanId <= 0) {
-            throw new Error("Vui lòng nhập ID dòng họ hợp lệ.");
+            throw new Error(i18n.t("auth.register.errors.clanIdInvalid"));
         }
 
         const payload = {
@@ -107,7 +108,7 @@ export const registerAPI = async (data) => {
             social_registration_token: data.social_registration_token || undefined,
         };
 
-        return await postAuth("/register", payload, "Đăng ký không thành công");
+        return await postAuth("/register", payload, i18n.t("apiErrors.auth.register"));
     } catch (error) {
         console.error("Lỗi Register API:", error.message);
         throw error;
@@ -125,7 +126,7 @@ export const registerClanAPI = async (data) => {
                 clan_name: data.clan_name,
                 chief_account_id: data.chief_account_id,
             },
-            "Đăng ký dòng họ không thành công"
+            i18n.t("apiErrors.auth.registerClan")
         );
     } catch (error) {
         console.error("Lỗi registerClanAPI:", error.message);
@@ -152,7 +153,7 @@ export const registerClanManagerAPI = async (data) => {
                 gender: Number(data.gender) || 1,
                 hometown: data.hometown,
             },
-            "Đăng ký dòng họ Manager không thành công"
+            i18n.t("apiErrors.auth.registerClanManager")
         );
     } catch (error) {
         console.error("Lỗi registerClanManagerAPI:", error.message);
@@ -161,7 +162,7 @@ export const registerClanManagerAPI = async (data) => {
 };
 
 export const requestPasswordResetAPI = async (email) =>
-    postAuth("/forgot-password", { email }, "Không gửi được mã.");
+    postAuth("/forgot-password", { email }, i18n.t("apiErrors.auth.sendResetCode"));
 
 export const resetPasswordWithCodeAPI = async ({ email, code, new_password }) =>
-    postAuth("/reset-password", { email, code, new_password }, "Đặt lại mật khẩu thất bại.");
+    postAuth("/reset-password", { email, code, new_password }, i18n.t("apiErrors.auth.resetPassword"));

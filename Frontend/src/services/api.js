@@ -1,3 +1,4 @@
+import i18n from "../i18n/i18n";
 // Trang mở từ máy cá nhân (localhost) thì gọi backend local, kể cả khi chạy bản build (npm run preview);
 // chỉ bản triển khai thật mới gọi backend Render. Đặt VITE_API_BASE_URL nếu muốn trỏ chỗ khác.
 const IS_LOCAL_PAGE = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
@@ -35,7 +36,7 @@ export async function apiRequest(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const error = new Error(data.message || data.error || "Có lỗi xảy ra.");
+    const error = new Error(data.message || data.error || i18n.t("apiErrors.generic"));
     error.status = response.status;
     error.data = data;
     error.code = data.code || null;

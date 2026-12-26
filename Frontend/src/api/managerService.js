@@ -120,11 +120,11 @@ const ensureCenteredNoticeStyles = () => {
 // Khi withReason, kết quả là { ok, reason, sourceType, sourceNote } thay vì true/false.
 const showCenteredGenealogyNotice = ({
   message,
-  title = "Thông báo ràng buộc gia phả",
+  title = i18n.t("relationNotice.defaultTitle"),
   type = "error",
   confirm = false,
   withReason = false,
-  confirmLabel = "Vẫn lưu dữ liệu lịch sử",
+  confirmLabel = i18n.t("relationNotice.saveHistorical"),
 }) => {
   if (typeof document === "undefined") {
     return Promise.resolve(false);
@@ -154,7 +154,7 @@ const showCenteredGenealogyNotice = ({
 
     const messageEl = document.createElement("p");
     messageEl.className = "genealogy-notice-message";
-    messageEl.textContent = message || "Có lỗi xảy ra.";
+    messageEl.textContent = message || i18n.t("apiErrors.generic");
 
     const actions = document.createElement("div");
     actions.className = "genealogy-notice-actions";
@@ -186,7 +186,7 @@ const showCenteredGenealogyNotice = ({
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "genealogy-notice-btn";
-      cancelBtn.textContent = "Hủy";
+      cancelBtn.textContent = i18n.t("common.cancel");
       cancelBtn.onclick = () => close(false);
 
       const okBtn = document.createElement("button");
@@ -199,14 +199,14 @@ const showCenteredGenealogyNotice = ({
         const reasonBox = document.createElement("div");
         reasonBox.className = "genealogy-notice-reason";
         const sourceLabel = document.createElement("label");
-        sourceLabel.textContent = "Nguồn dữ liệu";
+        sourceLabel.textContent = i18n.t("relationNotice.source");
         sourceSelect = document.createElement("select");
         [
-          ["paper_genealogy", "Gia phả giấy / bản chép tay"],
-          ["document", "Giấy tờ, văn bản"],
-          ["oral", "Lời kể của người trong họ"],
-          ["direct", "Gia đình xác nhận trực tiếp"],
-          ["unknown", "Không rõ"],
+          ["paper_genealogy", i18n.t("relationNotice.sources.paperGenealogy")],
+          ["document", i18n.t("relationNotice.sources.document")],
+          ["oral", i18n.t("relationNotice.sources.oral")],
+          ["direct", i18n.t("relationNotice.sources.direct")],
+          ["unknown", i18n.t("relationNotice.sources.unknown")],
         ].forEach(([value, label]) => {
           const option = document.createElement("option");
           option.value = value;
@@ -215,16 +215,16 @@ const showCenteredGenealogyNotice = ({
         });
         sourceLabel.append(sourceSelect);
         const noteLabel = document.createElement("label");
-        noteLabel.textContent = "Ghi chú nguồn (ví dụ: trang 12, bản chữ Hán năm 1938)";
+        noteLabel.textContent = i18n.t("relationNotice.sourceNote");
         sourceNoteInput = document.createElement("input");
         sourceNoteInput.type = "text";
         sourceNoteInput.style.cssText = "width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;font:inherit;font-weight:400";
         noteLabel.append(sourceNoteInput);
         const reasonLabel = document.createElement("label");
-        reasonLabel.textContent = "Lý do lưu (bắt buộc)";
+        reasonLabel.textContent = i18n.t("relationNotice.reason");
         reasonInput = document.createElement("textarea");
         reasonInput.rows = 3;
-        reasonInput.placeholder = "Ví dụ: Ghi theo gia phả giấy của dòng họ, cụ có vợ lẽ trước năm 1945.";
+        reasonInput.placeholder = i18n.t("relationNotice.reasonPlaceholder");
         reasonLabel.append(reasonInput);
         reasonBox.append(sourceLabel, noteLabel, reasonLabel);
         card.append(reasonBox);
@@ -242,7 +242,7 @@ const showCenteredGenealogyNotice = ({
       const okBtn = document.createElement("button");
       okBtn.type = "button";
       okBtn.className = "genealogy-notice-btn danger";
-      okBtn.textContent = "Đã hiểu";
+      okBtn.textContent = i18n.t("relationNotice.understood");
       okBtn.onclick = () => close(true);
       actions.append(okBtn);
       setTimeout(() => okBtn.focus(), 0);
@@ -303,16 +303,16 @@ const requestWithHistoricalConfirmation = async (endpoint, options = {}, fallbac
     const message =
       error?.data?.message ||
       error?.message ||
-      "Quan hệ này vi phạm ràng buộc huyết thống/hôn phối. Đây có thể là dữ liệu lịch sử. Bạn có chắc muốn tiếp tục lưu không?";
+      i18n.t("relationNotice.confirmMessage");
 
     const reasonRequired = Boolean(error?.data?.reasonRequired);
     const confirmation = await showCenteredGenealogyNotice({
       message,
-      title: reasonRequired ? "Quan hệ trái quy định hiện hành" : "Cảnh báo dữ liệu bất thường",
+      title: reasonRequired ? i18n.t("relationNotice.reasonTitle") : i18n.t("relationNotice.warningTitle"),
       type: "warning",
       confirm: true,
       withReason: reasonRequired,
-      confirmLabel: reasonRequired ? "Lưu kèm lý do và nguồn" : "Vẫn lưu",
+      confirmLabel: reasonRequired ? i18n.t("relationNotice.saveWithReason") : i18n.t("relationNotice.saveAnyway"),
     });
     const ok = typeof confirmation === "object" ? confirmation.ok && Boolean(confirmation.reason) : confirmation;
     if (!ok) {
@@ -362,7 +362,7 @@ const request = async (endpoint, options = {}, fallbackError = apiError("request
     ) {
       await showCenteredGenealogyNotice({
         message: normalizedError.data.message,
-        title: "Vi phạm ràng buộc gia phả",
+        title: i18n.t("relationNotice.errorTitle"),
         type: "error",
         confirm: false,
       });
@@ -373,17 +373,17 @@ const request = async (endpoint, options = {}, fallbackError = apiError("request
   }
 };
 
-export const getStats = () => request("/stats", {}, "Không thể lấy thống kê manager");
+export const getStats = () => request("/stats", {}, i18n.t("apiErrors.manager.loadStats"));
 
 export const getManagerTree = (clanId) => {
   const query = clanId ? `?clan_id=${encodeURIComponent(clanId)}` : "";
-  return request(`/tree${query}`, {}, "Không thể lấy cây gia phả");
+  return request(`/tree${query}`, {}, i18n.t("apiErrors.manager.loadTree"));
 };
 
-export const getMembers = () => request("/members", {}, "Không thể lấy danh sách thành viên");
+export const getMembers = () => request("/members", {}, i18n.t("apiErrors.manager.loadMembers"));
 
 export const getManagerClanInfo = () =>
-  request("/clan-info", {}, "Không thể lấy thông tin dòng họ");
+  request("/clan-info", {}, i18n.t("apiErrors.manager.loadClanInfo"));
 
 export const updateManagerClanInfo = (payload) =>
   request(
@@ -392,17 +392,17 @@ export const updateManagerClanInfo = (payload) =>
       method: "PUT",
       body: JSON.stringify(payload),
     },
-    "Không thể cập nhật thông tin dòng họ"
+    i18n.t("apiErrors.manager.updateClanInfo")
   );
 
 export const getFundOverviewAPI = () =>
-  request("/fund/overview", {}, "Không thể lấy tổng quan quỹ");
+  request("/fund/overview", {}, i18n.t("apiErrors.manager.loadFundOverview"));
 
 export const getFundStatsAPI = () =>
-  request("/fund/stats", {}, "Không thể lấy thống kê quỹ dòng họ");
+  request("/fund/stats", {}, i18n.t("apiErrors.manager.loadFundStats"));
 
 export const getFundTransactionsAPI = () =>
-  request("/fund/transactions", {}, "Không thể lấy lịch sử giao dịch quỹ");
+  request("/fund/transactions", {}, i18n.t("apiErrors.manager.loadFundTransactions"));
 
 export const addFundIncomeAPI = (payload) =>
   request(
@@ -411,7 +411,7 @@ export const addFundIncomeAPI = (payload) =>
       method: "POST",
       body: JSON.stringify(payload),
     },
-    "Không thể thêm khoản thu"
+    i18n.t("apiErrors.manager.addIncome")
   );
 
 export const addFundExpenseAPI = (payload) =>
@@ -421,7 +421,7 @@ export const addFundExpenseAPI = (payload) =>
       method: "POST",
       body: JSON.stringify(payload),
     },
-    "Không thể thêm khoản chi"
+    i18n.t("apiErrors.manager.addExpense")
   );
 
 export const createMember = (payload) =>
@@ -431,11 +431,11 @@ export const createMember = (payload) =>
       method: "POST",
       body: JSON.stringify(payload),
     },
-    "Không thể tạo thành viên"
+    i18n.t("apiErrors.manager.createMember")
   );
 
 export const getMemberRelations = (accountId) =>
-  request(`/members/${accountId}/relations`, {}, "Không thể lấy quan hệ thành viên");
+  request(`/members/${accountId}/relations`, {}, i18n.t("apiErrors.manager.loadRelations"));
 
 export const updateMemberRelations = (accountId, body) =>
   requestWithHistoricalConfirmation(
@@ -444,11 +444,11 @@ export const updateMemberRelations = (accountId, body) =>
       method: "PUT",
       body: JSON.stringify(body),
     },
-    "Không thể lưu quan hệ"
+    i18n.t("apiErrors.manager.saveRelations")
   );
 
 export const getMemberDetail = (accountId) =>
-  request(`/members/${accountId}`, {}, "Không thể lấy chi tiết thành viên");
+  request(`/members/${accountId}`, {}, i18n.t("apiErrors.manager.loadMemberDetail"));
 
 export const updateMemberByManager = (accountId, body) =>
   requestWithHistoricalConfirmation(
@@ -457,11 +457,11 @@ export const updateMemberByManager = (accountId, body) =>
       method: "PUT",
       body: JSON.stringify(body),
     },
-    "Không thể cập nhật thành viên"
+    i18n.t("apiErrors.manager.updateMember")
   );
 
 export const getPendingUsers = () =>
-  request("/pending", {}, "Không thể lấy người dùng chờ duyệt");
+  request("/pending", {}, i18n.t("apiErrors.manager.loadPendingUsers"));
 
 export const approveUserAPI = (id) =>
   request(
@@ -469,7 +469,7 @@ export const approveUserAPI = (id) =>
     {
       method: "POST",
     },
-    "Duyệt người dùng thất bại"
+    i18n.t("apiErrors.manager.approveUser")
   );
 
 export const rejectUserAPI = (id) =>
@@ -478,11 +478,11 @@ export const rejectUserAPI = (id) =>
     {
       method: "POST",
     },
-    "Từ chối người dùng thất bại"
+    i18n.t("apiErrors.manager.rejectUser")
   );
 
 export const getPendingPosts = () =>
-  request("/pending-posts", {}, "Không thể lấy bài viết chờ duyệt");
+  request("/pending-posts", {}, i18n.t("apiErrors.manager.loadPendingPosts"));
 
 export const approvePostAPI = (id) =>
   request(
@@ -490,7 +490,7 @@ export const approvePostAPI = (id) =>
     {
       method: "POST",
     },
-    "Phê duyệt bài viết thất bại"
+    i18n.t("apiErrors.manager.approvePost")
   );
 
 export const rejectPostAPI = (id, reason) =>
@@ -500,11 +500,11 @@ export const rejectPostAPI = (id, reason) =>
       method: "POST",
       body: JSON.stringify({ reason }),
     },
-    "Từ chối bài viết thất bại"
+    i18n.t("apiErrors.manager.rejectPost")
   );
 
 export const getMediaAPI = () =>
-  request("/media", {}, "Không thể lấy dữ liệu thư viện");
+  request("/media", {}, i18n.t("apiErrors.manager.loadMedia"));
 
 export const getPendingReviewData = async () => {
   const [users, posts, profiles, memories] = await Promise.all([
@@ -550,7 +550,7 @@ export const describeKinshipAPI = (clanId, sourcePersonId, targetPersonId) =>
   request(
     `/tree/kinship?source_person_id=${encodeURIComponent(sourcePersonId)}&target_person_id=${encodeURIComponent(targetPersonId)}${clanId ? `&clan_id=${encodeURIComponent(clanId)}` : ""}`,
     { method: "GET" },
-    "Không thể tra cứu xưng hô"
+    i18n.t("apiErrors.manager.describeKinship")
   );
 
 export const updatePersonPositionAPI = (personId, data) =>
@@ -561,7 +561,7 @@ export const updatePersonPositionAPI = (personId, data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Không thể lưu vị trí"
+    i18n.t("apiErrors.manager.savePosition")
   );
 
 export const createFamilyAPI = (data) =>
@@ -572,7 +572,7 @@ export const createFamilyAPI = (data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Không thể tạo family"
+    i18n.t("apiErrors.manager.createFamily")
   );
 
 export const addFamilyChildAPI = (familyId, data) =>
@@ -583,7 +583,7 @@ export const addFamilyChildAPI = (familyId, data) =>
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify(data),
     },
-    "Không thể thêm con vào family"
+    i18n.t("apiErrors.manager.addFamilyChild")
   );
 
 export const assignTaskAPI = (data) =>
@@ -593,7 +593,7 @@ export const assignTaskAPI = (data) =>
       method: "POST",
       body: JSON.stringify(data),
     },
-    "Giao việc thất bại"
+    i18n.t("apiErrors.manager.assignTask")
   );
   
 export const bulkAssignTasksAPI = (data) =>
@@ -603,7 +603,7 @@ export const bulkAssignTasksAPI = (data) =>
       method: "POST",
       body: JSON.stringify(data),
     },
-    "Giao nhiều công việc thất bại"
+    i18n.t("apiErrors.manager.bulkAssignTasks")
   );
 
 export const getTasksAPI = (params = {}) => {
@@ -614,7 +614,7 @@ export const getTasksAPI = (params = {}) => {
 
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
-  return request(`/tasks${suffix}`, {}, "Lấy danh sách việc thất bại");
+  return request(`/tasks${suffix}`, {}, i18n.t("apiErrors.manager.loadTasks"));
 };
 
 export const completeTaskAPI = (assignmentId) =>
@@ -623,7 +623,7 @@ export const completeTaskAPI = (assignmentId) =>
     {
       method: "PATCH",
     },
-    "Cập nhật trạng thái công việc thất bại"
+    i18n.t("apiErrors.manager.updateTaskStatus")
   );
 
 export const updateAssignedTaskAPI = (taskId, data) =>
@@ -633,7 +633,7 @@ export const updateAssignedTaskAPI = (taskId, data) =>
       method: "PUT",
       body: JSON.stringify(data),
     },
-    "Cập nhật công việc thất bại"
+    i18n.t("apiErrors.manager.updateTask")
   );
 
 export const deleteAssignedTaskAPI = (taskId, data = {}) =>
@@ -643,11 +643,11 @@ export const deleteAssignedTaskAPI = (taskId, data = {}) =>
       method: "DELETE",
       body: JSON.stringify(data),
     },
-    "Xóa công việc thất bại"
+    i18n.t("apiErrors.manager.deleteTask")
   );
 
 export const getPendingProfileUpdates = () =>
-  request("/pending-profiles", {}, "Không thể lấy danh sách cập nhật hồ sơ");
+  request("/pending-profiles", {}, i18n.t("apiErrors.manager.loadPendingProfiles"));
 
 export const approveProfileUpdateAPI = (id) =>
   request(
@@ -655,7 +655,7 @@ export const approveProfileUpdateAPI = (id) =>
     {
       method: "POST",
     },
-    "Phê duyệt hồ sơ thất bại"
+    i18n.t("apiErrors.manager.approveProfile")
   );
 
 export const rejectProfileUpdateAPI = (id, reason) =>
@@ -665,7 +665,7 @@ export const rejectProfileUpdateAPI = (id, reason) =>
       method: "POST",
       body: JSON.stringify({ reason }),
     },
-    "Từ chối hồ sơ thất bại"
+    i18n.t("apiErrors.manager.rejectProfile")
   );
 
 export const getManagerEventsAPI = (params = {}) => {
@@ -677,7 +677,7 @@ export const getManagerEventsAPI = (params = {}) => {
 
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
-  return request(`/events${suffix}`, {}, "Lấy danh sách sự kiện thất bại");
+  return request(`/events${suffix}`, {}, i18n.t("apiErrors.manager.loadEvents"));
 };
 
 export const createManagerEventAPI = (data) =>
@@ -687,7 +687,7 @@ export const createManagerEventAPI = (data) =>
       method: "POST",
       body: JSON.stringify(data),
     },
-    "Tạo sự kiện thất bại"
+    i18n.t("apiErrors.manager.createEvent")
   );
 
 export const createEventTaskAPI = (eventId, data) =>
@@ -697,7 +697,7 @@ export const createEventTaskAPI = (eventId, data) =>
       method: "POST",
       body: JSON.stringify(data),
     },
-    "Tạo công việc trong sự kiện thất bại"
+    i18n.t("apiErrors.manager.createEventTask")
   );
 
 export const updateManagerEventAPI = (eventId, data) =>
@@ -707,7 +707,7 @@ export const updateManagerEventAPI = (eventId, data) =>
       method: "PUT",
       body: JSON.stringify(data),
     },
-    "Cập nhật sự kiện thất bại"
+    i18n.t("apiErrors.manager.updateEvent")
   );
 
 export const deleteManagerEventAPI = (eventId, params = {}) => {
@@ -722,17 +722,17 @@ export const deleteManagerEventAPI = (eventId, params = {}) => {
     {
       method: "DELETE",
     },
-    "Xóa sự kiện thất bại"
+    i18n.t("apiErrors.manager.deleteEvent")
   );
 };
 export const getPendingMemories = () =>
-  request("/pending-memories", {}, "Không thể lấy kỉ niệm chờ duyệt");
+  request("/pending-memories", {}, i18n.t("apiErrors.manager.loadPendingMemories"));
 
 export const approveMemoryAPI = (id) =>
   request(
     `/approve-memory/${id}`,
     { method: "POST" },
-    "Phê duyệt kỉ niệm thất bại"
+    i18n.t("apiErrors.manager.approveMemory")
   );
 
 export const rejectMemoryAPI = (id, reason) =>
@@ -742,20 +742,20 @@ export const rejectMemoryAPI = (id, reason) =>
       method: "POST",
       body: JSON.stringify({ reason }),
     },
-    "Từ chối kỉ niệm thất bại"
+    i18n.t("apiErrors.manager.rejectMemory")
   );
 
 
 
 // Gợi ý người trùng lặp (chỉ đọc) và đánh dấu "không trùng"; không có thao tác gộp.
 export const getDuplicateCandidates = ({ limit = 20, offset = 0 } = {}) =>
-  request(`/tree/duplicates?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`, {}, "Không thể tải gợi ý người trùng lặp");
+  request(`/tree/duplicates?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`, {}, i18n.t("apiErrors.manager.loadDuplicates"));
 
 export const dismissDuplicatePair = (personAId, personBId) =>
   request("/tree/duplicates/dismiss", {
     method: "POST",
     body: JSON.stringify({ person_a_id: personAId, person_b_id: personBId }),
-  }, "Không thể lưu trạng thái không trùng");
+  }, i18n.t("apiErrors.manager.dismissDuplicate"));
 
 // Dùng chung với features/tree/api.js (API cây gia phả tách khỏi file này ở E7.3).
 export { request as managerRequest, requestWithHistoricalConfirmation as managerRequestWithConfirmation, BASE_URL as MANAGER_BASE_URL };
