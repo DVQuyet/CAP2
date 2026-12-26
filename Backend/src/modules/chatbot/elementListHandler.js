@@ -1,14 +1,14 @@
 // Danh sách người theo mệnh (intents/elementList.js). Mệnh tính theo năm sinh âm lịch như birthElementHandler.js; người chỉ ghi
 // năm sinh mà mệnh đổi theo ngày Tết thì để riêng phần "chưa chắc". Chỉ dùng người mà người hỏi thấy trên cây.
 const relationshipEngine = require('./relationshipEngine');
-const { dateParts, isoDate } = require('./chatbotFormat');
+const { dateParts } = require('./chatbotFormat');
+const { lunarBirthYear } = require('./lunarBirthYear');
 const { canChiName, solarToLunar } = require('./zodiacHandler');
 const { napAmOf } = require('./napAmData');
 const { loadVisiblePeople } = require('./visiblePeople');
 const { loadAskedPerson, peopleRefs } = require('./askedPerson');
 
 const MAX_LISTED = 30;
-const LAST_TET_MONTH = 2; // Tết luôn rơi vào tháng 1 hoặc tháng 2 dương lịch
 const { personName } = relationshipEngine;
 const elementOf = (lunarYear) => napAmOf(lunarYear).hanh;
 
@@ -17,11 +17,10 @@ function lunarBirth(person, toLunar = solarToLunar) {
     const precision = person.birth_date_precision || 'exact';
     const parts = precision === 'unknown' ? null : dateParts(person.birth_date);
     if (!parts) return null;
-    const lunar = precision === 'exact' ? toLunar(isoDate(person.birth_date)) : null;
-    if (lunar) return { year: lunar.year, sure: true };
-    const afterTet = precision === 'month' && parts.month > LAST_TET_MONTH;
+    const lunarYear = lunarBirthYear(person, toLunar);
+    if (lunarYear) return { year: lunarYear, sure: true };
     const sameEitherWay = precision !== 'approximate' && elementOf(parts.year) === elementOf(parts.year - 1);
-    return { year: parts.year, sure: afterTet || sameEitherWay };
+    return { year: parts.year, sure: sameEitherWay };
 }
 
 const byBirth = (left, right) => left.birth.year - right.birth.year || Number(left.person.id) - Number(right.person.id);
