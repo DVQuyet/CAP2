@@ -3,8 +3,6 @@
     "files": {
         "scripts/chatbot-e2e-check.js": 680,
         "scripts/load-test-family-tree.js": 403,
-        "server.js": 459,
-        "src/modules/ai/ai.controller.js": 542,
         "src/modules/auth/auth.controller.js": 426,
         "src/modules/auth/socialAuth.service.js": 410,
         "src/modules/billing/billing.controller.js": 569,
@@ -18,7 +16,6 @@
         "src/modules/genealogy/familyRelation.service.js": 540,
         "src/modules/invitations/invitation.controller.js": 422,
         "src/modules/manager/moderation.controller.js": 788,
-        "src/modules/me/me.controller.js": 584,
         "src/modules/payment/payment.controller.js": 718,
         "src/modules/site-content/siteContent.service.js": 504,
         "src/shared/validation/schemas.js": 499,

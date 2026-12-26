@@ -2,9 +2,12 @@ import { fullName } from "../../utils/tree-editor/treePersonUtils.js";
 import GenealogyAuditDialog from "./GenealogyAuditDialog";
 import { blankCreateForm } from "../../utils/tree-editor/treeRelations";
 import TreeExportDialog from "./TreeExportDialog";
+import { MissingInfoDialog } from "./MissingInfoDialog.jsx";
 import PersonActionDialog from "./PersonActionDialog.jsx";
 import { CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./index.js";
 import { GenealogyAiDialog } from "./GenealogyAiDialog.jsx";
+import PersonFacts from "./PersonFacts.jsx";
+import { useViewerKinship } from "../../hooks/useViewerKinship.js";
 
 function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
   const { t, canEditAll, setSelectedCoupleId } = editor;
@@ -75,10 +78,11 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
 }
 
 function EditorPersonInspector({ editor, scene, person, creation }) {
-  const { canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
+  const { clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
   const { treeRealtime } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
   const { openCreateDialog } = creation;
+  const kinship = useViewerKinship({ clanId: clan?.id || clan?.clan_id, tree: canonicalTree, personId: selectedPerson?.id });
   return (
     <PersonInspector
       person={selectedPerson}
@@ -89,6 +93,9 @@ function EditorPersonInspector({ editor, scene, person, creation }) {
       canEditRelations={canEditAll && selectedCanEdit}
       canDelete={canEditAll && selectedCanEdit}
       notice={selectedNotice}
+      facts={selectedPerson ? (
+        <PersonFacts person={selectedPerson} people={people} families={canonicalTree.families} childRows={canonicalTree.childRows} kinship={kinship} />
+      ) : null}
       onClose={() => {
         if (selectedPerson && selectedCanEdit) treeRealtime.stopEditing(selectedPerson.id);
         setSelectedId(null);
@@ -194,7 +201,7 @@ function ReviewDialogs({ editor, audit, dialogs, navigation }) {
   );
 }
 
-export function EditorDialogs({ editor, scene, layout, navigation, dialogs, person, creation, relations, audit, ai, exporting, VoiceRecorder }) {
+export function EditorDialogs({ editor, scene, layout, navigation, dialogs, person, creation, relations, audit, ai, exporting, missing, VoiceRecorder }) {
   const { t, canEditAll, selectedType, setCouplePersonAction } = editor;
   const { selectedCoupleNode } = scene;
   const { treeStyle, updateTreeStyle } = layout;
@@ -219,6 +226,7 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
       <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} />
       <RelationDialogs editor={editor} dialogs={dialogs} creation={creation} relations={relations} />
       <ReviewDialogs editor={editor} audit={audit} dialogs={dialogs} navigation={navigation} />
+      <MissingInfoDialog missing={missing} />
     </>
   );
 }

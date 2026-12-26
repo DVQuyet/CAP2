@@ -968,7 +968,7 @@ exports.startCalendarReminderScheduler = (app) => {
   schedulerStarted = true;
   const run = async () => {
     try {
-      await processDueReminders();
+      if (require('./reminderSchedule').canSendRemindersNow()) await processDueReminders();
     } catch (error) {
       console.error('calendar reminder scheduler error:', error.message);
     }

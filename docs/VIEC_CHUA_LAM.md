@@ -27,6 +27,30 @@ Lưu ý khi triển khai:
 | Tệp tải lên rồi bỏ dở (không lưu bài) nằm lại trong `media_files`; cần tác vụ dọn tệp không ai dùng | S |
 | Thành viên cùng họ vẫn xem được ảnh của bài viết đang chờ duyệt nếu đoán đúng số id | S |
 
+## Lượt 26/12/2026 – bảng thông tin người trên cây (nhánh `d2612-cay-1`)
+
+Đã làm: dòng "Bạn gọi người này là" (`useViewerKinship`, `model/viewerKinship.js`), tuổi hoặc hưởng thọ, số con cháu (`PersonFacts`);
+can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.js`); ô quê quán có gợi ý tỉnh; nút và ô nhập cao từ 44px.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây: ở 1280px khung chat che thẻ vừa được đưa vào giữa (`?focus=&highlight=`). Phép căn giữa nằm ở `features/tree/hooks/useTreeNavigation.js` (`usePersonFocus` dùng `rect.width / 2`, `useFitPath` dùng `rect.width / 2` và `rect.width - padding * 2`), chưa sửa vì hooks đang được dọn. Đề xuất: thêm hàm thuần `visibleViewport(rect, coverRect)` ở `model/viewportFocus.js`, trả vùng còn trống bên trái khung chat (khung chat gắn thuộc tính `data-tree-cover`, đọc `getBoundingClientRect()` một lần lúc căn; không giao nhau hoặc vùng trống hẹp hơn một thẻ thì dùng cả `rect`), rồi thay `rect` bằng vùng đó ở cả hai chỗ | S |
+| `utils/treeValidation.js`: 10 thông báo lỗi dữ liệu còn viết cứng tiếng Việt, bản tiếng Anh vẫn hiện tiếng Việt. Nên trả mã lỗi và dịch lúc hiển thị (`EditorWorkspace`, `GenealogyAuditDialog`, `useTreeAudit`); chưa sửa vì nằm trong phần rà soát hồ sơ | S |
+| "Bạn gọi người này là" dùng chung hạn mức 30 lượt/phút với khung chat (`chatbotRateLimit`): xem nhanh nhiều người có thể làm khung chat báo hỏi quá nhanh. Cân nhắc tách hạn mức cho `GET /relationship/:id` | S |
+| Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
+
+## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
+
+Đã làm: mục "Hồ sơ cần bổ sung" trong menu "⋯" của cây (`model/missingInfo.js`, `MissingInfoDialog`), mở sẵn bằng `?missing=birth|photo|hometown|death...`;
+thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (admin kèm `?clan=`); `ui/Modal` không còn bị đẩy khỏi màn hình khi nội dung dài.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây máy tính: `useEditorFit` tự canh lại sau khi mở nhánh thu gọn và ghi đè lệnh đưa tới người (tìm người, "Xem trên cây" của trợ lý). `useMissingInfo` đang tránh bằng cách đưa tới lần nữa sau 800 ms; sửa gốc thì bỏ `useRefocusHidden` | S |
+| Form sửa người (`PersonInspector`) chưa đánh dấu hay cuộn tới đúng ô còn thiếu khi mở từ danh sách | S |
+| Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
+| Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
@@ -36,7 +60,6 @@ Lưu ý khi triển khai:
 | Backend: trả `pathPeople: [{ id, name }]` ở `answerViewerKinshipChain` và nhánh "tôi và X" của `handleCompareRelationship` (đang thiếu `evidence`), để thẻ người ở giữa đường có tên | S |
 | Backend: "Có N người khớp: ..." (`person_info`) mất xuống dòng giữa các người; nên trả `needsClarification` + `candidates` như câu quan hệ (hiện giao diện tự dựng nút, bỏ qua khi tên trùng hệt) | S |
 | Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
-| Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
 ## Lượt 26/12/2026 backend cây và quản trị (nhánh `d2612-be-b`)
 

@@ -1,11 +1,9 @@
 // Soạn bản nháp tiểu sử / lời tưởng niệm: gọi LLM, kiểm tra không bịa (answerGroundingService), lỗi thì dùng bản mẫu tất định.
 // Không bao giờ ghi vào bảng people: người dùng đọc, sửa rồi tự bấm Lưu (member vẫn đi qua kiểm duyệt pending_bio).
-const db = require('../../config/db');
+const repository = require('./ai.repository');
 const { can } = require('../../config/permissions');
 const { callGroq } = require('../../platform/ai');
 const { checkGrounding } = require('../chatbot/answerGroundingService');
-const { assertCanManagePersonId } = require('../manager/managerClan.service');
-const { assertTreeMutationPermission } = require('../../shared/utils/treeEditPermissions');
 const { buildBiographyPrompt, buildBiographyUserContent } = require('./biographyPrompt');
 const { buildTemplateBiography } = require('./biographyTemplate');
 const { parseModelJson } = require('./modelJson');
@@ -50,19 +48,18 @@ async function generateBiographyDraft(facts, options = {}, { callModel = callGro
 
 // Quyền soạn bản nháp = quyền sửa hồ sơ người đó: admin/manager (manager chỉ trong dòng họ mình), member với hồ sơ của chính mình
 // hoặc khi có khóa sửa cây tạm thời còn hạn bao phủ người đó. Người ngoài dòng họ nhận 404 để không lộ sự tồn tại.
-async function assertCanDraftBiography(req, personId) {
-    const gate = await assertCanManagePersonId(req, personId);
+async function assertCanDraftBiography(user, personId, { checkPerson, checkTreeEdit }) {
+    const gate = await checkPerson(personId);
     if (!gate.ok) {
         if (gate.status === 403) return { ok: false, status: 404, message: 'Không tìm thấy người trong gia phả.' };
         return gate;
     }
-    if (can(req.user, 'tree.editAll')) return { ok: true, person: gate.person };
+    if (can(user, 'tree.editAll')) return { ok: true, person: gate.person };
 
-    const [rows] = await db.query('SELECT person_id FROM accounts WHERE id = ? LIMIT 1', [req.user.id]);
-    const ownPersonId = Number(rows[0]?.person_id);
+    const ownPersonId = Number(await repository.findAccountPersonId(user.id));
     if (ownPersonId && ownPersonId === Number(personId)) return { ok: true, person: gate.person };
 
-    const permission = await assertTreeMutationPermission(req, { action: 'update_person', affectedPersonIds: [Number(personId)] });
+    const permission = await checkTreeEdit({ action: 'update_person', affectedPersonIds: [Number(personId)] });
     if (permission.ok) return { ok: true, person: gate.person };
     return { ok: false, status: 404, message: 'Không tìm thấy người trong gia phả.' };
 }
