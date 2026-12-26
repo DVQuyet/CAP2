@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../../services/api";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { getSocket } from "../../../services/socket";
-import { notify } from "../../../shared/utils/toast";
 import { getLunarInfoFromSolar as getLunarInfo } from "../../../shared/utils/lunarCalendar";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "../../../shared/components/StateComponents.css";
@@ -15,21 +14,13 @@ import { fetchCalendarRange } from "../api";
 import CalendarEventForm from "../components/CalendarEventForm";
 import CalendarExportButton from "../components/CalendarExportButton";
 import useClanPeople from "../hooks/useClanPeople.js";
-import { buildEventPayload, EMPTY_EVENT_FORM, eventToForm } from "../model/eventForm.js";
+import useCalendarEventForm from "../hooks/useCalendarEventForm.js";
+import { pad2, toDateKey } from "../model/dateKey.js";
 import "./VietnamCalendarPage.css";
 import "./VietnamCalendarResponsive.css";
 
 const EMPTY_LIST = [];
 const EMPTY_RANGE = { events: EMPTY_LIST, clanId: null };
-
-function pad2(v) {
-  return String(v).padStart(2, "0");
-}
-
-function toDateKey(date) {
-  if (!date) return "";
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
 
 function addDays(date, days) {
   const result = new Date(date);
@@ -167,9 +158,6 @@ export default function VietnamCalendarPage() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewMode, setViewMode] = useState("month");
   const [calendarStatus, setCalendarStatus] = useState("");
-  const [showEventForm, setShowEventForm] = useState(false);
-  const [editingEvent, setEditingEvent] = useState(null);
-  const [eventForm, setEventForm] = useState(EMPTY_EVENT_FORM);
 
   const visibleDays = useMemo(() => {
     if (viewMode === "day") return [selectedDate];
@@ -192,6 +180,9 @@ export default function VietnamCalendarPage() {
     loadEvents,
     { initialData: EMPTY_RANGE },
   );
+  const {
+    showEventForm, editingEvent, eventForm, setEventForm, resetEventForm, openCreateForm, openEditForm, closeEventForm, saveEvent,
+  } = useCalendarEventForm({ t, canCreateGlobal, selectedDate, setSelectedDate, setCalendarStatus, reload: loadCalendarEvents });
   const clanPeople = useClanPeople({ enabled: showEventForm, asManager: canCreateGlobal, clanId: loadedRange.clanId });
   // Tải lỗi thì không hiện lịch cũ của khoảng khác.
   const loadFailed = Boolean(loadError);
@@ -257,77 +248,6 @@ export default function VietnamCalendarPage() {
     if (viewMode === "day") setSelectedDate(addDays(selectedDate, amount));
     else if (viewMode === "week") setSelectedDate(addDays(selectedDate, amount * 7));
     else setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + amount, 1));
-  };
-
-  const resetEventForm = () => {
-    setEditingEvent(null);
-    setEventForm({ ...EMPTY_EVENT_FORM });
-  };
-
-  const openCreateForm = (template = null) => {
-    setEditingEvent(null);
-    setEventForm({
-      ...EMPTY_EVENT_FORM,
-      ...(template || {}),
-      visibility: canCreateGlobal ? template?.visibility || EMPTY_EVENT_FORM.visibility : "personal",
-    });
-    setShowEventForm(true);
-  };
-
-  const openEditForm = (event) => {
-    if (!event?.can_edit) {
-      setCalendarStatus(t("vnCalendar.messages.noPermissionEdit"));
-      return;
-    }
-
-    setEditingEvent(event);
-    setSelectedDate(new Date(event.date || event.event_date));
-    setEventForm(eventToForm(event, canCreateGlobal));
-    setShowEventForm(true);
-  };
-
-  const saveEvent = async (event) => {
-    event.preventDefault();
-    if (!eventForm.title.trim()) {
-      setCalendarStatus(t("vnCalendar.messages.titleRequired"));
-      notify(t("vnCalendar.messages.titleRequired"), "error");
-      return;
-    }
-
-    const payload = buildEventPayload(eventForm, {
-      date: editingEvent?.date || editingEvent?.event_date || toDateKey(selectedDate),
-      canCreateGlobal,
-    });
-
-    try {
-      setCalendarStatus(editingEvent ? t("vnCalendar.messages.updating") : t("vnCalendar.messages.saving"));
-      if (editingEvent?.id) {
-        await apiRequest(`/api/calendar/events/${editingEvent.id}`, {
-          method: "PUT",
-          body: JSON.stringify(payload),
-        });
-      } else {
-        await apiRequest("/api/calendar/events", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      }
-
-      setEventForm({ ...EMPTY_EVENT_FORM });
-      setEditingEvent(null);
-      setShowEventForm(false);
-      setCalendarStatus(
-        payload.visibility === "global"
-          ? t("vnCalendar.messages.saveSuccessGlobal")
-          : t("vnCalendar.messages.saveSuccessPersonal")
-      );
-      notify(payload.visibility === "global" ? t("vnCalendar.messages.saveSuccessGlobal") : t("vnCalendar.messages.saveSuccessPersonal"), "success");
-      loadCalendarEvents();
-    } catch (error) {
-      const failure = friendlyErrorMessage(error, t);
-      setCalendarStatus(failure);
-      notify(failure, "error");
-    }
   };
 
   const deleteEvent = async (event) => {
@@ -493,7 +413,7 @@ export default function VietnamCalendarPage() {
 
         <div className="vn-agenda-header">
           <h3>{t("vnCalendar.agendaTitle")}</h3>
-          <button type="button" onClick={() => (showEventForm ? (setShowEventForm(false), resetEventForm()) : openCreateForm())}>
+          <button type="button" onClick={() => (showEventForm ? closeEventForm() : openCreateForm())}>
             <span className="material-symbols-outlined">add</span>
             {canCreateGlobal ? t("vnCalendar.addEvent") : t("vnCalendar.addPersonalEvent")}
           </button>
@@ -507,7 +427,7 @@ export default function VietnamCalendarPage() {
             canCreateGlobal={canCreateGlobal}
             people={clanPeople}
             onSubmit={saveEvent}
-            onCancel={() => { setShowEventForm(false); resetEventForm(); }}
+            onCancel={closeEventForm}
           />
         ) : null}
 
