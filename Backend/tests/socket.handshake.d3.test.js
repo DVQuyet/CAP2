@@ -74,3 +74,14 @@ test('lỗi tra ngữ cảnh không gắn user và không lộ chi tiết DB', a
     assert.equal(next.mock.calls[0].arguments[0].message, 'Socket authentication unavailable');
     assert.equal(socket.user, undefined);
 });
+
+test('tài khoản nhiều liên kết dòng họ: socket chọn cùng thứ tự với API (liên kết id nhỏ nhất)', async t => {
+    const seen = [];
+    const sign = login(t, (sql) => { seen.push(sql); return [[{ account_id: 12, clan_id: 3, person_id: 112 }]]; });
+    const result = await authenticateToken(sign({ id: 12 }));
+    assert.equal(result.context.clan_id, 3);
+    assert.equal(seen.length, 1);
+    assert.match(seen[0], /LEFT JOIN account_clans ac ON ac\.account_id = a\.id AND ac\.status = 'active'/);
+    assert.match(seen[0], /WHERE a\.id = \? ORDER BY ac\.id ASC LIMIT 1$/);
+    assert.match(seen[0], /^SELECT a\.id AS account_id, COALESCE\(p\.id, ac\.person_id\) AS person_id, COALESCE\(p\.clan_id, ac\.clan_id\) AS clan_id /);
+});
