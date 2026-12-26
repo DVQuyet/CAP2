@@ -35,6 +35,7 @@ function useAiVoiceToggle({ t, language }, { setGenealogyAiError }, genealogyRec
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
+      if (genealogyRecognitionRef.current !== recognition) return;
       const transcript = Array.from(event.results || [])
         .map((result) => result?.[0]?.transcript || "")
         .join(" ");
@@ -42,6 +43,7 @@ function useAiVoiceToggle({ t, language }, { setGenealogyAiError }, genealogyRec
     };
 
     recognition.onerror = (event) => {
+      if (genealogyRecognitionRef.current !== recognition) return;
       const errorName = event?.error || "";
       if (errorName === "not-allowed") {
         setGenealogyAiError(t("eventsTasks.errors.micBlocked"));
@@ -57,6 +59,7 @@ function useAiVoiceToggle({ t, language }, { setGenealogyAiError }, genealogyRec
     };
 
     recognition.onend = () => {
+      if (genealogyRecognitionRef.current !== recognition) return;
       setGenealogyVoiceListening(false);
       genealogyRecognitionRef.current = null;
     };
@@ -81,7 +84,6 @@ function useAiVoice(editor, draft) {
   const { t } = editor;
   const { setGenealogyAiPrompt, setGenealogyAiError } = draft;
   const genealogyRecognitionRef = useRef(null);
-
   const [genealogyVoiceListening, setGenealogyVoiceListening] = useState(false);
 
   const appendGenealogyAiTranscript = useCallback((text) => {
@@ -100,11 +102,10 @@ function useAiVoice(editor, draft) {
     });
   }, [setGenealogyAiError, setGenealogyAiPrompt, t]);
 
-  useEffect(() => {
-    return () => {
-      genealogyRecognitionRef.current?.abort?.();
-      genealogyRecognitionRef.current = null;
-    };
+  useEffect(() => () => {
+    const recognition = genealogyRecognitionRef.current;
+    genealogyRecognitionRef.current = null;
+    recognition?.abort?.();
   }, []);
 
   const toggleGenealogyAiVoiceInput = useAiVoiceToggle(
@@ -115,7 +116,8 @@ function useAiVoice(editor, draft) {
 }
 
 function useAiExtract(editor, draft) {
-  const { clan, t } = editor;
+  const { t } = editor;
+  const clanId = editor.clan?.id;
   const {
     genealogyAiPrompt, setGenealogyAiResult, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
     setGenealogyAiError, setGenealogyAiLoading,
@@ -134,10 +136,8 @@ function useAiExtract(editor, draft) {
       const result = await extractGenealogyAI({
         input_source: "text",
         prompt,
-        clan_id: clan?.id || null,
-        context: {
-          screen: "family_tree_editor",
-        },
+        clan_id: clanId || null,
+        context: { screen: "family_tree_editor" },
       });
       setGenealogyAiResult({
         members: Array.isArray(result?.members) ? result.members : [],
@@ -159,7 +159,7 @@ function useAiExtract(editor, draft) {
       setGenealogyAiLoading(false);
     }
   }, [
-    clan?.id, genealogyAiPrompt, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
+    clanId, genealogyAiPrompt, setGenealogyAiDraftMembers, setGenealogyAiDraftRelationships,
     setGenealogyAiError, setGenealogyAiLoading, setGenealogyAiResult, t,
   ]);
 }

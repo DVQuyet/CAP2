@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import { deletePersonAPI, updatePersonAPI } from "../api";
 import { notify } from "../../../shared/utils/toast";
 import { isBirthDateInFuture, personFormError } from "../utils/tree-editor/personFormRules";
-import { validateTreeData } from "../utils/treeValidation";
 import { fullName } from "../utils/tree-editor/treePersonUtils.js";
 import { applyUpdatedPerson, buildUpdatePersonPayload, clearSelectedIfDeleted, removePersonById } from "../utils/tree-editor/treeEditorOps.js";
 import { historicalPayloadFromForm } from "../utils/tree-editor/historicalDates";
@@ -50,13 +49,12 @@ function useCardActions(editor, scene) {
   return { openPersonEditor, handleDeletePersonByCard };
 }
 
-async function savePerson(editor, scene, audit, form) {
+async function savePerson(editor, scene, form) {
   const {
-    onReload, t, setPeople, canonicalTree, canEditAll, canEditPerson, setSelectedId, selectedPerson,
+    onReload, t, setPeople, canEditAll, canEditPerson, setSelectedId, selectedPerson,
     setStatus, setConstraintNotice, setSaving,
   } = editor;
   const { treeRealtime } = scene;
-  const { validationErrors, setValidationErrors } = audit;
   if (!selectedPerson || !canEditPerson(selectedPerson.id)) {
     setStatus(t("tree.messages.noPermissionAction"));
     return;
@@ -99,24 +97,9 @@ async function savePerson(editor, scene, audit, form) {
     });
     const result = await updatePersonAPI(selectedPerson.id, payload);
     if (result.person) {
-      let nextPeopleForValidation = null;
-      let clearedAllValidationErrors = false;
-      setPeople((current) =>
-        {
-          nextPeopleForValidation = applyUpdatedPerson(current, selectedPerson.id, result.person);
-          return nextPeopleForValidation;
-        },
-      );
-      if (validationErrors.size && nextPeopleForValidation) {
-        const errors = validateTreeData(nextPeopleForValidation, canonicalTree.families, canonicalTree.childRows);
-        setValidationErrors(errors);
-        clearedAllValidationErrors = !errors.size;
-        if (clearedAllValidationErrors) setStatus(t("tree.messages.validationFixed"));
-      }
-      if (!clearedAllValidationErrors) setStatus(t("tree.messages.saveSuccess"));
-    } else {
-      setStatus(t("tree.messages.saveSuccess"));
+      setPeople((current) => applyUpdatedPerson(current, selectedPerson.id, result.person));
     }
+    setStatus(t("tree.messages.saveSuccess"));
     // Lưu xong thì đóng hồ sơ; toast nổi trên mọi lớp nên không bị modal che.
     notify(t("tree.messages.saveSuccess"), "success");
     setSelectedId(null);
@@ -129,7 +112,7 @@ async function savePerson(editor, scene, audit, form) {
   }
 }
 
-export function useTreePersonActions(editor, scene, audit) {
+export function useTreePersonActions(editor, scene) {
   const {
     onReload, t, confirm, setPeople, canEditAll, canEditLimited, canEditPerson, setSelectedId,
     selectedPerson, setStatus, setSaving,
@@ -168,7 +151,7 @@ export function useTreePersonActions(editor, scene, audit) {
     : "";
 
   const { openPersonEditor, handleDeletePersonByCard } = useCardActions(editor, scene);
-  const handleSavePerson = (form) => savePerson(editor, scene, audit, form);
+  const handleSavePerson = (form) => savePerson(editor, scene, form);
 
   return {
     openPersonEditor, handleDeletePersonByCard, handleSavePerson, handleDeletePerson, selectedCanEdit,

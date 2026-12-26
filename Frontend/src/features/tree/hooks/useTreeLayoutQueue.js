@@ -1,89 +1,35 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { saveTreeLayoutBatchAPI } from "../api";
 import { onSocketEvent } from "../../../services/socket";
-import { buildLayoutBatch, enqueueLayoutInto, LAYOUT_BATCH_SIZE, pendingLayoutCount, restoreLayoutAfterFailure } from "../utils/tree-editor/treeEditorOps.js";
+import { buildLayoutBatch, enqueueLayoutInto, restoreLayoutAfterFailure } from "../utils/tree-editor/treeEditorOps.js";
+import { createLayoutWriter } from "../utils/tree-editor/layoutWriter.js";
 import { normalizeCardSize } from "../utils/tree-editor/treeStorage";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { useStableCallback } from "./useStableCallback.js";
 
-const LAYOUT_FLUSH_DELAY_MS = 10000;
+function createLayoutClientId() {
+  return globalThis.crypto?.randomUUID?.() ?? `layout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export function useTreeLayoutQueue({ clan, t, setStatus }) {
-  const layoutClientIdRef = useRef(
-    typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `layout-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  );
-  const pendingLayoutRef = useRef({
-    nodes: new Map(),
-    lineRoutes: new Map(),
-    cardSizes: new Map(),
-  });
-  const layoutFlushTimerRef = useRef(null);
-  const layoutFlushInFlightRef = useRef(false);
+  const [clientId] = useState(createLayoutClientId);
+  const clanId = clan?.id;
+  const onError = useStableCallback((error) => setStatus(friendlyErrorMessage(error, t)));
+  const writer = useMemo(() => createLayoutWriter({
+    enqueue: (pending, changes) => enqueueLayoutInto(pending, changes, normalizeCardSize),
+    build: (pending) => buildLayoutBatch(pending, clanId, clientId),
+    save: (batch) => saveTreeLayoutBatchAPI(batch.payload),
+    restore: (pending, batch) => restoreLayoutAfterFailure(pending, batch),
+    onError,
+  }), [clanId, clientId, onError]);
 
-  const getPendingLayoutChangeCount = useCallback(() => {
-    return pendingLayoutCount(pendingLayoutRef.current);
-  }, []);
-
-  const flushLayoutChanges = useCallback(async () => {
-    if (layoutFlushInFlightRef.current) return false;
-    const pending = pendingLayoutRef.current;
-    if (!pending.nodes.size && !pending.lineRoutes.size && !pending.cardSizes.size) return true;
-
-    if (layoutFlushTimerRef.current) {
-      window.clearTimeout(layoutFlushTimerRef.current);
-      layoutFlushTimerRef.current = null;
-    }
-
-    const batch = buildLayoutBatch(pending, clan?.id, layoutClientIdRef.current);
-    pendingLayoutRef.current = {
-      nodes: new Map(),
-      lineRoutes: new Map(),
-      cardSizes: new Map(),
-    };
-
-    layoutFlushInFlightRef.current = true;
-    try {
-      await saveTreeLayoutBatchAPI(batch.payload);
-      return true;
-    } catch (error) {
-      restoreLayoutAfterFailure(pendingLayoutRef.current, batch);
-      setStatus(friendlyErrorMessage(error, t));
-      return false;
-    } finally {
-      layoutFlushInFlightRef.current = false;
-      if (getPendingLayoutChangeCount() > 0 && !layoutFlushTimerRef.current) {
-        layoutFlushTimerRef.current = window.setTimeout(() => {
-          layoutFlushTimerRef.current = null;
-          flushLayoutChanges();
-        }, LAYOUT_FLUSH_DELAY_MS);
-      }
-    }
-  }, [clan?.id, getPendingLayoutChangeCount, setStatus, t]);
-
-  const enqueueLayoutChanges = useCallback((changes = {}) => {
-    const pending = pendingLayoutRef.current;
-
-    enqueueLayoutInto(pending, changes, normalizeCardSize);
-
-    if (getPendingLayoutChangeCount() >= LAYOUT_BATCH_SIZE) {
-      flushLayoutChanges();
-      return;
-    }
-
-    if (layoutFlushTimerRef.current) window.clearTimeout(layoutFlushTimerRef.current);
-    layoutFlushTimerRef.current = window.setTimeout(() => {
-      layoutFlushTimerRef.current = null;
-      flushLayoutChanges();
-    }, LAYOUT_FLUSH_DELAY_MS);
-  }, [flushLayoutChanges, getPendingLayoutChangeCount]);
-
-  return { layoutClientIdRef, pendingLayoutRef, layoutFlushTimerRef, flushLayoutChanges, enqueueLayoutChanges };
+  useLayoutEffect(() => writer.attach(), [writer]);
+  return { clientId, ...writer };
 }
 
 export function useLayoutListeners(editor, queue, applyRemoteLayoutUpdate) {
   const { clan, enableRealtime } = editor;
-  const { layoutClientIdRef, layoutFlushTimerRef, flushLayoutChanges } = queue;
+  const { clientId, flushLayoutChanges } = queue;
   useEffect(() => {
     if (!enableRealtime) return undefined;
 
@@ -93,7 +39,7 @@ export function useLayoutListeners(editor, queue, applyRemoteLayoutUpdate) {
       }
 
       if (data?.action === "tree_layout_updated") {
-        if (data?.client_layout_id && data.client_layout_id === layoutClientIdRef.current) {
+        if (data?.client_layout_id && data.client_layout_id === clientId) {
           return;
         }
         applyRemoteLayoutUpdate(data);
@@ -106,7 +52,7 @@ export function useLayoutListeners(editor, queue, applyRemoteLayoutUpdate) {
     return () => {
       offTreeUpdated();
     };
-  }, [applyRemoteLayoutUpdate, enableRealtime, clan?.id, flushLayoutChanges, layoutClientIdRef]);
+  }, [applyRemoteLayoutUpdate, enableRealtime, clan?.id, flushLayoutChanges, clientId]);
 
   useEffect(() => {
     const flushPendingLayout = () => {
@@ -119,11 +65,6 @@ export function useLayoutListeners(editor, queue, applyRemoteLayoutUpdate) {
     return () => {
       window.removeEventListener("pagehide", flushPendingLayout);
       window.removeEventListener("beforeunload", flushPendingLayout);
-      if (layoutFlushTimerRef.current) {
-        window.clearTimeout(layoutFlushTimerRef.current);
-        layoutFlushTimerRef.current = null;
-      }
-      flushLayoutChanges();
     };
-  }, [flushLayoutChanges, layoutFlushTimerRef]);
+  }, [flushLayoutChanges]);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { mergeAuditErrors, validateTreeData } from "../utils/treeValidation";
 import { asArray, fullName } from "../utils/tree-editor/treePersonUtils.js";
 
@@ -6,15 +6,17 @@ export function useTreeAudit(editor) {
   const { clan, t, people, canonicalTree, canEditAll, setStatus } = editor;
   const [auditOpen, setAuditOpen] = useState(false);
 
-  const [validationErrors, setValidationErrors] = useState(() => new Map());
+  const source = useMemo(() => ({ people, canonicalTree, t }), [people, canonicalTree, t]);
+  const [audit, setAudit] = useState(() => ({ errors: new Map() }));
+  const validationErrors = audit.errors;
 
   // Kết quả kiểm tra quan hệ từ máy chủ (nếu có) gộp vào lỗi hồ sơ: thông báo, thẻ tô đỏ và hộp kiểm tra dùng chung một số.
   const applyAuditResult = useCallback((result) => {
     const errors = mergeAuditErrors(validateTreeData(people, canonicalTree.families, canonicalTree.childRows), result,
       ({ from, to }) => t("tree.audit.generationWrong", { from: from ?? "?", to }));
-    setValidationErrors(errors);
+    setAudit({ errors, source });
     setStatus(errors.size ? t("tree.messages.validationErrorCount", { count: errors.size }) : t("tree.messages.validationSuccess"));
-  }, [canonicalTree.childRows, canonicalTree.families, people, setStatus, t]);
+  }, [canonicalTree.childRows, canonicalTree.families, people, setStatus, source, t]);
 
   const handleValidateTree = useCallback(() => {
     applyAuditResult(null);
@@ -22,12 +24,13 @@ export function useTreeAudit(editor) {
     if (clan?.id && canEditAll) setAuditOpen(true);
   }, [applyAuditResult, canEditAll, clan?.id]);
 
-  useEffect(() => {
-    if (!validationErrors.size) return;
+  // Dữ liệu hoặc ngôn ngữ đổi khi đang có lỗi: kiểm tra lại ngay lúc render (setState trong render, không qua effect).
+  // Giữ lỗi máy chủ tới lần dữ liệu đổi tiếp theo. Ngừng kiểm tra tự động khi đã hết lỗi.
+  if (validationErrors.size && audit.source !== source) {
     const errors = validateTreeData(people, canonicalTree.families, canonicalTree.childRows);
-    setValidationErrors(errors);
+    setAudit({ errors, source });
     if (!errors.size) setStatus(t("tree.messages.validationFixed"));
-  }, [canonicalTree.childRows, canonicalTree.families, people, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   const validationIssueRows = useMemo(() => {
     if (!validationErrors.size) return [];
@@ -43,8 +46,5 @@ export function useTreeAudit(editor) {
     });
   }, [people, validationErrors, t]);
 
-  return {
-    auditOpen, setAuditOpen, validationErrors, setValidationErrors, applyAuditResult, handleValidateTree,
-    validationIssueRows,
-  };
+  return { auditOpen, setAuditOpen, validationErrors, applyAuditResult, handleValidateTree, validationIssueRows };
 }

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef } from "react";
 import { notify } from "../../../shared/utils/toast";
-import { flashTreeCard, motionMs } from "../utils/tree-editor/treeFlash";
+import { motionMs } from "../utils/tree-editor/treeFlash";
 import { CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { fullName, toInt } from "../utils/tree-editor/treePersonUtils.js";
 import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
 import { normalizePathIds } from "../utils/treePathHighlight";
+import { useTreeFlash, useTreeTimeout } from "./useTreeTimeout.js";
 
-function usePersonFocus(editor, view, scene) {
+function usePersonFocus(editor, view, scene, scheduleFocus) {
   const { people, setSelectedId, setSelectedType, setSelectedCoupleId, setFocusedPersonId, setSelfPersonId } = editor;
   const { viewportRef, transformApiRef } = view;
   const { treeSearch, treeViewMode, renderPersonById, displayNodeByPersonId, displayNodeByPersonIdRef } = scene;
+  const flashTreeCard = useTreeFlash();
   const focusPerson = useCallback((personId, options = {}) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return false;
@@ -28,7 +30,7 @@ function usePersonFocus(editor, view, scene) {
     if (options.search) treeSearch.markResult(id);
     if (options.self) setSelfPersonId(id);
 
-    window.setTimeout(() => {
+    scheduleFocus(() => {
       const api = transformApiRef.current;
       const viewport = viewportRef.current;
       if (api?.setTransform && viewport) {
@@ -42,7 +44,7 @@ function usePersonFocus(editor, view, scene) {
         // Không ghi mức zoom trước: onTransform báo lại từng khung hình, ghi trước thì lệch khi lệnh bị thư viện bỏ qua.
         api.setTransform(nextX, nextY, nextScale, motionMs(320));
         // Chờ hoạt ảnh 320 ms xong và thẻ được vẽ trong cửa sổ mới rồi mới nháy.
-        window.setTimeout(() => flashTreeCard(id), 420);
+        scheduleFocus(() => flashTreeCard(id), 420);
         return;
       }
 
@@ -56,13 +58,12 @@ function usePersonFocus(editor, view, scene) {
   }, [
     displayNodeByPersonId, displayNodeByPersonIdRef, people, renderPersonById, setFocusedPersonId,
     setSelectedCoupleId, setSelectedId, setSelectedType, setSelfPersonId, transformApiRef, treeSearch,
-    treeViewMode, viewportRef,
+    treeViewMode, viewportRef, scheduleFocus, flashTreeCard,
   ]);
-
   return { focusPerson };
 }
 
-function useChatFocus(editor, view, scene, focusPerson) {
+function useChatFocus(editor, view, scene, focusPerson, scheduleFocus) {
   const {
     loading, people, setSelectedId, setSelectedCoupleId, setPathHighlightIds, setChatHighlightIds,
     setStatus,
@@ -70,7 +71,7 @@ function useChatFocus(editor, view, scene, focusPerson) {
   const { setMobileTreePanel } = view;
   const { treeViewMode, visiblePeople } = scene;
   // "Xem trên cây" từ trợ lý AI: nhảy tới người trọng tâm và làm nổi bật các người được nhắc.
-  const fitToPersonIdsRef = useRef(() => {});
+  const fitToPersonIds = useFitPath(view, scene, scheduleFocus);
   const applyChatFocus = useCallback((target) => {
     if (!target?.focus) return false;
     if (!people.some((person) => Number(person.id) === target.focus)) return false;
@@ -85,7 +86,7 @@ function useChatFocus(editor, view, scene, focusPerson) {
       setSelectedCoupleId(null);
       setPathHighlightIds(pathIds);
       treeViewMode.setRevealIds(new Set(pathIds));
-      fitToPersonIdsRef.current(pathIds);
+      fitToPersonIds(pathIds);
       return true;
     }
     setPathHighlightIds(null);
@@ -93,7 +94,7 @@ function useChatFocus(editor, view, scene, focusPerson) {
     focusPerson(target.focus, { scale: 1.2 });
     return true;
   }, [
-    focusPerson, people, setChatHighlightIds, setMobileTreePanel, setPathHighlightIds, setSelectedCoupleId,
+    fitToPersonIds, focusPerson, people, setChatHighlightIds, setMobileTreePanel, setPathHighlightIds, setSelectedCoupleId,
     setSelectedId, setStatus, treeViewMode, visiblePeople,
   ]);
   const clearPathHighlight = useCallback(() => {
@@ -102,9 +103,7 @@ function useChatFocus(editor, view, scene, focusPerson) {
     treeViewMode.setRevealIds(null);
   }, [setChatHighlightIds, setPathHighlightIds, treeViewMode]);
   const applyChatFocusRef = useRef(applyChatFocus);
-  useEffect(() => {
-    applyChatFocusRef.current = applyChatFocus;
-  }, [applyChatFocus]);
+  useEffect(() => { applyChatFocusRef.current = applyChatFocus; }, [applyChatFocus]);
   const pendingChatFocusRef = useRef(null);
 
   // Đang ở trang cây: trợ lý gửi sự kiện; vừa chuyển trang: đọc ?focus=&highlight= khi dữ liệu đã tải.
@@ -123,17 +122,15 @@ function useChatFocus(editor, view, scene, focusPerson) {
     if (loading || !pendingChatFocusRef.current || !people.length) return;
     if (applyChatFocusRef.current(pendingChatFocusRef.current)) pendingChatFocusRef.current = null;
   }, [loading, people.length, applyChatFocus]);
-  useFitPath(view, scene, fitToPersonIdsRef);
-
   return { clearPathHighlight };
 }
 
-function useFitPath(view, scene, fitToPersonIdsRef) {
+function useFitPath(view, scene, scheduleFit) {
   const { viewportRef, transformApiRef, isTreeMobile } = view;
   const { displayNodeByPersonIdRef } = scene;
   // Thu phóng vừa các người trên đường quan hệ (sau khi cây vẽ lại với các nhánh được hiện tạm).
-  const fitToPersonIds = useCallback((ids) => {
-    window.setTimeout(() => {
+  return useCallback((ids) => {
+    scheduleFit(() => {
       const api = transformApiRef.current;
       const viewport = viewportRef.current;
       if (!api?.setTransform || !viewport) return;
@@ -149,18 +146,16 @@ function useFitPath(view, scene, fitToPersonIdsRef) {
       const scale = Math.min(1.4, Math.max(0.3, Math.min((rect.width - padding * 2) / Math.max(1, right - left), (rect.height - padding * 2) / Math.max(1, bottom - top))));
       api.setTransform(rect.width / 2 - ((left + right) / 2) * scale, rect.height / 2 - ((top + bottom) / 2) * scale, scale, motionMs(320));
     }, 260);
-  }, [displayNodeByPersonIdRef, isTreeMobile, transformApiRef, viewportRef]);
-  useEffect(() => {
-    fitToPersonIdsRef.current = fitToPersonIds;
-  }, [fitToPersonIds, fitToPersonIdsRef]);
+  }, [displayNodeByPersonIdRef, isTreeMobile, transformApiRef, viewportRef, scheduleFit]);
 }
 
 export function useTreeNavigation(editor, view, scene) {
   const { t, currentAccount, people, setStatus } = editor;
   const { setMobileTreePanel } = view;
   const { treeSearch, treeViewMode, visiblePeople } = scene;
-  const { focusPerson } = usePersonFocus(editor, view, scene);
-  const { clearPathHighlight } = useChatFocus(editor, view, scene, focusPerson);
+  const scheduleFocus = useTreeTimeout();
+  const { focusPerson } = usePersonFocus(editor, view, scene, scheduleFocus);
+  const { clearPathHighlight } = useChatFocus(editor, view, scene, focusPerson, scheduleFocus);
   const handleFindMe = useCallback(() => {
     const accountId = Number(currentAccount?.account_id || currentAccount?.accountId || currentAccount?.id);
     const personIdFromAccount = Number(currentAccount?.person_id || currentAccount?.personId);

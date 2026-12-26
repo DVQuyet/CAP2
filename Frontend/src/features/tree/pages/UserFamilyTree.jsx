@@ -19,9 +19,12 @@ export default function FamilyTreePage() {
   const error = loadError ? friendlyErrorMessage(loadError, t) : "";
   const [isClanInfoOpen, setIsClanInfoOpen] = useState(false);
   // Khóa sửa tạm đã lưu được điền sẵn; effect bên dưới chỉ xác minh lại.
-  const [keyInput, setKeyInput] = useState(() => readTreeEditSession()?.key || "");
-  const [keySaving, setKeySaving] = useState(false);
-  const [keyStatus, setKeyStatus] = useState("");
+  const [initialKey] = useState(() => readTreeEditSession()?.key || "");
+  const [keyInput, setKeyInput] = useState(initialKey);
+  const [keyCheck, setKeyCheck] = useState(initialKey ? "verifyStoredKey" : null);
+  const keySaving = keyCheck !== null;
+  const verification = useRef(0);
+  const [keyStatus, setKeyStatus] = useState(""); // khóa i18n, dịch lúc vẽ để đổi ngôn ngữ là đổi theo
   const [keyError, setKeyError] = useState("");
   const [permission, setPermission] = useState({
     canEdit: false,
@@ -83,16 +86,14 @@ export default function FamilyTreePage() {
     };
   }, [scheduleReloadTree, dashboard?.clan?.id, dashboard?.clan?.clan_id]);
 
-  useEffect(() => {
-    return () => {
-      if (treeReloadTimerRef.current) {
-        window.clearTimeout(treeReloadTimerRef.current);
-        treeReloadTimerRef.current = null;
-      }
-    };
+  useEffect(() => () => {
+    window.clearTimeout(treeReloadTimerRef.current);
+    verification.current += 1;
   }, []);
 
-  const resetTemporaryPermission = useCallback((message = "") => {
+  const resetTemporaryPermission = useCallback((statusKey = "") => {
+    verification.current += 1;
+    setKeyCheck(null);
     clearTreeEditSession();
     setPermission({
       canEdit: false,
@@ -102,26 +103,14 @@ export default function FamilyTreePage() {
       allowedGenerations: [],
     });
     setPermissionExpiry("");
-    if (message) setKeyStatus(message);
+    if (statusKey) setKeyStatus(statusKey);
   }, []);
 
-  const activateTemporaryPermission = useCallback(
-    async (rawKey, options = {}) => {
-      const key = String(rawKey || "").trim();
-      const silent = options.silent === true;
-      if (!key) {
-        setKeyError(t("tree.page.errors.enterTemporaryKey"));
-        return;
-      }
-
-      setKeySaving(true);
-      if (!silent) {
-        setKeyError("");
-        setKeyStatus("");
-      }
-
-      try {
-        const response = await verifyTreeEditSession(key, { activate: !silent });
+  const verifyPermission = useCallback(
+    (key, activate) => {
+      const request = ++verification.current;
+      return verifyTreeEditSession(key, { activate }).then((response) => {
+        if (request !== verification.current) return;
         const expiresAt = resolvePermissionExpiry(response);
         if (!expiresAt) {
           resetTemporaryPermission("");
@@ -140,30 +129,38 @@ export default function FamilyTreePage() {
         });
         setPermissionExpiry(expiresAt);
         setKeyInput(key);
-        setKeyStatus(t("tree.page.messages.temporaryEditEnabled"));
+        setKeyStatus("tree.page.messages.temporaryEditEnabled");
         setKeyError("");
-      } catch (err) {
+      }).catch((err) => {
+        if (request !== verification.current) return;
         resetTemporaryPermission("");
         setKeyError(friendlyErrorMessage(err, t));
-      } finally {
-        setKeySaving(false);
-      }
+      }).finally(() => {
+        if (request === verification.current) setKeyCheck(null);
+      });
     },
     [resetTemporaryPermission, resolvePermissionExpiry, loadTree, t],
   );
 
+  const activateTemporaryPermission = () => {
+    const key = keyInput.trim();
+    if (!key) return setKeyError(t("tree.page.errors.enterTemporaryKey"));
+    setKeyCheck("activateKey");
+    setKeyError("");
+    setKeyStatus("");
+    verifyPermission(key, true);
+  };
+
   useEffect(() => {
-    const session = readTreeEditSession();
-    if (!session?.key) return;
-    activateTemporaryPermission(session.key, { silent: true });
-  }, [activateTemporaryPermission]);
+    if (keyCheck === "verifyStoredKey") verifyPermission(initialKey, false);
+  }, [initialKey, keyCheck, verifyPermission]);
 
   useEffect(() => {
     if (!permissionExpiry) return undefined;
 
     const syncExpiry = () => {
       if (Date.parse(permissionExpiry) <= Date.now()) {
-        resetTemporaryPermission(t("tree.page.messages.temporaryEditExpired"));
+        resetTemporaryPermission("tree.page.messages.temporaryEditExpired");
       }
     };
 
@@ -173,7 +170,7 @@ export default function FamilyTreePage() {
       syncExpiry();
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [permissionExpiry, resetTemporaryPermission, t]);
+  }, [permissionExpiry, resetTemporaryPermission]);
 
   const treeMembers = Array.isArray(dashboard?.treeMembers) ? dashboard.treeMembers : [];
   const families = Array.isArray(dashboard?.families) ? dashboard.families : [];
@@ -243,7 +240,7 @@ export default function FamilyTreePage() {
     <div className="member-portal-page">
       {error && <div className="member-alert is-error">{error}</div>}
       {keyError && <div className="member-alert is-error">{keyError}</div>}
-      {keyStatus && !keyError ? <div className="member-alert is-success">{keyStatus}</div> : null}
+      {keyStatus && !keyError ? <div className="member-alert is-success">{t(keyStatus)}</div> : null}
 
       <section className="member-hero-panel">
         <div>
@@ -280,7 +277,7 @@ export default function FamilyTreePage() {
             className="member-btn member-btn-primary"
             type="button"
             disabled={keySaving || !keyInput.trim()}
-            onClick={() => activateTemporaryPermission(keyInput)}
+            onClick={activateTemporaryPermission}
           >
             {keySaving ? t("tree.page.checking") : t("tree.page.enableEdit")}
           </button>
@@ -288,7 +285,7 @@ export default function FamilyTreePage() {
           <button
             className="member-btn member-btn-ghost"
             type="button"
-            onClick={() => resetTemporaryPermission(t("tree.page.messages.temporaryEditDisabled"))}
+            onClick={() => resetTemporaryPermission("tree.page.messages.temporaryEditDisabled")}
           >
             {t("tree.page.disableEdit")}
           </button>

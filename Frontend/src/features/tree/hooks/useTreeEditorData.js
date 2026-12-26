@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLanguage } from "../../../i18n/LanguageContext";
 import { asArray, readCurrentAccount, toInt } from "../utils/tree-editor/treePersonUtils.js";
 import { dedupePeopleByAccount, remapChildrenByPeople, remapFamiliesByPeople } from "../utils/tree-editor/treeNormalize";
 import { layoutTree, mergeManualLayout } from "../model/layout/autoLayout.js";
 import { findSpouse } from "../utils/tree-editor/treeRelations";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
+
+const EMPTY_ROWS = [];
 
 function useEditPermission({ permission, editPermission, readOnly }) {
   const resolvedPermission = useMemo(() => {
@@ -42,7 +44,6 @@ function useTreeSelection(people, canonicalTree) {
   const [pathHighlightIds, setPathHighlightIds] = useState(null); // đường quan hệ (id theo thứ tự) từ trợ lý AI
   const [chatHighlightIds, setChatHighlightIds] = useState(null); // Set id được trợ lý AI nhắc tới ("Xem trên cây")
   const [couplePersonAction, setCouplePersonAction] = useState(null);
-
   const [selfPersonId, setSelfPersonId] = useState(null);
 
   const selectedPerson = useMemo(
@@ -76,9 +77,9 @@ function useTreeSelection(people, canonicalTree) {
 
 export function useTreeEditorData({
   clan,
-  people: initialPeople = [],
-  families = [],
-  children: childRows = [],
+  people: initialPeople = EMPTY_ROWS,
+  families = EMPTY_ROWS,
+  children: childRows = EMPTY_ROWS,
   loading = false,
   onReload,
   layoutSettings,
@@ -89,7 +90,6 @@ export function useTreeEditorData({
 }) {
   const { t, language } = useLanguage();
   const confirm = useConfirm();
-  const [people, setPeople] = useState([]);
   const [status, setStatus] = useState("");
   const [constraintNotice, setConstraintNotice] = useState("");
   const [billingWarning, setBillingWarning] = useState(null);
@@ -108,18 +108,17 @@ export function useTreeEditorData({
   }, [initialPeople, families, childRows]);
 
   // Tự sắp xếp chạy một lần cho mỗi bản dữ liệu: cho vị trí từng người và vị trí thẻ tham chiếu.
-  const autoLayout = useMemo(
-    () => layoutTree(canonicalTree.people, canonicalTree.families, canonicalTree.childRows),
-    [canonicalTree],
-  );
+  const autoLayout = useMemo(() => layoutTree(canonicalTree.people, canonicalTree.families, canonicalTree.childRows), [canonicalTree]);
+  const [source, setSource] = useState(autoLayout);
+  const [editedPeople, setPeople] = useState(() => mergeManualLayout(canonicalTree.people, autoLayout.people));
+  const people = source === autoLayout ? editedPeople : mergeManualLayout(canonicalTree.people, autoLayout.people);
   const selection = useTreeSelection(people, canonicalTree);
-  const { setSelectedId, setSelectedCoupleId } = selection;
-  useEffect(() => {
-    const nextPeople = mergeManualLayout(canonicalTree.people, autoLayout.people);
-    setPeople(nextPeople);
-    setSelectedId((current) => (current && nextPeople.some((person) => person.id === current) ? current : null));
-    setSelectedCoupleId(null);
-  }, [autoLayout, canonicalTree, setSelectedId, setSelectedCoupleId]);
+  if (source !== autoLayout) {
+    setSource(autoLayout);
+    setPeople(people);
+    if (!people.some((person) => person.id === selection.selectedId)) selection.setSelectedId(null);
+    selection.setSelectedCoupleId(null);
+  }
   return {
     clan, loading, onReload, layoutSettings, enableRealtime, t, language, confirm, currentAccount,
     people, setPeople, canonicalTree, autoLayout, ...permissions, ...selection,

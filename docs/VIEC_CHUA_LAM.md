@@ -6,6 +6,17 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
+
+Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
+cửa sổ, ngón thứ hai; gỡ listener khi rời cây); hàng đợi lưu bố cục tách ra `utils/tree-editor/layoutWriter.js`; thông báo chọn nhiều thẻ qua i18n.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| `pages/UserFamilyTree.jsx`: mỗi lần tải lại (kể cả realtime có người khác sửa cây) trang thay cả cây bằng khung chờ, nên thành viên mất mức thu phóng, thẻ đang chọn và form đang mở; nên chỉ hiện khung chờ khi chưa có dữ liệu | S |
+| `utils/treeValidation.js`: câu lỗi "Kiểm tra cây" (thiếu tên, sai giới tính, tuổi cha mẹ...) còn viết cứng tiếng Việt, bản tiếng Anh chưa dịch; vài câu đã có sẵn ở `tree.ageConstraint.*` | S |
+| `pages/ManagerGenealogy.jsx`: `normalizeSearchText` riêng không đổi "đ" thành "d", tìm "dinh" không ra "Đinh"; nên dùng hàm ở `hooks/useTreeSearch.js` | S |
+
 ## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
 
 Đã làm: kiểm loại tệp theo nội dung, đóng lối xem ảnh ẩn danh (`?k=`, media cũ, `/uploads`), quyền xem suy từ dữ liệu đang dùng tệp
