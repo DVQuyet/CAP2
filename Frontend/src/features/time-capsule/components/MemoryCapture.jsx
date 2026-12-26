@@ -1,7 +1,7 @@
 import { formatRecordingTime } from "../model/memoryAlbum.js";
 
 function LiveCapture({
-  t, captureMode, recorderState, pendingVideo, switchCamera, facingMode, recordingSeconds,
+  t, captureMode, recorderState, pendingVideo, autoStopped, switchCamera, facingMode, recordingSeconds,
   liveVideoRefCallback, capturePhoto, uploading, submitting, stopRecording, savePendingVideo,
   startVideoRecording, stopCameraStream,
 }) {
@@ -38,6 +38,8 @@ function LiveCapture({
       ) : (
         <video className="memory-live-video" ref={liveVideoRefCallback} autoPlay muted playsInline />
       )}
+
+      {pendingVideo && autoStopped ? <p className="memory-note" role="status">{t("timeCapsule.postMemory.recordingAutoStopped")}</p> : null}
 
       <div className="memory-live-actions">
         {captureMode === "photo" ? (

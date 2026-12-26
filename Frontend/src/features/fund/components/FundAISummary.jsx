@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generateFundSummaryAI } from "../../../api/aiServerService";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "./FundAISummary.css";
 
 const formatMoney = (value) => `${new Intl.NumberFormat("vi-VN").format(Number(value) || 0)} ₫`;
@@ -28,7 +29,7 @@ export default function FundAISummary() {
     } catch (err) {
       setResult(null);
       if (err?.status === 503) setError(t("fund.analytics.ai.unavailable"));
-      else setError(err?.message || t("fund.analytics.ai.error"));
+      else setError(friendlyErrorMessage(err, t));
     } finally {
       setLoading(false);
     }

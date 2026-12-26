@@ -1,8 +1,8 @@
 import { resolveImageUrl } from "../../../shared/utils/media";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
-import { formatCurrency, formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
-import { approvalForTransaction } from "../model/clanFund.js";
+import { amountInputValue, formatCurrency, formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
 import FundModalClose from "./FundModalClose";
+import FundReviewButtons from "./FundReviewButtons";
 
 function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
   return (
@@ -30,7 +30,7 @@ function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
             <input aria-label={t("fund.modal.form.currentContributionRate")}
               type="text"
               inputMode="numeric"
-              defaultValue={formatMoneyInput(selectedCampaign.campaign.amount_per_member)}
+              defaultValue={formatMoneyInput(amountInputValue(selectedCampaign.campaign.amount_per_member))}
               onBlur={(e) =>
                 handleUpdateCampaign(selectedCampaign.campaign.id, {
                   amount_per_member: moneyToNumber(e.target.value)
@@ -70,7 +70,7 @@ function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
 function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApprovalModal }) {
   return (
     <div className="ledger-table-wrapper">
-      <table className="fund-table-v3">
+      <table className="fund-table-v3 ui-table-cards">
         <thead>
           <tr>
             <th>{t("fund.modal.form.payer")}</th>
@@ -83,31 +83,28 @@ function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApp
         <tbody>
           {selectedCampaign.transactions.map((tx) => (
             <tr key={`${tx.type}-${tx.id}`}>
-              <td>
+              <td data-label={t("fund.modal.form.payer")}>
                 <strong>{tx.person_name || '---'}</strong>
                 <div style={{ fontSize: '0.75rem', color: '#666' }}>{tx.note}</div>
               </td>
 
-              <td>{formatDateVN(tx.contribution_date || tx.created_at)}</td>
+              <td data-label={t("fund.modal.form.date")}>{formatDateVN(tx.contribution_date || tx.created_at)}</td>
 
-              <td className={`tx-val ${tx.type}`}>
-                {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+              <td className="tx-val income" data-label={t("fund.modal.form.amount")}>
+                +{formatCurrency(tx.amount)}
               </td>
 
-              <td>
+              <td data-label={t("fund.modal.form.action")}>
                 {tx.status === "pending" ? (
-                  <button
-                    onClick={() => {
-                      setApprovalData(approvalForTransaction(tx, "approved"));
-
-                      setShowApprovalModal(true);
-                    }}
-                    className="btn-approve-v3-active"
-                  >
-                    {t("fund.modal.form.approveNow")}
-                  </button>
+                  <FundReviewButtons
+                    t={t}
+                    tx={tx}
+                    approveLabel={t("fund.modal.form.approveNow")}
+                    setApprovalData={setApprovalData}
+                    setShowApprovalModal={setShowApprovalModal}
+                  />
                 ) : (
-                  <span className="done-pill">{t("fund.modal.form.completed")}</span>
+                  <span className="done-pill">{t(tx.status === "rejected" ? "fund.modal.form.rejected" : "fund.modal.form.completed")}</span>
                 )}
               </td>
             </tr>

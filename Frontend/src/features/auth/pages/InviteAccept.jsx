@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { acceptInvitation, verifyInvitation } from "../../../api/invitationService";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession } from "../../../shared/utils/auth";
-import { PASSWORD_MIN_LENGTH, passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { PASSWORD_MIN_LENGTH, passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import "./invite.css";
 
 const initialForm = {
@@ -20,6 +22,7 @@ export default function InviteAccept() {
   const [state, setState] = useState({ loading: true, error: "", invitation: null });
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
+  const { scope, isCurrent } = useRequestScope(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +41,7 @@ export default function InviteAccept() {
         if (!cancelled) {
           setState({
             loading: false,
-            error: error?.message || t("auth.invite.invalid"),
+            error: friendlyErrorMessage(error, t),
             invitation: null,
           });
         }
@@ -74,13 +77,15 @@ export default function InviteAccept() {
         password: form.password,
         confirm_password: form.confirm_password,
       });
+      if (!isCurrent(scope)) return; // đã rời trang: tài khoản đã tạo xong, đăng nhập bằng mật khẩu vừa đặt
       persistAuthSession(result);
       await ensureMediaToken();
+      if (!isCurrent(scope)) return;
       navigate(result.next || "/complete-profile", { replace: true });
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: weakPasswordErrorMessage(t, error) || error?.message || t("auth.invite.acceptFailed"),
+        error: friendlyErrorMessage(error, t),
       }));
     } finally {
       setSubmitting(false);
@@ -95,11 +100,17 @@ export default function InviteAccept() {
         <div className="invite-auth-header">
           <span className="material-symbols-outlined">mail_lock</span>
           <h1>{t("auth.invite.title")}</h1>
-          <p>{t("auth.invite.subtitle")}</p>
+          {state.error && !state.invitation ? null : <p>{t("auth.invite.subtitle")}</p>}
         </div>
 
         {state.loading ? <div className="invite-alert">{t("auth.invite.checking")}</div> : null}
         {state.error ? <div className="invite-alert is-error">{state.error}</div> : null}
+        {state.error && !state.invitation ? (
+          <>
+            <p>{t("auth.invite.askNewLink")}</p>
+            <Link to="/login" style={{ color: "var(--color-rust)", fontWeight: 700 }}>{t("auth.callback.backToLogin")}</Link>
+          </>
+        ) : null}
 
         {!state.loading && state.invitation ? (
           <form className="invite-form" onSubmit={handleSubmit}>

@@ -136,7 +136,8 @@ export default `
             }
 
             .campaign-card-v3 .completion-rate {
-              display: block !important;
+              display: flex !important;
+              justify-content: space-between;
               width: 100% !important;
               position: static !important;
               left: auto !important;
@@ -148,10 +149,8 @@ export default `
               margin: 0 !important;
               padding: 0 !important;
               color: #8e241b !important;
-              font-weight: 900 !important;
-              font-size: 0.8rem !important;
+              font-size: 0.75rem !important;
               line-height: 1.2 !important;
-              text-align: left !important;
               white-space: nowrap !important;
               overflow: hidden !important;
               text-overflow: ellipsis !important;

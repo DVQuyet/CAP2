@@ -38,6 +38,7 @@ function PlanFields({ t, planForm, updatePlanFormField }) {
           <option value="free">{t("billingPayment.admin.cycleFree")}</option>
           <option value="monthly">{t("billingPayment.admin.cycleMonthly")}</option>
           <option value="yearly">{t("billingPayment.admin.cycleYearly")}</option>
+          {planForm.billing_cycle === "lifetime" && <option value="lifetime">{t("billingPayment.admin.cycleLifetime")}</option>}
         </select>
       </label>
     </>

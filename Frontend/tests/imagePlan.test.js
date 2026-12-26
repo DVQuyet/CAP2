@@ -35,7 +35,12 @@ test("bước nén: kích thước và chất lượng chỉ giảm dần; ảnh
 test("đọc phần đầu tệp: định dạng, thông tin máy chụp, ảnh động", () => {
   assert.deepEqual(readImageHeader(jpeg(app0)), { type: "image/jpeg", metadata: false, animated: false });
   assert.equal(readImageHeader(jpeg(app0, exif)).metadata, true);
-  assert.deepEqual(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("IDAT"), chunk("tEXt"))), { type: "image/png", metadata: false, animated: false });
+  assert.deepEqual(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("IDAT"), chunk("IEND"))), { type: "image/png", metadata: false, animated: false });
+  for (const name of ["tEXt", "iTXt", "zTXt", "eXIf"]) {
+    assert.equal(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("IDAT"), chunk(name), chunk("IEND"))).metadata, true, `${name} nằm sau IDAT`);
+  }
+  assert.equal(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("IDAT"))).metadata, true, "chưa đọc tới IEND thì coi như có");
+  assert.equal(readImageHeader(bytes([0xff, 0xd8], app0)).metadata, true, "chưa đọc tới phần điểm ảnh thì coi như có");
   assert.equal(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("eXIf"), chunk("IDAT"))).metadata, true);
   assert.equal(readImageHeader(bytes(PNG, chunk("IHDR"), chunk("acTL"), chunk("IDAT"))).animated, true);
   assert.equal(readImageHeader(bytes("GIF89a")).animated, true);
@@ -96,6 +101,15 @@ test("ảnh nhỏ, ảnh động giữ nguyên tệp; nén ra nặng hơn thì d
   assert.equal(wide.blob, wide.file);
   const located = await run(jpeg(exif), 50 * KB, fakeEnv({ width: 800, height: 600 }));
   assert.notEqual(located.blob, located.file);
+});
+
+test("PNG nhỏ: đọc hết tệp mới tin là không có thông tin kèm theo", async () => {
+  const idat = [0, 6, 0, 0, ...Buffer.from("IDAT"), ...new Uint8Array(0x60000), 0, 0, 0, 0]; // 384 KB, dài hơn phần đầu tệp
+  const small = (...tail) => run(bytes(PNG, chunk("IHDR"), idat, ...tail, chunk("IEND")), 0, fakeEnv({ width: 800, height: 600 }));
+  const clean = await small();
+  assert.equal(clean.blob, clean.file);
+  const noted = await small(chunk("tEXt"));
+  assert.notEqual(noted.blob, noted.file);
 });
 
 test("PNG trong suốt ra PNG hoặc WebP; trình duyệt không xuất được WebP thì thu nhỏ PNG", async () => {

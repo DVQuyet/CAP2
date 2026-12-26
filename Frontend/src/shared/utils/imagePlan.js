@@ -44,22 +44,23 @@ function jpegMetadata(bytes) {
     if (marker === 0xe1 || marker === 0xed) return true; // APP1: EXIF, XMP; APP13: IPTC
     at += 2 + (bytes[at + 2] << 8 | bytes[at + 3]);
   }
-  return false;
+  return true; // chưa tới phần điểm ảnh: không chắc là sạch
 }
 
+// Khối chữ được phép nằm sau dữ liệu ảnh (IDAT) nên phải đọc tới IEND; không tới được thì coi như có thông tin kèm theo.
 function pngFlags(bytes) {
   const flags = { metadata: false, animated: false };
   for (let at = 8; at + 8 <= bytes.length;) {
     const chunk = text(bytes, at + 4);
-    if (chunk === "IDAT") break;
+    if (chunk === "IEND") return flags;
     if (["eXIf", "iTXt", "tEXt", "zTXt"].includes(chunk)) flags.metadata = true;
     if (chunk === "acTL") flags.animated = true;
     at += 12 + uint32(bytes, at);
   }
-  return flags;
+  return { ...flags, metadata: true };
 }
 
-// Đọc phần đầu tệp: định dạng thật, có thông tin máy chụp không, có phải ảnh động không. type null: định dạng máy chủ không nhận (HEIC, BMP...).
+// Đọc tệp (hoặc phần đầu tệp): định dạng thật, có thông tin máy chụp không, có phải ảnh động không. type null: định dạng máy chủ không nhận (HEIC, BMP...).
 export function readImageHeader(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return { type: "image/jpeg", metadata: jpegMetadata(bytes), animated: false };
   if (uint32(bytes, 0) === 0x89504e47) return { type: "image/png", ...pngFlags(bytes) };

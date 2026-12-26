@@ -15,6 +15,7 @@ function toChatLines(messages, welcome) {
 
 // Bảng tin và chat lỗi thì bỏ qua; chỉ lỗi bảng điều khiển mới tính là lỗi tải.
 async function loadDashboardData() {
+  const requestedAt = Date.now();
   const [dashResult, chatResult, postResult] = await Promise.allSettled([
     getMemberDashboard(),
     getMemberChat(),
@@ -22,6 +23,7 @@ async function loadDashboardData() {
   ]);
   if (dashResult.status === "rejected") throw dashResult.reason;
   return {
+    requestedAt,
     dashboard: dashResult.value,
     chatMessages: chatResult.status === "fulfilled" ? chatResult.value.messages || [] : null,
     posts: postResult.status === "fulfilled" ? postResult.value.posts || [] : EMPTY_LIST,
@@ -196,7 +198,7 @@ function useDashboardReminders(loadDashboard, setError, setNotice, t) {
         date: vietnamDateToIso(reminderForm.date) || null,
         note: reminderForm.note.trim(),
       });
-      setReminderForm({ title: "", date: "", note: "" });
+      setReminderForm((current) => (current === reminderForm ? { title: "", date: "", note: "" } : current)); // gõ thêm khi đang lưu thì giữ
       setNotice(t("member.dashboard.messages.reminderSuccess"));
       loadDashboard();
     } catch (err) {
@@ -214,12 +216,13 @@ function useDashboardChat(data, setError, t) {
   const [chatSource, setChatSource] = useState(null);
   const [chatInput, setChatInput] = useState("");
   const [sendingChat, setSendingChat] = useState(false);
+  const [chatSyncedAt, setChatSyncedAt] = useState(0); // lần tải nền hỏi trước lúc gửi xong tin thì khung chat của nó đã cũ
   const chatListRef = useRef(null);
 
-  // Có dữ liệu mới thì nạp lại khung chat (chỉnh state lúc render, không dùng effect).
+  // Có dữ liệu mới thì nạp lại khung chat (chỉnh state lúc render, không dùng effect), trừ khi đang gửi tin.
   if (data && data !== chatSource) {
     setChatSource(data);
-    if (data.chatMessages) setChat(toChatLines(data.chatMessages, t("member.dashboard.aiChat.welcome")));
+    if (data.chatMessages && !sendingChat && data.requestedAt >= chatSyncedAt) setChat(toChatLines(data.chatMessages, t("member.dashboard.aiChat.welcome")));
   }
 
   useEffect(() => {
@@ -248,6 +251,7 @@ function useDashboardChat(data, setError, t) {
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
+      setChatSyncedAt(Date.now());
       setSendingChat(false);
     }
   }, [chatInput, sendingChat, setError, t]);

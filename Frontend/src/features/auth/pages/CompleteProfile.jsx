@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { completeMyProfile } from "../../../api/invitationService";
 import DateInput from "../../../shared/components/DateInput";
 import HometownInput from "../../../shared/components/HometownInput";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { ensureMediaToken } from "../../../services/mediaToken";
-import { persistAuthSession, getStoredUser } from "../../../shared/utils/auth";
+import { persistAuthSession, getAuthToken, getStoredUser } from "../../../shared/utils/auth";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
 import "./invite.css";
 
@@ -34,6 +36,7 @@ export default function CompleteProfile() {
   const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const { scope, isCurrent } = useRequestScope("complete-profile");
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -56,17 +59,21 @@ export default function CompleteProfile() {
     }
 
     setSaving(true);
+    const session = getAuthToken();
     try {
       const result = await completeMyProfile({
         ...form,
         full_name: fullName,
         birth_date: vietnamDateToIso(form.birth_date) || null,
       });
+      // Rời trang mà vẫn cùng phiên thì vẫn ghi: hồ sơ đã lưu, không ghi thì lần sau bị đòi điền lại.
+      if (getAuthToken() !== session) return;
       persistAuthSession(result);
       await ensureMediaToken();
+      if (!isCurrent(scope)) return;
       navigate(dashboardPath(result.user), { replace: true });
     } catch (error) {
-      setMessage(error?.message || t("auth.completeProfile.saveFailed"));
+      setMessage(friendlyErrorMessage(error, t));
     } finally {
       setSaving(false);
     }

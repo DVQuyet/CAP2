@@ -44,3 +44,29 @@ test("429 uses the localized rate-limit sentence, with minutes when the server s
     console.error = origError;
   }
 });
+
+test("mã lỗi nghiệp vụ có câu riêng theo ngôn ngữ giao diện, kèm số lấy từ máy chủ", () => {
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    const say = (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key);
+    const reply = (status, data) => friendlyErrorMessage(Object.assign(new Error("Câu tiếng Việt của máy chủ"), { status, data }), say);
+    const billing = { plan_name: "Free", person_limit: 50, current_people: 50, account_limit: 5, current_accounts: 5 };
+    assert.equal(reply(403, { code: "PERSON_LIMIT_REACHED", billing }), 'shared.apiErrorCodes.personLimit {"plan":"Free","limit":50,"current":50}');
+    assert.equal(reply(409, { code: "PERSON_LIMIT_REACHED" }), "shared.apiErrorCodes.personLimitPlain");
+    assert.equal(reply(403, { code: "ACCOUNT_LIMIT_REACHED", billing }), 'shared.apiErrorCodes.accountLimit {"plan":"Free","limit":5,"current":5}');
+    assert.equal(reply(403, { code: "ACCOUNT_LIMIT_REACHED" }), "shared.apiErrorCodes.accountLimitPlain");
+    assert.equal(reply(403, { code: "NO_SUBSCRIPTION" }), "shared.apiErrorCodes.noSubscription");
+    assert.equal(reply(403, { code: "SUBSCRIPTION_EXPIRED" }), "shared.apiErrorCodes.subscriptionExpired");
+    assert.equal(reply(400, { code: "CLAN_MOVE_WITH_RELATIONS" }), "shared.apiErrorCodes.clanMoveWithRelations");
+    assert.equal(reply(409, { code: "ACCOUNT_IN_OTHER_CLAN" }), "shared.apiErrorCodes.accountInOtherClan");
+    assert.equal(reply(413, { code: "FILE_TOO_LARGE", limit_bytes: 6186599 }), 'shared.apiErrorCodes.fileTooLarge {"limit":"5,9 MB"}');
+    assert.equal(reply(413, { code: "FILE_TOO_LARGE" }), "shared.apiErrorCodes.fileTooLargePlain");
+    assert.equal(reply(400, { code: "MA_LA" }), "Câu tiếng Việt của máy chủ");
+    assert.equal(reply(400, { code: "constructor" }), "Câu tiếng Việt của máy chủ");
+    const onlyCode = Object.assign(new Error("x"), { status: 403, code: "SUBSCRIPTION_EXPIRED" });
+    assert.equal(friendlyErrorMessage(onlyCode, say), "shared.apiErrorCodes.subscriptionExpired");
+  } finally {
+    console.error = origError;
+  }
+});

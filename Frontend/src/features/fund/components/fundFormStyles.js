@@ -346,9 +346,8 @@ export default `
                 padding: 0.8rem;
               }
 
-              .tx-name {
-                max-width: 150px;
-              }
+              .ledger-scroll-wrapper { padding: 0.6rem; }
+              .tx-name { max-width: none; white-space: normal; }
 
               .modal-header-v2 h3 {
                 font-size: 1.25rem;

@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { uploadImage } from "../../../api/mediaUpload";
 import { apiRequest, buildApiUrl } from "../../../services/api";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { notify } from "../../../shared/utils/toast";
@@ -99,30 +100,22 @@ function createExcelHandlers(t, loadData, setImporting) {
 }
 
 function createCampaignHandlers({
-  t, loadData, setSubmitting, formData, setFormData, setShowCampaignModal,
+  t, loadData, setSubmitting, setUploading, formData, setFormData, setShowCampaignModal,
   selectedCampaign, setSelectedCampaign, setShowLedgerModal
 }) {
   const handleQRUpload = async (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // chọn lại đúng tệp vừa lỗi vẫn nhận
     if (!file) return;
 
-    const uploadData = new FormData();
-    uploadData.append("image", file);
-    uploadData.append("usage_type", "other");
-
+    setUploading(true);
     try {
-      const res = await apiRequest("/api/upload", {
-        method: "POST",
-        body: uploadData,
-        headers: {}
-      });
-
-      setFormData((prev) => ({
-        ...prev,
-        qr_code_media_id: res.mediaId
-      }));
+      const { mediaId } = await uploadImage(file, { usageType: "other" });
+      setFormData((prev) => ({ ...prev, qr_code_media_id: mediaId }));
     } catch (error) {
-      notify(t("fund.messages.qrUploadError"));
+      notify(friendlyErrorMessage(error, t));
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -201,7 +194,7 @@ function createTransactionHandlers({
 
       loadData();
     } catch (error) {
-      notify(t("fund.messages.approveError"));
+      notify(friendlyErrorMessage(error, t));
     } finally {
       setSubmitting(false);
     }
@@ -260,11 +253,12 @@ export default function useClanFund() {
   const [approvalData, setApprovalData] = useState(initialApprovalData);
 
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const { campaigns, transactions, members, loading, loadError, loadData } = useFundData(normalizeMembers);
   const { handleExportExcel, handleImportExcel } = createExcelHandlers(t, loadData, setImporting);
   const { handleQRUpload, handleCreateCampaign, handleUpdateCampaign, openCampaignLedger } = createCampaignHandlers({
-    t, loadData, setSubmitting, formData, setFormData, setShowCampaignModal,
+    t, loadData, setSubmitting, setUploading, formData, setFormData, setShowCampaignModal,
     selectedCampaign, setSelectedCampaign, setShowLedgerModal
   });
   const { handleApprove, handleGeneralTx } = createTransactionHandlers({
@@ -293,7 +287,7 @@ export default function useClanFund() {
       loading, loadError, loadData, filteredCampaigns, openCampaignLedger
     },
     ledgerProps: { t, mainLedgerTransactions, setSelectedTransaction, translateMethod },
-    createProps: { t, formData, setFormData, handleQRUpload, setShowCampaignModal, handleCreateCampaign, submitting },
+    createProps: { t, formData, setFormData, handleQRUpload, setShowCampaignModal, handleCreateCampaign, submitting, uploading },
     campaignLedgerProps: {
       t, selectedCampaign, handleUpdateCampaign, handleExportExcel,
       setShowLedgerModal, setApprovalData, setShowApprovalModal
@@ -307,6 +301,8 @@ export default function useClanFund() {
       t, selectedTransaction, setSelectedTransaction, translateMethod,
       translateCategory, setApprovalData, setShowApprovalModal
     },
-    pendingProps: { t, pendingTransactions, setShowPendingModal, setApprovalData, setShowApprovalModal }
+    pendingProps: {
+      t, pendingTransactions, setShowPendingModal, setSelectedTransaction, setApprovalData, setShowApprovalModal
+    }
   };
 }

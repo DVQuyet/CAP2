@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
+import AdminClanNotice from "../../../shared/components/AdminClanNotice";
+import { isAdminWithoutClan } from "../../../shared/utils/adminClan.js";
 import EditMemoryDialog from "../components/EditMemoryDialog";
 import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
 import MemoryForm from "../components/MemoryForm.jsx";
@@ -22,6 +24,8 @@ export default function TimeCapsulePage() {
   const form = useMemoryForm(t, data);
   const album = useMemoryAlbum(t, memories);
   const { stats } = album;
+
+  if (isAdminWithoutClan(loadError)) return <AdminClanNotice />;
 
   return (
     <div className="time-capsule-page memory-page" data-no-translate="true">

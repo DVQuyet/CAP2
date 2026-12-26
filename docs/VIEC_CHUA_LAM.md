@@ -208,6 +208,33 @@ cọc chèo, đích tôn, "con tôi gọi chú Nam là gì" (`intents/kinFacts.j
 | `features/tree/model/viewerKinship.js` vẫn nghỉ cố định 60 giây khi gặp 429 và chú thích còn ghi "hạn mức dùng chung"; nên đọc `retryAfterSec` | S |
 | "Vợ con tôi gọi bác Đại là gì?" chưa hiểu | S |
 
+## Lượt 26/12/2026 tối – lỗi các trang quỹ, gói, kỷ niệm, bài viết
+
+Nhánh `d2612c-fe-fix`, chỉ sửa giao diện. Các lỗi đã sửa xem trong lịch sử commit của nhánh.
+
+**Cần backend:**
+
+| Việc | Công sức |
+| --- | --- |
+| `GET /api/manager/fund/transactions` chưa trả `evidence_media_id` và `manager_note` của khoản đóng, nên quản lý không thấy ảnh bill và ghi chú khi mở từ nhật ký quỹ | S |
+| Chưa có API duyệt hoặc từ chối khoản chi (`event_costs`). `POST /api/manager/fund/approve` chỉ cập nhật khoản đóng, nên giao diện đang ghi "Chưa duyệt được khoản chi tại đây" | M |
+| `billingPlan.service.js` từ chối `billing_cycle: lifetime` khi admin sửa gói trọn đời | S |
+| `ai/ai.repository.js` và `shared/utils/mediaReferences.js` so `scheduled_publish_at <= NOW()` theo giờ DB, kỉ niệm hẹn giờ hiện sai giờ khi DB chạy UTC | S |
+| `manager/memoryModeration.service.js` trả `scheduled_publish_at` không kèm `+07:00` như các API kỉ niệm khác | S |
+| Cột lấy theo `NOW()` (ví dụ `family_memories.created_at`) hiện sớm 7 giờ trên `cap2_test`. Chưa kiểm trên DB thật | S |
+| API kỉ niệm và bảng tin không nhận `?clan_id` cho admin; API ghi của quỹ cũng vậy. Admin chưa thuộc dòng họ nào mới chỉ thấy lời hướng dẫn, chưa chọn được dòng họ | M |
+| "Lời mời không hợp lệ." và "Tài khoản chưa thuộc dòng họ nào" chưa có mã lỗi (`code`) nên bản tiếng Anh vẫn hiện tiếng Việt | S |
+| Thông báo lưu sẵn câu tiếng Việt, bản tiếng Anh hiện y nguyên. Cần trả thêm loại và tham số để giao diện dịch | M |
+
+**Giao diện, còn mở:**
+
+- Khung "Trợ lý AI" ở `/user/dashboard` luôn trả lời "đã được tắt" (`memberChat.controller.js`), trong khi trợ lý nổi ở góc màn hình vẫn chạy. Cần quyết: bỏ khung hay nối sang trợ lý nổi. **S**
+- Nút mở trang trùng tên ở `ManagerGenealogy.jsx` chưa gắn `?clan_id=`; trang `/manager/duplicates` đã nhận tham số này. **S**
+- `features/tree/model/gedcomImport.js` chưa hiện câu riêng khi máy chủ trả 409 `PERSON_LIMIT_REACHED`. **S**
+- Chữ "kỷ niệm" ở phần quản trị, trang giới thiệu và câu trả lời của máy chủ chưa đổi về "kỉ niệm". **S**
+- Câu báo hết giới hạn gói ở bản tiếng Anh vẫn ghi tên gói tiếng Việt ("The Miễn phí plan…"). Hàm dịch tên gói đang nằm riêng trong `features/billing-payment`. **S**
+- Ô hẹn giờ của kỉ niệm dùng ô ngày giờ của trình duyệt nên máy để tiếng Anh hiện `mm/dd/yyyy`. **S**
+
 ## Lượt 26/12/2026 tối – thanh toán, gói dịch vụ, quỹ (nhánh `d2612c-cx-payfix`)
 
 Đã làm (chỉ sửa lỗi, mỗi lỗi một commit có test): webhook SePay kiểm secret trước khi đụng DB, bỏ qua tiền ra, không lưu khóa bí mật,

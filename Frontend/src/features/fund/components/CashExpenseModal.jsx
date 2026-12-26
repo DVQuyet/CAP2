@@ -20,7 +20,7 @@ function ExpenseAmountAndDate({ t, generalTx, setGeneralTx }) {
               amount: formatMoneyInput(e.target.value)
             })
           }
-          placeholder="1,000"
+          placeholder={t("fund.modal.placeholders.amountPerMember")}
         />
       </div>
 

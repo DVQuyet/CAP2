@@ -45,7 +45,9 @@ async function smallestBlob(env, source, preset, transparent) {
 
 // Trả Blob mới, hoặc chính file khi không cần nén (ảnh nhỏ, ảnh động). Ảnh không đọc được thì ném lỗi.
 export async function encodeImage(file, preset, env) {
-  const header = readImageHeader(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
+  // Tệp đủ nhẹ để gửi nguyên bản thì đọc hết, vì thông tin kèm theo có thể nằm cuối tệp.
+  const readable = file.size <= preset.targetBytes ? file : file.slice(0, HEADER_BYTES);
+  const header = readImageHeader(new Uint8Array(await readable.arrayBuffer()));
   if (header.animated) return file;
   const source = await env.decode(file);
   try {

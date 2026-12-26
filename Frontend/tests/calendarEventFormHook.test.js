@@ -65,3 +65,17 @@ test("lưu lỗi thì form còn nguyên và lưu lại được", async () => {
   await settle();
   assert.deepEqual([page.result.showEventForm, page.result.saving, page.result.eventForm.title], [true, false, "Họp họ"]);
 });
+
+test("xóa đúng lịch đang sửa thì đóng form; đang sửa lịch khác thì form giữ nguyên", () => {
+  const page = openPage();
+  page.result.openEditForm(event(1, "2026-12-26"));
+  page.result.setEventForm((form) => ({ ...form, title: "Đang nhập dở" }));
+  page.result.closeFormOf(2);
+  assert.deepEqual([page.result.showEventForm, page.result.eventForm.title], [true, "Đang nhập dở"]);
+  page.result.closeFormOf(1);
+  assert.equal(page.result.showEventForm, false);
+  assert.equal(page.result.editingEvent, null);
+  page.result.openCreateForm({ title: "Lịch mới" });
+  page.result.closeFormOf(1);
+  assert.equal(page.result.showEventForm, true);
+});

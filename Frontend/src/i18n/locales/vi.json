@@ -228,7 +228,7 @@
       "billing": "Gói sử dụng",
       "posts": "Bài viết",
       "news": "Bảng tin",
-      "memories": "Kỷ niệm",
+      "memories": "Kỉ niệm",
       "fund": "Quỹ họ",
       "landing": "Trang giới thiệu",
       "groups": {
@@ -732,7 +732,6 @@
     "completeProfile": {
       "nameRequired": "Vui lòng nhập họ và tên.",
       "genderRequired": "Vui lòng chọn giới tính.",
-      "saveFailed": "Không thể lưu hồ sơ.",
       "title": "Hoàn thiện hồ sơ cá nhân",
       "account": "Tài khoản: {{email}}",
       "subtitle": "Nhập thông tin tối thiểu để vào hệ thống.",
@@ -747,18 +746,17 @@
       "submit": "Hoàn tất và vào hệ thống"
     },
     "invite": {
-      "missingToken": "Liên kết lời mời thiếu token.",
-      "invalid": "Lời mời không hợp lệ hoặc đã hết hạn.",
+      "missingToken": "Liên kết lời mời không đầy đủ. Hãy mở lại đúng đường dẫn trong email mời.",
       "passwordMismatch": "Mật khẩu xác nhận không khớp.",
-      "acceptFailed": "Không thể chấp nhận lời mời.",
       "title": "Chấp nhận lời mời",
-      "subtitle": "Tạo mật khẩu cho tài khoản được mời vào CAP2/Gia phả Việt.",
+      "subtitle": "Tạo mật khẩu cho tài khoản được mời vào Gia Phả Việt.",
       "checking": "Đang kiểm tra lời mời...",
       "email": "Email được mời",
       "password": "Mật khẩu",
       "confirmPassword": "Xác nhận mật khẩu",
       "creating": "Đang tạo tài khoản...",
-      "createPassword": "Tạo mật khẩu"
+      "createPassword": "Tạo mật khẩu",
+      "askNewLink": "Nếu liên kết đã hết hạn hoặc đã dùng, hãy nhờ người mời gửi lại lời mời mới."
     }
   },
   "shared": {
@@ -861,6 +859,25 @@
       "passwordChangeFailed": "Không thể đổi mật khẩu.",
       "noAvatarSelected": "Chưa chọn ảnh",
       "clickEditAvatar": "Bấm để chỉnh sửa ảnh"
+    },
+    "apiErrorCodes": {
+      "personLimit": "Gói {{plan}} cho tối đa {{limit}} người, dòng họ đang có {{current}} người. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "personLimitPlain": "Dòng họ đã đủ số người của gói đang dùng. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "accountLimit": "Gói {{plan}} cho tối đa {{limit}} tài khoản đăng nhập, dòng họ đang dùng {{current}}. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "accountLimitPlain": "Dòng họ đã đủ số tài khoản đăng nhập của gói đang dùng. Người quản lý dòng họ cần nâng cấp gói để thêm tiếp.",
+      "noSubscription": "Dòng họ chưa có gói sử dụng. Người quản lý dòng họ cần chọn gói ở trang Gói dịch vụ.",
+      "subscriptionExpired": "Gói sử dụng của dòng họ đã hết hạn. Người quản lý dòng họ cần gia hạn để thêm người hoặc tài khoản.",
+      "clanMoveWithRelations": "Không thể vừa chuyển dòng họ vừa đổi quan hệ trong một lần lưu. Hãy chuyển dòng họ trước, rồi thêm quan hệ trong cây của dòng họ mới.",
+      "accountInOtherClan": "Email này đã có hồ sơ ở dòng họ khác. Hãy nhờ quản trị viên chuyển dòng họ trước khi nhận lời mời.",
+      "fileTooLarge": "Tệp quá lớn: máy chủ chỉ nhận mỗi tệp tối đa {{limit}}. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm.",
+      "fileTooLargePlain": "Tệp quá lớn. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm."
+    },
+    "adminClan": {
+      "title": "Tài khoản quản trị này chưa thuộc dòng họ nào",
+      "chooseHint": "Trang này hiển thị dữ liệu của dòng họ mà tài khoản thuộc về. Hãy chọn dòng họ cần xem ở khu quản trị.",
+      "managerHint": "Trang này hiển thị dữ liệu của dòng họ mà tài khoản thuộc về. Để xem hoặc quản lý, hãy đăng nhập bằng tài khoản quản lý của dòng họ đó.",
+      "choose": "Chọn dòng họ",
+      "backToAdmin": "Về khu quản trị"
     }
   },
   "timeCapsule": {
@@ -900,13 +917,13 @@
       "emptySubmit": "Vui lòng nhập nội dung hoặc tải ảnh/video/ghi âm.",
       "selectReader": "Vui lòng chọn ít nhất một người được đọc kỉ niệm.",
       "submitMemory": "Không thể gửi kỉ niệm dòng họ.",
-      "deleteMemory": "Không thể xóa kỷ niệm.",
-      "updateMemory": "Không thể cập nhật kỷ niệm."
+      "deleteMemory": "Không thể xóa kỉ niệm.",
+      "updateMemory": "Không thể cập nhật kỉ niệm."
     },
     "messages": {
-      "uploaded": "Đã lưu tệp kỉ niệm vào database. Bạn có thể gửi kỉ niệm để chờ duyệt.",
+      "uploaded": "Đã tải tệp kỉ niệm lên. Bạn có thể gửi kỉ niệm.",
       "submitted": "Đã gửi kỉ niệm dòng họ.",
-      "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?",
+      "confirmDelete": "Bạn có chắc muốn xóa kỉ niệm này không?",
       "savedAwaitingReview": "Kỉ niệm đã lưu và đang chờ trưởng họ duyệt lại."
     },
     "postMemory": {
@@ -942,7 +959,8 @@
       "clearForm": "Xóa form",
       "submit": "Gửi kỉ niệm",
       "switchToFront": "Chuyển camera trước",
-      "switchToBack": "Chuyển camera sau"
+      "switchToBack": "Chuyển camera sau",
+      "recordingAutoStopped": "Video đã tự dừng vì sắp đạt giới hạn dung lượng. Bạn vẫn dùng được đoạn vừa quay."
     },
     "stats": {
       "approved": "Kỉ niệm đã duyệt",
@@ -973,7 +991,7 @@
       "empty": "Chưa có nội dung trong danh mục {{category}}."
     },
     "edit": {
-      "title": "Sửa kỷ niệm",
+      "title": "Sửa kỉ niệm",
       "titleField": "Tiêu đề",
       "contentField": "Nội dung"
     }
@@ -1248,7 +1266,9 @@
         "billAttached": "Đã đính kèm ảnh",
         "uploadBill": "Tải ảnh bill",
         "notePlaceholder": "Nhập ghi chú nếu có...",
-        "contributionNote": "Đóng góp"
+        "contributionNote": "Đóng góp",
+        "note": "Ghi chú của bạn",
+        "billRequired": "Tải ảnh bill chuyển khoản lên để gửi được báo cáo."
       },
       "messages": {
         "loadCampaignDetailError": "Không thể tải chi tiết đợt thu",
@@ -1257,7 +1277,8 @@
         "reportError": "Lỗi khi gửi báo cáo",
         "generalSuccess": "Đã ghi nhận đóng góp của bạn.",
         "thankYou": "Cảm ơn bạn!"
-      }
+      },
+      "noOpenCampaign": "Chưa có đợt thu nào đang mở"
     },
     "analytics": {
       "loading": "Đang tải phân tích dữ liệu...",
@@ -1285,7 +1306,6 @@
         "loading": "Đang tóm tắt...",
         "rangeInvalid": "Hãy chọn đủ ngày bắt đầu và kết thúc (bắt đầu không sau kết thúc).",
         "unavailable": "AI chưa sẵn sàng. Bạn vẫn xem được các biểu đồ bên dưới.",
-        "error": "Không tạo được bản tóm tắt. Vui lòng thử lại.",
         "unverified": "Có số chưa khớp với số liệu quỹ: {{items}}. Hãy đối chiếu với bảng số liệu bên dưới trước khi dùng.",
         "numbersTitle": "Số liệu đã dùng ({{label}})",
         "note": "Bản tóm tắt do AI viết dựa trên số liệu trên; hãy kiểm tra trước khi đăng hoặc báo cáo.",
@@ -1310,7 +1330,8 @@
       "monthLabel": "Tháng {{month}}",
       "spent": "Đã chi",
       "balance": "Còn lại",
-      "noCampaignFound": "Không tìm thấy đợt thu nào"
+      "noCampaignFound": "Không tìm thấy đợt thu nào",
+      "completion": "Hoàn thành"
     },
     "ledger": {
       "title": "Nhật ký quỹ chung",
@@ -1348,7 +1369,7 @@
     "modal": {
       "createCampaign": {
         "title": "Tạo đợt thu mới",
-        "subtitle": "Thiết lập thông tin đợt thu cho dòng tộc",
+        "subtitle": "Thiết lập thông tin đợt thu cho dòng họ",
         "goalHelp": "Để trống nếu muốn hệ thống tự tính theo số thành viên."
       },
       "ledger": {
@@ -1387,7 +1408,8 @@
         "statuses": {
           "open": "Đang mở (Nhận đóng góp)",
           "closed": "Đã đóng (Khóa chiến dịch)"
-        }
+        },
+        "rejected": "Đã từ chối"
       },
       "approval": {
         "title": "Phê duyệt giao dịch",
@@ -1398,7 +1420,9 @@
         "note": "Ghi chú của quản lý",
         "notePlaceholder": "Nhập ghi chú (nếu có)...",
         "waitLater": "Để sau",
-        "confirm": "Xác nhận duyệt"
+        "confirm": "Xác nhận duyệt",
+        "rejectTitle": "Từ chối giao dịch",
+        "confirmReject": "Xác nhận từ chối"
       },
       "cashExpense": {
         "title": "Ghi nhận khoản chi",
@@ -1452,7 +1476,8 @@
         "approve": "Duyệt ngay",
         "noPending": "Không có giao dịch nào đang chờ duyệt.",
         "income": "Khoản thu",
-        "expense": "Khoản chi"
+        "expense": "Khoản chi",
+        "expenseNotReviewable": "Chưa duyệt được khoản chi tại đây"
       },
       "placeholders": {
         "campaignName": "Ví dụ: Quỹ giỗ tổ năm 2026",
@@ -1480,7 +1505,7 @@
       "title": "Gói hiện tại",
       "clanId": "ID dòng họ",
       "expiresAt": "Ngày hết hạn",
-      "unlimited": "Không giới hạn",
+      "unlimited": "Không thời hạn",
       "records": "Hồ sơ gia phả",
       "accounts": "Tài khoản đăng nhập",
       "limitReached": "Dòng họ đã đạt một số giới hạn của gói hiện tại. Hãy nâng cấp để tiếp tục mở rộng."
@@ -1508,7 +1533,8 @@
         "cancelled": "Giao dịch đã hủy",
         "cannotDowngrade": "Không thể thanh toán gói thấp hơn",
         "payNow": "Thanh toán giao dịch này",
-        "cancel": "Hủy giao dịch"
+        "cancel": "Hủy giao dịch",
+        "expired": "Giao dịch đã quá hạn"
       }
     },
     "paymentDialog": {
@@ -1595,12 +1621,13 @@
       "planAdded": "Đã thêm gói sử dụng thành công.",
       "planSaveError": "Không thể lưu gói sử dụng.",
       "replacePendingConfirm": "Bạn đang có giao dịch chờ thanh toán cho gói {{pending}}. Hủy giao dịch cũ để tạo mã QR mới cho {{plan}} ({{quantity}} {{unit}})?",
-      "missingApiToken": "Thanh toán chưa được xác nhận vì backend chưa cấu hình SEPAY_API_TOKEN để đối soát giao dịch.",
-      "reconcileError": "Không thể đối soát SePay lúc này. Vui lòng kiểm tra API token hoặc nhật ký webhook SePay."
+      "missingApiToken": "Hệ thống chưa tự xác nhận được khoản thanh toán này. Vui lòng liên hệ quản trị hệ thống và gửi kèm mã đơn.",
+      "reconcileError": "Chưa kiểm tra được khoản thanh toán lúc này. Vui lòng thử lại sau vài phút."
     },
     "period": {
       "year": "năm",
-      "month": "tháng"
+      "month": "tháng",
+      "lifetime": "trọn đời"
     },
     "periodPurchased": "Thời hạn mua",
     "periodExpires": "Hết hạn theo giao dịch",
@@ -1625,7 +1652,8 @@
       "active": "Đang kích hoạt",
       "hidden": "Tạm ẩn",
       "editPlan": "Sửa gói",
-      "saveChanges": "Lưu thay đổi"
+      "saveChanges": "Lưu thay đổi",
+      "cycleLifetime": "Trọn đời"
     }
   },
   "member": {
@@ -2212,7 +2240,7 @@
   },
   "posts": {
     "title": "Bảng tin dòng họ",
-    "subtitle": "Nơi lưu giữ câu chuyện, hình ảnh và kỷ niệm của các thành viên.",
+    "subtitle": "Nơi lưu giữ câu chuyện, hình ảnh và kỉ niệm của các thành viên.",
     "composer": {
       "placeholder": "Chia sẻ điều gì với dòng họ...",
       "media": "Ảnh / Video",
@@ -2242,12 +2270,13 @@
         },
         "fields": {
           "title": "Tiêu đề / mô tả ngắn",
-          "titlePlaceholder": "Ví dụ: Ngày họp mặt dòng họ, ảnh kỷ niệm...",
+          "titlePlaceholder": "Ví dụ: Ngày họp mặt dòng họ, ảnh kỉ niệm...",
           "content": "Nội dung bài viết",
           "contentPlaceholder": "Bạn muốn chia sẻ điều gì với dòng họ?",
           "uploadLabel": "Tải ảnh hoặc video bài đăng"
         },
-        "submit": "Gửi bài đăng"
+        "submit": "Gửi bài đăng",
+        "subtitleManager": "Bài của quản lý hiển thị ngay sau khi đăng."
       },
       "ai": {
         "button": "AI soạn giúp",

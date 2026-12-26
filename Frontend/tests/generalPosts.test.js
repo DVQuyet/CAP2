@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildPostDescription, emptyPostForm, formatDate, getAuthorName, isVideoMedia,
+  emptyPostForm, formatDate, getAuthorName, isVideoMedia,
   postCardText, postFormForType, preparePost, uploadedPostMedia,
 } from "../src/features/posts/model/generalPosts.js";
 
@@ -13,10 +13,6 @@ test("ưu tiên tiêu đề, không lặp nội dung trùng tiêu đề trên th
   assert.deepEqual(postCardText(story, t), { title: "Họp họ", text: "mới" });
   assert.deepEqual(postCardText({ ...story, content: "Họp họ" }, t), { title: "Họp họ", text: "" });
   assert.equal(postCardText({}, t).text, "posts.card.imagePost");
-  assert.equal(buildPostDescription(story, t), "Họp họ");
-  assert.equal(buildPostDescription({}, t), "posts.card.imagePost");
-  assert.equal(buildPostDescription({ content: "A".repeat(180) }, t), "A".repeat(180));
-  assert.equal(buildPostDescription({ content: "A".repeat(181) }, t), "A".repeat(177) + "...");
 });
 
 test("tên tác giả và ngày dùng đúng giá trị dự phòng", () => {

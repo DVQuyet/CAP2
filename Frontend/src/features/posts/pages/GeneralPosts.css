@@ -758,7 +758,10 @@
 .post-ai-panel { display: grid; gap: 10px; padding: 10px; border: 1px dashed #d9c9b5; border-radius: 8px; }
 .post-ai-panel label { display: grid; gap: 4px; font-size: 0.9rem; }
 .post-ai-panel select,
-.post-ai-panel textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
+.post-ai-panel textarea {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(211, 168, 82, 0.54); border-radius: var(--radius-lg);
+  background: var(--color-white); color: inherit; font: inherit; font-size: 16px;
+}
 .post-ai-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .post-ai-hint { margin: 0; font-size: 13px; color: #6b5b4d; }
 .post-ai-error { color: #a12a2a; font-size: 14px; }

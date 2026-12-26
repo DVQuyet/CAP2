@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getEmptyPlanForm, getPlanCodeKey, getPlanPayload, getPlanPeriodQuantity, getPlanTotalAmount,
-  getPurchaseQuantity, getUsagePercentages, paymentMatchesPlanPurchase, toPlanForm,
+  getPurchaseQuantity, getUsagePercentages, hasPeriodPicker, isLifetimeCycle, paymentMatchesPlanPurchase, toPlanForm,
 } from "../src/features/billing-payment/model/billingPlans.js";
 import { normalizeRole } from "../src/features/billing-payment/model/billingRole.js";
-import { getBillingStatus } from "../src/features/billing-payment/model/billingStatus.js";
+import { getBillingStatus, isPaymentExpired } from "../src/features/billing-payment/model/billingStatus.js";
+import { getExpiryText } from "../src/features/billing-payment/model/billingExpiry.js";
 import {
   getNewPaymentDialog, getPaymentPayload, getSelectedPaymentDialog,
 } from "../src/features/billing-payment/model/paymentDialog.js";
@@ -75,6 +76,43 @@ test("chọn đơn pending đầu tiên và trả đúng khóa trạng thái", (
   assert.equal(getPaymentStatusText(paid, t), "billingPayment.status.paid");
   assert.equal(getPaymentStatusText(pending, t), "billingPayment.status.pendingActive");
   assert.equal(getPaymentStatusText(cancelled, t), "billingPayment.status.cancelled");
+});
+
+test("đơn chờ quá 24 giờ là hết hạn: không còn chặn mua, có câu báo riêng", () => {
+  const now = Date.parse("2026-12-26T10:00:00Z");
+  const fresh = { status: "pending", created_at: "2026-12-25T10:30:00Z" };
+  const stale = { status: "pending", created_at: "2026-12-25T09:30:00Z" };
+  assert.equal(isPaymentExpired(fresh, now), false);
+  assert.equal(isPaymentExpired(stale, now), true);
+  assert.equal(isPaymentExpired({ status: "pending" }, now), false);
+  assert.equal(isPaymentExpired({ status: "cancelled" }, now), true);
+  assert.equal(isPaymentExpired({ ...stale, status: "paid" }, now), false);
+  const status = getBillingStatus(null, [stale, fresh], now);
+  assert.equal(status.activePendingPayment, fresh);
+  assert.equal(status.getPaymentStatusText(stale, t), "billingPayment.status.pendingExpired");
+});
+
+test("gói trọn đời: còn hiệu lực khi hạn NULL, mua một lần, không hỏi số kỳ", () => {
+  const lifetime = { ...plan, billing_cycle: "lifetime" };
+  assert.equal(isLifetimeCycle(lifetime), true);
+  assert.equal(isLifetimeCycle({ period_unit: "lifetime", billing_cycle: null }), true);
+  assert.equal(isLifetimeCycle(plan), false);
+  assert.equal(hasPeriodPicker(lifetime), false);
+  assert.equal(hasPeriodPicker({ billing_cycle: "free" }), false);
+  assert.equal(hasPeriodPicker(plan), true);
+  assert.equal(getPlanTotalAmount(lifetime, { [plan.id]: 5 }), plan.price_vnd);
+  const current = { status: "active", plan_code: "PRO", expires_at: null };
+  assert.equal(getBillingStatus(current, []).isPlanDowngrade("BASIC"), true);
+  assert.equal(getBillingStatus({ ...current, expires_at: "2020-01-01" }, []).isPlanDowngrade("BASIC"), false);
+});
+
+test("hạn của giao dịch: ngày cụ thể, không thời hạn cho gói trọn đời, đơn chưa trả thì chưa có hạn", () => {
+  assert.equal(getExpiryText({ status: "paid", period_expires_at: "2027-01-05T00:00:00Z" }, t), "05/01/2027");
+  assert.equal(getExpiryText({ status: "paid", billing_cycle: "lifetime" }, t), "billingPayment.currentPlan.unlimited");
+  assert.equal(getExpiryText({ status: "pending", billing_cycle: "lifetime" }, t), "billingPayment.currentPlan.unlimited");
+  assert.equal(getExpiryText({ status: "pending", billing_cycle: "monthly" }, t), "billingPayment.history.unpaid");
+  assert.equal(getExpiryText({ status: "paid", billing_cycle: "monthly" }, t), "billingPayment.history.unknown");
+  assert.equal(getSelectedPaymentDialog({ billing_cycle: "yearly" }, t, () => "").plan.billing_cycle, "yearly");
 });
 
 test("biểu mẫu gói, mã danh mục và giới hạn sử dụng", () => {

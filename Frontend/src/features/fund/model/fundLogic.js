@@ -123,7 +123,7 @@ export const findManagerPersonId = (currentUser, members) => {
 export const initialCampaignForm = (now = new Date()) => ({
   name: "",
   description: "",
-  target_goal: 0,
+  target_goal: "",
   year: now.getFullYear(),
   amount_per_member: "",
   deadline: "",
@@ -175,10 +175,17 @@ export const translateMethod = (m, t) => {
 export const formatMoneyInput = (value) => {
   const digits = String(value ?? "").replace(/\D/g, "");
   if (!digits) return "";
-  return new Intl.NumberFormat("en-US").format(Number(digits));
+  return new Intl.NumberFormat("vi-VN").format(Number(digits));
 };
 
-export const moneyToNumber = (value) => Number(String(value ?? "").replace(/,/g, "")) || 0;
+// Bỏ dấu tách nghìn; phần lẻ kiểu "300000.00" giữ nguyên nghĩa.
+export const moneyToNumber = (value) => Number(String(value ?? "").replace(/[.,](?=\d{3}(?!\d))/g, "")) || 0;
+
+// Số tiền DECIMAL máy chủ trả ("300000.00") thành chuỗi số nguyên cho ô nhập; API chỉ nhận số nguyên. Chưa đặt mức thì để trống.
+export const amountInputValue = (value) => {
+  const amount = Math.round(Number(value) || 0);
+  return amount > 0 ? String(amount) : "";
+};
 
 export const formatCurrency = (amount) => {
   return new Intl.NumberFormat("vi-VN", {
@@ -220,7 +227,7 @@ export const filterCampaigns = (campaigns, filterYear, filterMonth) =>
   });
 
 export const campaignYears = (campaigns, currentYear = new Date().getFullYear()) =>
-  [...new Set(campaigns.map((c) => c.year)), currentYear].sort((a, b) => b - a);
+  [...new Set([...campaigns.map((c) => Number(c.year)).filter(Boolean), currentYear])].sort((a, b) => b - a);
 
 // ── Payload gửi API ──
 export const buildCampaignPayload = (formData) => ({

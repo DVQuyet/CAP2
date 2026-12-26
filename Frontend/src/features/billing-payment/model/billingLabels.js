@@ -1,7 +1,8 @@
 import i18n from "../../../i18n/i18n";
-import { getPlanCodeKey } from "./billingPlans.js";
+import { getPlanCodeKey, isLifetimeCycle } from "./billingPlans.js";
 
 function getPlanPeriodUnit(plan) {
+  if (isLifetimeCycle(plan)) return i18n.t("billingPayment.period.lifetime");
   return String(plan?.billing_cycle || "monthly").toLowerCase() === "yearly" ? i18n.t("billingPayment.period.year") : i18n.t("billingPayment.period.month");
 }
 
@@ -28,5 +29,9 @@ export function getBillingLabels(t) {
       defaultValue: status || "pending",
     });
 
-  return { getPlanPeriodUnit, getPlanNameText, getPlanDescriptionText, getProviderLabel, getStatusText };
+  // "2 tháng", "1 năm"; gói trọn đời không đếm kỳ.
+  const getPeriodText = (item, quantity = item?.period_quantity) =>
+    isLifetimeCycle(item) ? getPlanPeriodUnit(item) : `${quantity || 1} ${getPlanPeriodUnit(item)}`;
+
+  return { getPlanPeriodUnit, getPeriodText, getPlanNameText, getPlanDescriptionText, getProviderLabel, getStatusText };
 }

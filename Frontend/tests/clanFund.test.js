@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approvalForTransaction, campaignCompletionRate, campaignProgressWidth } from "../src/features/fund/model/clanFund.js";
+import { approvalForTransaction, campaignCompletionRate, campaignProgressWidth, canReviewTransaction } from "../src/features/fund/model/clanFund.js";
 
 test("Thẻ đợt thu chỉ giới hạn độ rộng thanh tiến độ, vẫn hiện tỷ lệ vượt mục tiêu", () => {
   const campaign = { collected_amount: 1000, target_amount: 500 };
@@ -32,4 +32,11 @@ test("Duyệt và từ chối đều lấy thông tin từ giao dịch và bắt
       amount: "1000"
     });
   }
+});
+
+test("Chỉ khoản thu đang chờ mới có nút duyệt: id khoản chi có thể trùng id khoản thu khác", () => {
+  assert.equal(canReviewTransaction({ id: 5, type: "income", status: "pending" }), true);
+  assert.equal(canReviewTransaction({ id: 5, status: "pending" }), true);
+  assert.equal(canReviewTransaction({ id: 5, type: "expense", status: "pending" }), false);
+  assert.equal(canReviewTransaction({ id: 5, type: "income", status: "approved" }), false);
 });

@@ -122,7 +122,7 @@ export function CurrentPlan({ t, billing, clanId, getPlanNameText, getStatusText
 }
 
 export function PaymentHistory({
-  t, payments, setSelectedPayment, getPlanNameText, getProviderLabel, getPlanPeriodUnit, getStatusText,
+  t, payments, setSelectedPayment, getPlanNameText, getProviderLabel, getPeriodText, getStatusText,
 }) {
   return (
     <article className="billing-card billing-history-card">
@@ -161,7 +161,7 @@ export function PaymentHistory({
                 </strong>
                 <span>
                   {payment.payer_email || t("billingPayment.history.unknown")} ·{" "}
-                  {getProviderLabel(payment.provider)} · {payment.period_quantity || 1} {getPlanPeriodUnit(payment)}
+                  {getProviderLabel(payment.provider)} · {getPeriodText(payment)}
                 </span>
               </div>
 

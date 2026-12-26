@@ -1,8 +1,10 @@
-import { formatDateTimeVN, formatDateVN } from "../../../shared/utils/dateFormat";
+import { useEffect, useRef } from "react";
+import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
+import { getExpiryText } from "../model/billingExpiry.js";
 import { formatMoney } from "../model/billingPlans.js";
 import { isPaymentExpired } from "../model/billingStatus.js";
 
-function PaymentInfo({ t, selectedPayment, getPlanNameText, getPlanPeriodUnit, getStatusText, getProviderLabel }) {
+function PaymentInfo({ t, selectedPayment, getPlanNameText, getPeriodText, getStatusText, getProviderLabel }) {
   return (
     <div className="billing-info-list is-payment">
       <div>
@@ -24,16 +26,12 @@ function PaymentInfo({ t, selectedPayment, getPlanNameText, getPlanPeriodUnit, g
 
       <div>
         <span>{t("billingPayment.periodPurchased")}</span>
-        <strong>{selectedPayment.period_quantity || 1} {getPlanPeriodUnit(selectedPayment)}</strong>
+        <strong>{getPeriodText(selectedPayment)}</strong>
       </div>
 
       <div>
         <span>{t("billingPayment.periodExpires")}</span>
-        <strong>
-          {selectedPayment.period_expires_at
-            ? formatDateVN(selectedPayment.period_expires_at)
-            : t("billingPayment.currentPlan.unlimited")}
-        </strong>
+        <strong>{getExpiryText(selectedPayment, t)}</strong>
       </div>
 
       <div>
@@ -77,6 +75,7 @@ export function PaymentDetail({
   paymentActionLoading, handlePaySelectedPayment, handleCancelPendingPayment,
 }) {
   const { getPlanNameText } = labels;
+  const status = String(selectedPayment.status || "").toLowerCase();
   return (
     <section className="billing-card billing-transaction-detail">
       <div className="billing-card-head">
@@ -108,22 +107,22 @@ export function PaymentDetail({
           className="billing-primary-btn"
           disabled={
             paymentActionLoading ||
-            String(selectedPayment.status || "").toLowerCase() !== "pending" ||
+            status !== "pending" ||
             isPaymentExpired(selectedPayment) ||
             isPlanDowngrade(selectedPayment.plan_code)
           }
           onClick={() => handlePaySelectedPayment(selectedPayment)}
         >
-          {String(selectedPayment.status || "").toLowerCase() === "paid"
+          {status === "paid"
             ? t("billingPayment.transactionDetail.actions.paid")
             : isPaymentExpired(selectedPayment)
-              ? t("billingPayment.transactionDetail.actions.cancelled")
+              ? t(`billingPayment.transactionDetail.actions.${status === "pending" ? "expired" : "cancelled"}`)
               : isPlanDowngrade(selectedPayment.plan_code)
                 ? t("billingPayment.transactionDetail.actions.cannotDowngrade")
                 : t("billingPayment.transactionDetail.actions.payNow")}
         </button>
 
-        {String(selectedPayment.status || "").toLowerCase() === "pending" &&
+        {status === "pending" &&
           !isPaymentExpired(selectedPayment) && (
             <button
               type="button"
@@ -140,11 +139,14 @@ export function PaymentDetail({
 }
 
 export function PaymentDialog({
-  t, paymentDialog, setPaymentDialog, getPlanNameText, getPlanPeriodUnit, getStatusText,
+  t, paymentDialog, setPaymentDialog, getPlanNameText, getPeriodText, getStatusText,
   checkCurrentPaymentStatus, paymentChecking,
 }) {
+  // Khung mã QR nằm phía trên danh sách gói: không cuộn tới thì bấm mua xong không thấy gì đổi.
+  const sectionRef = useRef(null);
+  useEffect(() => { sectionRef.current?.scrollIntoView({ block: "center" }); }, [paymentDialog.orderCode]);
   return (
-    <section className="billing-card billing-payment-dialog">
+    <section ref={sectionRef} className="billing-card billing-payment-dialog">
       <div className="billing-card-head">
         <div>
           <span className="billing-kicker">{t("billingPayment.paymentDialog.title")}</span>
@@ -157,7 +159,7 @@ export function PaymentDialog({
         <div>
           <div className="billing-info-list is-payment">
             <div><span>{t("billingPayment.paymentDialog.amount")}</span><strong>{formatMoney(paymentDialog.amountVnd)}</strong></div>
-            <div><span>{t("billingPayment.periodPurchased")}</span><strong>{paymentDialog.periodQuantity || 1} {getPlanPeriodUnit(paymentDialog.plan)}</strong></div>
+            <div><span>{t("billingPayment.periodPurchased")}</span><strong>{getPeriodText(paymentDialog.plan, paymentDialog.periodQuantity)}</strong></div>
             <div><span>{t("billingPayment.paymentDialog.content")}</span><strong>{paymentDialog.transferContent}</strong></div>
             <div><span>{t("billingPayment.paymentDialog.recipient")}</span><strong>{paymentDialog.bankAccount || t("billingPayment.paymentDialog.notConfigured")} - {paymentDialog.accountName || t("billingPayment.paymentDialog.notConfigured")}</strong></div>
           </div>

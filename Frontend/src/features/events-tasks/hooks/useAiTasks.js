@@ -116,8 +116,8 @@ export default function useAiTasks(options) {
   const [aiTaskCount, setAiTaskCount] = useState(5);
   const voice = useAiVoice({ t, setError, setAiPrompt });
 
-  // Đổi sự kiện hoặc dòng họ là bỏ yêu cầu AI đang chạy: kết quả về muộn không được đổ vào sự kiện khác.
-  const { scope, isCurrent } = useRequestScope(`${options.clanId || ""}|${options.selectedEvent?.id || ""}`);
+  // Đổi sự kiện, dòng họ hoặc đóng hộp AI là bỏ yêu cầu đang chạy: kết quả về muộn không được đổ vào sự kiện khác hay form đang nhập tay.
+  const { scope, isCurrent } = useRequestScope(`${options.clanId || ""}|${options.selectedEvent?.id || ""}|${showAiEventModal}`);
   const aiLoading = loadingScope === scope;
   const startAiRequest = () => {
     setLoadingScope(scope);

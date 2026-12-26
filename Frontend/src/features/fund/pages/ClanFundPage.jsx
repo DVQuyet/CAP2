@@ -1,3 +1,5 @@
+import AdminClanNotice from "../../../shared/components/AdminClanNotice";
+import { isAdminWithoutClan } from "../../../shared/utils/adminClan.js";
 import useClanFund from "../hooks/useClanFund.js";
 import FundHeader from "../components/FundHeader";
 import FundStats from "../components/FundStats";
@@ -25,6 +27,8 @@ export default function ClanFundPage() {
     campaignLedgerProps, approvalProps, expenseProps, detailProps, pendingProps
   } = useClanFund();
 
+  if (isAdminWithoutClan(campaignsProps.loadError)) return <AdminClanNotice />;
+
   return (
     <div className="fund-container glass-bg">
       <FundHeader {...headerProps} />
@@ -49,22 +53,23 @@ export default function ClanFundPage() {
         <CampaignLedgerModal {...campaignLedgerProps} />
       )}
 
-      {showApprovalModal && (
-        <FundApprovalModal {...approvalProps} />
-      )}
-
       {showGeneralForm && (
         <CashExpenseModal {...expenseProps} />
-      )}
-
-      {/* Transaction Detail Modal */}
-      {selectedTransaction && (
-        <TransactionDetailModal {...detailProps} />
       )}
 
       {/* Pending Transactions Modal */}
       {showPendingModal && (
         <PendingTransactionsModal {...pendingProps} />
+      )}
+
+      {/* Các hộp quỹ cùng bậc z: hộp mở từ hộp khác phải đứng sau trong DOM mới nằm trên. */}
+      {/* Transaction Detail Modal */}
+      {selectedTransaction && (
+        <TransactionDetailModal {...detailProps} />
+      )}
+
+      {showApprovalModal && (
+        <FundApprovalModal {...approvalProps} />
       )}
 
       <style

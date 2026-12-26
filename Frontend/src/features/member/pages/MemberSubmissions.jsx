@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getGeneralPosts, getMySubmissions } from "../../../api/memberService";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import "./MemberDashboard.css";
+import "./MemberSubmissions.css";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 function formatDate(value, t) {
@@ -134,7 +135,7 @@ export default function MemberSubmissions() {
           </div>
         </div>
         <div className="member-table-wrap">
-          <table className="member-table">
+          <table className="member-table ui-table-cards">
             <thead>
               <tr>
                 <th>{t("member.submissions.table.cols.type")}</th>
@@ -147,27 +148,27 @@ export default function MemberSubmissions() {
             <tbody>
               {submissions.posts.map((item, index) => (
                 <tr key={`${item.created_at || "post"}-${index}`}>
-                  <td>{t("member.submissions.table.types.post")}</td>
-                  <td>{postSummary(item, t)}</td>
-                  <td>
+                  <td data-label={t("member.submissions.table.cols.type")}>{t("member.submissions.table.types.post")}</td>
+                  <td data-label={t("member.submissions.table.cols.content")}>{postSummary(item, t)}</td>
+                  <td data-label={t("member.submissions.table.cols.status")}>
                     <span className={`member-status status-${item.status || "pending"}`}>{statusText(item.status, t)}</span>
                   </td>
-                  <td>{formatDate(item.created_at, t)}</td>
-                  <td>{item.rejection_reason || t("member.submissions.table.none")}</td>
+                  <td data-label={t("member.submissions.table.cols.time")}>{formatDate(item.created_at, t)}</td>
+                  <td data-label={t("member.submissions.table.cols.note")}>{item.rejection_reason || t("member.submissions.table.none")}</td>
                 </tr>
               ))}
 
               {profileSubmissionVisible && (
                 <tr>
-                  <td>{t("member.submissions.table.types.profile")}</td>
-                  <td>{submissions.profile.pending_bio || submissions.profile.pending_avatar_url || t("member.profile.mediaBio.title")}</td>
-                  <td>
+                  <td data-label={t("member.submissions.table.cols.type")}>{t("member.submissions.table.types.profile")}</td>
+                  <td data-label={t("member.submissions.table.cols.content")}>{submissions.profile.pending_bio || submissions.profile.pending_avatar_url || t("member.profile.mediaBio.title")}</td>
+                  <td data-label={t("member.submissions.table.cols.status")}>
                     <span className={`member-status status-${submissions.profile.moderation_status || "pending"}`}>
                       {statusText(submissions.profile.moderation_status, t)}
                     </span>
                   </td>
-                  <td>{t("posts.card.notUpdated")}</td>
-                  <td>{submissions.profile.moderation_reason || t("member.submissions.table.none")}</td>
+                  <td data-label={t("member.submissions.table.cols.time")}>{t("posts.card.notUpdated")}</td>
+                  <td data-label={t("member.submissions.table.cols.note")}>{submissions.profile.moderation_reason || t("member.submissions.table.none")}</td>
                 </tr>
               )}
 

@@ -9,7 +9,7 @@ export default function FundLedger({ t, mainLedgerTransactions, setSelectedTrans
 
       <div className="glass-card ledger-box" style={{padding: 0, overflow: 'hidden'}}>
         <div className="ledger-scroll-wrapper" style={{maxHeight: '500px', overflowY: 'auto'}}>
-        <table className="fund-table-v3">
+        <table className="fund-table-v3 ui-table-cards">
           <thead>
             <tr>
               <th>{t("fund.ledger.transaction")}</th>
@@ -21,7 +21,7 @@ export default function FundLedger({ t, mainLedgerTransactions, setSelectedTrans
           <tbody>
             {mainLedgerTransactions.map((tx) => (
               <tr {...rowLikeProps} key={`${tx.type}-${tx.id}`} onClick={() => setSelectedTransaction(tx)} style={{ cursor: 'pointer' }}>
-                <td>
+                <td data-label={t("fund.ledger.transaction")}>
                   <div className="tx-name">{tx.note || t("fund.ledger.generalExpense")}</div>
 
                   <div className="tx-date">
@@ -35,12 +35,12 @@ export default function FundLedger({ t, mainLedgerTransactions, setSelectedTrans
                   </div>
                 </td>
 
-                <td className={`tx-val ${tx.type}`}>
+                <td className={`tx-val ${tx.type}`} data-label={t("fund.ledger.amount")}>
                   {tx.type === "income" ? "+" : "-"}
                   {formatCurrency(tx.amount)}
                 </td>
 
-                <td>
+                <td data-label={t("fund.ledger.method")}>
                   <span className="method-pill" style={{
                     background: tx.method === "Chuyển khoản" ? 'rgba(52, 152, 219, 0.1)' : 'rgba(39, 174, 96, 0.1)',
                     color: tx.method === "Chuyển khoản" ? '#2980b9' : '#27ae60'

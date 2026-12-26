@@ -22,7 +22,17 @@ export function formatMoney(value) {
   return `${Number(value || 0).toLocaleString("vi-VN")}đ`;
 }
 
+// Gói trọn đời: mua một lần, hạn dùng để trống (NULL). Nhận cả gói lẫn giao dịch.
+export function isLifetimeCycle(item) {
+  return [item?.billing_cycle, item?.period_unit].some((value) => String(value || "").toLowerCase() === "lifetime");
+}
+
+export function hasPeriodPicker(plan) {
+  return String(plan?.billing_cycle || "").toLowerCase() !== "free" && !isLifetimeCycle(plan);
+}
+
 export function getPlanPeriodQuantity(plan, quantities) {
+  if (isLifetimeCycle(plan)) return 1;
   const value = Number(quantities?.[plan?.id] || 1);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
 }

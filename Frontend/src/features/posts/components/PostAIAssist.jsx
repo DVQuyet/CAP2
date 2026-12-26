@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { generatePostDraftAI } from "../../../api/aiServerService";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { formatIsoShort, pickUpcomingEvents, toIsoLocal } from "../postAiHelpers";
 
 // "AI soạn giúp": điền tiêu đề + nội dung nháp vào form đăng bài; chưa lưu gì cho đến khi người dùng gửi bài.
@@ -50,7 +51,10 @@ export default function PostAIAssist({ hasContent = false, disabled = false, ini
         ...(eventId ? { event_id: eventId } : {}),
       });
       const content = String(result?.content || "").trim();
-      if (!content) throw new Error(t("posts.modal.ai.error"));
+      if (!content) {
+        setError(t("posts.modal.ai.error"));
+        return;
+      }
       if (hasContent) {
         const ok = await confirm({
           message: t("posts.modal.ai.confirmReplace"),
@@ -64,7 +68,7 @@ export default function PostAIAssist({ hasContent = false, disabled = false, ini
     } catch (err) {
       if (err?.status === 503) setError(t("posts.modal.ai.unavailable"));
       else if (err?.status === 404) setError(t("posts.modal.ai.eventNotFound"));
-      else setError(err?.message || t("posts.modal.ai.error"));
+      else setError(friendlyErrorMessage(err, t));
     } finally {
       setLoading(false);
     }

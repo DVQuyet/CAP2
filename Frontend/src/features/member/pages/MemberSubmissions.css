@@ -1,0 +1,17 @@
+@import "../../../styles/table-cards.css";
+
+/* Màn điện thoại: mỗi dòng lịch sử thành một thẻ trên nền tối của cổng thành viên. */
+@media (width < 768px) {
+  .member-table.ui-table-cards {
+    min-width: 0;
+  }
+
+  .member-table.ui-table-cards > tbody > tr {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .member-table.ui-table-cards td[data-label]::before {
+    color: rgba(248, 250, 252, 0.72);
+  }
+}

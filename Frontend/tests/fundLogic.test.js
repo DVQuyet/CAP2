@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  amountInputValue,
   buildApprovePayload,
   buildCampaignPayload,
   buildCampaignUpdates,
@@ -77,6 +78,7 @@ test("giá trị khởi tạo của form đợt thu, chi quỹ và duyệt", () 
   assert.equal(initialCampaignForm(now).year, 2026);
   assert.equal(initialCampaignForm(now).contribution_unit_definition, "males_only");
   assert.equal(initialCampaignForm(now).qr_code_media_id, null);
+  assert.equal(initialCampaignForm(now).target_goal, "");
   const tx = initialGeneralTx(now);
   assert.equal(tx.date, "05/03/2026");
   assert.equal(tx.type, "expense");
@@ -88,7 +90,10 @@ test("giá trị khởi tạo của form đợt thu, chi quỹ và duyệt", () 
 
 // ───────── Tiền và nhãn ─────────
 test("formatMoneyInput/moneyToNumber: bỏ ký tự không phải số, phân tách nghìn, đọc ngược", () => {
-  assert.equal(formatMoneyInput("1200000"), "1,200,000");
+  assert.equal(formatMoneyInput("1200000"), "1.200.000");
+  assert.equal(formatMoneyInput(formatMoneyInput("1200000") + "0"), "12.000.000");
+  assert.equal(moneyToNumber("1.200.000"), 1200000);
+  assert.equal(moneyToNumber("300000.00"), 300000);
   assert.equal(formatMoneyInput("abc"), "");
   assert.equal(formatMoneyInput(null), "");
   assert.equal(formatMoneyInput("12.5k"), "125");
@@ -97,6 +102,14 @@ test("formatMoneyInput/moneyToNumber: bỏ ký tự không phải số, phân t�
   assert.equal(moneyToNumber(undefined), 0);
   assert.equal(moneyToNumber("x"), 0);
   assert.equal(moneyToNumber(500), 500);
+});
+
+test("amountInputValue: số tiền DECIMAL của máy chủ thành số nguyên để gửi lại được, trống khi chưa đặt mức đóng", () => {
+  assert.equal(amountInputValue("300000.00"), "300000");
+  assert.equal(amountInputValue(250000), "250000");
+  assert.equal(amountInputValue("0.00"), "");
+  assert.equal(amountInputValue(null), "");
+  assert.equal(formatMoneyInput(amountInputValue("300000.00")), "300.000");
 });
 
 test("formatCurrency: VND kiểu vi-VN, rỗng thành 0", () => {
@@ -151,6 +164,7 @@ test("filterCampaigns: lọc theo năm và tháng của hạn chót; năm rỗng
 test("campaignYears: năm duy nhất cộng năm hiện tại, giảm dần", () => {
   assert.deepEqual(campaignYears([{ year: 2024 }, { year: 2026 }, { year: 2024 }], 2025), [2026, 2025, 2024]);
   assert.deepEqual(campaignYears([], 2026), [2026]);
+  assert.deepEqual(campaignYears([{ year: 2026 }, { year: "2025" }, { year: null }], 2026), [2026, 2025]);
 });
 
 // ───────── Payload ─────────

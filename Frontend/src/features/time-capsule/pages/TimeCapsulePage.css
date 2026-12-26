@@ -259,7 +259,7 @@
 }
 .memory-visibility-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, auto);
   gap: 0.6rem;
 }
 .memory-visibility-options button {
@@ -359,6 +359,7 @@
   align-content: center;
   text-align: center;
   gap: 0.35rem;
+  padding: 0.85rem;
   cursor: pointer;
   color: #6b2b1d;
 }
@@ -404,6 +405,7 @@
 }
 .memory-actions {
   display: flex;
+  white-space: nowrap;
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
@@ -412,7 +414,7 @@
   padding: 1rem;
   display: grid;
   gap: 0.8rem;
-  align-content: start;
+  align-self: start;
 }
 .memory-stats-panel div {
   border-radius: var(--radius-3xl);
@@ -575,7 +577,7 @@
 /* Direct capture tools for Kỉ niệm dòng họ */
 .memory-capture-tools {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
   margin: 0.8rem 0 1rem;
 }
@@ -795,12 +797,6 @@
   cursor: pointer;
 }
 
-@media (max-width: 1180px) {
-  .memory-capture-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 620px) {
   .memory-capture-tools {
     grid-template-columns: 1fr;
@@ -865,6 +861,7 @@
   display: grid;
   gap: 0.75rem;
   justify-items: end;
+  flex-shrink: 0;
 }
 
 .memory-album-tabs {

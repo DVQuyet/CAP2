@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { apiRequest } from "../../../services/api";
 import { uploadImage } from "../../../api/memberService";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { notify } from "../../../shared/utils/toast";
 import { getMediaKind } from "../model/memoryAlbum.js";
-import { emptyForm, getMemoryFormError, getReaderKey, getUploadedMedia, toggleFormReader } from "../model/memoryForm.js";
+import { emptyForm, getMemoryFormError, getMemoryPayload, getReaderKey, getUploadedMedia, toggleFormReader } from "../model/memoryForm.js";
 import useMemoryCapture from "./useMemoryCapture.js";
 
 function useMemoryAttachment(t, setForm, setError, setMessage) {
@@ -115,10 +116,12 @@ export default function useMemoryForm(t, { setError, setMessage, loadMemories })
     try {
       const result = await apiRequest("/api/member/memories", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify(getMemoryPayload(form)),
       });
-      setMessage(result.message || t("timeCapsule.messages.submitted"));
-      resetForm();
+      const sentMessage = result.message || t("timeCapsule.messages.submitted");
+      resetForm(); // xóa cả thông báo cũ nên phải gọi trước
+      setMessage(sentMessage);
+      notify(sentMessage, "success"); // dòng báo ở đầu trang, nút gửi ở xa phía dưới
       loadMemories();
     } catch (err) {
       setError(friendlyErrorMessage(err, t));

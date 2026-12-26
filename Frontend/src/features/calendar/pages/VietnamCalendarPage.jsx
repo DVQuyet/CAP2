@@ -181,7 +181,7 @@ export default function VietnamCalendarPage() {
     { initialData: EMPTY_RANGE },
   );
   const {
-    showEventForm, editingEvent, eventForm, setEventForm, resetEventForm, openCreateForm, openEditForm, closeEventForm, saveEvent, saving,
+    showEventForm, editingEvent, eventForm, setEventForm, closeFormOf, openCreateForm, openEditForm, closeEventForm, saveEvent, saving,
   } = useCalendarEventForm({ t, canCreateGlobal, selectedDate, setSelectedDate, setCalendarStatus, reload: loadCalendarEvents });
   const clanPeople = useClanPeople({ enabled: showEventForm, asManager: canCreateGlobal, clanId: loadedRange.clanId });
   // Tải lỗi thì không hiện lịch cũ của khoảng khác.
@@ -262,7 +262,7 @@ export default function VietnamCalendarPage() {
     try {
       await apiRequest(`/api/calendar/events/${event.id}`, { method: "DELETE" });
       setCalendarStatus(t("vnCalendar.messages.deleteSuccess"));
-      if (editingEvent?.id === event.id) resetEventForm();
+      closeFormOf(event.id);
       loadCalendarEvents();
     } catch (error) {
       setCalendarStatus(friendlyErrorMessage(error, t));

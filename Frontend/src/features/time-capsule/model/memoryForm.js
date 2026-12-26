@@ -40,6 +40,14 @@ export function getMemoryFormError(form, choosingReaders) {
   return null;
 }
 
+// Ô datetime-local cho giờ trên đồng hồ của người gửi, không kèm múi giờ; máy chủ hiểu giờ thiếu múi giờ là giờ Việt Nam.
+// Gửi kèm múi giờ (UTC) để người đang ở nước ngoài hẹn đúng giờ họ gõ, và danh sách hiện lại đúng giờ đó.
+export function getMemoryPayload(form) {
+  const scheduled = form.scheduled_publish_at ? new Date(form.scheduled_publish_at) : null;
+  const valid = scheduled && !Number.isNaN(scheduled.getTime());
+  return { ...form, scheduled_publish_at: valid ? scheduled.toISOString() : form.scheduled_publish_at };
+}
+
 export function getUploadedMedia(result) {
   // result.imageUrl đã là URL đầy đủ từ backend (https://cap2-backend.onrender.com/api/media/ID)
   const mediaId = result.mediaId || result.media_id || null;
