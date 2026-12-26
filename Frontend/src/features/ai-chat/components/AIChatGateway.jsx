@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getStoredUser } from "../../../shared/utils/auth";
 import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api/chatbotService";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
+import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import ChatWindow from "./ChatWindow";
 import "./AIChat.css";
 
@@ -32,7 +33,7 @@ const AIChatGateway = () => {
   const { data, loading: contextLoading, error, reload: retryContext, setData } = useAsyncData(loadContext, { enabled: open });
   const context = data?.context ?? null;
   const people = data?.people ?? [];
-  const contextError = error ? error.message || t("aiChat.contextError") : "";
+  const contextError = useMemo(() => (error ? friendlyErrorMessage(error, t) : ""), [error, t]);
 
   // Đóng cửa sổ (Esc / nút đóng): trả focus về nút mở.
   useEffect(() => {

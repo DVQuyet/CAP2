@@ -1,5 +1,5 @@
 /* Chat AI – tối ưu UX/A11y (15/12): ô nhập đa dòng + bàn phím điện thoại, cuộn tin mới,
- * trạng thái lỗi/mất mạng/đang trả lời, chip chạm >=44px và đường quan hệ dễ đọc trên màn hẹp.
+ * trạng thái lỗi/mất mạng/đang trả lời, vùng bấm >=44px và đường quan hệ cuộn ngang trên màn hẹp.
  * Chỉ dùng biến từ tokens.css và base.css; không thêm mã hex hay class nút/hộp thoại ngoài ui-. */
 
 /* Khung bọc danh sách tin để đặt nút "Xuống tin mới" cố định phía dưới mà không cuộn theo tin. */
@@ -229,45 +229,46 @@
   scroll-snap-align: start;
 }
 
-/* ---------- Đường quan hệ dễ đọc trên màn hẹp (<= 480px): dạng bước dọc không cụt mũi tên ---------- */
+/* ---------- Vùng bấm >= 44px dưới mỗi câu trả lời, trên mọi cỡ màn ---------- */
+.ai-msg-actions .ui-btn,
+.ai-feedback-comment .ui-btn,
+.ai-feedback-comment .ui-input,
+.ai-notice .ui-btn,
+.ai-message .ui-btn,
+.ai-empty-state .ui-btn {
+  min-height: 44px;
+}
+
+.ai-msg-actions .ui-btn {
+  min-width: 44px;
+}
+
+/* ---------- Đường quan hệ trên màn hẹp (<= 480px): một hàng, cuộn ngang ---------- */
 @media (max-width: 480px) {
   .ai-composer-hint {
     display: none;
   }
 
   .ai-relationship-card {
-    padding: 10px 12px;
+    padding: 10px 0 8px;
   }
 
-  .ai-path-visualizer {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
+  .ai-relationship-head {
+    margin-inline: 12px;
   }
 
-  .ai-path-node {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    width: 100%;
-    min-height: 0;
+  ol.ai-trail {
+    flex-wrap: nowrap;
+    padding: 4px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 12px;
+    scrollbar-width: thin;
   }
 
-  .ai-path-name {
-    display: block;
-    width: 100%;
-    padding: 6px 10px;
-  }
-
-  .ai-path-arrow {
-    margin-left: 10px;
-    font-size: 15px;
-    transform: rotate(90deg);
-  }
-
-  .ai-msg-actions .ui-btn {
-    min-height: 44px;
-    min-width: 44px;
+  ol.ai-trail .ai-trail__step {
+    flex: none;
+    max-width: 200px;
   }
 }
 
