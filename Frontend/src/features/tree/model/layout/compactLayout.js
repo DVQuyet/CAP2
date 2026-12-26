@@ -9,6 +9,8 @@ import { layoutTree } from "./autoLayout.js";
 // Cây được sắp bằng tay nhiều hơn mức này, hoặc có thẻ kéo đi quá xa, thì giữ nguyên bố cục của người dùng.
 export const MAX_MOVED_SHARE = 0.1;
 export const MAX_MOVED_DISTANCE = 6000;
+// Chỉ xếp lại khi bề ngang hẹp đi rõ rệt: cây nhỏ xếp lại không lợi gì (có khi còn rộng hơn) mà thẻ thì đổi chỗ.
+export const MAX_COMPACT_RATIO = 0.8;
 
 // people: vị trí đang dùng (đã trộn vị trí kéo tay); autoPeople: kết quả tự sắp xếp của cùng bản dữ liệu.
 export function canCompact(people, autoPeople) {
@@ -25,12 +27,19 @@ export function canCompact(people, autoPeople) {
   return moved <= asArray(people).length * MAX_MOVED_SHARE;
 }
 
-// Trả { shifts: Map<id, { x, y }>, references } cho những người đang hiện; null khi cả cây đang hiện (dùng thẳng vị trí cả cây).
+function spanX(people) {
+  const xs = people.map((person) => toInt(person.tree_x));
+  return xs.reduce((max, x) => Math.max(max, x), -Infinity) - xs.reduce((min, x) => Math.min(min, x), Infinity);
+}
+
+// Trả { shifts: Map<id, { x, y }>, references } cho những người đang hiện; null khi dùng thẳng vị trí cả cây (cả cây đang hiện,
+// hoặc xếp lại không hẹp đi đáng kể).
 export function compactVisible(visibleIds, autoPeople, families, childRows) {
   const all = asArray(autoPeople);
   if (!visibleIds.length || visibleIds.length >= all.length) return null;
   const visible = filterTreeData(all, families, childRows, new Set(visibleIds));
   const { people, references } = layoutTree(visible.people, visible.families, visible.childRows);
+  if (spanX(people) > spanX(visible.people) * MAX_COMPACT_RATIO) return null;
   const autoById = new Map(visible.people.map((person) => [Number(person.id), person]));
   const shifts = new Map(people.map((person) => {
     const auto = autoById.get(Number(person.id));

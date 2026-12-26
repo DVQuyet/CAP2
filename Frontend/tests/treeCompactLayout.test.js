@@ -63,6 +63,13 @@ test("cả cây đang hiện hoặc chưa có ai: dùng thẳng vị trí cả c
   assert.equal(compactVisible([], auto.people, clan.families, clan.childRows), null);
 });
 
+test("cây nhỏ xếp lại không hẹp đi đáng kể: giữ vị trí cả cây", () => {
+  const small = bigClan(14);
+  const placed = layoutTree(small.people, small.families, small.childRows);
+  const ids = small.people.map((person) => person.id).filter((id) => id > 2);
+  assert.equal(compactVisible(ids, placed.people, small.families, small.childRows), null);
+});
+
 test("thẻ đã kéo tay giữ đúng đoạn lệch người dùng đã kéo", () => {
   const ids = visibleOf(clan, 1);
   const manual = clan.people.map((person) => {
