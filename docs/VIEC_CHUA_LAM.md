@@ -1332,3 +1332,29 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Khóa sửa cây tạm thời:** danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
 - **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
 - **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**
+
+## Lượt 26/12/2026 tối – cây đợt 3
+
+Nhánh `d2612c-cay-3`, chưa push.
+
+**Đã xong**
+
+- **Chưa rõ còn sống hay đã mất** (`is_living` trống, không có ngày mất): không còn hiện như người đã mất. Mọi chỗ trên cây, ảnh xuất và bản in dùng chung `features/tree/model/livingStatus.js`; `tests/livingStatus.test.js` chặn file tự so `is_living`.
+- **Cây lớn chưa kéo tay:** phần đang hiện được xếp gọn (`model/layout/compactLayout.js`). 1.500 người, mở lần đầu từ người đầu họ, 1280x800: từ 1 thẻ trong khung lên 13; bề ngang từ 204.880 px còn 4.920 px. Vị trí lưu vẫn theo hệ cả cây. Không xếp gọn khi trên 10% số người đã kéo tay, khi có thẻ kéo xa trên 6.000 px, hoặc khi bề ngang không hẹp đi ít nhất 20%.
+- **Đường quan hệ dài:** tự thu phóng cho vừa (nhỏ nhất 0,22 trên máy tính, 0,46 trên điện thoại); chưa vừa thì có nút đi lần lượt từng người.
+- **Đặt lại bố cục khi hàng đợi 10 giây chưa gửi:** thay đổi cũ không còn ghi đè (`layoutWriter.replaceLayout`).
+- **Người vừa thêm** không còn đè lên thẻ khác. **Chạm thẻ đôi trên điện thoại** không còn bật nhầm form tạo người (lỗi có từ trước).
+- "Xuất nhánh này" có ở bảng cặp vợ chồng và hộp "Chọn thao tác" (việc còn mở ở mục "Xuất ảnh cây" phía trên). Bảng xưng hô nghỉ theo `retryAfterSec` khi gặp 429. `treeRelations.js` và `ManagerGenealogy.jsx` xuống dưới 400 dòng.
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| Sổ gia phả (`genealogy-book/bookModel.js`, Backend `bookPdf.model.js`) coi người có `is_living = 1` nhưng đã có ngày mất là còn sống; cây thì coi là đã mất | S |
+| `manager/model/accountForms.js` nạp người chưa rõ thành "còn sống", nên bấm lưu là ghi luôn; `events-tasks/model/taskMembers.js` cũng coi chưa rõ là còn sống | S |
+| AI trích xuất người từ văn bản: không rõ thì mặc định "đã mất" (`genealogyAiDraft.js`, `normalizeAiLivingStatus`) | S |
+| "Xóa bố cục nháp" chỉ xóa bản lưu ở trình duyệt; đường nối kéo trong 10 giây trước đó vẫn được gửi lên máy chủ. Cần chốt nút này có bỏ luôn phần chưa gửi không | S |
+| Cây lớn đã kéo tay trên 10% vẫn trải rộng khi thu gọn. Cần cách xếp gọn mà vẫn giữ thứ tự người dùng đã đặt | M |
+| Trang cây của quản lý trộn hai phông (phần đầu trang và phần cây). Cần chọn một quy ước | S |
+
+**Chưa kiểm:** điện thoại thật, Safari, Firefox (mới thử bằng Chromium giả lập 390x844); kéo thẻ và lưu cây 1.500 người với máy chủ thật (mới thử với phản hồi giả).
