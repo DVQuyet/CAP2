@@ -159,5 +159,7 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
    - minh chứng đóng quỹ: người nộp và quản lý; minh chứng chi: quản lý.
 4. Còn lại, kể cả chưa đăng nhập hoặc chỉ có khóa `?k=`: trả 404, trừ ảnh đang hiện trên trang chủ công khai.
 
+Tải theo đoạn (`Range`, 206/416) đi qua đúng các bước trên trước khi đọc nội dung hay cho biết dung lượng. `/api/media/limits` công khai, chỉ có số giới hạn.
+
 Bước 3 thay cho cột chủ sở hữu ở tệp cũ. Vì quyền suy từ dữ liệu nên `middleware/mediaReferenceGuard.js` chặn việc lưu id/URL của tệp
 mà người gửi không xem được (403 `MEDIA_FORBIDDEN`). Bảng mới có cột trỏ tới tệp phải thêm vào `SOURCES` trong `mediaReferences.js`.

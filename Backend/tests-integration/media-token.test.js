@@ -97,3 +97,29 @@ test('đổi mật khẩu thu hồi cả token media cũ', async () => {
     const fresh = await fetchMedia(`/api/voice/recordings/999999999/audio?token=${encodeURIComponent(freshMedia)}`);
     assert.notStrictEqual(fresh.status, 401);
 });
+
+test('media: tải theo đoạn đúng byte trên DB thật, tệp lớn đúng mức giới hạn vẫn lưu được', async () => {
+    const auth = { Authorization: `Bearer ${ctx.loginToken}` };
+    const part = await fetchMedia(`/api/media/${ctx.mediaId}`, { ...auth, Range: 'bytes=1-3' });
+    assert.strictEqual(part.status, 206);
+    assert.strictEqual(part.headers.get('content-range'), `bytes 1-3/${PNG.length}`);
+    assert.deepStrictEqual(Buffer.from(await part.arrayBuffer()), PNG.subarray(1, 4));
+    assert.strictEqual((await fetchMedia(`/api/media/${ctx.mediaId}`, { ...auth, Range: `bytes=${PNG.length}-` })).status, 416);
+    const outsider = await fetchMedia(`/api/media/${ctx.mediaId}`, { Authorization: `Bearer ${ctx.outsiderToken}`, Range: 'bytes=1-3' });
+    assert.strictEqual(outsider.status, 404);
+
+    const { limits } = await (await fetchMedia('/api/media/limits')).json();
+    const upload = async (size) => {
+        const bytes = crypto.randomBytes(size);
+        Buffer.from('000000186674797069736f6d0000000069736f6d6d703432', 'hex').copy(bytes);
+        const body = new FormData();
+        body.append('image', new Blob([bytes]), `${'ệ'.repeat(200)}.mp4`);
+        const response = await fetch(`${server.baseUrl}/api/upload`, { method: 'POST', headers: auth, body });
+        return { status: response.status, data: await response.json() };
+    };
+    assert.strictEqual((await upload(limits.video)).status, 200, 'mức giới hạn phải nằm dưới mức DB nhận');
+    const over = await upload(limits.video + 1);
+    assert.strictEqual(over.status, 413);
+    assert.strictEqual(over.data.code, 'FILE_TOO_LARGE');
+    assert.strictEqual(over.data.limit_bytes, limits.video);
+});
