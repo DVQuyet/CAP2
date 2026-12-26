@@ -99,6 +99,8 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
     }
   }
 
+  const expired = checkExpiry(invitation);
+  if (expired) return { refused: expired };
   await recordAcceptance(connection, invitation);
 }
 
@@ -119,7 +121,7 @@ async function getFreshAccount(connection, accountId, extra = {}) {
   return { ...rows[0], ...extra };
 }
 
-async function resolveSocialLogin(connection, profile) {
+async function resolveSocialLogin(connection, profile, { skipInvitation = false } = {}) {
   const { provider, providerId, email } = profile;
   const [providers] = await connection.query(
     `SELECT uap.user_id FROM user_auth_providers uap
@@ -133,7 +135,7 @@ async function resolveSocialLogin(connection, profile) {
   );
   const account = accounts[0];
   if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
-  const invitation = linked ? null : await findPendingInvitation(connection, email);
+  const invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
   if (!account) return socialRegistration(profile, invitation);
   // Chưa liên kết thì tài khoản được tìm theo email: chỉ nhận khi nhà cung cấp báo email đã xác minh.
   if (!linked && profile.emailVerified !== true) return unverifiedEmailResult();
@@ -150,7 +152,8 @@ async function resolveSocialLogin(connection, profile) {
   const extra = {};
   const accepting = await eligibleInvitation(connection, account, email, invitation);
   if (accepting) {
-    await acceptInvitationForAccount(connection, { account, invitation: accepting });
+    const failure = await acceptInvitationForAccount(connection, { account, invitation: accepting });
+    if (failure) return failure;
     extra.invite_clan_id = accepting.clan_id || null;
     extra.invite_generation = accepting.generation || null;
   }

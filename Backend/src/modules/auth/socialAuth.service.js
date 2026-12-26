@@ -3,7 +3,7 @@ const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
 const { invalidateAccountCache } = require("../../middleware/authMiddleware");
-const { beginCapacityTransaction, invitationStatus } = require("../invitations/invitationGate.service");
+const { runInvitationTransaction, invitationStatus } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
 const { isProviderEmailVerified, notifyPasswordVoided } = require("./socialLinkSafety");
@@ -132,26 +132,22 @@ async function handleSocialLogin({ provider, providerId, email, emailVerified, f
   await ensureSocialAuthSchema();
   await markExpiredInvitations();
 
-  const connection = await db.getConnection();
+  const profile = {
+    provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
+    emailVerified: emailVerified === true,
+  };
+  // Link hết hạn trong lúc ghi liên kết: hoàn tác trước khi đọc lại tài khoản và tìm link
+  // thay thế một lần. Nếu link thay thế cũng quá hạn, đăng nhập theo trạng thái tài khoản.
+  const login = options => runInvitationTransaction(
+    connection => resolveSocialLogin(connection, profile, options)
+  );
+  let result = await login();
+  if (result.refused?.status === 410) result = await login();
+  if (result.refused?.status === 410) result = await login({ skipInvitation: true });
 
-  try {
-    await beginCapacityTransaction(connection);
-
-    const result = await resolveSocialLogin(connection, {
-      provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
-      emailVerified: emailVerified === true,
-    });
-    await connection.commit();
-    // Đăng nhập có thể vừa nhận lời mời (đổi trạng thái, vai trò): bỏ trạng thái tài khoản đang nhớ đệm.
-    if (result.token) invalidateAccountCache(result.user.id);
-    if (result.passwordVoided) await notifyPasswordVoided(result.user.id, normalizedProvider);
-    return result;
-  } catch (error) {
-    try { await connection.rollback(); } catch (_) {}
-    throw error;
-  } finally {
-    connection.release();
-  }
+  if (result.token) invalidateAccountCache(result.user.id);
+  if (result.passwordVoided) await notifyPasswordVoided(result.user.id, normalizedProvider);
+  return result;
 }
 
 async function getAuthenticatedUser(accountId) {

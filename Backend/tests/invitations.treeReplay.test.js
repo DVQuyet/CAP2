@@ -108,13 +108,13 @@ test('chuyển họ khi đang chờ: link chỉ kích hoạt một lần khi h�
     assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'revoked']);
 });
 
-function expireLatestWhileWaiting(t, state) {
+function expireLatestWhileWaiting(t, state, waitFor = /^SELECT clan_id FROM people/) {
     const deadline = new Date('2030-01-01T12:00:00').getTime();
     t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
     state.sqlite.prepare("UPDATE invitations SET role = 'manager', generation = 8, expires_at = '2030-01-01 12:00:00' WHERE token_hash = ?")
         .run(hashInviteToken(other));
     state.before = sql => {
-        if (/^SELECT clan_id FROM people/.test(sql)) t.mock.timers.setTime(deadline);
+        if (waitFor.test(sql)) t.mock.timers.setTime(deadline);
     };
 }
 
@@ -186,4 +186,61 @@ test('mật khẩu: hết hạn lúc chờ hồ sơ không tự chuyển sang li
     assert.equal((await accept(state, first, events)).statusCode, 200);
     assert.deepEqual(events.map(e => e.room), ['clan_3']);
     assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'expired']);
+});
+
+test('Google: hết hạn khi ghi liên kết thì hoàn tác trước khi kiểm tra link còn lại của họ khác', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET clan_id = 7 WHERE token_hash = ?').run(hashInviteToken(first));
+    state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 12');
+    expireLatestWhileWaiting(t, state, /^INSERT INTO account_clans/);
+    const before = snapshot(state);
+    const result = await social();
+    assert.equal(result.accountPending, true);
+    assert.equal(result.token, undefined);
+    assert.equal(result.treeClanId, undefined);
+    assert.deepEqual(snapshot(state), before);
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.equal((await accept(state, other, [])).statusCode, 410);
+});
+
+test('Google: hết hạn khi ghi liên kết, chỉ dùng vai trò và đời của link còn hạn sau khi hoàn tác', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET generation = 4 WHERE token_hash = ?').run(hashInviteToken(first));
+    expireLatestWhileWaiting(t, state, /^INSERT INTO account_clans/);
+    const result = await social();
+    assert.equal(result.user.role_id, 3);
+    assert.equal(result.user.invite_generation, 4);
+    assert.equal(result.treeClanId, 3);
+    const saved = snapshot(state);
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'expired']);
+    assert.equal(saved.providers.length, 1);
+    assert.equal((await accept(state, other, [])).statusCode, 410);
+    assert.deepEqual(snapshot(state), saved);
+    assert.equal((await social()).treeClanId, undefined);
+    assert.deepEqual(snapshot(state).account, saved.account);
+});
+
+test('Google: hai link lần lượt quá hạn khi ghi liên kết, dừng ở trạng thái chờ của tài khoản cũ', async t => {
+    const state = fixture(t);
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    state.sqlite.prepare("UPDATE invitations SET expires_at = '2030-01-01 12:00:01' WHERE token_hash = ?")
+        .run(hashInviteToken(first));
+    state.sqlite.prepare("UPDATE invitations SET expires_at = '2030-01-01 12:00:00' WHERE token_hash = ?")
+        .run(hashInviteToken(other));
+    // Lời mời thứ ba vẫn còn hạn, nhưng không tiếp tục thử vô hạn trong cùng lượt đăng nhập.
+    state.sqlite.exec('UPDATE invitations SET id = id + 10');
+    state.insert('invitations', {
+        id: 1, email, token_hash: hashInviteToken('c'.repeat(40)), clan_id: 3,
+        status: 'pending', expires_at: '2099-01-01 00:00:00',
+    });
+    let writes = 0;
+    state.before = sql => {
+        if (/^INSERT INTO account_clans/.test(sql)) t.mock.timers.setTime(deadline + 1000 * writes++);
+    };
+    const before = snapshot(state);
+    assert.deepEqual(await social(), { accountPending: true });
+    assert.equal(writes, 2);
+    assert.deepEqual(snapshot(state), before);
+    assert.equal(state.sqlite.isTransaction, false);
 });
