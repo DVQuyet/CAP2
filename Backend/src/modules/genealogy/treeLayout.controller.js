@@ -2,7 +2,7 @@ const { assertTreeMutationPermission } = require('../manager/common.service');
 const { assertCanManagePersonId, resolveManagedClanId } = require('../manager/managerClan.service');
 const { ensurePeopleTreeLayoutColumns } = require('./familyRelation.service');
 const { ensureClanTreeStyleColumn, ensureTreeLayoutSettingsTable } = require('../../shared/utils/treeLayoutSettings');
-const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { announceTreeChange } = require('./treeChange');
 const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { TreeInputError } = require('./treeInput');
 const service = require('./treeLayout.service');
@@ -23,9 +23,9 @@ const updatePersonPosition = async (req, res) => {
         const clanId = permission.clanId || gate.person.clan_id || null;
         const { treeX, treeY } = await service.move(personId, req.body || {}, clanId);
 
-        emitTreeUpdated(req, clanId, { action: 'person_position_updated', person_id: personId });
+        const change = announceTreeChange(req, clanId, { action: 'person_position_updated', person_id: personId });
 
-        res.json({ success: true, person_id: personId, tree_x: treeX, tree_y: treeY });
+        res.json({ success: true, person_id: personId, tree_x: treeX, tree_y: treeY, ...change });
     } catch (error) {
         if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
         if (isDbInputError(error)) return sendDbInputError(res);
@@ -52,12 +52,12 @@ const saveTreeLayout = async (req, res) => {
         const clanId = permission.scope === 'limited' ? permission.clanId : await resolveManagedClanId(req, req.body || {});
         const result = await service.saveFull(clanId, req.user, req.body || {}, people);
         if (!result) return res.json({ success: true, updated: 0 });
-        emitTreeUpdated(req, clanId, {
+        const change = announceTreeChange(req, clanId, {
             action: 'tree_layout_updated',
             ...result,
             client_layout_id: req.body?.client_layout_id || req.body?.clientLayoutId || null,
         });
-        res.json({ success: true, updated: result.updated, layout_saved: result.layout_saved });
+        res.json({ success: true, updated: result.updated, layout_saved: result.layout_saved, ...change });
     } catch (error) {
         if (isDbInputError(error)) return sendDbInputError(res);
         console.error('saveTreeLayout error:', error);
@@ -95,14 +95,14 @@ const saveTreeLayoutBatch = async (req, res) => {
         }
 
         const updated = await service.saveBatch(clanId, req.user, layout);
-        emitTreeUpdated(req, clanId, {
+        const change = announceTreeChange(req, clanId, {
             action: 'tree_layout_updated',
             updated,
             client_layout_id: body.client_layout_id || body.clientLayoutId || null,
             layout,
         });
 
-        return res.json({ success: true, updated, layout });
+        return res.json({ success: true, updated, layout, ...change });
     } catch (error) {
         if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
         if (isDbInputError(error)) return sendDbInputError(res);
