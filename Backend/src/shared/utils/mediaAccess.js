@@ -5,9 +5,8 @@
 // 3. còn lại: xem được khi thấy một dòng dữ liệu trong họ mình đang dùng file (mediaReferences.js).
 // Người ngoài họ và người chưa đăng nhập chỉ xem được ảnh đang hiện trên trang chủ công khai.
 // Bước 3 an toàn vì middleware/mediaReferenceGuard không cho gắn file mình không xem được.
-const jwt = require('jsonwebtoken');
 const db = require('../../config/db');
-const { getJwtSecret } = require('../../config/jwt');
+const { verifyJwt } = require('../../config/jwt');
 const { authenticateMediaToken, getAccountAccess, isTokenRevoked } = require('../../middleware/authMiddleware');
 const { isAdmin, isManager } = require('../../config/permissions');
 const { resourceOf, isReferencedFor } = require('./mediaReferences');
@@ -20,7 +19,7 @@ async function viewer(req) {
     }
     let decoded;
     try {
-        decoded = jwt.verify(/^Bearer (\S+)$/i.exec(header)?.[1], getJwtSecret());
+        decoded = verifyJwt(/^Bearer (\S+)$/i.exec(header)?.[1]);
     } catch { return null; }
     const id = Number(decoded.id || decoded.account_id);
     if (decoded.scope || !Number.isSafeInteger(id) || id <= 0) return null;

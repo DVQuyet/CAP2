@@ -1,8 +1,7 @@
 // Chặn việc gắn file của người khác vào dữ liệu của mình. Quyền xem file suy được từ dữ liệu đang dùng file
 // (mediaReferences), nên nếu cho ghi id/URL tùy ý thì ai cũng tự mở được file của dòng họ khác.
 const fs = require('node:fs');
-const jwt = require('jsonwebtoken');
-const { getJwtSecret } = require('../config/jwt');
+const { verifyJwt } = require('../config/jwt');
 const { resourceOf } = require('../shared/utils/mediaReferences');
 const { resolveLocalUploadPath } = require('../shared/utils/uploadPaths');
 const { viewer, canRead, findMediaFile } = require('../shared/utils/mediaAccess');
@@ -40,7 +39,7 @@ function collect(body, found = new Map(), depth = 0) {
 // Đăng nhập hợp lệ nhưng tài khoản đang chờ duyệt/bị khóa: viewer trả null dù route có thể vẫn cho ghi (/api/me/profile).
 function hasSignedToken(req) {
     try {
-        return Boolean(jwt.verify(/^Bearer (\S+)$/i.exec(req.headers.authorization || '')?.[1], getJwtSecret()));
+        return Boolean(verifyJwt(/^Bearer (\S+)$/i.exec(req.headers.authorization || '')?.[1]));
     } catch { return false; }
 }
 

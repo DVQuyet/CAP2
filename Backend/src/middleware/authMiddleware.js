@@ -1,6 +1,5 @@
-const jwt = require('jsonwebtoken');
 const db = require('../config/db');
-const { getJwtSecret } = require('../config/jwt');
+const { verifyJwt } = require('../config/jwt');
 const { getRoleName } = require('../config/roles');
 const { createCache } = require('../platform/cache');
 
@@ -96,7 +95,7 @@ async function verifyAccountToken(req, res, next, allowPending) {
 
     let decoded;
     try {
-        decoded = jwt.verify(token, getJwtSecret());
+        decoded = verifyJwt(token);
     } catch (err) {
         return res.status(403).json({
             success: false,
@@ -167,7 +166,7 @@ async function verifyAccountToken(req, res, next, allowPending) {
 exports.authenticateMediaToken = async (req, token) => {
     let decoded;
     try {
-        decoded = jwt.verify(token, getJwtSecret());
+        decoded = verifyJwt(token);
     } catch (_) {
         return false;
     }
