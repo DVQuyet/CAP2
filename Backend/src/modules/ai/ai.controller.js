@@ -221,8 +221,8 @@ function normalizeGenealogyMember(member, index) {
         temporary_id: temporaryId,
         full_name: normalizeText(member.full_name || member.name, 255),
         gender: normalizeGender(member.gender),
-        birth_year: Number.isFinite(Number(member.birth_year)) ? Number(member.birth_year) : null,
-        death_year: Number.isFinite(Number(member.death_year)) ? Number(member.death_year) : null,
+        birth_year: Number(member.birth_year) || null, // Number(null) = 0: thiếu năm thì để null, không phải năm 0
+        death_year: Number(member.death_year) || null,
         birth_date: validIsoDate(member.birth_date),
         death_date: validIsoDate(member.death_date),
         hometown: normalizeText(member.hometown, 255),
