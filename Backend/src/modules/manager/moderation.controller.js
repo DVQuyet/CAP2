@@ -1,5 +1,6 @@
 const { realtime } = require('./realtimeChannel');
 const moderation = require('./moderation.service');
+const { getPrivateMemoryUsage: loadPrivateMemoryUsage } = require('./memoryUsage.service');
 
 function send(res, { status, body }) {
     return status ? res.status(status).json(body) : res.json(body);
@@ -158,7 +159,17 @@ async function rejectMemory(req, res) {
     }
 }
 
+async function getPrivateMemoryUsage(req, res) {
+    try {
+        return send(res, await loadPrivateMemoryUsage(req.user, req.query));
+    } catch (error) {
+        console.error('getPrivateMemoryUsage error:', error);
+        return res.status(500).json({ success: false, message: 'Không thể tải mức dùng kỷ niệm riêng tư' });
+    }
+}
+
 module.exports = {
+    getPrivateMemoryUsage,
     getPendingUsers,
     approveUser,
     rejectUser,

@@ -69,7 +69,9 @@ Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành m
 - Góc nhìn đã chọn (`account_people`) chỉ dùng khi người đó còn trong họ hiện tại, trừ admin. Member không chọn được người bị ẩn hoặc đã lưu trữ, kể cả khi gửi thẳng id; người đang chọn mà sau đó bị ẩn hoặc lưu trữ thì quay về hồ sơ của mình (`me/me.service.js`).
 - Hồ sơ và trang tổng quan của member không trả vợ/chồng, con của gia đình bị ẩn.
 - Kỷ niệm đã duyệt: tác giả luôn xem được. Người trong danh sách đọc chỉ xem được khi phạm vi là `selected`; rời phạm vi này thì danh sách bị xóa. Kỷ niệm hẹn giờ mở theo giờ Việt Nam (`shared/utils/vietnamDateTime.js`), trước giờ đó chỉ tác giả thấy.
-- Hiện trạng chưa chốt: quản lý (trong họ mình) và admin xem được kỷ niệm **riêng tư** đã duyệt của thành viên. Chờ người quyết, xem `VIEC_CON_MO.md`.
+- Kỷ niệm **riêng tư** (quyết định của chủ dự án 26/12): chỉ tác giả đọc được nội dung và tải được tệp. Quản lý và admin không thấy trong danh sách, không thấy ở trang duyệt, không sửa, đổi chế độ hay xóa được (trả 404), không tải được tệp đính kèm. Trợ lý và AI viết tiểu sử chỉ đọc kỷ niệm `clan` đã duyệt.
+- Riêng tư không qua duyệt: tạo là lưu ngay. Thành viên đổi kỷ niệm riêng tư sang `clan`/`selected` thì kỷ niệm vào hàng chờ duyệt; đổi về riêng tư thì rời hàng chờ.
+- Hạn mức riêng tư theo tài khoản: 10 tệp đính kèm và 20 MB (`PRIVATE_MEMORY_MAX_FILES`, `PRIVATE_MEMORY_MAX_MB`); vượt thì 409 `PRIVATE_MEMORY_QUOTA`. Quản lý chỉ xem được số tệp và dung lượng từng thành viên đã dùng (`GET /api/manager/memories/private-usage`), admin phải gửi `clan_id` (`member/privateMemoryQuota.service.js`, `manager/memoryUsage.service.js`).
 
 ### Trợ lý gia phả
 
@@ -88,7 +90,7 @@ Việc được giao: quản lý xem, sửa, xóa và xác nhận hoàn thành m
 | Bài viết chờ duyệt hoặc bị từ chối, kèm ảnh | ✓ | — | ✓ | `shared/utils/mediaReferences.js` |
 | Kỷ niệm chung, đã duyệt | ✓ | ✓ | ✓ | `member/memberMemory.controller.js` |
 | Kỷ niệm chọn người đọc | ✓ | Chỉ người được chọn | ✓ | như trên |
-| Kỷ niệm riêng tư | ✓ | — | ✓ (chưa chốt) | như trên |
+| Kỷ niệm riêng tư | ✓ | — | — (admin cũng không; chỉ thấy số tệp và MB đã dùng) | như trên, `shared/utils/mediaReferences.js` |
 | Kỷ niệm hẹn giờ, chưa tới giờ | ✓ | — | Chỉ lúc duyệt | như trên |
 | Ảnh đại diện, giới thiệu đang chờ duyệt | ✓ | — | ✓ | `member/memberDashboard.controller.js`, `member/memberTree.service.js` |
 | Khoản đóng quỹ đã duyệt (tên, số tiền) | ✓ | ✓ | ✓ | `fund/fundTransactions.repository.js` |
@@ -224,11 +226,12 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
 
 Áp dụng cho `/api/media/:id` và `/uploads/*` (mã: `Backend/src/shared/utils/mediaAccess.js`, `mediaReferences.js`). Xét lần lượt:
 
+0. Tệp đang nằm trong kỷ niệm **riêng tư** của người khác (và do chính người đó tải lên, hoặc không rõ người tải): chỉ chủ kỷ niệm xem được. Admin và quản lý bị xét như thành viên thường, tức chỉ còn bước 3 (`isLockedByPrivateMemory`).
 1. Admin và người tải tệp lên: xem được.
 2. Người đang ở dòng họ ghi trên tệp (dòng họ hiện tại của hồ sơ, không tính liên kết họ cũ còn sót): xem được ảnh đại diện, kể cả của người bị ẩn nếu biết đường dẫn. Ảnh bài viết và tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
 3. Người thấy được một dòng dữ liệu trong họ mình đang dùng tệp (theo id hoặc theo URL đã lưu):
    - hồ sơ trên cây, bài viết đã duyệt, mã QR đợt quỹ: cả họ; bài chờ duyệt hoặc bị từ chối: tác giả và quản lý;
-   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ); danh sách người được chọn chỉ có tác dụng khi kỷ niệm đang ở chế độ chọn người đọc, riêng tư thì chỉ tác giả và quản lý;
+   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ); danh sách người được chọn chỉ có tác dụng khi kỷ niệm đang ở chế độ chọn người đọc, riêng tư thì chỉ tác giả;
    - minh chứng đóng quỹ: người nộp và quản lý; minh chứng chi: quản lý.
 4. Còn lại, kể cả chưa đăng nhập hoặc chỉ có khóa `?k=`: trả 404, trừ ảnh đang hiện trên trang chủ công khai.
 

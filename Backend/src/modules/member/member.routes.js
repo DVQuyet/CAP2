@@ -41,6 +41,7 @@ router.post("/posts/:id/like", verifyToken, checkRole(["admin", "manager", "memb
 router.get("/submissions", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMySubmissions);
 router.get("/memories", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getFamilyMemories);
 router.get("/memories/reader-options", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getMemoryReaderOptions);
+router.get("/memories/private-quota", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getPrivateMemoryQuota);
 router.post("/memories", verifyToken, checkRole(["admin", "manager", "member"]), contentCreateRateLimit, schemas.createFamilyMemory, memberController.createFamilyMemory);
 router.patch("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.updateFamilyMemory, memberController.updateFamilyMemory);
 router.delete("/memories/:id", verifyToken, checkRole(["admin", "manager", "member"]), schemas.memberItemId, memberController.deleteFamilyMemory);

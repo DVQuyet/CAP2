@@ -778,3 +778,42 @@
     grid-template-columns: 1fr;
   }
 }
+/* Mức dùng kỷ niệm riêng tư của thành viên: chỉ số tệp và dung lượng. */
+.pending-pro-usage {
+  margin-top: var(--space-4);
+}
+
+.pending-pro-usage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pending-pro-usage-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--pending-muted);
+  font-size: var(--fs-sm);
+}
+
+.pending-pro-usage-list li.is-full {
+  border-color: var(--color-brick-2);
+}
+
+.pending-pro-usage-list strong,
+.pending-pro-usage-list li.is-full span {
+  color: var(--color-brick-2);
+}
+
+.pending-pro-usage-none {
+  margin: 0;
+  color: var(--pending-muted);
+  font-size: var(--fs-sm);
+}

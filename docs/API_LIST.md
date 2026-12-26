@@ -291,7 +291,8 @@ Prefix: `/api/manager`
 | GET | `/api/manager/pending-profiles` | admin, manager | Hồ sơ chờ duyệt, kèm `review_version` |
 | POST | `/api/manager/approve-profile/:id` | admin, manager | Duyệt cập nhật hồ sơ. `review_version`, 409 như duyệt bài viết |
 | POST | `/api/manager/reject-profile/:id` | admin, manager | Từ chối cập nhật hồ sơ |
-| GET | `/api/manager/pending-memories` | admin, manager | Kỷ niệm chờ duyệt, kèm `review_version`; giờ hẹn dạng ISO `+07:00` |
+| GET | `/api/manager/pending-memories` | admin, manager | Kỷ niệm chờ duyệt, kèm `review_version`; giờ hẹn dạng ISO `+07:00`. Không có kỷ niệm riêng tư (riêng tư không qua duyệt; duyệt/từ chối theo id trả 404) |
+| GET | `/api/manager/memories/private-usage` | admin, manager | Mức dùng kỷ niệm riêng tư của từng thành viên trong họ: `{limits:{max_files,max_bytes}, members:[{account_id, person_id, display_name, files, bytes}]}`. Chỉ số đếm, không nội dung, không tên tệp. Admin gửi `?clan_id=`, thiếu thì 400 |
 | POST | `/api/manager/approve-memory/:id` | admin, manager | Duyệt kỷ niệm. `review_version`, 409 như duyệt bài viết |
 | POST | `/api/manager/reject-memory/:id` | admin, manager | Từ chối kỷ niệm |
 | GET | `/api/manager/media` | admin, manager | Quản lý thư viện/media |
@@ -381,9 +382,10 @@ Prefix: `/api/member`
 | GET | `/api/member/submissions` | admin, manager, member | Danh sách đóng góp của tôi |
 | GET | `/api/member/memories` | admin, manager, member | Danh sách kỷ niệm gia đình |
 | GET | `/api/member/memories/reader-options` | admin, manager, member | Danh sách người có thể đọc kỷ niệm |
-| POST | `/api/member/memories` | admin, manager, member | Tạo kỷ niệm gia đình |
-| PATCH | `/api/member/memories/:id` | admin, manager, member | Sửa kỷ niệm: tác giả còn ở họ đó, hoặc quản lý họ đó |
-| DELETE | `/api/member/memories/:id` | admin, manager, member | Xóa kỷ niệm, quyền như sửa |
+| GET | `/api/member/memories/private-quota` | admin, manager, member | Mức dùng kỷ niệm riêng tư của chính mình: `{quota:{used_files, used_bytes, max_files, max_bytes}}` |
+| POST | `/api/member/memories` | admin, manager, member | Tạo kỷ niệm gia đình. `visibility: private` lưu ngay không qua duyệt; có tệp mà vượt hạn mức (10 tệp, 20 MB mỗi tài khoản) thì 409 `{code: "PRIVATE_MEMORY_QUOTA", quota}` |
+| PATCH | `/api/member/memories/:id` | admin, manager, member | Sửa kỷ niệm: tác giả còn ở họ đó, hoặc quản lý họ đó. Kỷ niệm riêng tư của người khác trả 404 với mọi vai trò. Đổi sang riêng tư cũng tính hạn mức (409 như trên); thành viên mở riêng tư ra thì về `pending` |
+| DELETE | `/api/member/memories/:id` | admin, manager, member | Xóa kỷ niệm, quyền như sửa (riêng tư của người khác: 404) |
 | GET | `/api/member/fund/campaigns` | admin, manager, member | Danh sách chiến dịch quỹ |
 | GET | `/api/member/fund/transactions` | admin, manager, member | Lịch sử giao dịch quỹ; member chỉ nhận `evidence_media_id` của khoản mình nộp |
 | GET | `/api/member/fund/campaigns/:id` | admin, manager, member | Chi tiết chiến dịch quỹ |

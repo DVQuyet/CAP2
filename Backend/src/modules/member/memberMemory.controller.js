@@ -7,6 +7,7 @@ const { getAccountContext, canModifyClanContent } = require("./memberAccount.hel
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
 const { createMemory, updateMemory } = require("./memberMemory.repository");
 const { listMemoryReaders } = require("./memberMemory.service");
+const { getQuotaUsage, quotaExceededBy, quotaResponse } = require("./privateMemoryQuota.service");
 const {
   ensureFamilyMemoriesSchema,
   inferMemoryMediaType,
@@ -24,8 +25,9 @@ exports.getFamilyMemories = async (req, res) => {
     const roleId = Number(req.user?.role_id || context.role_id);
     const isManagerOrAdmin = can({ role_id: roleId }, 'content.autoApprove');
     const includeOwnPending = req.query?.includeOwnPending === '1';
+    // Riêng tư chỉ chủ đọc được, kể cả với quản lý và admin (kỷ niệm của chính mình vào qua nhánh author_account_id bên dưới).
     const approvedVisibility = isManagerOrAdmin
-      ? '1 = 1'
+      ? "COALESCE(fm.visibility, 'clan') <> 'private'"
       : `(
           COALESCE(fm.visibility, 'clan') = 'clan'
           OR fm.author_account_id = ?
@@ -52,10 +54,9 @@ exports.getFamilyMemories = async (req, res) => {
     `;
     values.push(req.user.id, ...visibilityValues);
 
-    if (includeOwnPending || isManagerOrAdmin) {
-      where += " OR fm.author_account_id = ?";
-      values.push(req.user.id);
-    }
+    // Kỷ niệm riêng tư của chính mình luôn hiện, kể cả dòng còn 'pending' từ thời riêng tư phải qua duyệt.
+    where += includeOwnPending || isManagerOrAdmin ? " OR fm.author_account_id = ?" : " OR (fm.author_account_id = ? AND fm.visibility = 'private')";
+    values.push(req.user.id);
 
     where += ")";
 
@@ -134,8 +135,15 @@ exports.createFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất một người được đọc kỉ niệm' });
     }
 
+    const isPrivate = visibility === 'private';
+    if (isPrivate) {
+      const exceeded = await quotaExceededBy(req.user.id, { mediaId, mediaUrl });
+      if (exceeded) return quotaResponse(res, exceeded);
+    }
+
+    // Riêng tư không ai khác đọc nên không qua duyệt; mở ra cho người khác sau này thì updateFamilyMemory đưa về hàng chờ.
     const roleId = Number(req.user?.role_id || context.role_id);
-    const status = can({ role_id: roleId }, 'content.autoApprove') ? 'approved' : 'pending';
+    const status = isPrivate || can({ role_id: roleId }, 'content.autoApprove') ? 'approved' : 'pending';
     const memoryId = await createMemory({
       clan_id: context.clan_id, author_account_id: req.user.id, author_person_id: context.person_id || null,
       title: title || 'Kỉ niệm dòng họ', content: content || null,
@@ -158,7 +166,8 @@ exports.createFamilyMemory = async (req, res) => {
       success: true,
       memory_id: memoryId,
       status,
-      message: status === 'approved' ? 'Đã đăng kỉ niệm dòng họ.' : 'Đã gửi kỉ niệm, vui lòng chờ trưởng họ duyệt.',
+      message: isPrivate ? 'Đã lưu kỉ niệm riêng tư.'
+        : status === 'approved' ? 'Đã đăng kỉ niệm dòng họ.' : 'Đã gửi kỉ niệm, vui lòng chờ trưởng họ duyệt.',
     });
   } catch (error) {
     console.error('createFamilyMemory error:', error);
@@ -166,7 +175,21 @@ exports.createFamilyMemory = async (req, res) => {
   }
 };
 
+exports.getPrivateMemoryQuota = async (req, res) => {
+  try {
+    await ensureFamilyMemoriesSchema();
+    return res.json({ success: true, quota: await getQuotaUsage(req.user.id) });
+  } catch (error) {
+    console.error('getPrivateMemoryQuota error:', error);
+    return res.status(500).json({ success: false, message: 'Không thể tải mức dùng kỷ niệm riêng tư' });
+  }
+};
+
 // ─── XÓA / SỬA KỶ NIỆM ──────────────────────────────────────────────────────
+
+// Kỷ niệm riêng tư của người khác coi như không tồn tại, kể cả với quản lý và admin: sửa được thì đổi được sang "cả họ" rồi đọc.
+const hiddenFrom = (user, memory) =>
+  memory.visibility === 'private' && Number(memory.author_account_id) !== Number(user.id);
 
 exports.deleteFamilyMemory = async (req, res) => {
   try {
@@ -176,9 +199,9 @@ exports.deleteFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID kỷ niệm không hợp lệ.' });
     }
 
-    const [rows] = await db.query('SELECT id, author_account_id, clan_id FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
+    const [rows] = await db.query('SELECT id, author_account_id, clan_id, visibility FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
     const memory = rows[0];
-    if (!memory) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
+    if (!memory || hiddenFrom(req.user, memory)) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
 
     if (!await canModifyClanContent(req.user, memory.author_account_id, memory.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa kỷ niệm này.' });
@@ -193,11 +216,13 @@ exports.deleteFamilyMemory = async (req, res) => {
 };
 
 // Người không được tự duyệt sửa nội dung thì kỷ niệm về lại hàng chờ, nếu không sẽ lách được bước duyệt.
-const needsReview = (user, memory, { title, content }) =>
-  !can(user, 'content.autoApprove') && (
-    (title !== undefined && title !== String(memory.title || '').trim())
-    || (content !== undefined && content !== String(memory.content || '').trim())
-  );
+// Riêng tư thì không duyệt; đang riêng tư mà mở ra cho người khác thì phải duyệt vì nội dung chưa ai xem.
+const needsReview = (user, memory, { title, content, visibility }) => {
+  if ((visibility ?? memory.visibility) === 'private' || can(user, 'content.autoApprove')) return false;
+  return (visibility !== undefined && memory.visibility === 'private')
+    || (title !== undefined && title !== String(memory.title || '').trim())
+    || (content !== undefined && content !== String(memory.content || '').trim());
+};
 
 const notifyMemoryEdited = async (req, memory) => {
   const context = await getAccountContext(req.user.id);
@@ -218,9 +243,9 @@ exports.updateFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID kỷ niệm không hợp lệ.' });
     }
 
-    const [rows] = await db.query('SELECT id, author_account_id, clan_id, title, content, status FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
+    const [rows] = await db.query('SELECT id, author_account_id, clan_id, title, content, status, visibility, media_id, media_url FROM family_memories WHERE id = ? LIMIT 1', [memoryId]);
     const memory = rows[0];
-    if (!memory) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
+    if (!memory || hiddenFrom(req.user, memory)) return res.status(404).json({ success: false, message: 'Không tìm thấy kỷ niệm.' });
 
     if (!await canModifyClanContent(req.user, memory.author_account_id, memory.clan_id)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa kỷ niệm này.' });
@@ -240,16 +265,25 @@ exports.updateFamilyMemory = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Không có dữ liệu cập nhật.' });
     }
 
-    const backToPending = needsReview(req.user, memory, { title, content });
+    const becomesPrivate = visibility === 'private' && memory.visibility !== 'private';
+    if (becomesPrivate) {
+      const exceeded = await quotaExceededBy(memory.author_account_id, { mediaId: memory.media_id, mediaUrl: memory.media_url });
+      if (exceeded) return quotaResponse(res, exceeded);
+    }
+
+    const backToPending = needsReview(req.user, memory, { title, content, visibility });
+    const leavesQueue = becomesPrivate && memory.status !== 'approved';
     if (backToPending) {
       sets.push("status = 'pending'", 'rejection_reason = NULL', 'approved_by_account_id = NULL', 'approved_at = NULL');
+    } else if (leavesQueue) {
+      sets.push("status = 'approved'", 'rejection_reason = NULL', 'approved_at = CURRENT_TIMESTAMP');
     }
 
     await updateMemory(memoryId, sets, values, { clearReaders: visibility !== undefined && visibility !== 'selected' });
     if (backToPending && memory.status !== 'pending') await notifyMemoryEdited(req, memory);
     return res.json({
       success: true,
-      status: backToPending ? 'pending' : memory.status,
+      status: backToPending ? 'pending' : leavesQueue ? 'approved' : memory.status,
       message: backToPending ? 'Đã lưu thay đổi, vui lòng chờ trưởng họ duyệt lại.' : 'Đã cập nhật kỷ niệm.',
     });
   } catch (error) {

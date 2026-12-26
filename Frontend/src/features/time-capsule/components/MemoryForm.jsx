@@ -3,7 +3,7 @@ import ErrorState from "../../../shared/components/ErrorState";
 import { getReaderKey } from "../model/memoryForm.js";
 import MemoryCapture from "./MemoryCapture.jsx";
 
-function MemoryAccess({ t, form, visibilityOptions, updateField, choosingReaders, readers, toggleReader }) {
+function MemoryAccess({ t, form, visibilityOptions, updateField, choosingReaders, readers, toggleReader, privateQuota }) {
   return (
     <section className="memory-access-panel">
       <div className="memory-access-head">
@@ -27,6 +27,13 @@ function MemoryAccess({ t, form, visibilityOptions, updateField, choosingReaders
           </button>
         ))}
       </div>
+
+      {form.visibility === "private" && (
+        <div className="memory-reader-empty" role="note">
+          {t("timeCapsule.privateQuota.note")}
+          {privateQuota ? ` ${t("timeCapsule.privateQuota.usage", privateQuota)}` : ""}
+        </div>
+      )}
 
       {choosingReaders && readers.loading && <LoadingState count={2} />}
       {choosingReaders && readers.error && <ErrorState error={readers.error} onRetry={readers.reload} />}
@@ -65,7 +72,7 @@ function MemoryAccess({ t, form, visibilityOptions, updateField, choosingReaders
 }
 
 export default function MemoryForm({
-  t, isManager, readers, form, choosingReaders, submitting, visibilityOptions, updateField, toggleReader,
+  t, isManager, readers, form, choosingReaders, submitting, privateQuota, visibilityOptions, updateField, toggleReader,
   resetForm, handleSubmit, filePreview, uploading, handleFileChange, removeAttachedMedia, capture,
 }) {
   return (
@@ -90,7 +97,7 @@ export default function MemoryForm({
 
       <MemoryAccess
         t={t} form={form} visibilityOptions={visibilityOptions} updateField={updateField}
-        choosingReaders={choosingReaders} readers={readers} toggleReader={toggleReader}
+        choosingReaders={choosingReaders} readers={readers} toggleReader={toggleReader} privateQuota={privateQuota}
       />
 
       <MemoryCapture

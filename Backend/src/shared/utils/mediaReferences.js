@@ -75,4 +75,26 @@ async function isReferencedFor(resource, who) {
     return false;
 }
 
-module.exports = { SOURCES, resourceOf, isReferencedFor };
+// Tệp đang nằm trong kỷ niệm riêng tư của người khác: không ai ngoài chủ kỷ niệm được mở, kể cả quản lý và admin.
+// Không lọc theo họ (admin không thuộc họ nào). ownerAccountId: người tải tệp lên, bỏ trống với tệp trong /uploads.
+// Chỉ khóa khi tệp là của chính chủ kỷ niệm (hoặc không rõ chủ), để không ai khóa tệp của người khác bằng cách gắn vào kỷ niệm riêng.
+async function isLockedByPrivateMemory(resource, accountId, ownerAccountId = null) {
+    const name = resource.upload?.split('/').pop();
+    const needles = resource.mediaId ? [`/api/media/${resource.mediaId}`] : [...new Set([name, encodeURIComponent(name)])];
+    const matches = needles.map(() => 'INSTR(r.media_url, ?) > 0');
+    const params = [accountId, ...needles];
+    if (resource.mediaId) { matches.push('r.media_id = ?'); params.push(resource.mediaId); }
+    try {
+        const [rows] = await db.query(
+            `SELECT r.media_id, r.media_url, r.author_account_id FROM family_memories r
+             WHERE r.visibility = 'private' AND COALESCE(r.author_account_id, 0) <> ? AND (${matches.join(' OR ')})`, params
+        );
+        return rows.some((row) => (ownerAccountId == null || Number(ownerAccountId) === Number(row.author_account_id))
+            && ((resource.mediaId && Number(row.media_id) === resource.mediaId) || same(resourceOf(row.media_url), resource)));
+    } catch (error) {
+        if (error.code !== 'ER_NO_SUCH_TABLE' && error.code !== 'ER_BAD_FIELD_ERROR') throw error;
+        return false;
+    }
+}
+
+module.exports = { SOURCES, resourceOf, isReferencedFor, isLockedByPrivateMemory };

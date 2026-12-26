@@ -1,4 +1,5 @@
 // Quy tắc xem file dùng chung cho /api/media/:id và /uploads/*:
+// 0. file của kỷ niệm riêng tư: chỉ chủ kỷ niệm xem được; quản lý và admin bị xét như thành viên thường (quyết định 26/12);
 // 1. admin và người tải file lên: được xem;
 // 2. người cùng dòng họ với file: ảnh đại diện xem được ngay; ảnh bài viết và loại "other" (kỷ niệm, minh chứng quỹ, QR)
 //    chỉ quản lý xem được ngay, thành viên phải thấy được dòng dữ liệu đang dùng file (bài chờ duyệt thì chưa thấy);
@@ -11,7 +12,7 @@ const { getJwtSecret } = require('../../config/jwt');
 const { authenticateMediaToken, getAccountAccess, isTokenRevoked } = require('../../middleware/authMiddleware');
 const { isAdmin, isManager } = require('../../config/permissions');
 const { getAccountContext } = require('../../modules/member/memberAccount.helpers');
-const { resourceOf, isReferencedFor } = require('./mediaReferences');
+const { resourceOf, isReferencedFor, isLockedByPrivateMemory } = require('./mediaReferences');
 
 async function viewer(req) {
     const header = req.headers.authorization;
@@ -43,10 +44,12 @@ const NEEDS_REFERENCE = new Set(['other', 'post_image']);
 // file: dòng media_files (owner_account_id, clan_id, usage_type), bỏ trống với file trong /uploads.
 async function canRead(user, resource, file = null) {
     if (!user || !resource) return false;
-    if (isAdmin(user)) return true;
     if (file && Number(file.owner_account_id) === user.id) return true;
-    const who = await membership(user);
-    if (who.clanIds.includes(Number(file?.clan_id)) && (who.manager || !NEEDS_REFERENCE.has(file.usage_type))) return true;
+    // Bị khóa thì chỉ còn đường "thấy một dòng dữ liệu khác đang dùng file" theo luật của thành viên thường.
+    const locked = await isLockedByPrivateMemory(resource, user.id, file?.owner_account_id);
+    if (isAdmin(user) && !locked) return true;
+    const who = { ...await membership(user), ...(locked && { manager: false }) };
+    if (!locked && who.clanIds.includes(Number(file?.clan_id)) && (who.manager || !NEEDS_REFERENCE.has(file.usage_type))) return true;
     return isReferencedFor(resource, who);
 }
 

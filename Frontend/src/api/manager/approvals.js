@@ -60,6 +60,10 @@ export const rejectProfileUpdateAPI = (id, reason, reviewVersion) =>
 export const getPendingMemories = () =>
   request("/pending-memories", {}, i18n.t("apiErrors.manager.loadPendingMemories"));
 
+// Chỉ số tệp và dung lượng kỷ niệm riêng tư của từng thành viên; không có nội dung.
+export const getPrivateMemoryUsage = () =>
+  request("/memories/private-usage", {}, i18n.t("apiErrors.manager.loadPrivateMemoryUsage"));
+
 export const approveMemoryAPI = (id, reviewVersion) =>
   request(
     `/approve-memory/${id}`,

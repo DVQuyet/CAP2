@@ -90,6 +90,7 @@ Không biến mới nào bắt buộc. Tài liệu chỉ ghi tên và ý nghĩa;
 | `DISABLE_RUNTIME_DDL` | false | `true`: Backend không tự tạo/sửa bảng khi đang chạy. Nên bật sau khi migration chạy xong. (`config/db.js`) |
 | `MAX_IMAGE_UPLOAD_BYTES`, `MAX_POST_MEDIA_UPLOAD_BYTES` | 5,9 MB | **Đổi nghĩa:** chỉ hạ được giới hạn, không nâng được. Đang đặt 50 MB thì nay thành 5,9 MB. Có thể xóa. (`config/uploadLimits.js`) |
 | `MEDIA_DB_MAX_BYTES` | 5,9 MB | Trần chung cho mỗi tệp. Chỉ đặt cao hơn khi DB thật sự nhận được dòng lớn hơn 6 MB |
+| `PRIVATE_MEMORY_MAX_FILES`, `PRIVATE_MEMORY_MAX_MB` | 10 tệp, 20 MB | Mới. Hạn mức tệp đính kèm của kỷ niệm **riêng tư**, tính theo từng tài khoản. Số nguyên từ 1; giá trị sai thì dùng mặc định. Vượt thì trả 409 `PRIVATE_MEMORY_QUOTA`. Không đặt cũng chạy. (`member/privateMemoryQuota.service.js`) |
 | `SEPAY_WEBHOOK_SECRET` | trống | Không mới, nhưng thiếu thì mọi thông báo chuyển tiền bị từ chối |
 | `RESEND_API_KEY`, `RESEND_FROM` hoặc nhóm `SMTP_*` | trống | Không mới. Gửi mã quên mật khẩu, lời mời, nhắc lịch. Có Resend thì dùng Resend. Theo ghi chú trong repo, Render chặn cổng SMTP nên cần Resend |
 | `JWT_SECRET` | không có | Không mới, bắt buộc. Thiếu thì Backend không khởi động |
@@ -236,6 +237,8 @@ Dùng đoạn này để báo cho dòng họ. Mỗi ý đã đối chiếu với
 - Bài viết, kỷ niệm, hồ sơ được duyệt hay bị từ chối đều có thông báo lưu lại, mở máy sau vẫn thấy.
 - Tài khoản chưa được duyệt sẽ được đưa tới trang chờ duyệt.
 - Kỷ niệm đổi sang riêng tư thì người từng được chọn không xem được nữa. Kỷ niệm hẹn giờ mở đúng giờ Việt Nam.
+- **Kỷ niệm "Chỉ mình tôi" nay đúng là chỉ mình bạn đọc được**: quản lý và quản trị viên không xem được nội dung, không tải được tệp. Vì vậy kỷ niệm riêng tư được lưu ngay, không chờ duyệt; đổi sang "Cả dòng họ" thì mới vào hàng chờ duyệt.
+- Kỷ niệm riêng tư có hạn mức: mỗi tài khoản tối đa 10 tệp đính kèm, tổng 20 MB. Khi chọn "Chỉ mình tôi", form hiện mức đã dùng; hết chỗ thì được báo rõ.
 - Đã chuyển sang họ khác thì không sửa, xóa được bài và kỷ niệm ở họ cũ.
 - Việc đã xác nhận xong thì không kéo ngược về "đang làm" được.
 
@@ -243,6 +246,7 @@ Dùng đoạn này để báo cho dòng họ. Mỗi ý đã đối chiếu với
 
 - **Nhập được tệp GEDCOM** (tệp gia phả từ phần mềm khác): xem trước, xử lý người trùng, rồi mới ghi.
 - Xác nhận hoàn thành được **mọi** việc trong họ, không chỉ việc mình giao.
+- **Không còn đọc được kỷ niệm riêng tư của thành viên** (trước đây đọc được). Trang Duyệt chờ, thẻ Kỷ niệm, có thêm bảng nhỏ cho biết mỗi thành viên đã dùng bao nhiêu tệp và MB cho kỷ niệm riêng tư; không có nội dung hay tên tệp.
 - Hết chỗ trong gói cước thì không duyệt, mời hay thêm được người nữa, kể cả khi hai người bấm cùng lúc.
 - Khoản đóng quỹ đã duyệt rồi thì bấm duyệt lại báo "Không tìm thấy khoản đóng góp đang chờ duyệt".
 - Duyệt tài khoản giữ nguyên vai trò đang có, không hạ quản lý xuống thành viên.

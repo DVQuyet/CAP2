@@ -79,6 +79,8 @@ const mapMemoryRow = ({ scheduled_publish_vn: scheduledPublishAt, ...row }) => (
   media_url: row.media_url || (row.media_id ? `/api/media/${row.media_id}` : null),
   author_name: row.author_name || row.author_email || 'Thành viên dòng họ',
   visibility: row.visibility || 'clan',
+  // Riêng tư không qua duyệt: dòng còn 'pending' từ trước ngày 26/12 hiện như đã lưu, không báo "chờ duyệt" mãi.
+  status: row.visibility === 'private' && row.status === 'pending' ? 'approved' : row.status,
   scheduled_publish_at: scheduledPublishAt || null,
   reader_count: Number(row.reader_count || 0),
 });

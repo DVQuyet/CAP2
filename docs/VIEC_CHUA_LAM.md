@@ -175,7 +175,17 @@ Giờ hẹn đã lưu trước đây là giờ Việt Nam do giao diện gửi, 
 
 | Việc | Hiện trạng |
 | --- | --- |
-| Quản lý và admin xem được kỷ niệm riêng tư đã duyệt của thành viên | Chưa đổi. Quản lý cũng đọc nội dung lúc duyệt. Nếu giữ thì nên ghi rõ trên giao diện khi chọn "riêng tư" |
+| Quản lý và admin xem được kỷ niệm riêng tư đã duyệt của thành viên | **Đã quyết 26/12 và đã sửa** (nhánh `d2612c-qd-kyniem`): chặn đọc với quản lý và admin, riêng tư không qua duyệt, hạn mức 10 tệp / 20 MB mỗi tài khoản, quản lý chỉ xem mức dùng. Không có migration. Còn mở: xem bảng dưới |
+
+**Còn mở sau quyết định kỷ niệm riêng tư (26/12)**
+
+| Việc | Cỡ |
+| --- | --- |
+| Tệp tải lên trước rồi mới tạo kỷ niệm: tạo bị từ chối vì hết hạn mức thì tệp nằm lại trong `media_files` (không gắn vào đâu, chỉ người tải và quản lý cùng họ mở được nếu biết id). Dọn bằng `scripts/media-orphans.js`, hoặc cho giao diện kiểm hạn mức trước khi tải | S |
+| Hai yêu cầu tạo cùng lúc có thể cùng lọt qua hạn mức (kiểm và ghi không nằm chung một khóa). Mức vượt tối đa một tệp mỗi yêu cầu chạy song song | S |
+| Kỷ niệm riêng tư không ai gỡ được ngoài chủ: admin cũng không xóa được từng kỷ niệm. Cần chốt cách xử lý khi tài khoản bị xóa hoặc có khiếu nại | Cần quyết |
+| Kỷ niệm "người được chọn" (`selected`): quản lý và admin vẫn đọc được vì phải duyệt. Quyết định 26/12 chỉ nói về riêng tư | Cần quyết |
+| Chưa thử trên trình duyệt và trên TiDB: mới chạy test đơn vị (SQL thật trên SQLite trong bộ nhớ) | S |
 | Người đã bị gỡ khỏi họ gọi `PUT /api/me/profile` có thể vào lại họ cũ qua lời mời đã nhận trước đây (`findInviteClan`) | Suy từ mã, chưa tái hiện. Cần chốt lời mời đã dùng còn giá trị hay không |
 
 **Còn mở**
