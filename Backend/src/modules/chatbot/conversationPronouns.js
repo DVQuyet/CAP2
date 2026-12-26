@@ -84,27 +84,27 @@ function fits(profile, readings, self) {
     return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
 }
 
-function rememberedPeople(memory, recent = false) {
+function rememberedPeople(memory, answersFirst = false) {
     const answers = memory?.lastAnswerPeople || [];
     const subject = memory?.lastSubject;
-    const list = (recent ? [...answers, subject] : [subject, ...answers]).filter((person) => person?.id);
+    const list = (answersFirst ? [...answers, subject] : [subject, ...answers]).filter((person) => person?.id);
     for (const person of memory?.earlierPeople || []) if (person?.id) list.push(person); // lượt cũ hơn: chỉ khi lượt gần nhất không ai hợp
     return list;
 }
 
-// "anh ấy", "đứa đó" chỉ người vai dưới: hỏi con của ông Bình ra một người, rồi hỏi "anh ấy" là người con, không phải ông Bình.
-function youngerFirst(people, memory, lookup) {
-    const answered = memory?.lastAnswerPeople?.length === 1 ? memory.lastAnswerPeople[0] : null;
+// “Anh ấy”, “đứa đó” ưu tiên các con vừa kể khi biết tất cả đều ở đời sau người được hỏi.
+function answersAreYounger(memory, lookup) {
     const generation = (person) => Number(lookup(person?.id)?.generation ?? person?.generation) || 0;
-    if (answered?.id && generation(memory.lastSubject) && generation(answered) > generation(memory.lastSubject)) people.unshift(answered);
+    const subject = memory?.lastSubject?.id && generation(memory.lastSubject);
+    return subject > 0 && memory?.lastAnswerPeople?.every((person) => person?.id && generation(person) > subject);
 }
 
-// Người được đại từ nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước, rồi người ở các lượt cũ hơn.
 // gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
-    const remembered = rememberedPeople(memory, readings.some((reading) => reading.recent));
-    if (readings.every((reading) => reading.younger)) youngerFirst(remembered, memory, lookup);
+    const answersFirst = readings.some((reading) => reading.recent)
+        || (readings.every((reading) => reading.younger) && answersAreYounger(memory, lookup));
+    const remembered = rememberedPeople(memory, answersFirst);
     for (const candidate of remembered) {
         const profile = lookup(candidate.id) || candidate;
         if (fits(profile, readings, options.self)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };

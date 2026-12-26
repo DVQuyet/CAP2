@@ -65,3 +65,30 @@ test('người được hỏi cũng có trong danh sách chỉ được tính m�
     assert.deepEqual(result.clarify.clarification.options.map(({ id }) => id), [1, 2]);
     assert.equal(rewritePronoun('Mẹ người đó là ai?', memory).person.id, 1);
 });
+
+for (const [i, pronoun] of ['đứa bé ấy', 'nó', 'anh ấy'].entries()) {
+    test(`“${pronoun}” sau danh sách hai con cần chọn con trước khi hỏi mẹ`, async () => {
+        const session = `younger-sons-${i}`;
+        await answer('Đinh Văn Bình có mấy con?', session);
+        const clarification = await answer(`Còn mẹ ${pronoun}?`, session);
+        assert.match(clarification, /2 người hợp với .*Đinh Văn Lâm, Đinh Văn Phúc/);
+        assert.match(await answer('1', session), /mẹ của Đinh Văn Lâm là: Hoàng Thị Nga/);
+    });
+}
+
+test('“chị ấy” sau danh sách con trai và con gái chỉ người con gái', async () => {
+    const session = 'younger-daughter';
+    assert.match(await answer('Đinh Công Thành có mấy con?', session), /Đinh Văn Hòa, Đinh Thị Mai, Đinh Văn Bình/);
+    assert.match(await answer('Còn chồng chị ấy?', session), /chồng của Đinh Thị Mai là: Phạm Văn Đức/);
+});
+
+test('không đổi ưu tiên khi chưa rõ đời hoặc danh sách có người cùng đời', () => {
+    const { rewritePronoun } = require('../src/modules/chatbot/conversationPronouns');
+    for (const generation of [undefined, 2]) {
+        const memory = {
+            lastSubject: { id: 1, name: 'Trần Minh', gender: 1, generation: 2 },
+            lastAnswerPeople: [{ id: 2, name: 'Trần Sơn', generation }, { id: 3, name: 'Trần Hải', generation: 3 }],
+        };
+        assert.equal(rewritePronoun('Mẹ anh ấy là ai?', memory).person.id, 1);
+    }
+});
