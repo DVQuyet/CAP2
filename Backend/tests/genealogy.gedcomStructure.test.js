@@ -38,3 +38,12 @@ test('Vẫn đọc DATE trong HEAD, sự kiện và nhãn mở rộng, không đ
     assert.equal(result.families[0].marriage_date_precision, 'month');
     assert.equal(result.families[0].wifeRef, '@I@');
 });
+
+for (const [record, event] of [['@I1@ INDI', 'BIRT'], ['@I1@ INDI', 'DEAT'], ['@F1@ FAM', 'MARR']]) {
+    test(`Không tự chọn giữa hai DATE thuộc cùng một ${event}`, () => {
+        const file = ['0 HEAD', '0 ' + record, '1 ' + event, '2 DATE 1980', '2 PLAC Huế', '2 DATE OCT 1981', '0 TRLR'];
+        assert.throws(() => parseGedcom(Buffer.from(file.join('\n'))), error =>
+            error.problem?.code === 'STRUCTURE' && error.problem.line === 6 &&
+            error.problem.message.includes(event) && /DATE.*dòng 4/.test(error.message));
+    });
+}

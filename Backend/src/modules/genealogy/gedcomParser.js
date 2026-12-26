@@ -89,7 +89,11 @@ const first = (node, tag) => node?.children.find((item) => item.tag === tag);
 const valueOf = (node) => (node?.value || '').replace(/@@/g, '@').normalize('NFC').trim();
 
 function dateFields(event, prefix, warn) {
-    const node = first(event, 'DATE');
+    const [node, duplicate] = event?.children.filter(item => item.tag === 'DATE') || [];
+    if (duplicate) {
+        throw new GedcomError('STRUCTURE',
+            `${event.tag} chỉ được có một DATE. Kiểm tra ngày ở dòng ${node.line} và bỏ dòng thừa.`, duplicate.line);
+    }
     const raw = valueOf(node);
     let date = null;
     let precision = 'unknown';
