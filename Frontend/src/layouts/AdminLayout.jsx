@@ -9,10 +9,12 @@ import "./AdminLayout.css";
 import AdminClock from "./AdminClock";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { ADMIN_MENU } from "./portalMenus";
+import { useDocumentTitle } from "./useDocumentTitle";
 
 export default function AdminLayout() {
   const { t } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useResponsiveSidebar(true);
+  useDocumentTitle(ADMIN_MENU);
 
   const currentUser = getStoredUser();
   if (!isAuthenticated()) {

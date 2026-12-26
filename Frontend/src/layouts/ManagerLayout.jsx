@@ -17,6 +17,7 @@ import "./PortalShell.css";
 import "./ManagerLayout.css";
 import PortalNav, { PortalMenuButton } from "./PortalNav";
 import { MANAGER_MENU } from "./portalMenus";
+import { useDocumentTitle } from "./useDocumentTitle";
 
 export default function ManagerLayout() {
   const { t, i18n } = useTranslation();
@@ -24,6 +25,7 @@ export default function ManagerLayout() {
   const [sidebarOpen, setSidebarOpen] = useResponsiveSidebar(true);
   const [accountOpen, setAccountOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  useDocumentTitle(MANAGER_MENU);
 
   useEffect(() => {
     if (!isAuthenticated()) {
