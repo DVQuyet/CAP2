@@ -75,10 +75,10 @@ async function ensureInvitationSchema() {
 async function revokePendingInvitations(connection, email, clanId) {
   await connection.query(
     `UPDATE invitations
-     SET status = 'revoked'
+     SET status = CASE WHEN expires_at <= ? THEN 'expired' ELSE 'revoked' END
      WHERE LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
        AND status = 'pending' AND accepted_at IS NULL`,
-    [normalizeEmail(email), clanId, clanId]
+    [new Date(), normalizeEmail(email), clanId, clanId]
   );
 }
 

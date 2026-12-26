@@ -77,3 +77,17 @@ test('họ đã bị xóa trước khi khóa thì không thu hồi link cũ hay 
     assert.equal(sent.length, 0);
     assert.equal(state.sqlite.isTransaction, false);
 });
+
+test('mời lại khi link cũ vừa hết hạn trong lúc chờ khóa vẫn giữ trạng thái hết hạn', async t => {
+    const state = setup(t, async () => {});
+    t.after(() => state.sqlite.close());
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    state.insert('invitations', { email: EMAIL, clan_id: 3, status: 'pending', expires_at: '2030-01-01 12:00:00' });
+    state.before = sql => {
+        if (/^SET TRANSACTION/.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    assert.equal((await invite(state)).statusCode, 201);
+    assert.equal(Date.now(), deadline);
+    assert.deepEqual(statuses(state), ['expired', 'pending']);
+});

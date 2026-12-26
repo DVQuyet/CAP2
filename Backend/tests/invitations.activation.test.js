@@ -267,7 +267,7 @@ test('thu hồi lời mời trùng lỗi thì hoàn tác cả kích hoạt, lầ
     state.insert('invitations', { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' });
     const events = [];
     const before = snapshot();
-    state.fail = /^UPDATE invitations SET status = 'revoked'/;
+    state.fail = /^UPDATE invitations SET status = .*'revoked'/;
     assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 500);
     assert.deepEqual(state.all('SELECT status, password FROM accounts WHERE id = 12'),
         [{ status: 'rejected', password: null }]);
@@ -300,6 +300,32 @@ test('Google bỏ qua link trùng mới hơn đã hết hạn, chỉ kích hoạ
     assert.equal((await retry()).statusCode, 410);
     assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 409);
     assert.deepEqual(state.all('SELECT status, role_id FROM accounts WHERE id = 12'), [{ status: 'active', role_id: 3 }]);
+    assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id'),
+        [{ status: 'accepted' }, { status: 'expired' }]);
+    assert.deepEqual(events.map(event => event.room), ['clan_3']);
+    assert.equal(events[0].data.previous_revision, before[3]);
+    assert.equal(events[0].data.revision, getTreeRevision(3));
+    assert.equal(getTreeRevision(7), before[7]);
+});
+
+test('link trùng hết hạn trong lúc chờ khóa vẫn báo 410 sau khi kích hoạt bằng link còn hạn', async t => {
+    const state = fixture(t);
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    const duplicate = 'e'.repeat(40);
+    state.insert('invitations', {
+        email, clan_id: 3, status: 'pending', expires_at: '2030-01-01 12:00:00',
+        token_hash: hashInviteToken(duplicate),
+    });
+    state.before = sql => {
+        if (/FROM clans WHERE id =/.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    const events = [];
+    const before = snapshot();
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 200);
+    assert.equal(Date.now(), deadline);
+    const retry = await call(state, acceptInvitation, null, { body: { ...body, token: duplicate }, events });
+    assert.equal(retry.statusCode, 410);
     assert.deepEqual(state.all('SELECT status FROM invitations ORDER BY id'),
         [{ status: 'accepted' }, { status: 'expired' }]);
     assert.deepEqual(events.map(event => event.room), ['clan_3']);
