@@ -2,8 +2,11 @@ import { useCallback, useState } from "react";
 import { asArray } from "../utils/tree-editor/treePersonUtils.js";
 import { normalizeSelectionRect, nodeIntersectsRect } from "../model/editorGeometry.js";
 import { dragPreview } from "../utils/tree-editor/dragPreview.js";
+import { shouldSkipNodeDrag } from "../model/touchDrag.js";
+import { usePointerDrag } from "./usePointerDrag.js";
 
 export function useBulkSelection(editor, view, scene) {
+  const track = usePointerDrag();
   const { t, canEditAll, canEditPerson, setStatus } = editor;
   const { treeRef, scaleRef } = view;
   const { displayNodes } = scene;
@@ -23,16 +26,13 @@ export function useBulkSelection(editor, view, scene) {
 
   const toggleBulkMoveMode = useCallback(() => {
     if (!canEditAll) return;
-    setBulkMoveMode((current) => {
-      const next = !current;
-      setBulkSelectionRect(null);
-      if (!next) setSelectedDisplayNodeIds(new Set());
-      return next;
-    });
-  }, [canEditAll]);
+    setBulkMoveMode(!bulkMoveMode);
+    setBulkSelectionRect(null);
+    if (bulkMoveMode) setSelectedDisplayNodeIds(new Set());
+  }, [bulkMoveMode, canEditAll]);
 
   const beginBulkSelection = useCallback((event) => {
-    if (!bulkMoveMode || !canEditAll || (event.button != null && event.button !== 0)) return;
+    if (!bulkMoveMode || !canEditAll || shouldSkipNodeDrag(event)) return;
     if (event.target?.closest?.(".fte-personCard, .fte-coupleCard, .fte-lineControl, .fte-canvasTitle, button, input, textarea, select")) return;
 
     event.preventDefault();
@@ -49,11 +49,8 @@ export function useBulkSelection(editor, view, scene) {
     };
 
     const handleUp = (upEvent) => {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
       const end = canvasPointFromEvent(upEvent);
       const rect = normalizeSelectionRect(start, end);
-      preview.cancel();
       setBulkSelectionRect(null);
 
       if (rect.width < 8 && rect.height < 8) {
@@ -70,9 +67,10 @@ export function useBulkSelection(editor, view, scene) {
       setStatus(t(count === 1 ? "tree.messages.bulkSelectedOne" : "tree.messages.bulkSelected", { count }));
     };
 
-    window.addEventListener("pointermove", handleMove, { passive: false });
-    window.addEventListener("pointerup", handleUp);
-  }, [bulkMoveMode, canEditAll, canEditPerson, canvasPointFromEvent, displayNodes, setStatus, t]);
+    track(event, {
+      move: handleMove, up: handleUp, cleanup: preview.cancel, cancel: () => setBulkSelectionRect(null),
+    });
+  }, [bulkMoveMode, canEditAll, canEditPerson, canvasPointFromEvent, displayNodes, setStatus, t, track]);
 
   return {
     bulkMoveMode, bulkSelectionRect, selectedDisplayNodeIds, setSelectedDisplayNodeIds, toggleBulkMoveMode,

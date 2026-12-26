@@ -2,21 +2,23 @@ import { useCallback, useState } from "react";
 import { snap, snapLine, clamp } from "../utils/tree-editor/treePersonUtils.js";
 import { getCardSize, normalizeCardSize } from "../utils/tree-editor/treeStorage";
 import { dragPreview } from "../utils/tree-editor/dragPreview.js";
+import { restoreLinePreview, restorePreview } from "../utils/tree-editor/pointerDrag.js";
+import { shouldSkipNodeDrag } from "../model/touchDrag.js";
+import { usePointerDrag } from "./usePointerDrag.js";
 
 export function useLineDrag(editor, view, layout) {
   const { canEditAll } = editor;
   const { scaleRef } = view;
+  const track = usePointerDrag();
   const { lineRoutes, setLineRoutes, enqueueLayoutChanges } = layout;
   const [draggingLineId, setDraggingLineId] = useState(null);
 
   const beginLineDrag = useCallback((event, controlLine) => {
-    if (!canEditAll || (event.button != null && event.button !== 0)) return;
+    if (!canEditAll || shouldSkipNodeDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
-
     const familyId = Number(controlLine.familyId);
     if (!Number.isFinite(familyId)) return;
-
     const routeKey = controlLine.routeKey || "baseY";
     const axis = controlLine.dragAxis === "xy" ? "xy" : controlLine.dragAxis === "x" ? "x" : "y";
     const axes = axis === "xy" ? ["x", "y"] : [axis];
@@ -38,8 +40,11 @@ export function useLineDrag(editor, view, layout) {
       controls.forEach(({ route }, index) => { routes[route] = positions[index]; });
       return { ...current, [familyId]: routes };
     };
-    const preview = dragPreview((positions) => setLineRoutes((current) => apply(current, positions)));
-
+    let painted;
+    const preview = dragPreview((positions) => {
+      painted = apply({}, positions)[familyId];
+      setLineRoutes((current) => apply(current, positions));
+    });
     const handleMove = (moveEvent) => {
       moveEvent.preventDefault();
       const scale = scaleRef.current || 1;
@@ -48,26 +53,23 @@ export function useLineDrag(editor, view, layout) {
       );
       preview.schedule(values);
     };
-
-    const handleUp = () => {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-      preview.cancel();
-      setDraggingLineId(null);
-      setLineRoutes((current) => {
-        const next = apply(current, values);
+    track(event, {
+      move: handleMove, cleanup: preview.cancel,
+      cancel() {
+        setDraggingLineId(null);
+        if (painted) setLineRoutes((current) => restoreLinePreview(current, lineRoutes, familyId, painted));
+      },
+      up() {
+        setDraggingLineId(null);
+        setLineRoutes((current) => apply(current, values));
         enqueueLayoutChanges({
           lineRoutes: controls.map(({ route }, index) => ({
             family_id: familyId, route_key: route, value: values[index],
           })),
         });
-        return next;
-      });
-    };
-
-    window.addEventListener("pointermove", handleMove, { passive: false });
-    window.addEventListener("pointerup", handleUp);
-  }, [canEditAll, enqueueLayoutChanges, lineRoutes, scaleRef, setLineRoutes]);
+      },
+    });
+  }, [canEditAll, enqueueLayoutChanges, lineRoutes, scaleRef, setLineRoutes, track]);
 
   return { draggingLineId, beginLineDrag };
 }
@@ -75,19 +77,22 @@ export function useLineDrag(editor, view, layout) {
 export function useCardResize(editor, view, layout) {
   const { canEditPerson } = editor;
   const { scaleRef } = view;
+  const track = usePointerDrag();
   const { cardSizes, setCardSizes, enqueueLayoutChanges } = layout;
   return useCallback((event, person) => {
-    if (!canEditPerson(person.id) || (event.button != null && event.button !== 0)) return;
+    if (!canEditPerson(person.id) || shouldSkipNodeDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
-
     const personId = Number(person.id);
     const startX = event.clientX;
     const startY = event.clientY;
     const origin = getCardSize(cardSizes, personId);
     let latest = origin;
-    const preview = dragPreview((size) => setCardSizes((current) => ({ ...current, [personId]: size })));
-
+    let painted;
+    const preview = dragPreview((size) => {
+      painted = { [personId]: size };
+      setCardSizes((current) => ({ ...current, [personId]: size }));
+    });
     const handleMove = (moveEvent) => {
       moveEvent.preventDefault();
       const scale = scaleRef.current || 1;
@@ -97,21 +102,13 @@ export function useCardResize(editor, view, layout) {
       });
       preview.schedule(latest);
     };
-
-    const handleUp = () => {
-      preview.cancel();
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-      setCardSizes((current) => {
-        const next = { ...current, [personId]: latest };
-        enqueueLayoutChanges({
-          cardSizes: [{ person_id: personId, ...latest }],
-        });
-        return next;
-      });
-    };
-
-    window.addEventListener("pointermove", handleMove, { passive: false });
-    window.addEventListener("pointerup", handleUp);
-  }, [canEditPerson, cardSizes, enqueueLayoutChanges, scaleRef, setCardSizes]);
+    track(event, {
+      move: handleMove, cleanup: preview.cancel,
+      cancel: () => { if (painted) setCardSizes((current) => restorePreview(current, cardSizes, painted)); },
+      up() {
+        setCardSizes((current) => ({ ...current, [personId]: latest }));
+        enqueueLayoutChanges({ cardSizes: [{ person_id: personId, ...latest }] });
+      },
+    });
+  }, [canEditPerson, cardSizes, enqueueLayoutChanges, scaleRef, setCardSizes, track]);
 }
