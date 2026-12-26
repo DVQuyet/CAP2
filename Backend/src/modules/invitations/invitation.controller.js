@@ -32,7 +32,8 @@ exports.listInvitations = async (req, res) => {
     }
 
     const [rows] = await db.query(
-      `SELECT i.id, i.email, i.clan_id, c.clan_name, i.role, i.generation, i.status, i.expires_at,
+      `SELECT i.id, i.email, i.clan_id, c.clan_name, i.role, i.generation,
+              CASE WHEN i.accepted_at IS NOT NULL THEN 'accepted' ELSE i.status END AS status, i.expires_at,
               i.accepted_at, i.created_at, inviter.email AS invited_by_email
        FROM invitations i
        LEFT JOIN clans c ON c.id = i.clan_id

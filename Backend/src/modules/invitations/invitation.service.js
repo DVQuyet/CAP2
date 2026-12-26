@@ -75,7 +75,7 @@ async function ensureInvitationSchema() {
 async function markExpiredInvitations() {
   await ensureInvitationSchema();
   // expires_at do Node ghi theo giờ của tiến trình: so với giờ của Node, không so NOW() của DB (có thể khác múi giờ).
-  await db.query("UPDATE invitations SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?", [new Date()]);
+  await db.query("UPDATE invitations SET status = 'expired' WHERE status = 'pending' AND accepted_at IS NULL AND expires_at <= ?", [new Date()]);
 }
 
 module.exports = {

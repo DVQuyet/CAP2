@@ -3,10 +3,28 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const mail = require('../src/shared/utils/email');
-const { createInvitation } = require('../src/modules/invitations/invitation.controller');
+const { createInvitation, listInvitations } = require('../src/modules/invitations/invitation.controller');
 
 const email = 'moi@example.test';
 const pending = { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' };
+
+test('mời lại và quét hạn không thu hồi hay đánh dấu hết hạn lời mời đã có ngày nhận', async t => {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    t.mock.method(mail, 'isSmtpConfigured', () => true);
+    t.mock.method(mail, 'sendMail', async () => {});
+    const used = { ...pending, accepted_at: '2020-01-01 00:00:00' };
+    state.insert('invitations', used, { ...used, expires_at: '2021-01-01 00:00:00' },
+        { ...used, status: 'expired' }, { ...used, clan_id: 7 }, pending);
+    const created = await call(state, createInvitation, 20, { body: { email, role: 'member' } });
+    assert.equal(created.statusCode, 201);
+    const result = await call(state, listInvitations, 20);
+    assert.equal(result.statusCode, 200);
+    const statuses = Object.fromEntries(result.body.invitations.map(row => [row.id, row.status]));
+    assert.deepEqual(statuses, { 1: 'accepted', 2: 'accepted', 3: 'accepted', 5: 'revoked', 6: 'pending' });
+    assert.deepEqual(state.all('SELECT status FROM invitations WHERE id IN (1, 2) ORDER BY id'),
+        [{ status: 'pending' }, { status: 'pending' }]);
+});
 
 test('mời lại thu hồi cả email cũ có khoảng trắng, không ảnh hưởng họ khác hay email khác', async t => {
     const state = seedTwoClans(createSqliteDb());

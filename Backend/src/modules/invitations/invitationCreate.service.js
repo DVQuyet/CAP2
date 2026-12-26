@@ -71,7 +71,7 @@ async function replaceInvitation(connection, { email, role, generation, clanId, 
   await connection.query(
     `UPDATE invitations
      SET status = 'revoked'
-     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending'`,
+     WHERE LOWER(TRIM(email)) = ? AND clan_id = ? AND status = 'pending' AND accepted_at IS NULL`,
     [email, clanId]
   );
   const [result] = await connection.query(
@@ -87,7 +87,7 @@ async function replaceInvitation(connection, { email, role, generation, clanId, 
 // (đăng nhập Google/Facebook tự nhận lời mời đang chờ theo email).
 async function revokeUndelivered(id) {
   try {
-    await db.query("UPDATE invitations SET status = 'revoked' WHERE id = ? AND status = 'pending'", [id]);
+    await db.query("UPDATE invitations SET status = 'revoked' WHERE id = ? AND status = 'pending' AND accepted_at IS NULL", [id]);
   } catch (error) {
     console.error("revoke undelivered invitation error:", error);
   }
