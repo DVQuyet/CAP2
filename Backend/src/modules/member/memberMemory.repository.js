@@ -1,4 +1,5 @@
 const db = require("../../config/db");
+const { NOT_ARCHIVED_SQL } = require("../genealogy/hiddenPeople.service");
 
 // Ưu tiên tài khoản liên kết trực tiếp. Chọn một ID trước khi lấy email của tài khoản đó.
 async function findClanReaders(clanId) {
@@ -10,7 +11,7 @@ async function findClanReaders(clanId) {
        FROM people p
        LEFT JOIN accounts a ON a.person_id = p.id
        LEFT JOIN account_clans ac ON ac.person_id = p.id AND ac.status = 'active'
-       WHERE p.clan_id = ?
+       WHERE p.clan_id = ? AND ${NOT_ARCHIVED_SQL}
          AND COALESCE(CAST(p.is_living AS CHAR), '1') <> '0'
        GROUP BY p.id, p.display_name, p.generation, p.clan_id
      ) r

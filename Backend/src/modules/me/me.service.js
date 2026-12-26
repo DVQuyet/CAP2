@@ -5,6 +5,8 @@ const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { isAdmin: isAdminRole } = require('../../config/permissions');
 const { beginCapacityTransaction, checkNewMember } = require("../invitations/invitationGate.service");
+const { withoutHiddenPeople } = require("../genealogy/hiddenPeople.service");
+const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const repository = require("./me.repository");
 
 const success = body => ({ body });
@@ -262,7 +264,9 @@ async function listContextPeople(user, query) {
 
   const search = normalizeText(query.search || query.q).toLowerCase();
   const limit = Math.min(Math.max(Number(query.limit || 80), 1), 200);
-  const rows = await repository.listContextPeople(context.clanId, search, limit);
+  await ensureArchivedMembersTable();
+  const found = await repository.listContextPeople(context.clanId, search, limit);
+  const rows = await withoutHiddenPeople(context.clanId, user, found, person => person.id);
 
   return success({
     success: true,
