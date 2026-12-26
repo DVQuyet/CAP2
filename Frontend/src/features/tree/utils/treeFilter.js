@@ -62,7 +62,7 @@ export function getAncestorIds(personId, indexes, visited = new Set()) {
   visited.add(id);
   const result = new Set();
   asArray(indexes.parentsByChildId.get(id)).forEach((parentId) => {
-    result.add(parentId);
+    if (!visited.has(parentId)) result.add(parentId);
     getAncestorIds(parentId, indexes, visited).forEach((ancestorId) => result.add(ancestorId));
   });
   return result;
