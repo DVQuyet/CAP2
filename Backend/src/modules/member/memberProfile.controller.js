@@ -9,6 +9,7 @@ const {
   relationResultPayload,
   withRelationTransaction,
 } = require("../genealogy/relationCommand.service");
+const { normalizeEmail } = require("../invitations/invitation.service");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { can, isMember } = require("../../config/permissions");
 const {
@@ -69,8 +70,8 @@ async function updatePersonFields(connection, body, context, user) {
 // Email, hồ sơ và quan hệ ghi cùng một transaction: quan hệ bị từ chối thì hai phần kia cũng không đổi.
 function saveProfile(user, context, body, relationBody) {
   return withRelationTransaction(null, async (conn) => {
-    const email = String(body.email || "").trim();
-    if (email && email !== String(context.account_email || "").trim()) {
+    const email = normalizeEmail(body.email);
+    if (email && email !== normalizeEmail(context.account_email)) {
       await conn.query("UPDATE accounts SET email = ? WHERE id = ?", [email, user.id]);
     }
     await updatePersonFields(conn, body, context, user);
@@ -114,11 +115,9 @@ exports.updateProfile = async (req, res) => {
       return res.status(400).json({ success: false, message: "Một hoặc nhiều ID quan hệ không tồn tại trong bảng people" });
     }
 
-    if (email && String(email).trim() !== String(context.account_email || "").trim()) {
-      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE email = ? AND id <> ?", [
-        String(email).trim(),
-        accountId,
-      ]);
+    const nextEmail = normalizeEmail(email);
+    if (nextEmail && nextEmail !== normalizeEmail(context.account_email)) {
+      const [dupEmail] = await db.query("SELECT id FROM accounts WHERE LOWER(TRIM(email)) = ? AND id <> ?", [nextEmail, accountId]);
       if (dupEmail.length > 0) {
         return res.status(400).json({ success: false, message: "Email đã được tài khoản khác sử dụng" });
       }
