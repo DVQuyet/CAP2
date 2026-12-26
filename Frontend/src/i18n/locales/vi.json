@@ -4222,7 +4222,6 @@
       "deleteMemory": "Không thể xóa kỷ niệm",
       "updateMemory": "Không thể cập nhật kỷ niệm",
       "loadContributions": "Không thể tải danh sách đóng góp",
-      "uploadImage": "Không thể tải ảnh lên",
       "loadFundOverview": "Không thể tải tổng quan quỹ",
       "loadFundTransactions": "Không thể tải lịch sử giao dịch quỹ",
       "notifyContribution": "Không thể gửi thông báo đóng góp"

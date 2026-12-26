@@ -4222,7 +4222,6 @@
       "deleteMemory": "Could not delete the memory",
       "updateMemory": "Could not update the memory",
       "loadContributions": "Could not load your contributions",
-      "uploadImage": "Could not upload the photo",
       "loadFundOverview": "Could not load the fund overview",
       "loadFundTransactions": "Could not load the fund transactions",
       "notifyContribution": "Could not send the contribution notice"
