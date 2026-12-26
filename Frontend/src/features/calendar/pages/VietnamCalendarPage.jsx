@@ -181,7 +181,7 @@ export default function VietnamCalendarPage() {
     { initialData: EMPTY_RANGE },
   );
   const {
-    showEventForm, editingEvent, eventForm, setEventForm, resetEventForm, openCreateForm, openEditForm, closeEventForm, saveEvent,
+    showEventForm, editingEvent, eventForm, setEventForm, resetEventForm, openCreateForm, openEditForm, closeEventForm, saveEvent, saving,
   } = useCalendarEventForm({ t, canCreateGlobal, selectedDate, setSelectedDate, setCalendarStatus, reload: loadCalendarEvents });
   const clanPeople = useClanPeople({ enabled: showEventForm, asManager: canCreateGlobal, clanId: loadedRange.clanId });
   // Tải lỗi thì không hiện lịch cũ của khoảng khác.
@@ -423,7 +423,7 @@ export default function VietnamCalendarPage() {
           <CalendarEventForm
             form={eventForm}
             onChange={(field, value) => setEventForm((current) => ({ ...current, [field]: value }))}
-            editing={Boolean(editingEvent)}
+            editing={Boolean(editingEvent)} saving={saving}
             canCreateGlobal={canCreateGlobal}
             people={clanPeople}
             onSubmit={saveEvent}

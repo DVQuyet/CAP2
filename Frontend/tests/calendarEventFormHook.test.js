@@ -33,3 +33,35 @@ test("trình duyệt ở múi giờ âm: mở sửa lịch vẫn chọn đúng n
     assert.equal(toDateKey(page.result.selectedDate), date);
   }
 });
+
+test("lưu lịch này rồi mở form lịch khác: phản hồi về muộn không đóng form mới; bấm lưu hai lần chỉ gửi một", async () => {
+  const page = openPage();
+  page.result.openEditForm(event(1, "2026-12-26"));
+  page.result.saveEvent(submit);
+  page.result.saveEvent(submit);
+  assert.equal(saves.length, 1);
+  assert.equal(page.result.saving, true);
+  page.result.openEditForm(event(2, "2026-12-27"));
+  assert.equal(page.result.saving, false, "form mới lưu được ngay");
+  page.result.setEventForm((form) => ({ ...form, title: "Đang nhập dở" }));
+  saves[0].resolve({});
+  await settle();
+  assert.equal(page.result.showEventForm, true);
+  assert.equal(page.result.editingEvent.id, 2);
+  assert.equal(page.result.eventForm.title, "Đang nhập dở");
+
+  page.result.saveEvent(submit);
+  assert.equal(saves[1].path, "/api/calendar/events/2");
+  saves[1].resolve({});
+  await settle();
+  assert.equal(page.result.showEventForm, false, "không mở form khác thì lưu xong đóng form");
+});
+
+test("lưu lỗi thì form còn nguyên và lưu lại được", async () => {
+  const page = openPage();
+  page.result.openCreateForm({ title: "Họp họ" });
+  page.result.saveEvent(submit);
+  saves[0].reject(Object.assign(new Error("x"), { status: 500 }));
+  await settle();
+  assert.deepEqual([page.result.showEventForm, page.result.saving, page.result.eventForm.title], [true, false, "Họp họ"]);
+});
