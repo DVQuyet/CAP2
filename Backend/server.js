@@ -95,7 +95,6 @@ const { startCalendarReminderScheduler } = require('./src/modules/calendar/calen
 const treeAliasRoutes = require('./src/modules/genealogy/tree.routes');
 
 const {
-    MAX_POST_MEDIA_SIZE_BYTES,
     getMediaUrl,
     createMediaFile,
     getUploadContext,
@@ -251,10 +250,10 @@ app.get('/api/health', (req, res) => {
 });
 
 // 7. Upload API
-const memoryLimit = Number(process.env.MAX_MEMORY_MEDIA_UPLOAD_BYTES || 50 * 1024 * 1024);
+const { UPLOAD_LIMITS, tooLargeBody } = require('./src/config/uploadLimits');
 
-app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', MAX_POST_MEDIA_SIZE_BYTES), saveUpload);
-app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', memoryLimit), saveUpload);
+app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', UPLOAD_LIMITS.file), saveUpload);
+app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', UPLOAD_LIMITS.file), saveUpload);
 
 async function saveUpload(req, res) {
     try {
@@ -280,9 +279,8 @@ async function saveUpload(req, res) {
     } catch (error) {
         // Không in cả đối tượng lỗi: error.sql chứa nguyên nội dung file.
         console.error('Upload media error:', error.code || error.errno || '', error.message);
-        if (error.errno === 8025 || error.code === 'ER_NET_PACKET_TOO_LARGE') { // TiDB mặc định chỉ nhận mỗi dòng 6 MB
-            return res.status(413).json({ success: false, message: 'Tệp lớn hơn mức máy chủ lưu được. Vui lòng chọn tệp khoảng 5 MB trở xuống.' });
-        }
+        // DB nhận ít hơn MEDIA_DB_MAX_BYTES đã khai (8025: TiDB từ chối dòng quá lớn).
+        if (error.errno === 8025 || error.code === 'ER_NET_PACKET_TOO_LARGE') return res.status(413).json(tooLargeBody(UPLOAD_LIMITS.file));
         return res.status(500).json({ success: false, message: 'Không thể lưu tệp vào database' });
     }
 }

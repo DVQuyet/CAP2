@@ -22,7 +22,7 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 
 | Việc | Hiện trạng |
 | --- | --- |
-| Tệp tải lên lớn hơn khoảng 6 MB | TiDB không nhận dù cấu hình ghi 50 MB; hiện trả 413 có hướng dẫn. Chọn: hạ giới hạn, nén video, hay lưu theo mảnh |
+| Tệp tải lên lớn hơn khoảng 6 MB | **Đã chốt 26/12:** ảnh tự thu nhỏ ở trình duyệt trước khi tải; mọi tệp tối đa 5,9 MB, báo trước khi gửi; không thêm nơi lưu trữ mới, video và ghi âm vẫn lưu trong DB. Chi tiết ở mục "tải tệp, lượt 2" |
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
@@ -39,12 +39,7 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 ### Nợ kỹ thuật lớn còn lại
 
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
-<<<<<<< HEAD
-- Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
-=======
-- Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
 - Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
->>>>>>> d2612c-xuat-2
 
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
@@ -200,6 +195,40 @@ Số đo (trang xem thử, bản dev, Chrome không GPU, cùng máy):
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
 cửa sổ, ngón thứ hai; gỡ listener khi rời cây); hàng đợi lưu bố cục tách ra `utils/tree-editor/layoutWriter.js`; thông báo chọn nhiều thẻ qua i18n.
 
+| Việc còn mở | Công sức |
+| --- | --- |
+| `pages/UserFamilyTree.jsx`: mỗi lần tải lại (kể cả realtime có người khác sửa cây) trang thay cả cây bằng khung chờ, nên thành viên mất mức thu phóng, thẻ đang chọn và form đang mở; nên chỉ hiện khung chờ khi chưa có dữ liệu | S |
+| `utils/treeValidation.js`: câu lỗi "Kiểm tra cây" (thiếu tên, sai giới tính, tuổi cha mẹ...) còn viết cứng tiếng Việt, bản tiếng Anh chưa dịch; vài câu đã có sẵn ở `tree.ageConstraint.*` | S |
+| `pages/ManagerGenealogy.jsx`: `normalizeSearchText` riêng không đổi "đ" thành "d", tìm "dinh" không ra "Đinh"; nên dùng hàm ở `hooks/useTreeSearch.js` | S |
+
+## Lượt 26/12/2026 – tải tệp, lượt 2: thu nhỏ ảnh, giới hạn thật, phát theo đoạn (nhánh `d2612c-tai-file-2`)
+
+**Giới hạn thật, đo trên TiDB 8.5.3 serverless (`cap2_test`):**
+
+| Tầng | Mức |
+| --- | --- |
+| Cột `media_files.image_data` | LONGBLOB, 4 GB: không phải chỗ chặn |
+| Một dòng của TiDB (`txn-entry-size-limit`) | 6.291.456 byte gồm mọi cột, vượt thì lỗi 8025. Tệp lớn nhất lưu được 6.290.526 byte với tên tệp dài nhất |
+| `max_allowed_packet` | 64 MB. Dữ liệu gửi dạng hex gấp đôi nên tệp trên khoảng 32 MB làm DB ngắt kết nối (trước đây thành lỗi 500) |
+| multer (tệp nằm trong RAM) | theo `Backend/src/config/uploadLimits.js`: 5,9 MB, ảnh đại diện 5 MB, ghi âm giọng nói 25 MB (nằm trên đĩa) |
+| Thân JSON/form của Express | `BODY_LIMIT` 2 MB, không áp dụng cho tệp |
+
+Đã làm: một nguồn giới hạn ở backend, giao diện đọc qua `GET /api/media/limits`; ảnh được thu nhỏ ở trình duyệt (cạnh dài 1920px, ảnh đại diện 768px;
+xoay theo EXIF, bỏ GPS, giữ nền trong suốt, không đụng GIF/ảnh động); `/api/media/:id` trả theo đoạn; lệnh `scripts/media-orphans.js` báo cáo tệp bỏ dở;
+từ chối ảnh chỉ có vài byte chữ ký và MP4 có hình gửi vào đường ghi âm. Mã tải tệp dùng chung: `Frontend/src/api/mediaUpload.js` (`uploadImage`).
+
+Lưu ý khi triển khai: không cần migration. Biến 50 MB cũ trên máy chủ không cần xóa, mã tự hạ về 5,9 MB. Nên đưa Backend lên trước hoặc cùng lúc Frontend.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Nối `uploadImage(file, { usageType: "other" })` thay cho `apiRequest("/api/upload")` ở `ClanFundPage.jsx` (`handleQRUpload`) và `MemberFundPage.jsx` (`handleUploadBill`), hiện lỗi bằng `friendlyErrorMessage`. Hiện ảnh chụp bill/QR trên 5,9 MB vẫn bị máy chủ từ chối, và trang quỹ chỉ báo câu lỗi chung | S |
+| `TimeCapsulePage.jsx`: ảnh đã tự thu nhỏ vì trang gọi `uploadImage`. Còn thiếu lúc quay video: đặt `videoBitsPerSecond`, cộng `event.data.size` trong `ondataavailable` và tự dừng khi gần `limits.video` (`loadUploadLimits()`). Nay quay quá dài chỉ bị báo sau khi bấm dùng video | S |
+| Thử trên iPhone/Safari và Firefox thật: chọn ảnh HEIC, phát video và ghi âm. Mới thử Chromium, gồm cả giả lập trình duyệt thiếu OffscreenCanvas và WebP | S |
+| Chạy `media-orphans.js` ở chế độ báo cáo trên bản thật rồi quyết có xóa không | S |
+| MP4 gửi vào đường ghi âm mà không đọc được `moov` thì vẫn nhận như cũ vì không đủ căn cứ từ chối | S |
+| Tệp GEDCOM vẫn khai 5 MB ở hai nơi (`gedcomParser.js`, `gedcomImport.js`); có thể gộp vào `uploadLimits.js` | S |
+| Test tích hợp dọn mọi dữ liệu `ITEST_` trên `cap2_test`: hai người chạy cùng lúc sẽ xóa dữ liệu của nhau. Nên gắn mã riêng cho mỗi lượt chạy | S |
+
 ## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
 
 Đã làm: kiểm loại tệp theo nội dung, đóng lối xem ảnh ẩn danh (`?k=`, media cũ, `/uploads`), quyền xem suy từ dữ liệu đang dùng tệp
@@ -215,11 +244,7 @@ Lưu ý khi triển khai:
 | Việc còn mở | Công sức |
 | --- | --- |
 | Trước khi lên bản thật: đếm ảnh mà không dữ liệu nào dùng và không ghi dòng họ (`media_files.clan_id IS NULL`), chỉ admin và người tải lên xem được. Chưa chạy vì không đụng DB thật | S |
-| TiDB chỉ nhận mỗi dòng 6 MB nên ảnh/video trên khoảng 6 MB không lưu được dù giới hạn cấu hình là 50 MB (nay báo 413 rõ ràng thay vì 500). Cần chốt: hạ giới hạn, nén video ở trình duyệt, hay lưu theo mảnh | M |
-| Video/ghi âm trong `media_files` chưa trả theo đoạn (`Range`), iPhone có thể không phát được; `/uploads` và ghi âm giọng nói đã có | S |
 | Token xem ảnh nằm trên URL, sống 24 giờ và mở được mọi ảnh người đó có quyền xem: chép địa chỉ ảnh gửi cho người khác là gửi cả quyền xem. Token không gọi được API, bị thu hồi khi đổi mật khẩu. Có thể rút ngắn hạn hoặc ký theo từng tệp | M |
-| Tệp tải lên rồi bỏ dở (không lưu bài) nằm lại trong `media_files`; cần tác vụ dọn tệp không ai dùng | S |
-| Thành viên cùng họ vẫn xem được ảnh của bài viết đang chờ duyệt nếu đoán đúng số id | S |
 
 ## Lượt 26/12/2026 – bảng thông tin người trên cây (nhánh `d2612-cay-1`)
 

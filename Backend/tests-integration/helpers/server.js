@@ -42,7 +42,7 @@ async function startServer({ env = {} } = {}) {
     child.stderr.on('data', (chunk) => output.push(String(chunk)));
 
     try {
-        await waitForHealth(baseUrl, child, 30000);
+        await waitForHealth(baseUrl, child, 120000); // máy chạy nhiều việc cùng lúc có thể nạp server mất hơn 30 giây
     } catch (error) {
         child.kill();
         throw new Error(`${error.message}\n${output.join('').slice(-1500)}`);

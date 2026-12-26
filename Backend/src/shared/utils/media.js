@@ -4,10 +4,9 @@ const { resolveLocalUploadPath } = require('./uploadPaths');
 const fs = require('fs');
 const path = require('path');
 const db = require('../../config/db');
+const { UPLOAD_LIMITS } = require('../../config/uploadLimits');
 
 const API_MEDIA_PREFIX = '/api/media/';
-const MAX_IMAGE_SIZE_BYTES = Number(process.env.MAX_IMAGE_UPLOAD_BYTES || 5 * 1024 * 1024);
-const MAX_POST_MEDIA_SIZE_BYTES = Number(process.env.MAX_POST_MEDIA_UPLOAD_BYTES || 50 * 1024 * 1024);
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -177,7 +176,7 @@ async function createMediaFromLocalFile({ rawUrlOrPath, usageType, ownerAccountI
   const filePath = resolveLocalUploadPath(rawUrlOrPath, backendRoot);
   if (!filePath || !fs.existsSync(filePath)) return null;
   const stat = fs.statSync(filePath);
-  if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_IMAGE_SIZE_BYTES) return null;
+  if (!stat.isFile() || stat.size <= 0 || stat.size > UPLOAD_LIMITS.avatar) return null;
   const buffer = fs.readFileSync(filePath);
   const mimeType = detectType(path.basename(filePath), buffer);
   if (!isAllowedImageMimeType(mimeType)) return null;
@@ -196,8 +195,6 @@ async function createMediaFromLocalFile({ rawUrlOrPath, usageType, ownerAccountI
 
 module.exports = {
   API_MEDIA_PREFIX,
-  MAX_IMAGE_SIZE_BYTES,
-  MAX_POST_MEDIA_SIZE_BYTES,
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_POST_MEDIA_MIME_TYPES,
   isAllowedImageMimeType,
