@@ -23,12 +23,13 @@ exports.requestPasswordReset = async (req, res) => {
 
     try {
         await ensurePasswordResetTokensTable();
-        const [rows] = await db.query('SELECT id FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1', [email]);
+        const [rows] = await db.query('SELECT id, email FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1', [email]);
         // Trả lời ngay và giống hệt nhau dù email có tài khoản hay không; tạo mã và gửi thư chạy sau khi đã trả lời,
         // để cả nội dung lẫn thời gian phản hồi (kể cả khi gửi thư lỗi) không cho biết email nào đã đăng ký.
         res.json({ success: true, message: GENERIC_FORGOT_MSG });
         if (!rows.length) return undefined;
-        return issueResetCode(rows[0].id, email).catch((error) => console.error('❌ requestPasswordReset:', error));
+        // Gửi tới địa chỉ trong DB, không gửi tới chuỗi vừa gõ: DB so email không phân biệt dấu nên hai địa chỉ có thể khác người.
+        return issueResetCode(rows[0].id, String(rows[0].email).trim()).catch((error) => console.error('❌ requestPasswordReset:', error));
     } catch (error) {
         console.error('❌ requestPasswordReset:', error);
         return res.status(500).json({ success: false, message: 'Không thể gửi mã. Thử lại sau.' });
