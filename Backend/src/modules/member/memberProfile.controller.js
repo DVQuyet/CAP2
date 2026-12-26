@@ -90,9 +90,7 @@ exports.updateProfile = async (req, res) => {
     await ensureProfileCompletedColumn();
     const accountId = req.user.id;
     const { email, family_id, spouse_id, children_ids } = req.body;
-    const hasFamilyField = Object.prototype.hasOwnProperty.call(req.body, "family_id");
-    const hasSpouseField = Object.prototype.hasOwnProperty.call(req.body, "spouse_id");
-    const hasChildrenField = Object.prototype.hasOwnProperty.call(req.body, "children_ids");
+    const [hasFamilyField, hasSpouseField, hasChildrenField] = ["family_id", "spouse_id", "children_ids"].map((key) => Object.hasOwn(req.body, key));
     const context = await getAccountContext(accountId);
     if (!context) {
       return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
@@ -136,8 +134,9 @@ exports.updateProfile = async (req, res) => {
       if (hasChildrenField) relationBody.children_ids = childrenIds;
     }
     await saveProfile(req.user, context, req.body, relationBody);
-    if (emailChanged) disconnectAccountSockets(req, accountId);
+    // Bỏ trạng thái tài khoản đang nhớ đệm (trong finishEmailChange) rồi mới ngắt socket, để socket nối lại bằng token cũ bị từ chối.
     const token = emailChanged ? await finishEmailChange(req.user, context.account_email, nextEmail) : null;
+    if (emailChanged) disconnectAccountSockets(req, accountId);
     return await sendUpdatedProfile(accountId, req.user, res, token);
   } catch (error) {
     if (error instanceof RelationError) {
