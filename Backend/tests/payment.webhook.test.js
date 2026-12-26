@@ -156,3 +156,15 @@ test('đơn bị xóa trước khi khóa được dòng: không báo đã kích 
     assert.equal(mock.find(/^ROLLBACK/).length, 2);
     assert.equal(activations(mock), 0);
 });
+
+test('SePay gửi lại webhook của đơn đã hoàn tiền không mở lại gói', async () => {
+    const mock = setup({ status: 'refunded' });
+    const res = await webhook();
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.ok(!res.body.purchase);
+    assert.equal(activations(mock), 0);
+
+    assert.equal(await payment.markPaymentAsPaid({ id: 5, clan_id: 7, plan_id: 2, amount_vnd: 100000 }, {}), undefined);
+    assert.equal(activations(mock), 0);
+});

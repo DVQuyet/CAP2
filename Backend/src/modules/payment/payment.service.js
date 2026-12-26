@@ -211,6 +211,9 @@ async function handleSepayWebhook(headers, rawPayload) {
   if (payment.status === 'paid') {
     return { body: { success: true, message: 'Payment đã được xác nhận trước đó.' } };
   }
+  if (payment.status === 'refunded') {
+    return { body: { success: true, message: 'Payment đã hoàn tiền, không kích hoạt lại gói.' } };
+  }
   if (payment.status === 'cancelled') {
     await recordLateTransfer(db, payment, payload);
     return acknowledgeLateTransfer();
