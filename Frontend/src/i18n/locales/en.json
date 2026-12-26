@@ -3299,7 +3299,6 @@
     "openOnTree": "Open {{name}} on the family tree",
     "openOnTreeSuffix": ", view on the family tree",
     "mentionedPeople": "People mentioned",
-    "askWho": "Who is {{name}}?",
     "limitedErrorTitle": "You are asking a little fast",
     "limitedRetrySeconds": "The assistant needs a short break. Please try again in {{seconds}} sec.",
     "limitedRetryMinutes": "The assistant needs a short break. Please try again in {{minutes}} min.",

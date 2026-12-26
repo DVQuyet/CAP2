@@ -3299,7 +3299,6 @@
     "openOnTree": "Mở {{name}} trên cây gia phả",
     "openOnTreeSuffix": ", xem trên cây gia phả",
     "mentionedPeople": "Những người được nhắc tới",
-    "askWho": "{{name}} là ai?",
     "limitedErrorTitle": "Bạn hỏi hơi nhanh",
     "limitedRetrySeconds": "Trợ lý cần nghỉ một chút. Bạn thử lại sau {{seconds}} giây nhé.",
     "limitedRetryMinutes": "Trợ lý cần nghỉ một chút. Bạn thử lại sau {{minutes}} phút nhé.",
