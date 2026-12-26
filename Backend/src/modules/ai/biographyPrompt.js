@@ -1,3 +1,4 @@
+const { stripBlockTags } = require('../../shared/utils/promptData');
 // Prompt cho tính năng "AI soạn tiểu sử / lời tưởng niệm". Kết quả chỉ là BẢN NHÁP: người dùng đọc, sửa rồi tự bấm lưu.
 const LENGTH_WORDS = { short: 80, medium: 180 };
 
@@ -25,7 +26,7 @@ Trả về JSON duy nhất, không kèm lời giải thích:
 
 // userContent: dữ kiện dạng JSON trong khối <du_lieu>; retryHint (nếu có) liệt kê chi tiết bị bác ở lần trước.
 function buildBiographyUserContent(facts, { retryHint = null } = {}) {
-    const data = JSON.stringify(facts).replace(/<\/?du_lieu>/gi, '');
+    const data = stripBlockTags(JSON.stringify(facts));
     const hint = retryHint ? `\n\nLần viết trước chứa chi tiết KHÔNG có trong dữ liệu: ${retryHint}. Hãy viết lại và tuyệt đối không dùng các chi tiết đó.` : '';
     return `<du_lieu>\n${data}\n</du_lieu>${hint}`;
 }

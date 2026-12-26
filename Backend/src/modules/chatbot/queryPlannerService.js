@@ -3,6 +3,7 @@ const { planChatbotQuery } = require('./chatbotAI');
 const { validatePlannerOutput } = require('./plannerValidatorService');
 const { parseRelationshipExpression } = require('./relationshipParsing');
 const db = require('../../config/db');
+const { redactContactText } = require('./contactText');
 
 const DETERMINISTIC_RULE_INTENTS = new Set([
     'person_anniversary',
@@ -41,6 +42,18 @@ function plannerMetadata(source, accepted, extra = {}) {
     };
 }
 
+// Nhật ký chỉ giữ thứ cần để soát kế hoạch của LLM: câu hỏi và mã định danh. Không lưu lịch sử chat,
+// hồ sơ người hỏi hay địa chỉ nhà thờ họ; email và số điện thoại gõ trong câu hỏi hoặc lọt vào câu trả lời được che.
+function auditRequest(request = {}) {
+    return {
+        message: String(request.message || ''),
+        context: request.context || {},
+        historyCount: Array.isArray(request.history) ? request.history.length : 0,
+        hasMemory: Boolean(request.memory),
+    };
+}
+const auditJson = (value) => redactContactText(JSON.stringify(value || {}));
+
 async function auditPlanner({ userId, clanId, request, response, accepted, rejectionReason }) {
     try {
         await db.query(
@@ -52,8 +65,8 @@ async function auditPlanner({ userId, clanId, request, response, accepted, rejec
             [
                 Number(userId) || null,
                 Number(clanId) || null,
-                JSON.stringify(request || {}),
-                JSON.stringify(response || {}),
+                auditJson(auditRequest(request)),
+                auditJson(response),
                 accepted ? 1 : 0,
                 rejectionReason || null,
             ]
