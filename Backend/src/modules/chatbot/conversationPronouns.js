@@ -25,12 +25,12 @@ const CONTRACTED = [
 // { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
 const PRONOUNS = [
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
-    { source: `anh ${SHORT_DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `(?:chú|cậu|dượng|bác trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
+    { source: `anh ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
+    { source: `(?:chú|cậu|dượng|bác trai) ${DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
     { source: `ba ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'ba (cha)' },
     { source: `bà ${DEMONSTRATIVE}`, gender: 'female', label: 'bà' },
-    { source: `chị ${SHORT_DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
-    { source: `(?:cô|dì|thím|mợ|bác gái) ${SHORT_DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
+    { source: `chị ${DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
+    { source: `(?:cô|dì|thím|mợ|bác gái) ${DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
     { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },

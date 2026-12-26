@@ -92,3 +92,17 @@ test('không đổi ưu tiên khi chưa rõ đời hoặc danh sách có ngườ
         assert.equal(rewritePronoun('Mẹ anh ấy là ai?', memory).person.id, 1);
     }
 });
+
+for (const [i, pronoun] of ['cô này', 'chị kia', 'cô kia'.normalize('NFD'), 'dì này'].entries()) {
+    test(`“${pronoun}” chỉ đúng người nữ trong lượt hỏi vợ`, async () => {
+        const session = `demonstrative-wife-${i}`;
+        await answer('Vợ của Đinh Văn Lâm là ai?', session);
+        assert.match(await answer(`Còn chồng ${pronoun}?`, session), /chồng của Ngô Thị Hoa là: Đinh Văn Lâm/);
+    });
+}
+
+test('“chú này” chỉ người nam dù câu trả lời vừa nêu người vợ', async () => {
+    const session = 'demonstrative-man';
+    await answer('Vợ của Đinh Văn Lâm là ai?', session);
+    assert.match(await answer('Còn mẹ chú này?', session), /mẹ của Đinh Văn Lâm là: Hoàng Thị Nga/);
+});
