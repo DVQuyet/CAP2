@@ -48,22 +48,14 @@ function displayQueryName(value) {
         .join(' ');
 }
 
-// Chỉ trả người mà người hỏi được thấy (bỏ hồ sơ lưu trữ và người bị ẩn theo quyền).
-async function loadClanPeopleForSearch(clanId) {
-    const visible = await visiblePersonIds(clanId).catch(() => new Set());
-    const rows = await queryOptional(
-        `SELECT p.id, p.clan_id, p.display_name, p.first_name, p.middle_name, p.surname,
-                p.gender, p.generation, p.branch, p.birth_date, p.death_date,
-                r.role_name AS role_name
-         FROM people p
-         LEFT JOIN accounts a ON a.person_id = p.id
-         LEFT JOIN roles r ON r.id = a.role_id
-         WHERE p.clan_id = ?
-         ORDER BY p.generation ASC, p.id ASC
-         LIMIT 1000`,
-        [clanId]
+// Vai trò tài khoản gắn với một người trên cây (đồ thị không mang trường này).
+async function roleNameOf(personId) {
+    const [row] = await queryOptional(
+        `SELECT r.role_name AS role_name FROM accounts a JOIN roles r ON r.id = a.role_id
+         WHERE a.person_id = ? ORDER BY a.id ASC LIMIT 1`,
+        [personId]
     );
-    return rows.filter((person) => visible.has(Number(person.id)));
+    return row?.role_name || null;
 }
 
 function needsCurrentPersonAnswer() {
@@ -270,7 +262,8 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
 async function handlePersonExistsIntent({ clanId, parsed, planner }) {
     const rawName = parsed?.entities?.rawName || firstEntity(parsed);
     const queryName = Array.isArray(rawName) ? rawName[0] : rawName;
-    const people = await loadClanPeopleForSearch(clanId);
+    // Chỉ người mà người hỏi được thấy (bỏ hồ sơ lưu trữ và người bị ẩn theo quyền); đồ thị lỗi thì coi như không thấy ai.
+    const people = await loadVisiblePeople(clanId).catch(() => []);
     const matches = memberSearch.findPersonByName(queryName, people);
     const best = matches[0] || null;
 
@@ -288,8 +281,10 @@ async function handlePersonExistsIntent({ clanId, parsed, planner }) {
 
     const name = relationshipEngine.personName(best);
     const top = matches.filter((person) => Number(person.score) === Number(best.score));
-    let answer = `Có. ${name} có trong gia phả.${formatPersonSummary(best)}`;
-    if (top.length > 1) {
+    let answer;
+    if (top.length === 1) {
+        answer = `Có. ${name} có trong gia phả.${formatPersonSummary({ ...best, role_name: await roleNameOf(best.id) })}`;
+    } else {
         const graph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
         answer = `Có. Gia phả có ${top.length} người khớp tên này: ${top
             .map((person) => describePersonBrief(graph?.people.get(Number(person.id)) || person, graph, relationshipEngine.personName))
