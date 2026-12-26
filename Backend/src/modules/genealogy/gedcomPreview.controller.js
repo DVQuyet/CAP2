@@ -35,7 +35,9 @@ function handler(commit) {
             const result = commit
                 ? await commitGedcom(req.file.buffer, Number(clanId), req.user.id, req.body)
                 : await previewGedcom(req.file.buffer, Number(clanId));
-            if (commit && !result.replayed) emitTreeUpdated(req, clanId, { action: 'gedcom_imported' });
+            if (commit && !result.replayed && (result.merged || Object.values(result.created).some(Boolean))) {
+                emitTreeUpdated(req, clanId, { action: 'gedcom_imported' });
+            }
             return res.set('Cache-Control', 'no-store').json(result);
         } catch (error) {
             if (error instanceof GedcomError) return res.status(error.status).json(error.problem);

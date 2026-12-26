@@ -81,10 +81,10 @@ async function approveUser(user, accountId, realtime) {
         relatedType: "user", relatedId: accountId,
     });
 
-    return success({
+    return { clanId, body: {
         success: true,
         message: 'Phê duyệt thành công!',
-    });
+    } };
 }
 
 async function rejectUser(user, accountId, reason, realtime) {
@@ -171,10 +171,10 @@ async function approveProfileUpdate(user, personId, seenVersion, realtime) {
         relatedType: "profile", relatedId: personId,
     });
 
-    return success({
+    return { clanId: person.clan_id, body: {
         success: true,
         message: 'Đã phê duyệt cập nhật hồ sơ!',
-    });
+    } };
 }
 
 async function rejectProfileUpdate(user, personId, reason, realtime) {

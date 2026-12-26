@@ -4,25 +4,7 @@ const { emitTreeUpdated } = require('../../socket/treeRealtime');
 const service = require('./adminAccount.service');
 const { AdminInputError } = require('./adminTransaction');
 
-/** Tạo tài khoản Manager mới (role 2, active) gắn một dòng họ */
-exports.createManagerAccount = async (req, res) => {
-  try {
-    const ids = await service.createManagerAccount(req.body);
-    return res.status(201).json({
-      success: true,
-      message: "Đã tạo tài khoản Manager và gán dòng họ",
-      ...ids,
-    });
-  } catch (error) {
-    if (error instanceof AdminInputError) return res.status(error.status).json(error.payload);
-    if (isDbInputError(error)) return sendDbInputError(res);
-    console.error("createManagerAccount:", error);
-    if (error.code === "ER_DUP_ENTRY") {
-      return res.status(400).json({ success: false, message: "Email đã tồn tại trong hệ thống" });
-    }
-    return res.status(500).json({ success: false, message: "Lỗi tạo manager" });
-  }
-};
+exports.createManagerAccount = require('./adminCreation.controller').createManagerAccount;
 
 exports.listAccounts = async (req, res) => {
   try {
@@ -35,18 +17,7 @@ exports.listAccounts = async (req, res) => {
   }
 };
 
-exports.createAccount = async (req, res) => {
-  try {
-    const ids = await service.createAccount(req.body);
-    return res.status(201).json({ success: true, message: "Đã tạo tài khoản", ...ids });
-  } catch (e) {
-    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
-    if (isDbInputError(e)) return sendDbInputError(res);
-    console.error("createAccount:", e);
-    if (e.code === "ER_DUP_ENTRY") return res.status(400).json({ success: false, message: "Email đã tồn tại" });
-    return res.status(e.status || 500).json({ success: false, message: "Lỗi tạo tài khoản" });
-  }
-};
+exports.createAccount = require('./adminCreation.controller').createAccount;
 
 exports.updateAccountAccess = async (req, res) => {
   const targetId = Number(req.params.id);

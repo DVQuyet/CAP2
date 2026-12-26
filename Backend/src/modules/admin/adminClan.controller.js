@@ -3,7 +3,6 @@ const { getTreeRevision } = require('../genealogy/treeRevision');
 const { AdminInputError } = require('./adminTransaction');
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
-const { errorResponseBody } = require('../../shared/validation/passwordPolicy');
 
 /** Danh sách dòng họ + số thành viên + số manager + số bài viết + chủ quản */
 exports.listClans = async (req, res) => {
@@ -34,33 +33,7 @@ exports.getTasksByClan = async (req, res) => {
   }
 };
 
-exports.createClan = async (req, res) => {
-  try {
-    const clanName = String(req.body.clan_name || req.body.name || "").trim();
-    const history = req.body.history == null ? null : String(req.body.history).trim();
-    const hallAddress = req.body.hall_address == null ? null : String(req.body.hall_address).trim();
-
-    if (!clanName) {
-      return res.status(400).json({ success: false, message: "Tên dòng họ không được để trống" });
-    }
-
-    const { clanId, manager } = await service.createClan(clanName, history, hallAddress, req.body);
-    return res.status(201).json({
-      success: true,
-      message: manager ? "Đã thêm dòng họ và tài khoản Manager phụ trách" : "Đã thêm dòng họ",
-      clan: { id: clanId, clan_name: clanName, history, hall_address: hallAddress },
-      manager,
-    });
-  } catch (e) {
-    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
-    if (isDbInputError(e)) return sendDbInputError(res);
-    console.error("createClan:", e);
-    if (e.code === "ER_DUP_ENTRY") {
-      return res.status(400).json({ success: false, message: "Email Manager đã tồn tại trong hệ thống" });
-    }
-    return res.status(e.status || 500).json(errorResponseBody(e, "Lỗi tạo dòng họ"));
-  }
-};
+exports.createClan = require('./adminCreation.controller').createClan;
 
 exports.updateClan = async (req, res) => {
   try {

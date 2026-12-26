@@ -160,13 +160,13 @@ async function updateAccountAccess(targetId, selfId, body) {
     const securityChanged = await updateSecurity(connection, targetId, selfId, acc, body);
     let personId = acc.person_id;
     const current = personId ? await repo.getProfile(connection, personId) : null;
-    const clanIds = new Set();
+    const status = ACCOUNT_STATUSES.includes(normalizeText(body.status)) ? normalizeText(body.status) : acc.status;
+    let clanIds = (acc.status === 'active') !== (status === 'active') ? [current?.clan_id] : [];
     if (PROFILE_KEYS.some(key => Object.hasOwn(body, key))) {
       const values = await profileValues(connection, mergeProfile(current, body), normalizeText(body.email) || acc.email);
-      const status = ACCOUNT_STATUSES.includes(normalizeText(body.status)) ? normalizeText(body.status) : acc.status;
       assertAllowed(await checkClanMove(connection, personId, current?.clan_id ?? null, values[0], { accountActive: status === 'active' }));
       personId = await repo.saveProfile(connection, acc, values);
-      [current?.clan_id, values[0]].filter(Boolean).forEach(id => clanIds.add(Number(id)));
+      clanIds = [current?.clan_id, values[0]];
     }
     if (Object.hasOwn(body, 'clan_id') || body.role_id !== undefined) {
       const roleId = body.role_id === undefined ? acc.role_id : Number(body.role_id);
@@ -181,7 +181,7 @@ async function updateAccountAccess(targetId, selfId, body) {
         await repo.clearClans(connection, targetId);
       }
     }
-    return { securityChanged, clanIds: [...clanIds] };
+    return { securityChanged, clanIds: [...new Set(clanIds.filter(Boolean).map(Number))] };
   });
 }
 

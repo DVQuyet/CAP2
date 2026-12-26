@@ -4,6 +4,20 @@ const { rejectWeakPassword } = require("../../shared/validation/passwordPolicy")
 const { normalizeEmail } = require("../invitations/invitation.service");
 const { isDbInputError, sendDbInputError } = require("../../shared/utils/dbInputError");
 const { ensureFreeSubscriptionForClan } = require("../billing/billing.service");
+const { treeChanged } = require("../../shared/treeUpdate.controller");
+
+function managerPersonValues(clanId, person) {
+    return [
+        clanId,
+        String(person.display_name).trim(),
+        person.first_name ? String(person.first_name).trim() : "",
+        person.middle_name ? String(person.middle_name).trim() : "",
+        person.surname ? String(person.surname).trim() : "",
+        Number(person.gender) || 1,
+        person.birth_date || null,
+        person.hometown ? String(person.hometown).trim() : "",
+    ];
+}
 
 // Đăng ký dòng họ + tài khoản Manager
 exports.registerClanWithManager = async(req, res) => {
@@ -12,12 +26,6 @@ exports.registerClanWithManager = async(req, res) => {
         email,
         password,
         display_name,
-        first_name,
-        middle_name,
-        surname,
-        birth_date,
-        gender,
-        hometown,
     } = req.body;
 
     if (!clan_name || String(clan_name).trim() === "") {
@@ -41,29 +49,18 @@ exports.registerClanWithManager = async(req, res) => {
     try {
         await connection.beginTransaction();
 
-        const [clanResult] = await connection.query("INSERT INTO clans (clan_name) VALUES (?)", [
+        const [{ insertId: clanId }] = await connection.query("INSERT INTO clans (clan_name) VALUES (?)", [
             String(clan_name).trim(),
         ]);
-        const clanId = clanResult.insertId;
         await ensureFreeSubscriptionForClan(clanId, connection);
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const [personResult] = await connection.query(
+        const [{ insertId: personId }] = await connection.query(
             `INSERT INTO people (clan_id, display_name, first_name, middle_name, surname, gender, birth_date, hometown, generation)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`, [
-                clanId,
-                String(display_name).trim(),
-                first_name ? String(first_name).trim() : "",
-                middle_name ? String(middle_name).trim() : "",
-                surname ? String(surname).trim() : "",
-                Number(gender) || 1,
-                birth_date || null,
-                hometown ? String(hometown).trim() : "",
-            ]
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+            managerPersonValues(clanId, req.body)
         );
-
-        const personId = personResult.insertId;
 
         const [accountResult] = await connection.query(
             "INSERT INTO accounts (email, password, person_id, role_id, status) VALUES (?, ?, ?, 2, 'active')", [emailTrim, hashedPassword, personId]
@@ -75,6 +72,7 @@ exports.registerClanWithManager = async(req, res) => {
         );
 
         await connection.commit();
+        if (personId) await treeChanged(req, 'person_created', () => clanId);
 
         return res.json({
             success: true,

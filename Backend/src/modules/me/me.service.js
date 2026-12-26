@@ -8,6 +8,7 @@ const { beginCapacityTransaction, checkNewMember } = require("../invitations/inv
 const { withoutHiddenPeople } = require("../genealogy/hiddenPeople.service");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const repository = require("./me.repository");
+const { saveProfilePerson } = require("./profilePerson.service");
 
 const success = body => ({ body });
 const failure = (status, message) => ({ status, body: { success: false, message } });
@@ -149,8 +150,7 @@ function buildUser(account) {
 }
 
 // Đã có hồ sơ thì họ của hồ sơ là chuẩn; liên kết, lời mời chỉ dùng khi chưa có hồ sơ.
-async function resolveClanId(connection, account, jwtClanId) {
-  const person = account.person_id ? await repository.findContextPerson(connection, account.person_id) : null;
+async function resolveClanId(connection, account, jwtClanId, person) {
   if (person?.clan_id) return person.clan_id;
 
   const membershipClanId = await repository.findMembershipClan(connection, account.id);
@@ -159,14 +159,6 @@ async function resolveClanId(connection, account, jwtClanId) {
   const invitedClanId = Number(jwtClanId);
   if (Number.isFinite(invitedClanId) && invitedClanId > 0) return invitedClanId;
   return repository.findInviteClan(connection, account.id);
-}
-
-async function resolveInviteGeneration(connection, accountId, jwtGeneration) {
-  const tokenGeneration = Number(jwtGeneration);
-  if (Number.isInteger(tokenGeneration) && tokenGeneration > 0) return tokenGeneration;
-
-  const generation = Number(await repository.findInviteGeneration(connection, accountId));
-  return Number.isInteger(generation) && generation > 0 ? generation : null;
 }
 
 function profileFields(body) {
@@ -181,15 +173,6 @@ function profileFields(body) {
     if (Object.hasOwn(body, key)) fields[key] = normalizeText(body[key]) || null;
   }
   return fields;
-}
-
-async function saveProfilePerson(connection, account, clanId, fields, jwtGeneration) {
-  if (account.person_id) {
-    return repository.updateProfilePerson(connection, account, fields);
-  }
-
-  const generation = await resolveInviteGeneration(connection, account.id, jwtGeneration);
-  return repository.createProfilePerson(connection, account, clanId, fields, generation);
 }
 
 async function updateMyProfile(connection, accountId, user, body) {
@@ -220,7 +203,8 @@ async function updateMyProfile(connection, accountId, user, body) {
     delete fields.bio;
     delete fields.avatar_url;
   }
-  const clanId = await resolveClanId(connection, account, user?.invite_clan_id);
+  const person = account.person_id ? await repository.findContextPerson(connection, account.person_id) : null;
+  const clanId = await resolveClanId(connection, account, user?.invite_clan_id, person);
   if (!clanId) {
     await connection.rollback();
     return failure(400, "Không xác định được dòng họ của lời mời.");
@@ -231,11 +215,11 @@ async function updateMyProfile(connection, accountId, user, body) {
     return refused;
   }
 
-  const personId = await saveProfilePerson(connection, account, clanId, fields, user?.invite_generation);
+  const { personId, changed } = await saveProfilePerson(connection, account, clanId, fields, user?.invite_generation);
   const fresh = await repository.completeProfile(connection, accountId, clanId, personId, Boolean(account.person_id));
   await connection.commit();
 
-  return success({
+  const result = success({
     success: true,
     message: "Đã hoàn thiện hồ sơ.",
     token: signAuthToken(fresh),
@@ -252,6 +236,10 @@ async function updateMyProfile(connection, accountId, user, body) {
       profile_completed: 1,
     },
   });
+  if (changed && fresh.status === "active" && (!account.person_id || person?.clan_id)) {
+    result.treeAction = account.person_id ? "person_updated" : "person_created";
+  }
+  return result;
 }
 
 async function getMyContext(user) {

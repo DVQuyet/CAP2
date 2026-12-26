@@ -1,6 +1,6 @@
 const { isAdmin, isManager } = require('../../config/permissions');
 const { disconnectAccountSockets } = require('../../shared/utils/realtime');
-const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { treeChanged, send } = require('../../shared/treeUpdate.controller');
 const { RelationError } = require('../genealogy/relationCommand.service');
 const { withManagerConnection } = require('./managerOperation.service');
 const members = require('./member.service');
@@ -9,22 +9,7 @@ const relations = require('./memberRelations.service');
 const archives = require('./memberArchive.service');
 const { getManagerClanId, getManagedMemberFullContext } = require('./managerClan.service');
 
-function send(res, { status, body }) {
-    return status ? res.status(status).json(body) : res.json(body);
-}
-
 const saved = result => !result.status || result.status < 300;
-
-// Ghi xong mới gọi: tăng số phiên bản cây và báo socket cho từng dòng họ liên quan.
-// Tìm dòng họ lỗi thì chỉ ghi log, vì dữ liệu đã lưu và phản hồi vẫn phải là thành công.
-async function treeChanged(req, action, findClanIds) {
-    try {
-        const ids = [].concat(await findClanIds()).map(Number).filter(id => Number.isInteger(id) && id > 0);
-        [...new Set(ids)].forEach(clanId => emitTreeUpdated(req, clanId, { action }));
-    } catch (error) {
-        console.error('treeChanged error:', error);
-    }
-}
 
 const clanOfAccount = async accountId => (await getManagedMemberFullContext(Number(accountId)))?.clan_id;
 

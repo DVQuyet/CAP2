@@ -1,10 +1,7 @@
 const { realtime } = require('./realtimeChannel');
+const { treeChanged, send } = require('../../shared/treeUpdate.controller');
 const moderation = require('./moderation.service');
 const { getPrivateMemoryUsage: loadPrivateMemoryUsage } = require('./memoryUsage.service');
-
-function send(res, { status, body }) {
-    return status ? res.status(status).json(body) : res.json(body);
-}
 
 async function getPendingUsers(req, res) {
     try {
@@ -18,10 +15,9 @@ async function getPendingUsers(req, res) {
 }
 
 async function approveUser(req, res) {
-    const accountId = req.params.id;
-
     try {
-        const result = await moderation.approveUser(req.user, accountId, realtime(req));
+        const result = await moderation.approveUser(req.user, req.params.id, realtime(req));
+        if (result.clanId) await treeChanged(req, 'person_created', () => result.clanId);
         return send(res, result);
     } catch (error) {
         console.error('approveUser error:', error);
@@ -99,10 +95,9 @@ async function getPendingProfileUpdates(req, res) {
 }
 
 async function approveProfileUpdate(req, res) {
-    const personId = req.params.id;
-
     try {
-        const result = await moderation.approveProfileUpdate(req.user, personId, req.body?.review_version, realtime(req));
+        const result = await moderation.approveProfileUpdate(req.user, req.params.id, req.body?.review_version, realtime(req));
+        if (result.clanId) await treeChanged(req, 'person_updated', () => result.clanId);
         return send(res, result);
     } catch (error) {
         console.error('approveProfileUpdate error:', error);

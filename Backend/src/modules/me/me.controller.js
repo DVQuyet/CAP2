@@ -1,14 +1,12 @@
 const me = require("./me.service");
-
-function send(res, { status, body }) {
-  return status ? res.status(status).json(body) : res.json(body);
-}
+const { treeChanged, send } = require("../../shared/treeUpdate.controller");
 
 exports.updateMyProfile = async (req, res) => {
   const accountId = me.toPositiveId(req.user?.id || req.user?.account_id);
   if (!accountId) return res.status(401).json({ success: false, message: "Chưa đăng nhập." });
   return me.withConnection(async connection => {
     const result = await me.updateMyProfile(connection, accountId, req.user, req.body);
+    if (result.treeAction) await treeChanged(req, result.treeAction, () => result.body.profile.clan_id);
     return send(res, result);
   }, error => {
     console.error("updateMyProfile error:", error);
