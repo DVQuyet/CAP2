@@ -110,3 +110,27 @@ test('đọc lại gói vừa thêm bị lỗi vẫn báo thêm thành công', a
     assert.equal(res.body.plan.id, 9);
     assert.equal(res.body.plan.code, 'PRO');
 });
+
+test('chỉ đơn SePay đang chờ có mã QR, đúng số tiền và mã đơn', async (t) => {
+    const names = { SEPAY_BANK_BIN: '970422', SEPAY_BANK_ACCOUNT: '0001' };
+    const previous = Object.fromEntries(Object.keys(names).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, names);
+    t.after(() => {
+        for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    });
+    createMockDb((sql) => {
+        if (/INFORMATION_SCHEMA/.test(sql)) return [[{ COLUMN_NAME: 'present' }]];
+        if (/FROM payments pay/.test(sql)) return [['pending', 'paid'].map((status, index) => ({
+            id: index, provider: 'sepay', status, order_code: `DH7${index}`, amount_vnd: 120000,
+        }))];
+        return [{ affectedRows: 0 }];
+    });
+    const res = mockRes();
+    await billing.getClanPayments({ user: { id: 1, role_id: 1 }, params: { clanId: '7' } }, res);
+    const [pending, paid] = res.body.payments;
+    assert.match(pending.qr_url, /970422-0001-.*amount=120000&addInfo=DH70/);
+    assert.equal(paid.qr_url, null);
+});

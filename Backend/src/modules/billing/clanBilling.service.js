@@ -6,26 +6,8 @@ const {
   normalizePurchaseQuantity,
   buildPurchaseSummary,
 } = require('./billing.service');
+const { getSepayQrUrl } = require('../payment/sepay.service');
 const repository = require('./billing.repository');
-
-function getSepayQrUrl({ amount, orderCode }) {
-  const bankBin = process.env.SEPAY_BANK_BIN;
-  const bankAccount = process.env.SEPAY_BANK_ACCOUNT;
-  const accountName = process.env.SEPAY_ACCOUNT_NAME || '';
-  const template = process.env.SEPAY_QR_TEMPLATE || 'compact2';
-
-  if (!bankBin || !bankAccount || !orderCode) {
-    return null;
-  }
-
-  const params = new URLSearchParams({
-    amount: String(amount || 0),
-    addInfo: orderCode,
-    accountName,
-  });
-
-  return `https://img.vietqr.io/image/${bankBin}-${bankAccount}-${template}.png?${params.toString()}`;
-}
 
 async function assertCanViewClanBilling(user, clanId) {
   if (isAdminRole(user)) {
