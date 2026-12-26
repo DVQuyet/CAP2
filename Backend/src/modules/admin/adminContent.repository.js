@@ -11,19 +11,24 @@ async function getMembers() {
   return rows;
 }
 
-async function updateMember(personId, data) {
-  const sql = `
-    UPDATE people
-    SET display_name = ?, first_name = ?, middle_name = ?, surname = ?,
-        gender = ?, birth_date = ?, hometown = ?, clan_id = ?, generation = ?
-    WHERE id = ?
-  `;
-  await db.query(sql, [
-    data.display_name, data.first_name, data.middle_name, data.surname,
-    data.gender, data.birth_date, data.hometown, data.clan_id, data.generation,
-    personId
-  ]);
+async function findPerson(personId) {
+  const [rows] = await db.query(
+    "SELECT id, clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1", [personId]
+  );
+  return rows[0];
 }
+
+// Tên cột lấy từ danh sách cố định của service, không lấy từ body.
+async function updateColumns(table, id, changes) {
+  const columns = Object.keys(changes);
+  if (!columns.length) return;
+  await db.query(
+    `UPDATE ${table} SET ${columns.map((column) => `${column} = ?`).join(', ')} WHERE id = ?`,
+    [...columns.map((column) => changes[column]), id]
+  );
+}
+
+const updateMember = (personId, changes) => updateColumns('people', personId, changes);
 
 async function getEvents() {
   const [rows] = await db.query(`
@@ -43,15 +48,16 @@ async function createEvent(clan_id, title, event_date, description) {
   return result;
 }
 
-async function updateEvent(eventId, title, event_date, description) {
-  await db.query(
-    "UPDATE events SET title = ?, event_date = ?, description = ? WHERE id = ?",
-    [title, event_date, description, eventId]
-  );
+async function findEvent(eventId) {
+  const [rows] = await db.query("SELECT id FROM events WHERE id = ? LIMIT 1", [eventId]);
+  return rows[0];
 }
 
+const updateEvent = (eventId, changes) => updateColumns('events', eventId, changes);
+
 async function deleteEvent(eventId) {
-  await db.query("DELETE FROM events WHERE id = ?", [eventId]);
+  const [result] = await db.query("DELETE FROM events WHERE id = ?", [eventId]);
+  return result.affectedRows > 0;
 }
 
 async function getGallery() {
@@ -68,7 +74,8 @@ async function getGallery() {
 }
 
 async function deletePost(postId) {
-  await db.query("DELETE FROM posts WHERE id = ?", [postId]);
+  const [result] = await db.query("DELETE FROM posts WHERE id = ?", [postId]);
+  return result.affectedRows > 0;
 }
 
 async function getPostsByClan(clanId) {
@@ -93,6 +100,6 @@ async function updatePostStatus(postId, status) {
 }
 
 module.exports = {
-  getMembers, updateMember, getEvents, createEvent, updateEvent, deleteEvent,
+  getMembers, findPerson, updateMember, getEvents, createEvent, findEvent, updateEvent, deleteEvent,
   getGallery, deletePost, getPostsByClan, findPost, updatePostStatus,
 };

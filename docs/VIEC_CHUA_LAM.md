@@ -17,6 +17,18 @@ Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** 
 | Backend: 429 của trợ lý chưa có `retryAfterSec` nên giao diện không nói được phải chờ mấy phút | S |
 | Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
+## Lượt 26/12/2026 backend cây và quản trị (nhánh `d2612-be-b`)
+
+Đã sửa 16 nhóm lỗi, xem `git log 1a7c3ed..d2612-be-b`. Việc còn mở, tìm thấy khi đọc mã nhưng chưa sửa:
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Lưu toàn bộ bố cục gửi cả `people` lẫn `positions` trong một yêu cầu, `BODY_LIMIT` là 2 MB: cây khoảng hơn 1.400 người (ước tính, chưa đo) sẽ bị 413. Nên cho giao diện chỉ gửi `positions` | S |
+| Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
+| `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
+| Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
+| `manager/event.service.js` và `calendar.controller.js` còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy; hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
+
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
 
 Chi tiết: `docs/tu-dong/NHAT_KY.md`. Đã làm: "Bà cô Năm", "ông chú Bình", "bà thím Nga", "ông dượng Đức", "bà cô út"

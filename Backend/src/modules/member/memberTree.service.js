@@ -116,7 +116,7 @@ const loadClanTreeForAdmin = async (clanId) => {
     ${ARCHIVED_MEMBER_JOIN_SQL}
     WHERE p.clan_id = ?
       ${ACTIVE_TREE_MEMBER_WHERE_SQL}
-    ORDER BY p.generation, p.display_order, p.surname, p.first_name
+    ORDER BY p.generation, p.display_order, p.surname, p.first_name, p.id
   `,
     [cid]
   );

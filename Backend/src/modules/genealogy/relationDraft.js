@@ -1,6 +1,6 @@
 // Bản nháp trong bộ nhớ. Việc nạp, đánh giá và ghi do relationCommand.service phụ trách.
 const core = require('./core');
-const { applyPersonFields, applyFamilyFields, newFamily } = require('./relationFields');
+const { applyPersonFields, applyFamilyFields, newFamily, isSameCouple } = require('./relationFields');
 const toId = core.toId;
 
 const cloneRows = (rows) => ({
@@ -98,9 +98,7 @@ class EditableTree {
     // ---------- Cha mẹ ----------
 
     findFamilyByParents(fatherId, motherId) {
-        const father = toId(fatherId);
-        const mother = toId(motherId);
-        return this.rows.families.find((row) => (toId(row.father_id) || null) === father && (toId(row.mother_id) || null) === mother) || null;
+        return this.rows.families.find((row) => isSameCouple(row, fatherId, motherId)) || null;
     }
 
     createFamilyRow(fatherId, motherId, fields = {}) {
@@ -145,6 +143,7 @@ class EditableTree {
         }
         let family = this.findFamilyByParents(father, mother);
         if (!family) family = this.createFamilyRow(father, mother);
+        else if (family.father_id !== father || family.mother_id !== mother) this.updateFamily(family.id, { fatherId: father, motherId: mother });
         this.addChildLink(family.id, person.id, {
             childType: type,
             sortOrder: sortOrder ?? previousOrder,
@@ -279,9 +278,7 @@ class EditableTree {
         }
 
         if (!family && spouse) {
-            family = this.rows.families.find((row) => (
-                (row.father_id === person.id && row.mother_id === spouse) || (row.mother_id === person.id && row.father_id === spouse)
-            )) || null;
+            family = this.findFamilyByParents(person.id, spouse);
         }
 
         if (family && spouseProvided) {
@@ -289,9 +286,7 @@ class EditableTree {
             if ((currentSpouse || null) !== (spouse || null)) {
                 const roles = this.rolesForCouple(person.id, spouse);
                 // Nếu cặp mới đã có gia đình riêng thì gộp con vào gia đình đó thay vì tạo trùng.
-                const existingPair = this.rows.families.find((row) => row !== family
-                    && (row.father_id || null) === (roles.fatherId || null)
-                    && (row.mother_id || null) === (roles.motherId || null));
+                const existingPair = this.rows.families.find((row) => row !== family && isSameCouple(row, person.id, spouse));
                 if (existingPair) {
                     this.mergeFamilyInto(family, existingPair);
                     family = existingPair;

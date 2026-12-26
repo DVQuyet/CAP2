@@ -153,18 +153,22 @@ async function updateClan(clanId, clanName, history, hallAddress) {
   );
 }
 
-async function deleteClan(connection, clanId) {
-  const [accountRows] = await connection.query(
+// Mọi tài khoản dính tới dòng họ, kèm thông tin để service quyết định xóa hay chỉ gỡ khỏi dòng họ.
+async function accountsLinkedToClan(connection, clanId) {
+  const [rows] = await connection.query(
     `
-    SELECT DISTINCT a.id
+    SELECT a.id, a.role_id, p.clan_id AS person_clan_id,
+      (SELECT COUNT(*) FROM account_clans other WHERE other.account_id = a.id AND other.clan_id <> ?) AS other_clans
     FROM accounts a
     LEFT JOIN people p ON p.id = a.person_id
-    LEFT JOIN account_clans ac ON ac.account_id = a.id
-    WHERE p.clan_id = ? OR ac.clan_id = ?
+    WHERE p.clan_id = ? OR a.id IN (SELECT ac.account_id FROM account_clans ac WHERE ac.clan_id = ?)
     `,
-    [clanId, clanId]
+    [clanId, clanId, clanId]
   );
-  const accountIds = accountRows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id) && id > 0);
+  return rows;
+}
+
+async function deleteClan(connection, clanId, accountIds) {
 
   if (accountIds.length) {
     const placeholders = accountIds.map(() => '?').join(',');
@@ -172,11 +176,13 @@ async function deleteClan(connection, clanId) {
     await queryMaybeAdmin(connection, `DELETE FROM accounts WHERE id IN (${placeholders})`, accountIds);
   }
 
+  await queryMaybeAdmin(connection, "DELETE FROM account_clans WHERE clan_id = ?", [clanId]);
   // Xóa dòng họ là xóa cứng: không đưa vào kho lưu trữ, đồng thời dọn cả bản ghi lưu trữ cũ của dòng họ.
   await queryMaybeAdmin(connection, "DELETE FROM archived_members WHERE clan_id = ?", [clanId]);
   await queryMaybeAdmin(connection, "DELETE FROM manager_tasks WHERE clan_id = ?", [clanId]);
   await connection.query("DELETE FROM clans WHERE id = ?", [clanId]);
-  return accountIds.length;
 }
 
-module.exports = { listClans, clanDetails, tasksForClan, nameExists, insertClan, findClan, updateClan, deleteClan };
+module.exports = {
+  listClans, clanDetails, tasksForClan, nameExists, insertClan, findClan, updateClan, accountsLinkedToClan, deleteClan,
+};
