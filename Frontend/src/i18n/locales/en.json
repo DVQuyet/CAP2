@@ -942,7 +942,8 @@
       "clearForm": "Clear form",
       "submit": "Submit memory",
       "switchToFront": "Switch to front camera",
-      "switchToBack": "Switch to rear camera"
+      "switchToBack": "Switch to rear camera",
+      "recordingAutoStopped": "Recording stopped automatically because it was about to reach the size limit. You can still use this clip."
     },
     "stats": {
       "approved": "Approved memories",

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loadUploadLimits } from "../../../api/mediaUpload";
 import { acquireMediaStream, stopMediaStream } from "../../../shared/utils/mediaStream.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { limitFor } from "../../../shared/utils/uploadLimits";
+import { fitsNextChunk, RECORDING_OPTIONS } from "../model/recordingLimit.js";
 
 function releaseCapture(cameraRequestRef, streamRef, recorderRef, recordingTimerRef) {
   cameraRequestRef.current += 1;
@@ -163,10 +166,28 @@ const pickRecorderMimeType = (mode) => {
   return candidates.find((type) => window.MediaRecorder?.isTypeSupported?.(type)) || "";
 };
 
+// Gom dữ liệu quay; sắp chạm giới hạn tải lên thì tự dừng để đoạn đã quay vẫn dùng được.
+function collectChunks(recorder, mode, chunks, onAutoStop) {
+  let limit = Infinity;
+  loadUploadLimits().then((limits) => { limit = limitFor(limits, `${mode}/webm`); });
+  const recorded = { total: 0, largest: 0 };
+  recorder.ondataavailable = (event) => {
+    const size = event.data?.size || 0;
+    if (!size) return;
+    chunks.push(event.data);
+    recorded.total += size;
+    recorded.largest = Math.max(recorded.largest, size);
+    if (recorder.state === "recording" && !fitsNextChunk(recorded, limit)) {
+      recorder.stop();
+      onAutoStop();
+    }
+  };
+}
+
 function getRecorder(t, setError, uploadMemoryBlob, pendingVideo, refs, setters) {
   const { recordedChunksRef, recorderRef, streamRef } = refs;
   const {
-    setCameraError, setCameraStream, setCaptureMode, setRecorderState, setPendingVideo, setRecordingSeconds,
+    setCameraError, setCameraStream, setCaptureMode, setRecorderState, setPendingVideo, setRecordingSeconds, setAutoStopped,
   } = setters;
 
   const startRecordingWithStream = (stream, mode) => {
@@ -176,11 +197,13 @@ function getRecorder(t, setError, uploadMemoryBlob, pendingVideo, refs, setters)
     }
     recordedChunksRef.current = [];
     const mimeType = pickRecorderMimeType(mode);
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const recorder = new MediaRecorder(stream, { ...RECORDING_OPTIONS, ...(mimeType ? { mimeType } : {}) });
     recorderRef.current = recorder;
-    recorder.ondataavailable = (event) => {
-      if (event.data && event.data.size > 0) recordedChunksRef.current.push(event.data);
-    };
+    setAutoStopped(false);
+    collectChunks(recorder, mode, recordedChunksRef.current, () => {
+      setRecorderState("stopping");
+      setAutoStopped(true);
+    });
     recorder.onerror = () => {
       setCameraError(t("timeCapsule.errors.recordingData"));
       stream.getTracks().forEach((track) => track.stop());
@@ -241,11 +264,13 @@ export default function useMemoryCapture(t, setError, filePreview, uploadMemoryB
   const [recorderState, setRecorderState] = useState("idle");
   const [cameraError, setCameraError] = useState("");
   const [pendingVideo, setPendingVideo] = useState(null);
+  const [autoStopped, setAutoStopped] = useState(false); // dừng vì sắp đạt giới hạn dung lượng
   const refs = useCaptureLifecycle(captureMode, cameraStream, filePreview, pendingVideo, recorderState);
   const { liveVideoRefCallback, liveVideoRef, recorderRef, recordingSeconds, setRecordingSeconds } = refs;
   const state = { cameraStream, pendingVideo, recorderState, facingMode, captureMode };
   const setters = {
     setPendingVideo, setCameraStream, setCaptureMode, setRecorderState, setRecordingSeconds, setCameraError, setFacingMode,
+    setAutoStopped,
   };
   const { stopCameraStream, openCamera, switchCamera } = getCameraActions(t, refs, state, setters);
   const startRecordingWithStream = getRecorder(t, setError, uploadMemoryBlob, pendingVideo, refs, setters);
@@ -290,7 +315,7 @@ export default function useMemoryCapture(t, setError, filePreview, uploadMemoryB
   };
 
   return {
-    captureMode, recorderState, facingMode, cameraError, pendingVideo, recordingSeconds, liveVideoRefCallback,
+    captureMode, recorderState, facingMode, cameraError, pendingVideo, autoStopped, recordingSeconds, liveVideoRefCallback,
     showLiveCapture, stopCameraStream, openCamera, switchCamera, capturePhoto, startVideoRecording,
     stopRecording, savePendingVideo,
   };

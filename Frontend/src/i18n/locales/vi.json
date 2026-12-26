@@ -942,7 +942,8 @@
       "clearForm": "Xóa form",
       "submit": "Gửi kỉ niệm",
       "switchToFront": "Chuyển camera trước",
-      "switchToBack": "Chuyển camera sau"
+      "switchToBack": "Chuyển camera sau",
+      "recordingAutoStopped": "Video đã tự dừng vì sắp đạt giới hạn dung lượng. Bạn vẫn dùng được đoạn vừa quay."
     },
     "stats": {
       "approved": "Kỉ niệm đã duyệt",
