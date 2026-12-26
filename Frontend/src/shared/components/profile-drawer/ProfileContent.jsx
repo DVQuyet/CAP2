@@ -93,10 +93,8 @@ function AvatarPicker({ t, avatar, savedAvatar }) {
 }
 
 export default function ProfileContent({
-  t, profile, currentUser, contentForm, updateContentField, avatar, loading, savingContent, submitProfileContent,
+  t, profile, savedAvatar, contentForm, updateContentField, avatar, loading, savingContent, submitProfileContent,
 }) {
-  const savedAvatar = contentForm.avatar_url || profile.avatar_url || currentUser?.avatar_url;
-
   return (
     <section className="profile-drawer-card">
       <div className="profile-drawer-card-title">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
 import { uploadImage, deleteMemory } from "../../../api/memberService";
-import { mediaUrlFromId } from "../../../shared/utils/media";
+import { mediaUrlFromId, withMediaAccess } from "../../../shared/utils/media";
 import { acquireMediaStream, stopMediaStream } from "../../../shared/utils/mediaStream.js";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import { appendPage, nextCursorOf } from "../../../shared/utils/pagination";
@@ -73,7 +73,7 @@ function getReaderKey(reader) {
 
 function MemoryMedia({ memory, t, showCarouselControls = false, onPrevious, onNext }) {
   // Ưu tiên media_id để tạo URL đúng từ backend, fallback về media_url nếu không có id
-  const url = mediaUrlFromId(memory.media_id) || memory.media_url || "";
+  const url = mediaUrlFromId(memory.media_id) || withMediaAccess(memory.media_url) || "";
   if (!url) return null;
   const kind = getMediaKind(memory);
   const mediaAlt = memory.title || t("timeCapsule.defaultMemoryTitle");
@@ -372,7 +372,7 @@ export default function TimeCapsulePage() {
 
       // result.imageUrl đã là URL đầy đủ từ backend (https://cap2-backend.onrender.com/api/media/ID)
       const mediaId = result.mediaId || result.media_id || null;
-      const fullUrl = result.imageUrl || result.url || (mediaId ? mediaUrlFromId(mediaId) : "");
+      const fullUrl = result.imageUrl || result.url || (mediaId ? `/api/media/${mediaId}` : "");
 
       if (filePreview?.url) URL.revokeObjectURL(filePreview.url);
       const previewUrl = URL.createObjectURL(file);

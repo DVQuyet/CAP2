@@ -1,7 +1,7 @@
 // Tên file người dùng đặt có thể chứa tiếng Việt có dấu hoặc ký tự điều khiển: đưa thẳng vào header
 // làm res.setHeader ném ERR_INVALID_CHAR (500). Dùng filename ASCII dự phòng + filename* (RFC 5987).
 function buildContentDisposition(disposition, originalName) {
-    const name = String(originalName || '').replace(/[\x00-\x1f\x7f\/"]/g, '').trim() || 'file';
+    const name = String(originalName || '').replace(/[\x00-\x1f\x7f\\/"]/g, '').trim() || 'file';
     const ascii = name
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')

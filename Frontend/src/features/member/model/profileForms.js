@@ -1,5 +1,3 @@
-import { resolveImageUrl } from "../../../shared/utils/media.js";
-
 // Dựng giá trị ban đầu của ba form hồ sơ từ profile tải về (hàm thuần).
 export function buildProfileForms(profile = {}) {
   const hasPendingAvatar = profile.pending_avatar_url != null;
@@ -14,9 +12,7 @@ export function buildProfileForms(profile = {}) {
     },
     contentForm: {
       bio: profile.pending_bio != null ? profile.pending_bio || "" : profile.bio || "",
-      avatar_url: hasPendingAvatar
-        ? resolveImageUrl({ mediaId: profile.pending_avatar_media_id, avatar_url: profile.pending_avatar_url || "" })
-        : resolveImageUrl({ mediaId: profile.avatar_media_id, avatar_url: profile.avatar_url || "" }),
+      avatar_url: hasPendingAvatar ? profile.pending_avatar_url : profile.avatar_url || "",
       avatar_media_id:
         profile.pending_avatar_media_id != null
           ? profile.pending_avatar_media_id || null

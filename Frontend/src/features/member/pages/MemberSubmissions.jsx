@@ -1,3 +1,4 @@
+import { withMediaAccess } from "../../../shared/utils/media";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getGeneralPosts, getMySubmissions } from "../../../api/memberService";
@@ -5,7 +6,6 @@ import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
 import "./MemberDashboard.css";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-
 function formatDate(value, t) {
   if (!value) return t("posts.card.notUpdated");
   return formatDateTimeVN(value);
@@ -113,7 +113,7 @@ export default function MemberSubmissions() {
             ) : (
               posts.slice(0, 6).map((post) => (
                 <article className="member-post-card" key={post.id}>
-                  {post.image_url && <img src={post.image_url} alt="" />}
+                  {post.image_url && <img src={withMediaAccess(post.image_url)} alt="" />}
                   <div>
                     <strong>{post.author_name || t("posts.modal.detail.member")}</strong>
                     <span>{formatDate(post.created_at, t)}</span>

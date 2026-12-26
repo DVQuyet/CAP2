@@ -1,3 +1,4 @@
+import { withMediaAccess } from "../../../shared/utils/media";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -23,7 +24,6 @@ import usePostComments from "../hooks/usePostComments.js";
 import usePostFeed from "../hooks/usePostFeed.js";
 import { canModifyPost } from "../model/postPermissions.js";
 import "./GeneralPosts.css";
-
 const emptyPostForm = {
   type: "story",
   description: "",
@@ -51,7 +51,7 @@ function getAuthorName(post, t) {
 }
 
 function getPostMediaUrl(post) {
-  return String(post?.image_url || post?.media_url || "").trim();
+  return withMediaAccess(String(post?.image_url || post?.media_url || "").trim());
 }
 
 function isVideoMedia(value, explicitType = "") {

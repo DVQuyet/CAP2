@@ -52,10 +52,7 @@ export default function ManagerLayout() {
           email: profile.email || storedUser.email,
           role_id: profile.role_id || storedUser.role_id,
           status: profile.status || storedUser.status,
-          avatar_url: resolveImageUrl({
-            mediaId: profile.pending_avatar_media_id || profile.avatar_media_id,
-            avatar_url: profile.pending_avatar_url || profile.avatar_url || storedUser.avatar_url || "",
-          }),
+          avatar_url: profile.pending_avatar_url || profile.avatar_url || storedUser.avatar_url || "",
           avatar_media_id: profile.pending_avatar_media_id || profile.avatar_media_id || storedUser.avatar_media_id || null,
         };
         localStorage.setItem("auth_user", JSON.stringify(nextUser));

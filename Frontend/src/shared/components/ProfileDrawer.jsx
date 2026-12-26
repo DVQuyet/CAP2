@@ -51,7 +51,7 @@ export default function ProfileDrawer({
   const drawerRef = useRef(null);
   const handleDrawerKeyDown = useDialogFocus(drawerRef, { open });
   const {
-    displayName, avatarUrl, shownMessage, loading, profile, avatar,
+    displayName, avatarUrl, savedAvatar, shownMessage, loading, profile, avatar,
     basicForm, setBasicForm, savingBasic, saveBasicInfo,
     contentForm, updateContentField, savingContent, submitProfileContent,
     passwordForm, updatePasswordField, savingPassword, savePassword,
@@ -92,7 +92,7 @@ export default function ProfileDrawer({
         <ProfileContent
           t={t}
           profile={profile}
-          currentUser={currentUser}
+          savedAvatar={savedAvatar}
           contentForm={contentForm}
           updateContentField={updateContentField}
           avatar={avatar}

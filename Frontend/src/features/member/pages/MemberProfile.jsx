@@ -38,10 +38,7 @@ function updateStoredUser(profile) {
     email: profile.email || current.email,
     status: profile.status || current.status,
     role_id: profile.role_id || current.role_id,
-    avatar_url: resolveImageUrl({
-      mediaId: profile.pending_avatar_media_id || profile.avatar_media_id,
-      avatar_url: profile.pending_avatar_url || profile.avatar_url || current.avatar_url,
-    }),
+    avatar_url: profile.pending_avatar_url || profile.avatar_url || current.avatar_url,
     avatar_media_id: profile.pending_avatar_media_id || profile.avatar_media_id || current.avatar_media_id || null,
   };
   localStorage.setItem("user", JSON.stringify(next));

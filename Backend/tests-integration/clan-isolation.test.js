@@ -185,7 +185,7 @@ test('bài viết: manager A không duyệt được bài chờ duyệt của d�
 });
 
 // ---- Media ----
-test('media: A không tải được media của B nếu thiếu khóa ?k=; B và người có khóa thì tải được', async () => {
+test('media: chỉ B tải được, khóa ?k= không thay token', async () => {
     const asA = await fetch(`${server.baseUrl}/api/media/${ctx.mediaB}`, { headers: { Authorization: `Bearer ${ctx.tokenManagerA}` } });
     assert.strictEqual(asA.status, 404);
     const asAQuery = await fetch(`${server.baseUrl}/api/media/${ctx.mediaB}?token=${encodeURIComponent(ctx.tokenMemberA)}`);
@@ -196,7 +196,7 @@ test('media: A không tải được media của B nếu thiếu khóa ?k=; B v�
     const asB = await fetch(`${server.baseUrl}/api/media/${ctx.mediaB}`, { headers: { Authorization: `Bearer ${ctx.tokenManagerB}` } });
     assert.strictEqual(asB.status, 200, 'đối chứng: người của B phải tải được');
     const withKey = await fetch(`${server.baseUrl}/api/media/${ctx.mediaB}?k=${ctx.mediaKeyB}`);
-    assert.strictEqual(withKey.status, 200, 'đối chứng: có khóa ?k= thì tải được (thiết kế hiện tại)');
+    assert.strictEqual(withKey.status, 404, 'khóa riêng lẻ không xác thực người xem');
 });
 
 // ---- Lời mời / phân quyền ----
