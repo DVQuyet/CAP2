@@ -60,7 +60,7 @@ async function loadSessionAccount(connection, accountId, invitation) {
   return { ...rows[0], invite_clan_id: invitation.clan_id || null, invite_generation: invitation.generation || null };
 }
 
-// Chạy trong transaction. Trả { refused } hoặc { account } để cấp phiên sau khi commit.
+// Chạy trong transaction. Trả { refused } hoặc { account } để chuẩn bị phiên trước khi commit.
 async function acceptLocked(connection, token, password) {
   const [inviteRows] = await connection.query(
     `SELECT *
@@ -112,8 +112,8 @@ async function acceptInvitation(body) {
       await connection.rollback();
       return refused;
     }
-    await connection.commit();
-    return {
+    // Nếu ký phiên lỗi, vẫn có thể hoàn tác và nhận lại bằng cùng mã.
+    const result = {
       status: 200,
       treeClanId: account.person_clan_id,
       body: {
@@ -124,6 +124,8 @@ async function acceptInvitation(body) {
         next: Number(account.profile_completed) === 1 ? null : "/complete-profile",
       },
     };
+    await connection.commit();
+    return result;
   } catch (error) {
     try { await connection.rollback(); } catch (_) { /* kết nối đã đứt */ }
     throw error;
