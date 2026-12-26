@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changeMemberPassword, getMemberDashboard, proposeProfileUpdate, updateMemberProfile } from "../../../api/memberService";
-import { getStoredUser } from "../../../shared/utils/auth";
+import { getAuthToken, getStoredUser } from "../../../shared/utils/auth";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { passwordPolicyMessage } from "../../../shared/utils/passwordPolicy";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
-import { buildProfileForms } from "../model/profileForms.js";
+import { buildProfileForms, refreshForm } from "../model/profileForms.js";
 
 const EMPTY_PROFILE = {};
 const EMPTY_LIST = [];
 
-function updateStoredUser(profile) {
+// session: phiên lúc gửi. Đã đăng nhập tài khoản khác trong lúc chờ thì không ghi tên người cũ vào phiên mới.
+function updateStoredUser(profile, session) {
+  if (getAuthToken() !== session) return;
   const current = getStoredUser() || {};
   const next = {
     ...current,
@@ -62,12 +64,11 @@ function usePasswordForm({ t, setError, setNotice }) {
     if (localError) { setError(localError); return; } // hiện thẳng: friendlyErrorMessage coi lỗi không status là lỗi mạng
     setSavingPassword(true);
     try {
-
       await changeMemberPassword({
         current_password: passwordForm.current,
         new_password: passwordForm.next,
       });
-      setPasswordForm({ current: "", next: "", confirm: "" });
+      setPasswordForm((current) => (current === passwordForm ? { current: "", next: "", confirm: "" } : current));
       setNotice(t("member.profile.messages.passwordSuccess"));
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
@@ -90,19 +91,26 @@ export default function useMemberProfile() {
   const profile = data?.profile || EMPTY_PROFILE;
   const treeMembers = data?.treeMembers || EMPTY_LIST;
   const [formsSource, setFormsSource] = useState(null);
-  const [basicForm, setBasicForm] = useState(() => buildProfileForms().basicForm);
-  const [contentForm, setContentForm] = useState(() => buildProfileForms().contentForm);
+  const [baseline, setBaseline] = useState(() => buildProfileForms()); // giá trị form ở lần nạp hoặc lần lưu gần nhất
+  const [basicForm, setBasicForm] = useState(baseline.basicForm);
+  const [contentForm, setContentForm] = useState(baseline.contentForm);
   const [biographyOpen, setBiographyOpen] = useState(false);
-  const [relationForm, setRelationForm] = useState(() => buildProfileForms().relationForm);
+  const [relationForm, setRelationForm] = useState(baseline.relationForm);
 
-  // Mỗi lần tải xong thì nạp lại form từ dữ liệu mới (chỉnh state lúc render, không dùng effect).
+  // Mỗi lần tải xong thì nạp lại các form không gõ dở từ dữ liệu mới (chỉnh state lúc render, không dùng effect).
   if (data && data !== formsSource) {
     const forms = buildProfileForms(data.profile || {});
     setFormsSource(data);
-    setBasicForm(forms.basicForm);
-    setContentForm(forms.contentForm);
-    setRelationForm(forms.relationForm);
+    setBaseline(forms);
+    setBasicForm(refreshForm("basicForm", baseline, forms));
+    setContentForm(refreshForm("contentForm", baseline, forms));
+    setRelationForm(refreshForm("relationForm", baseline, forms));
   }
+  // Lưu xong: form vừa gửi hết là "gõ dở", lần tải lại ngay sau đó lấy giá trị máy chủ đã nhận.
+  const reloadAfterSaving = (saved) => {
+    setBaseline((current) => ({ ...current, ...saved }));
+    loadProfile();
+  };
   const shownError = error || (loadError ? friendlyErrorMessage(loadError, t) : "");
 
   const relationChoices = useRelationChoices({ profile, treeMembers, relationForm, setRelationForm });
@@ -110,23 +118,25 @@ export default function useMemberProfile() {
 
   const saveBasicProfile = async (event) => {
     event.preventDefault();
-    setSavingBasic(true);
     setError("");
     setNotice("");
-    try {
-      const generationText = String(basicForm.generation ?? "").trim();
-      const generation = generationText === "" ? null : Number(generationText);
-      if (generationText !== "" && !Number.isFinite(generation)) {
-        throw new Error(t("member.profile.messages.generationInvalid"));
-      }
+    const generationText = String(basicForm.generation ?? "").trim();
+    const generation = generationText === "" ? null : Number(generationText);
+    if (generationText !== "" && !Number.isFinite(generation)) {
+      setError(t("member.profile.messages.generationInvalid"));
+      return;
+    }
 
+    setSavingBasic(true);
+    const session = getAuthToken();
+    try {
       const response = await updateMemberProfile({
         ...basicForm,
         generation,
       });
-      updateStoredUser(response.profile || {});
+      updateStoredUser(response.profile || {}, session);
       setNotice(t("member.profile.messages.basicSuccess"));
-      loadProfile();
+      reloadAfterSaving({ basicForm });
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -146,7 +156,7 @@ export default function useMemberProfile() {
         avatar_media_id: contentForm.avatar_media_id || null,
       });
       setNotice(t("member.profile.messages.proposeSuccess"));
-      loadProfile();
+      reloadAfterSaving({ contentForm });
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -159,15 +169,16 @@ export default function useMemberProfile() {
     setSavingRelations(true);
     setError("");
     setNotice("");
+    const session = getAuthToken();
     try {
       const spouseId = String(relationForm.spouse_id || "").trim();
       const response = await updateMemberProfile({
         spouse_id: spouseId === "" ? null : Number(spouseId),
         children_ids: relationForm.children_ids,
       });
-      updateStoredUser(response.profile || {});
+      updateStoredUser(response.profile || {}, session);
       setNotice(t("member.profile.messages.relationsSuccess"));
-      loadProfile();
+      reloadAfterSaving({ relationForm });
     } catch (err) {
       setError(friendlyErrorMessage(err, t));
     } finally {
@@ -176,7 +187,7 @@ export default function useMemberProfile() {
   };
 
   return {
-    t, profile, loading, shownError, notice,
+    t, profile, loading: loading && !data, shownError, notice,
     basicForm, setBasicForm, saveBasicProfile, savingBasic,
     contentForm, setContentForm, saveContentForReview, savingContent, biographyOpen, setBiographyOpen,
     relationForm, setRelationForm, saveRelations, savingRelations, ...relationChoices, ...passwordActions,

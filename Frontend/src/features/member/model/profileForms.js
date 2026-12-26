@@ -24,3 +24,8 @@ export function buildProfileForms(profile = {}) {
     },
   };
 }
+
+const sameForm = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Tải lại hồ sơ: form còn đúng như lần nạp trước (baseline) thì lấy giá trị mới; form đang gõ dở thì giữ.
+export const refreshForm = (name, baseline, next) => (current) => (sameForm(current, baseline[name]) ? next[name] : current);
