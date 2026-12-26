@@ -20,6 +20,7 @@ for (const [i, [reply, answer]] of [
     ['Không phải người sinh 1965, là người sinh 1960', first],
     ['Ý tôi là người thứ hai'.normalize('NFD'), second],
     ['khong phai so 2 ma la so 1', first],
+    ['Ý tôi là hai', second],
 ].entries()) {
     test('Chọn đúng phần đính chính: ' + reply, () =>
         dialogue('correct-pending-' + i, [wife, both], [reply, answer]));
@@ -72,4 +73,20 @@ test('Không đổi nhầm câu lệnh, chủ thể khác hoặc quan hệ khôn
     }
     assert.equal(correctQuestion('Ý tôi là mẹ', null), null);
     assert.equal(correctQuestion('Ý tôi là Đinh Văn Lâm', { ...memory, lastQuestion: 'Nhắc tôi sinh nhật Đinh Văn Nam' }), null);
+});
+
+test('Đổi quan hệ khi còn hai người trùng tên thì hỏi lại đúng quan hệ mới', () =>
+    dialogue('pending-kin', [wife, both], ['Ý mình là mẹ', /Bạn muốn hỏi mẹ của người nào/], ['2', /Lê Thị Cúc/]));
+
+test('Đổi tên trong lúc chọn, không giới hạn ở hai người trùng tên', () =>
+    dialogue('pending-name', [wife, both], ['Ý tôi là Đinh Văn Lâm', /vợ của Đinh Văn Lâm là: Ngô Thị Hoa/]));
+
+test('Tên mới có mặt trong mô tả cha mẹ không phải lựa chọn người con', () =>
+    dialogue('pending-parent', [wife, both], ['Ý tôi là Đinh Văn Hòa', /vợ của Đinh Văn Hòa gồm: Trần Thị Lan, Lê Thị Cúc/]));
+
+test('Hỏi lại sau khi phủ định vẫn phân biệt được hai người theo năm sinh', async () => {
+    const session = 'pending-distinct';
+    await dialogue(session, [wife, both]);
+    const { body } = await ask('Không phải người thứ hai', session);
+    assert.match(body.answer, /1\. Đinh Văn Hùng .*1960.*\n2\. Đinh Văn Hùng .*1965/);
 });

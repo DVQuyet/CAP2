@@ -27,7 +27,10 @@ function agrees(old, value) {
 
 // Chỉ thay đúng một thành phần của câu tra cứu đã nhận diện. Không phát lại lệnh lịch hay câu nhiều người.
 function correctQuestion(message, memory) {
-    const change = correction(message);
+    return reviseLookup(correction(message), memory);
+}
+
+function reviseLookup(change, memory) {
     const question = memory?.lastQuestion;
     if (!change?.next || !question || !memory.lastFocusText) return null;
     const { old, next } = change;
@@ -46,4 +49,11 @@ function correctQuestion(message, memory) {
     return { message: question.slice(0, start) + next + question.slice(end) };
 }
 
-module.exports = { correction, correctQuestion };
+// Đổi người khi đang hỏi lại: tên trong mô tả cha mẹ không phải tên trên nút chọn.
+function correctPending(change, pending, options) {
+    if (!change?.next || pending.pronoun || pending.kinOrder) return null;
+    if (options.some((item) => agrees(change.next, item.label))) return null;
+    return reviseLookup(change, { lastQuestion: pending.message, lastFocusText: pending.subject });
+}
+
+module.exports = { correction, correctQuestion, correctPending };
