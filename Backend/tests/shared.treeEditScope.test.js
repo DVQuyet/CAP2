@@ -18,7 +18,10 @@ test('đời đầu chỉ mở hai đời dương trong cùng dòng họ', async
     assert.deepEqual(await buildGenerationEditScope(2, 9), {
         allowedNodeIds: [2, 5], memberGeneration: 1, allowedGenerations: [1, 2],
     });
-    assert.deepEqual(db.calls.map((call) => call.params), [[2, 9], [9, 1, 2]]);
+    // Hai câu đầu xác định đời và người trong hai đời đó; các câu sau nạp quan hệ của đúng dòng họ này để lọc người bị ẩn.
+    const params = db.calls.map((call) => call.params);
+    assert.deepEqual(params.slice(0, 2), [[2, 9], [9, 1, 2]]);
+    assert.ok(params.slice(2).every((list) => list.length === 1 && list[0] === 9));
 });
 
 test('thiếu đời chỉ giữ quyền trên chính mình, không truy vấn thêm', async () => {
