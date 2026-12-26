@@ -25,6 +25,7 @@ function fixture(initial = 'pending', { failNotification = false } = {}) {
         }
         if (/^SHOW COLUMNS/.test(sql)) return [[{ Field: 'visibility' }, { Field: 'scheduled_publish_at' }]];
         if (/^SELECT p.clan_id FROM accounts/.test(sql)) return [[{ clan_id: 7 }]];
+        if (/FROM clans WHERE/.test(sql)) return [[{ id: 7 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', account_limit: 10 }]];
         if (/^SELECT .*FROM (accounts|posts|people|family_memories)/.test(sql)) return [[{ ...TARGET }]];
         return [[]];

@@ -32,3 +32,25 @@ test('admin duyệt một quản lý đang chờ: tài khoản vẫn là quản 
     assert.doesNotMatch(update.sql, /SET .*role_id.* WHERE/);
     assert.deepEqual(update.params.map(Number), [8, 2]);
 });
+
+test('đếm giới hạn gói sau khi khóa dòng họ, trong cùng transaction với lệnh duyệt', async () => {
+    const mock = fixture(pending);
+    assert.equal((await approve({ id: 4, role_id: 2 })).statusCode, 200);
+    const at = (re) => mock.calls.findIndex((call) => re.test(call.sql));
+    const order = [at(/^BEGIN$/), at(/FROM clans WHERE id = \? .*FOR UPDATE/), at(/FROM subscriptions/),
+        at(/^UPDATE accounts/), at(/^COMMIT$/)];
+    assert.ok(order.every((position, index) => position > (order[index - 1] ?? -1)), JSON.stringify(order));
+});
+
+test('gói hết chỗ tài khoản: trả 403 kèm mã, không kích hoạt', async () => {
+    const base = fixture(pending);
+    const db = require('../src/config/db');
+    const { query, getConnection } = db;
+    const full = (sql, params) => (/COUNT\(/.test(sql) ? [[{ total: 10, count: 10, current_accounts: 10, current_people: 10 }]] : query(sql, params));
+    db.query = async (sql, params) => full(sql, params);
+    db.getConnection = async () => ({ ...(await getConnection()), query: db.query });
+    const res = await approve({ id: 4, role_id: 2 });
+    assert.equal(res.statusCode, 403, JSON.stringify(res.body));
+    assert.equal(res.body.code, 'ACCOUNT_LIMIT_REACHED');
+    assert.equal(base.find(/^UPDATE accounts/).length, 0);
+});

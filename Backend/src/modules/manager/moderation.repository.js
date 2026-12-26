@@ -15,8 +15,8 @@ function listPendingUsers(clanId) {
 }
 
 // Giữ nguyên vai trò: quản lý đang chờ duyệt (admin tạo hoặc mời) được duyệt vẫn là quản lý.
-function approveUser(accountId, roleId) {
-    return db.query(
+function approveUser(conn, accountId, roleId) {
+    return conn.query(
         "UPDATE accounts SET status = 'active' WHERE id = ? AND role_id = ? AND status = 'pending'",
         [accountId, roleId]
     );

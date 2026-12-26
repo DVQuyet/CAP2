@@ -6,6 +6,8 @@ const {
     ensureFamilyMemoriesSchemaForManager,
     mapManagerMemoryRow,
 } = require('./memoryModeration.service');
+const { withRelationTransaction } = require('../genealogy/relationCommand.service');
+const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure } = require('./managerOperation.service');
 const moderation = require('./moderation.repository');
 
@@ -63,41 +65,28 @@ const getPendingUsers = user => listPending(user, moderation.listPendingUsers);
 const getPendingPosts = user => listPending(user, moderation.listPendingPosts);
 const getPendingProfileUpdates = user => listPending(user, moderation.listPendingProfileUpdates);
 
-async function approveUser(user, accountId, realtime) {
-    const gate = await assertCanManageAccount({ user }, accountId);
-    if (!gate.ok) return failure(gate.status, gate.message);
+// Trả { clanId } khi vừa kích hoạt, hoặc { response } khi không đổi gì.
+async function activatePendingAccount(conn, user, accountId) {
+    const gate = await assertCanManageAccount({ user }, accountId, conn);
+    if (!gate.ok) return { response: failure(gate.status, gate.message) };
     const target = gate.context;
-
-    if (!target.clan_id) {
-        return failure(400, 'Tài khoản chưa liên kết với dòng họ');
-    }
-
+    if (!target.clan_id) return { response: failure(400, 'Tài khoản chưa liên kết với dòng họ') };
     if (String(target.status) === 'active') {
-        return success({
-            success: true,
-            message: 'Tài khoản đã được kích hoạt trước đó',
-        });
+        return { response: success({ success: true, message: 'Tài khoản đã được kích hoạt trước đó' }) };
     }
+    const { ok, status, code, message, billing } = await lockClanCapacity(conn, target.clan_id, [ensureCanAddAccount]);
+    if (!ok) return { response: { status, body: { success: false, code, message, billing } } };
 
-    const accountLimitCheck = await ensureCanAddAccount(target.clan_id);
+    const [result] = await moderation.approveUser(conn, accountId, target.role_id);
+    return result.affectedRows ? { clanId: target.clan_id } : { response: alreadyHandled('Tài khoản') };
+}
 
-    if (!accountLimitCheck.ok) {
-        return {
-            status: accountLimitCheck.status,
-            body: {
-                success: false,
-                code: accountLimitCheck.code,
-                message: accountLimitCheck.message,
-                billing: accountLimitCheck.billing,
-            },
-        };
-    }
-
-    const [result] = await moderation.approveUser(accountId, target.role_id);
-    if (!result.affectedRows) return alreadyHandled('Tài khoản');
+async function approveUser(user, accountId, realtime) {
+    const { clanId, response } = await withRelationTransaction(null, conn => activatePendingAccount(conn, user, accountId));
+    if (response) return response;
     invalidateAccountCache(accountId);
 
-    emitPendingChange(realtime, target.clan_id, "user", "approved", accountId);
+    emitPendingChange(realtime, clanId, "user", "approved", accountId);
 
     realtime.emitToAccount(accountId, "new_notification", {
         type: "approval_result",

@@ -39,6 +39,7 @@ const {
     resolveManagedClanId,
 } = require('./managerClan.service');
 const { clanMoveError } = require('../genealogy/clanMove.service');
+const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
 
@@ -134,14 +135,9 @@ async function getActiveTreeEditKeys(user, params, query) {
     });
 }
 
-// Khóa dòng họ trước khi đếm để hai lượt thêm cùng lúc không cùng lọt qua giới hạn của gói.
-async function lockClanCapacity(conn, clanId, checks) {
-    const [clans] = await members.findClan(conn, clanId);
-    if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
-    for (const check of checks) {
-        const { ok, status, code, message, billing } = await check(clanId, conn);
-        if (!ok) throw new MemberUpdateError(status, { code, message, billing });
-    }
+async function assertClanCapacity(conn, clanId, checks) {
+    const { ok, status, code, message, billing } = await lockClanCapacity(conn, clanId, checks);
+    if (!ok) throw new MemberUpdateError(status, { code, message, billing });
 }
 
 async function createMember(user, body) {
@@ -183,7 +179,7 @@ async function createMember(user, body) {
         const clanId = isManager(user) ? await getManagerClanId(user.id, conn) : Number(bodyClanId);
         if (clanId == null) throw new MemberUpdateError(404, { message: 'Không xác định được dòng họ của người quản lý' });
         if (!Number.isFinite(Number(clanId))) throw new MemberUpdateError(400, { message: 'Vui lòng chọn dòng họ' });
-        await lockClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
+        await assertClanCapacity(conn, clanId, shouldCreateAccount ? [ensureCanAddPerson, ensureCanAddAccount] : [ensureCanAddPerson]);
         if (shouldCreateAccount) {
             const [existing] = await members.findByEmail(conn, emailTrim);
             if (existing.length) throw new MemberUpdateError(400, { message: 'Email đã tồn tại trong hệ thống' });
@@ -239,7 +235,7 @@ async function prepareAccountUpdate(conn, user, full, body) {
             throw new MemberUpdateError(400, { message: 'Trạng thái tài khoản không hợp lệ' });
         }
         if (status === 'active' && full.status !== 'active') {
-            await lockClanCapacity(conn, full.clan_id, [ensureCanAddAccount]);
+            await assertClanCapacity(conn, full.clan_id, [ensureCanAddAccount]);
         }
         if (status !== full.status) fields.status = status;
     }
