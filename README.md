@@ -167,6 +167,7 @@ python -m py_compile voice\worker\worker.py
 
 ## Tài Liệu
 
+- [Hướng dẫn sử dụng Gia Phả Việt](docs/huong-dan/README.md)
 - `docs/TRIEN_KHAI_2026_12.md`: đưa bản tháng 12/2026 lên môi trường thật.
 - `docs/VIEC_CON_MO.md`: việc còn mở và việc cần quyết, bản đã lọc.
 - `docs/API_LIST.md`, `docs/PHAN_QUYEN.md`: danh sách API; ai được làm gì, thấy gì.
