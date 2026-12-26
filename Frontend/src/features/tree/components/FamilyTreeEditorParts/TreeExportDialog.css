@@ -17,7 +17,90 @@
     overscroll-behavior: contain;
 }
 
-/* Khối giao diện cao gấp đôi các khối khác: trải hết bề ngang để không chừa nửa hộp trống. */
-.fte-exportGrid > .fte2-exportAppearance {
+/* Xem trước và phần giao diện cây trải hết bề ngang. */
+.fte-exportGrid > .fte-exportPreview,
+.fte-exportGrid > .fte-exportAppearance {
     grid-column: 1 / -1;
+}
+
+.fte-exportGrid > .fte-exportPreview {
+    justify-items: center;
+    text-align: center;
+}
+
+.fte-exportSketch {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 190px;
+    border: 1px solid var(--t-border);
+    box-shadow: var(--t-card-shadow);
+}
+
+.fte-exportNotice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 8px;
+    color: var(--t-ink);
+    font-size: var(--fs-sm-plus);
+    font-weight: 700;
+}
+
+.fte-exportNotice .material-symbols-outlined {
+    color: var(--t-accent);
+    font-size: 20px;
+}
+
+.fte-exportNotice button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--t-accent);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--t-accent);
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* 16px để iPhone không tự phóng to trang khi chạm vào ô chọn. */
+.fte-exportSelect {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--t-border);
+    border-radius: var(--radius-sm);
+    background: var(--t-surface);
+    color: var(--t-ink);
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+}
+
+.fte-exportAppearance {
+    padding: 0 12px;
+    border: 1px solid var(--t-border);
+    border-radius: var(--radius-sm);
+}
+
+.fte-exportAppearance summary {
+    min-height: 44px;
+    line-height: 44px;
+    color: var(--t-ink);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fte-exportAppearance fieldset {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+}
+
+@media (max-width: 760px) {
+    .fte-exportSketch {
+        height: 130px;
+    }
 }

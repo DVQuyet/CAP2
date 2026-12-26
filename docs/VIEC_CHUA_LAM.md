@@ -18,6 +18,18 @@ can chi và mệnh dưới ô ngày sinh (`BirthYearHint`, `shared/utils/canChi.
 | "Bạn gọi người này là" dùng chung hạn mức 30 lượt/phút với khung chat (`chatbotRateLimit`): xem nhanh nhiều người có thể làm khung chat báo hỏi quá nhanh. Cân nhắc tách hạn mức cho `GET /relationship/:id` | S |
 | Máy chủ chỉ trả cách gọi khi đường quan hệ tối đa 8 bước; họ hàng xa hơn hiện "Chưa tìm thấy quan hệ" dù có tổ tiên chung | S |
 
+## Lượt 26/12/2026 – "Hồ sơ cần bổ sung" trên cây (nhánh `d2612-cay-2`)
+
+Đã làm: mục "Hồ sơ cần bổ sung" trong menu "⋯" của cây (`model/missingInfo.js`, `MissingInfoDialog`), mở sẵn bằng `?missing=birth|photo|hometown|death...`;
+thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (admin kèm `?clan=`); `ui/Modal` không còn bị đẩy khỏi màn hình khi nội dung dài.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Cây máy tính: `useEditorFit` tự canh lại sau khi mở nhánh thu gọn và ghi đè lệnh đưa tới người (tìm người, "Xem trên cây" của trợ lý). `useMissingInfo` đang tránh bằng cách đưa tới lần nữa sau 800 ms; sửa gốc thì bỏ `useRefocusHidden` | S |
+| Form sửa người (`PersonInspector`) chưa đánh dấu hay cuộn tới đúng ô còn thiếu khi mở từ danh sách | S |
+| Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
+| Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
@@ -950,3 +962,13 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
 - **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
 - **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
+
+## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
+
+- **Đã xong:** khổ A4/A3/A2 và vừa cây, tiêu đề và chân ảnh, xuất theo nhánh, xem trước bố cục, cảnh báo chữ quá nhỏ, tự lùi độ nét theo giới hạn canvas, nén PNG trong worker. Phần tính ở `features/tree/model/export/`, phần vẽ ở `features/tree/utils/tree-editor/treeExport*.js`.
+- **In cây lớn ra giấy:** cây 400 người xếp ngang rộng khoảng 57.000 px, in lên A2 tên chỉ còn 0,4pt. Hiện chỉ gợi ý xuất theo nhánh. Cần chia một cây ra nhiều tờ (có mép dán) hoặc kiểu xếp gọn riêng cho bản in. **M**
+- **Xuất PDF thật:** đã bỏ nút "PDF (sắp có)". PNG có ghi dpi và SVG có cỡ mm nên in đúng khổ, nhưng chưa có file PDF. **S**
+- **Nút "Xuất ảnh nhánh này" ngay trên thẻ hoặc trong bảng thông tin người:** hiện phải đóng bảng rồi bấm Xuất ảnh, hộp thoại tự chọn người vừa bấm. **S**
+- **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
+- **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
+- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.
