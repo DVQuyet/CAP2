@@ -53,6 +53,15 @@ async function accountForPerson(personId) {
     return account;
 }
 
+async function hasRelations(personId, connection = db) {
+    const [rows] = await connection.query(
+        `(SELECT 1 AS related FROM families WHERE father_id = ? OR mother_id = ? LIMIT 1)
+         UNION ALL (SELECT 1 FROM children WHERE person_id = ? LIMIT 1)`,
+        [personId, personId, personId]
+    );
+    return rows.length > 0;
+}
+
 async function emailTaken(email) {
     const [rows] = await db.query('SELECT id FROM accounts WHERE email = ? LIMIT 1', [email]);
     return rows.length > 0;
@@ -118,6 +127,6 @@ async function saveArchive(person, personId, account, archivedBy) {
 }
 
 module.exports = {
-    forEdit, insert, update, updatedPerson, accountForPerson, emailTaken,
+    forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };

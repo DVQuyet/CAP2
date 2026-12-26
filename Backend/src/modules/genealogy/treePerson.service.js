@@ -14,6 +14,7 @@ const { applyCreateRelation, applyLinkBodyToDraft, MARRIAGE_BODY_KEYS } = requir
 const { normalizePrecision, normalizeChildType } = require('./core');
 const { reject, checkLimit } = require('./treeInput');
 const { planAccountUpdate, newAccount, saveAccount } = require('./treeAccount.service');
+const { clanMoveError } = require('./clanMove.service');
 const repo = require('./treePerson.repository');
 
 const nullableText = (value) => {
@@ -251,6 +252,8 @@ async function update(personId, body, user, scope, mediaUrl) {
     if (isAdmin(user) && Object.hasOwn(body, 'clan_id') && Number.isFinite(Number(body.clan_id))) {
         person.clan_id = Number(body.clan_id);
         if (!await assertClanExists(person.clan_id)) reject(400, 'clan_id khong ton tai');
+        const moveError = await clanMoveError(personId, current.clan_id, person.clan_id);
+        if (moveError) reject(400, moveError);
     }
     const account = await planAccountUpdate(personId, person, body, user, scope);
     await finishProfile(person, body, current, mediaUrl);

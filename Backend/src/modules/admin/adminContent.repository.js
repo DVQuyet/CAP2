@@ -11,6 +11,11 @@ async function getMembers() {
   return rows;
 }
 
+async function findPerson(personId) {
+  const [rows] = await db.query("SELECT id, clan_id FROM people WHERE id = ? LIMIT 1", [personId]);
+  return rows[0];
+}
+
 async function updateMember(personId, data) {
   const sql = `
     UPDATE people
@@ -93,6 +98,6 @@ async function updatePostStatus(postId, status) {
 }
 
 module.exports = {
-  getMembers, updateMember, getEvents, createEvent, updateEvent, deleteEvent,
+  getMembers, findPerson, updateMember, getEvents, createEvent, updateEvent, deleteEvent,
   getGallery, deletePost, getPostsByClan, findPost, updatePostStatus,
 };

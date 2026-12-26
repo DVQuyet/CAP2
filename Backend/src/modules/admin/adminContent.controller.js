@@ -1,5 +1,6 @@
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const service = require('./adminContent.service');
+const { AdminInputError } = require('./adminTransaction');
 
 /** Quản lý Thành viên (People + Accounts) */
 exports.getMembers = async (req, res) => {
@@ -19,6 +20,7 @@ exports.updateMember = async (req, res) => {
     await service.updateMember(personId, data);
     return res.json({ success: true, message: "Đã cập nhật thông tin thành viên" });
   } catch (e) {
+    if (e instanceof AdminInputError) return res.status(e.status).json(e.payload);
     console.error("updateMember:", e);
     return res.status(500).json({ success: false, message: "Lỗi cập nhật thành viên" });
   }

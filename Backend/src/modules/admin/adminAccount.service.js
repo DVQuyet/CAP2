@@ -2,6 +2,7 @@ const { updatePasswordHash } = require('../../shared/utils/passwordChange');
 const bcrypt = require("bcryptjs");
 const { ADMIN, MANAGER, MEMBER, ROLE_IDS, isRoleId } = require("../../config/permissions");
 const { transaction, reject, checkPassword } = require('./adminTransaction');
+const { clanMoveError } = require('../genealogy/clanMove.service');
 const repo = require('./adminAccount.repository');
 
 const buildDisplayNameFromParts = (surname, middleName, firstName) => {
@@ -146,6 +147,10 @@ async function updateAccountAccess(targetId, selfId, body) {
     let personId = acc.person_id;
     if (['display_name', 'first_name', 'middle_name', 'surname', 'clan_id'].some(key => Object.hasOwn(body, key))) {
       const values = await profileValues(connection, body, normalizeText(body.email));
+      if (acc.person_id) {
+        const moveError = await clanMoveError(acc.person_id, await repo.personClanId(connection, acc.person_id), values[0], connection);
+        if (moveError) reject(400, moveError);
+      }
       personId = await repo.saveProfile(connection, acc, values);
     }
     if (Object.hasOwn(body, 'clan_id') || body.role_id !== undefined) {

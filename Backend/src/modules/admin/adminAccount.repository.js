@@ -123,6 +123,11 @@ async function insertPerson(connection, personPayload) {
   return result.insertId;
 }
 
+async function personClanId(connection, personId) {
+  const [rows] = await connection.query("SELECT clan_id FROM people WHERE id = ? LIMIT 1", [personId]);
+  return rows[0]?.clan_id ?? null;
+}
+
 async function saveProfile(connection, account, personPayload) {
   if (account.person_id) {
     await connection.query(
@@ -202,6 +207,6 @@ function setStatus(connection, targetId, st) {
 }
 
 module.exports = {
-  archivePersonOrAccountForAdmin, listAccounts, clanExists, insertPerson, saveProfile, insertManager,
+  archivePersonOrAccountForAdmin, listAccounts, clanExists, insertPerson, personClanId, saveProfile, insertManager,
   insertAccount, assignClan, clearClans, getAccount, setEmail, setRole, setStatus,
 };
