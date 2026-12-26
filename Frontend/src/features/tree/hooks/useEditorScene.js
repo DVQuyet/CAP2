@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useTreeSearch } from "./useTreeSearch";
 import { useTreeViewMode } from "./useTreeViewMode";
 import { useTreeRealtime } from "./useTreeRealtime";
@@ -80,7 +80,7 @@ export function useEditorScene(editor, layout) {
   const displayNodes = displayTree.nodes;
   const displayNodeByPersonId = displayTree.nodeByPersonId;
   const displayNodeByPersonIdRef = useRef(displayNodeByPersonId);
-  useEffect(() => {
+  useLayoutEffect(() => {
     displayNodeByPersonIdRef.current = displayNodeByPersonId;
   }, [displayNodeByPersonId]);
   const generationLanes = useMemo(

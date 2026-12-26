@@ -11,6 +11,7 @@ import { onSocketEvent } from "../../../services/socket";
 import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 import "../../manager/pages/manager.css";
 
 const EMPTY_LAYOUT = { line_routes: {}, card_sizes: {} };
@@ -62,13 +63,6 @@ export default function GenealogySection() {
       t("tree.page.memberFallback"),
     [t],
   );
-
-  const normalizeSearchText = (value) =>
-    String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
 
   const formatDateTime = (value) => (value ? formatDateTimeVN(value) : t("tree.page.keyDefaultExpiry"));
 
@@ -332,7 +326,8 @@ export default function GenealogySection() {
       people={people}
       families={families}
       children={children}
-      loading={loading}
+      loading={loading && people.length === 0}
+      reloading={loading}
       onReload={scheduleReloadTree}
       layoutSettings={layoutSettings}
     />

@@ -5,11 +5,20 @@ import { CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { fullName, toInt } from "../utils/tree-editor/treePersonUtils.js";
 import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
 import { normalizePathIds } from "../utils/treePathHighlight";
+import { visibleViewport } from "../model/viewportFocus.js";
 import { useTreeFlash, useTreeTimeout } from "./useTreeTimeout.js";
+
+// Khung nổi có thể che cây. Khung trợ lý thuộc tính năng khác nên nhận qua DOM; khung mới chỉ cần gắn data-tree-cover.
+const TREE_COVER_SELECTOR = "[data-tree-cover], .ai-chat-window";
+const WAIT_FOR_CARD_STEPS = 5;
+
+const visibleAreaOf = (viewport) => (
+  visibleViewport(viewport.getBoundingClientRect(), document.querySelector(TREE_COVER_SELECTOR)?.getBoundingClientRect())
+);
 
 function usePersonFocus(editor, view, scene, scheduleFocus) {
   const { people, setSelectedId, setSelectedType, setSelectedCoupleId, setFocusedPersonId, setSelfPersonId } = editor;
-  const { viewportRef, transformApiRef } = view;
+  const { viewportRef, transformApiRef, autoFit } = view;
   const { treeSearch, treeViewMode, renderPersonById, displayNodeByPersonId, displayNodeByPersonIdRef } = scene;
   const flashTreeCard = useTreeFlash();
   const focusPerson = useCallback((personId, options = {}) => {
@@ -30,17 +39,25 @@ function usePersonFocus(editor, view, scene, scheduleFocus) {
     if (options.search) treeSearch.markResult(id);
     if (options.self) setSelfPersonId(id);
 
-    scheduleFocus(() => {
+    autoFit.hold();
+    const moveToPerson = (waited) => {
+      const shownNode = displayNodeByPersonIdRef.current.get(id);
+      // Cây lớn vẽ nhánh vừa mở chưa xong: chờ thẻ có vị trí rồi mới căn.
+      if (!shownNode && waited < WAIT_FOR_CARD_STEPS) {
+        scheduleFocus(() => moveToPerson(waited + 1), 60);
+        return;
+      }
+      autoFit.release();
       const api = transformApiRef.current;
       const viewport = viewportRef.current;
       if (api?.setTransform && viewport) {
-        const rect = viewport.getBoundingClientRect();
+        const area = visibleAreaOf(viewport);
         const nextScale = options.scale || 1.25;
-        const targetNode = displayNodeByPersonIdRef.current.get(id) || initialTargetNode;
+        const targetNode = shownNode || initialTargetNode;
         const targetCenterX = targetNode ? targetNode.x + targetNode.width / 2 : toInt(target.tree_x, 0) + CARD_WIDTH / 2;
         const targetCenterY = targetNode ? targetNode.y + targetNode.height / 2 : toInt(target.tree_y, 0) + CARD_HEIGHT / 2;
-        const nextX = rect.width / 2 - targetCenterX * nextScale;
-        const nextY = rect.height / 2 - targetCenterY * nextScale;
+        const nextX = area.x + area.width / 2 - targetCenterX * nextScale;
+        const nextY = area.y + area.height / 2 - targetCenterY * nextScale;
         // Không ghi mức zoom trước: onTransform báo lại từng khung hình, ghi trước thì lệch khi lệnh bị thư viện bỏ qua.
         api.setTransform(nextX, nextY, nextScale, motionMs(320));
         // Chờ hoạt ảnh 320 ms xong và thẻ được vẽ trong cửa sổ mới rồi mới nháy.
@@ -53,10 +70,11 @@ function usePersonFocus(editor, view, scene, scheduleFocus) {
         element.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
         flashTreeCard(id);
       }
-    }, 120);
+    };
+    scheduleFocus(() => moveToPerson(0), 120);
     return true;
   }, [
-    displayNodeByPersonId, displayNodeByPersonIdRef, people, renderPersonById, setFocusedPersonId,
+    autoFit, displayNodeByPersonId, displayNodeByPersonIdRef, people, renderPersonById, setFocusedPersonId,
     setSelectedCoupleId, setSelectedId, setSelectedType, setSelfPersonId, transformApiRef, treeSearch,
     treeViewMode, viewportRef, scheduleFocus, flashTreeCard,
   ]);
@@ -126,27 +144,29 @@ function useChatFocus(editor, view, scene, focusPerson, scheduleFocus) {
 }
 
 function useFitPath(view, scene, scheduleFit) {
-  const { viewportRef, transformApiRef, isTreeMobile } = view;
+  const { viewportRef, transformApiRef, isTreeMobile, autoFit } = view;
   const { displayNodeByPersonIdRef } = scene;
   // Thu phóng vừa các người trên đường quan hệ (sau khi cây vẽ lại với các nhánh được hiện tạm).
   return useCallback((ids) => {
+    autoFit.hold();
     scheduleFit(() => {
+      autoFit.release();
       const api = transformApiRef.current;
       const viewport = viewportRef.current;
       if (!api?.setTransform || !viewport) return;
       const nodes = ids.map((id) => displayNodeByPersonIdRef.current.get(Number(id))).filter(Boolean);
       if (!nodes.length) return;
-      const rect = viewport.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const area = visibleAreaOf(viewport);
+      if (!area.width || !area.height) return;
       const left = Math.min(...nodes.map((node) => toInt(node.x, 0)));
       const top = Math.min(...nodes.map((node) => toInt(node.y, 0)));
       const right = Math.max(...nodes.map((node) => toInt(node.x, 0) + node.width));
       const bottom = Math.max(...nodes.map((node) => toInt(node.y, 0) + node.height));
       const padding = isTreeMobile ? 36 : 90;
-      const scale = Math.min(1.4, Math.max(0.3, Math.min((rect.width - padding * 2) / Math.max(1, right - left), (rect.height - padding * 2) / Math.max(1, bottom - top))));
-      api.setTransform(rect.width / 2 - ((left + right) / 2) * scale, rect.height / 2 - ((top + bottom) / 2) * scale, scale, motionMs(320));
+      const scale = Math.min(1.4, Math.max(0.3, Math.min((area.width - padding * 2) / Math.max(1, right - left), (area.height - padding * 2) / Math.max(1, bottom - top))));
+      api.setTransform(area.x + area.width / 2 - ((left + right) / 2) * scale, area.y + area.height / 2 - ((top + bottom) / 2) * scale, scale, motionMs(320));
     }, 260);
-  }, [displayNodeByPersonIdRef, isTreeMobile, transformApiRef, viewportRef, scheduleFit]);
+  }, [autoFit, displayNodeByPersonIdRef, isTreeMobile, transformApiRef, viewportRef, scheduleFit]);
 }
 
 export function useTreeNavigation(editor, view, scene) {

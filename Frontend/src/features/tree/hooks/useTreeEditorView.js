@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTreeViewport } from "./useTreeViewport";
 import { TREE_DISPLAY_MODE } from "../utils/tree-editor/treeDisplayConfig.js";
 import { useTreeTimeout } from "./useTreeTimeout.js";
+import { createAutoFitGuard } from "../utils/tree-editor/autoFitGuard.js";
 
 const TREE_MOBILE_QUERY = "(max-width: 760px)";
 // Hệ số phóng chữ = FAR_ZOOM_TEXT_TARGET / zoom, để tên trên màn hình luôn khoảng 9px trở lên.
@@ -37,6 +38,7 @@ export function useTreeEditorView(initialDisplayMode = TREE_DISPLAY_MODE.DETAIL)
   const treeRef = useRef(null);
   const viewportRef = useRef(null);
   const transformApiRef = useRef(null);
+  const [autoFit] = useState(createAutoFitGuard);
 
   // Mức zoom trong ref + biến CSS ghi thẳng lên canvas; state chỉ đổi khi qua ngưỡng hoặc cửa sổ vẽ dời.
   const scaleRef = useRef(0.85);
@@ -54,7 +56,7 @@ export function useTreeEditorView(initialDisplayMode = TREE_DISPLAY_MODE.DETAIL)
   const mobile = useMobilePanel();
 
   return {
-    treeRef, viewportRef, transformApiRef, scaleRef, laneLabelsRef, zoomLevel, renderWindow, syncView,
+    treeRef, viewportRef, transformApiRef, autoFit, scaleRef, laneLabelsRef, zoomLevel, renderWindow, syncView,
     scaleStore, transformReady, setTransformReady, treeDisplayMode, setTreeDisplayMode, treeFullscreen,
     setTreeFullscreen, ...mobile,
   };

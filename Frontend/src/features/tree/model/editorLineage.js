@@ -24,8 +24,9 @@ export function relatedPersonIds(people, families, childRows, pathHighlight, sel
 
 export function countChildren(families, childRows) {
   const counts = new Map();
+  const familyById = new Map(asArray(families).map((family) => [Number(family.id), family]));
   asArray(childRows).forEach((row) => {
-    const family = asArray(families).find((item) => Number(item.id) === Number(row.family_id));
+    const family = familyById.get(Number(row.family_id));
     if (!family) return;
     [family.father_id, family.mother_id].filter(Boolean).forEach((parentId) => {
       counts.set(Number(parentId), (counts.get(Number(parentId)) || 0) + 1);
