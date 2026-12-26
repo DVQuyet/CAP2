@@ -301,6 +301,7 @@
 .member-reminder-form {
   display: grid;
   gap: 10px;
+  margin-bottom: 14px;
 }
 
 .member-reminder-form input,
