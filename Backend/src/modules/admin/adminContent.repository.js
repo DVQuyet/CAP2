@@ -53,7 +53,17 @@ async function findEvent(eventId) {
   return rows[0];
 }
 
-const updateEvent = (eventId, changes) => updateColumns('events', eventId, changes);
+// Trang quản trị chỉ có một ô ngày; các trang khác đọc start_date, end_date. Đổi ngày thì dời cả hai, giữ số ngày diễn ra.
+// end_date đứng trước vì MySQL gán lần lượt từ trái sang và phép tính cần ngày cũ.
+async function updateEvent(eventId, { event_date: date, ...others }) {
+  if (date === undefined) return updateColumns('events', eventId, others);
+  const columns = Object.keys(others);
+  return db.query(
+    `UPDATE events SET end_date = DATE_ADD(?, INTERVAL DATEDIFF(end_date, COALESCE(start_date, event_date)) DAY),
+      start_date = ?, event_date = ?${columns.map((column) => `, ${column} = ?`).join('')} WHERE id = ?`,
+    [date, date, date, ...columns.map((column) => others[column]), eventId]
+  );
+}
 
 async function deleteEvent(eventId) {
   const [result] = await db.query("DELETE FROM events WHERE id = ?", [eventId]);
