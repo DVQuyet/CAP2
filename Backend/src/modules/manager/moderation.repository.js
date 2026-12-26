@@ -142,17 +142,6 @@ function rejectProfileUpdate(personId, rejectReason) {
     );
 }
 
-function insertNotification(accountId, payload) {
-    return db.query(
-        `
-        INSERT INTO notifications
-          (receiver_account_id, type, title, message, link_url)
-        VALUES (?, ?, ?, ?, ?)
-        `,
-        [accountId, payload.type, payload.title, payload.message, payload.link_url]
-    );
-}
-
 function listPendingMemories(clanId) {
     const values = [];
     let where = "fm.status = 'pending'";
@@ -218,6 +207,5 @@ module.exports = {
     listPendingUsers, approveUser, rejectUser,
     listPendingPosts, findPostForApproval, findPostForRejection, approvePost, rejectPost,
     listPendingProfileUpdates, findProfile, approveProfileUpdate, rejectProfileUpdate,
-    insertNotification,
     listPendingMemories, findMemory, approveMemory, rejectMemory,
 };

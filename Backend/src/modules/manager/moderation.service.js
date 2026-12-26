@@ -7,6 +7,7 @@ const {
     mapManagerMemoryRow,
 } = require('./memoryModeration.service');
 const { withRelationTransaction } = require('../genealogy/relationCommand.service');
+const { notifyApprovalResult } = require('./approvalNotice.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure } = require('./managerOperation.service');
 const moderation = require('./moderation.repository');
@@ -18,31 +19,6 @@ function emitPendingChange(realtime, clanId, type, action, id) {
         id: Number(id),
         clanId,
         at: new Date().toISOString(),
-    });
-}
-
-async function createAndEmitNotification(realtime, accountId, payload) {
-    if (!accountId) return;
-
-    const notification = {
-        type: payload.type || "approval_result",
-        title: payload.title || "Thông báo mới",
-        message: payload.message || "Bạn có cập nhật mới trong hệ thống.",
-        link_url: payload.link_url || payload.linkUrl || "/member/submissions",
-    };
-    // Kết quả duyệt đã ghi: lỗi thông báo mà trả 500 thì người duyệt bấm lại sẽ nhận 409.
-    const [result] = await moderation.insertNotification(accountId, notification).catch((error) => {
-        console.error('Lỗi ghi thông báo kết quả duyệt:', error);
-        return [];
-    });
-    if (!result) return;
-    realtime.emitToAccount(accountId, "new_notification", {
-        id: result.insertId,
-        ...notification,
-        is_read: 0,
-        created_at: new Date().toISOString(),
-        relatedType: payload.relatedType || payload.related_type || null,
-        relatedId: payload.relatedId || payload.related_id || null,
     });
 }
 
@@ -88,13 +64,9 @@ async function approveUser(user, accountId, realtime) {
 
     emitPendingChange(realtime, clanId, "user", "approved", accountId);
 
-    realtime.emitToAccount(accountId, "new_notification", {
-        type: "approval_result",
-        title: "Tài khoản đã được duyệt",
-        message: "Tài khoản của bạn đã được trưởng họ duyệt.",
-        relatedType: "user",
-        relatedId: Number(accountId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, accountId, {
+        title: "Tài khoản đã được duyệt", message: "Tài khoản của bạn đã được trưởng họ duyệt.",
+        relatedType: "user", relatedId: accountId,
     });
 
     return success({
@@ -114,13 +86,9 @@ async function rejectUser(user, accountId, reason, realtime) {
 
     emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
 
-    realtime.emitToAccount(accountId, "new_notification", {
-        type: "approval_result",
-        title: "Tài khoản bị từ chối",
-        message: reason || "Tài khoản của bạn đã bị trưởng họ từ chối.",
-        relatedType: "user",
-        relatedId: Number(accountId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, accountId, {
+        title: "Tài khoản bị từ chối", message: reason || "Tài khoản của bạn đã bị trưởng họ từ chối.",
+        relatedType: "user", relatedId: accountId,
     });
 
     return success({
@@ -156,13 +124,9 @@ async function approvePost(user, postId, realtime) {
         updated_at: new Date().toISOString(),
     });
 
-    realtime.emitToAccount(post.author_account_id, "new_notification", {
-        type: "approval_result",
-        title: "Bài viết đã được duyệt",
-        message: "Bài viết của bạn đã được trưởng họ duyệt.",
-        relatedType: "post",
-        relatedId: Number(postId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, post.author_account_id, {
+        title: "Bài viết đã được duyệt", message: "Bài viết của bạn đã được trưởng họ duyệt.",
+        relatedType: "post", relatedId: postId,
     });
 
     return success({ success: true, message: 'Đã phê duyệt bài viết!' });
@@ -181,13 +145,9 @@ async function rejectPost(user, postId, reason, realtime) {
 
     emitPendingChange(realtime, post.clan_id, "post", "rejected", postId);
 
-    realtime.emitToAccount(post.author_account_id, "new_notification", {
-        type: "approval_result",
-        title: "Bài viết bị từ chối",
-        message: rejectReason,
-        relatedType: "post",
-        relatedId: Number(postId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, post.author_account_id, {
+        title: "Bài viết bị từ chối", message: rejectReason,
+        relatedType: "post", relatedId: postId,
     });
 
     return success({
@@ -208,13 +168,9 @@ async function approveProfileUpdate(user, personId, realtime) {
 
     emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
 
-    await createAndEmitNotification(realtime, person.account_id, {
-        type: "approval_result",
-        title: "Cập nhật hồ sơ đã được duyệt",
-        message: "Thông tin hồ sơ của bạn đã được trưởng họ duyệt.",
-        link_url: "/member/dashboard",
-        relatedType: "profile",
-        relatedId: Number(personId),
+    await notifyApprovalResult(realtime, person.account_id, {
+        title: "Cập nhật hồ sơ đã được duyệt", message: "Thông tin hồ sơ của bạn đã được trưởng họ duyệt.",
+        relatedType: "profile", relatedId: personId,
     });
 
     return success({
@@ -236,13 +192,9 @@ async function rejectProfileUpdate(user, personId, reason, realtime) {
 
     emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
 
-    await createAndEmitNotification(realtime, person.account_id, {
-        type: "approval_result",
-        title: "Cập nhật hồ sơ bị từ chối",
-        message: rejectReason,
-        link_url: "/member/dashboard",
-        relatedType: "profile",
-        relatedId: Number(personId),
+    await notifyApprovalResult(realtime, person.account_id, {
+        title: "Cập nhật hồ sơ bị từ chối", message: rejectReason,
+        relatedType: "profile", relatedId: personId,
     });
 
     return success({
@@ -285,13 +237,9 @@ async function approveMemory(user, params, realtime) {
 
     emitPendingChange(realtime, memory.clan_id, "memory", "approved", memoryId);
 
-    realtime.emitToAccount(memory.author_account_id, "new_notification", {
-        type: "approval_result",
-        title: "Kỷ niệm đã được duyệt",
-        message: "Kỷ niệm của bạn đã được trưởng họ duyệt.",
-        relatedType: "memory",
-        relatedId: Number(memoryId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, memory.author_account_id, {
+        title: "Kỷ niệm đã được duyệt", message: "Kỷ niệm của bạn đã được trưởng họ duyệt.",
+        relatedType: "memory", relatedId: memoryId,
     });
 
     return success({
@@ -321,13 +269,9 @@ async function rejectMemory(user, params, body, realtime) {
 
     emitPendingChange(realtime, memory.clan_id, "memory", "rejected", memoryId);
 
-    realtime.emitToAccount(memory.author_account_id, "new_notification", {
-        type: "approval_result",
-        title: "Kỷ niệm bị từ chối",
-        message: reason,
-        relatedType: "memory",
-        relatedId: Number(memoryId),
-        createdAt: new Date().toISOString(),
+    await notifyApprovalResult(realtime, memory.author_account_id, {
+        title: "Kỷ niệm bị từ chối", message: reason,
+        relatedType: "memory", relatedId: memoryId,
     });
 
     return success({
