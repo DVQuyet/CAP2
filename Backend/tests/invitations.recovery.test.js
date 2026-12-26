@@ -193,3 +193,53 @@ for (const method of ['Google', 'mật khẩu']) {
         assert.deepEqual(saved.invitations.map(i => i.status).sort(), ['accepted', 'revoked']);
     });
 }
+
+test('hai lời mời khác họ trước khi có hồ sơ: thử lại bước hoàn thiện sau lỗi ký phiên', async t => {
+    t.mock.method(console, 'error', () => {});
+    const { updateMyProfile } = require('../src/modules/me/me.controller');
+    const { state, invite, accept, events, snapshot } = fixture(t);
+    const other = 'f'.repeat(40);
+    invite(other, 12, 7);
+    state.sqlite.exec(`
+        UPDATE accounts SET person_id = NULL, profile_completed = 0 WHERE id = 12;
+        UPDATE invitations SET generation = CASE WHEN clan_id = 3 THEN 4 ELSE 8 END;
+    `);
+    // Bảng cũ chỉ lưu liên kết sau khi đã tạo người trên cây.
+    interruptMembership(state);
+    const before = revisions();
+    for (const [token, clan, generation] of [[first, 3, 4], [other, 7, 8]]) {
+        const res = await accept(token);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.next, '/complete-profile');
+        const user = jwt.verify(res.body.token, process.env.JWT_SECRET);
+        assert.deepEqual([user.id, user.invite_clan_id, user.invite_generation], [12, clan, generation]);
+    }
+    state.before = null;
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'revoked', 'accepted']);
+    assert.deepEqual(saved.revisions, before);
+    assert.deepEqual(saved.events, []);
+    const people = () => state.all('SELECT clan_id, generation FROM people WHERE email = ?', 'tk12@example.test');
+    // Đăng nhập lại không còn gợi ý họ và đời trên phiên nhận lời mời.
+    const complete = () => call(state, updateMyProfile, 12, {
+        body: { full_name: 'Mai An', gender: '2' }, events,
+    });
+    const sign = t.mock.method(jwt, 'sign', () => { throw new Error('fixture'); });
+    const failed = await complete();
+    assert.equal(sign.mock.callCount(), 1);
+    sign.mock.restore();
+    assert.equal(failed.statusCode, 500);
+    assert.deepEqual(people(), []);
+    assert.deepEqual(snapshot(), saved);
+
+    const retry = await complete();
+    assert.equal(retry.statusCode, 200);
+    assert.deepEqual(people(), [{ clan_id: 7, generation: 8 }]);
+    assert.deepEqual(events.map(e => [e.room, e.data.action]), [['clan_7', 'person_created']]);
+    assert.equal(events[0].data.previous_revision, before[1]);
+    assert.equal(events[0].data.revision, getTreeRevision(7));
+    assert.equal(getTreeRevision(3), before[0]);
+    const done = snapshot();
+    for (const token of [first, duplicate, other]) assert.equal((await accept(token)).statusCode, 409);
+    assert.deepEqual(snapshot(), done);
+});

@@ -217,7 +217,6 @@ async function updateMyProfile(connection, accountId, user, body) {
 
   const { personId, changed } = await saveProfilePerson(connection, account, clanId, fields, user);
   const fresh = await repository.completeProfile(connection, accountId, clanId, personId, Boolean(account.person_id));
-  await connection.commit();
 
   const result = success({
     success: true,
@@ -239,6 +238,7 @@ async function updateMyProfile(connection, accountId, user, body) {
   if (changed && fresh.status === "active" && (!account.person_id || person?.clan_id)) {
     result.treeAction = account.person_id ? "person_updated" : "person_created";
   }
+  await connection.commit();
   return result;
 }
 
