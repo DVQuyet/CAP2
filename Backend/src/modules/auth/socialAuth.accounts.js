@@ -121,22 +121,38 @@ async function getFreshAccount(connection, accountId, extra = {}) {
   return { ...rows[0], ...extra };
 }
 
-async function resolveSocialLogin(connection, profile, { skipInvitation = false } = {}) {
-  const { provider, providerId, email } = profile;
+async function lockProvider(connection, { provider, providerId }) {
   const [providers] = await connection.query(
     `SELECT uap.user_id FROM user_auth_providers uap
      WHERE uap.provider = ? AND uap.provider_id = ? LIMIT 1 FOR UPDATE`, [provider, providerId]
   );
-  const linked = providers[0];
-  // Cùng thứ tự khóa với lượt nhận bằng mật khẩu. Trong lúc chờ mã, lượt đó có thể
-  // tạo xong tài khoản dù tra theo email trước khi chờ chưa thấy gì.
-  const invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
+  return providers[0];
+}
+
+async function lockAccount(connection, linked, email) {
   const [accounts] = await connection.query(
     `SELECT id, email, person_id, role_id, status, profile_completed FROM accounts
      WHERE ${linked ? "id" : "LOWER(TRIM(email))"} = ? LIMIT 1 FOR UPDATE`,
     [linked ? linked.user_id : email]
   );
-  const account = accounts[0];
+  return accounts[0];
+}
+
+async function resolveSocialLogin(connection, profile, { skipInvitation = false } = {}) {
+  const { email } = profile;
+  let linked = await lockProvider(connection, profile);
+  // Khóa mã trước tài khoản như lượt nhận bằng mật khẩu, vì lượt đó có thể vừa tạo tài khoản.
+  let invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
+  let account = await lockAccount(connection, linked, email);
+  if (!linked) {
+    // Lượt khác có thể đã gắn Google trong lúc chờ khóa. Khi đó dùng liên kết đã ghi,
+    // không nhận thêm lời mời theo email hoặc vô hiệu mật khẩu lần nữa.
+    linked = await lockProvider(connection, profile);
+    if (linked) {
+      invitation = null;
+      if (account?.id !== linked.user_id) account = await lockAccount(connection, linked, email);
+    }
+  }
   if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
   if (!account) {
     const current = invitation && checkExpiry(invitation) ? await findPendingInvitation(connection, email) : invitation;

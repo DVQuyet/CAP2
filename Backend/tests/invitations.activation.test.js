@@ -497,3 +497,59 @@ for (const winner of ['Google', 'mật khẩu']) {
         assertActivation(state, before, events);
     });
 }
+
+// Cả hai lượt có thể chưa thấy liên kết khi lượt đầu chưa commit.
+// SQLite chỉ có một kết nối: ẩn kết quả tra nhà cung cấp đầu tiên của lượt chờ.
+async function delayProviderRead(t) {
+    const db = require('../src/config/db');
+    const connection = await db.getConnection();
+    const query = connection.query;
+    let delayed = false;
+    connection.query = async (sql, params) => {
+        if (!delayed && /FROM user_auth_providers uap/.test(sql)) {
+            delayed = true;
+            return [[]];
+        }
+        return query(sql, params);
+    };
+    t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+    return () => assert.ok(delayed);
+}
+
+for (const changedEmail of [false, true]) {
+    test(`hai callback Google cùng mã nhà cung cấp (đổi email: ${changedEmail}) chỉ gắn và thu hồi mật khẩu một lần`, async t => {
+        const state = fixture(t);
+        const before = snapshot();
+        const events = [];
+        await callback(t, events);
+        if (changedEmail) {
+            state.sqlite.exec("UPDATE accounts SET status = 'pending' WHERE id = 13");
+            state.insert('invitations', {
+                email: 'tk13@example.test', token_hash: hashInviteToken('b'.repeat(40)), clan_id: 3,
+                status: 'pending', expires_at: '2099-01-01 00:00:00',
+            });
+        }
+        const saved = () => ({
+            accounts: state.all('SELECT * FROM accounts ORDER BY id'),
+            links: state.all('SELECT user_id FROM user_auth_providers'),
+            notices: state.all('SELECT receiver_account_id FROM notifications'),
+            invitations: state.all('SELECT * FROM invitations ORDER BY id'),
+            revisions: snapshot(),
+        });
+        const activated = saved();
+        assert.deepEqual(activated.notices, [{ receiver_account_id: 12 }]);
+        const checkRead = await delayProviderRead(t);
+        const retry = await handleSocialLogin({
+            provider: 'google', providerId: '123', email: changedEmail ? 'tk13@example.test' : email, emailVerified: true,
+        });
+        checkRead();
+        assert.equal(retry.user.id, 12);
+        assert.equal(retry.passwordVoided, undefined);
+        assert.equal(retry.treeClanId, undefined);
+        assert.deepEqual(saved(), activated);
+        assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 409);
+        assert.deepEqual(saved(), activated);
+        assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+            [['clan_3', before[3], activated.revisions[3]]]);
+    });
+}
