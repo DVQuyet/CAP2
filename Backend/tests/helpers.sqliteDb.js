@@ -68,7 +68,9 @@ const translate = (sql) => sql
     .replace(/\bSTRAIGHT_JOIN\b/g, 'JOIN')
     .replace(/\bINSERT IGNORE\b/g, 'INSERT OR IGNORE')
     .replace(/^\((SELECT .+?)\) UNION ALL \((SELECT .+?)\)$/, 'SELECT * FROM ($1) UNION ALL SELECT * FROM ($2)')
-    .replace(/DATE_ADD\((.+?), INTERVAL (\d+) HOUR\)/g, 'ADD_HOURS($1, $2)')
+    .replace(/\bNOW\(6\)/g, 'NOW()')
+    .replace(/DATE_(ADD|SUB)\((.+?), INTERVAL (\d+) HOUR\)/g, (_, kind, time, hours) => `ADD_HOURS(${time}, ${kind === 'ADD' ? '' : '-'}${hours})`)
+    .replace(/TIMESTAMPDIFF\(MICROSECOND, /g, 'MICROS_BETWEEN(')
     .replace(/ON DUPLICATE KEY UPDATE (.+)$/, (_, sets) => `ON CONFLICT DO UPDATE SET ${sets.replace(/VALUES\((\w+)\)/g, 'excluded.$1')}`);
 
 // Như mysql2: mảng trong tham số được trải thành danh sách cho IN (?).
@@ -92,6 +94,7 @@ function createSqliteDb({ dbOffsetHours = 0 } = {}) {
     sqlite.function('NOW', () => clock(dbOffsetHours));
     sqlite.function('UTC_TIMESTAMP', () => clock(0));
     sqlite.function('ADD_HOURS', (time, hours) => sqlTime(new Date(Date.parse(`${time.replace(' ', 'T')}Z`) + hours * 3600000)));
+    sqlite.function('MICROS_BETWEEN', (from, to) => (Date.parse(`${to.replace(' ', 'T')}Z`) - Date.parse(`${from.replace(' ', 'T')}Z`)) * 1000);
     sqlite.function('DATE_FORMAT', (time, format) => {
         const [Y, m, d, H, i, s] = String(time || '').split(/\D/);
         return time && format.replace(/%([YmdHis])/g, (_, key) => ({ Y, m, d, H, i, s })[key]);

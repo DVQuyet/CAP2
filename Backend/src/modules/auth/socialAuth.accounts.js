@@ -16,11 +16,11 @@ async function findPendingInvitation(connection, email) {
      FROM invitations
      WHERE LOWER(TRIM(email)) = ?
        AND status = 'pending'
-       AND expires_at > NOW()
+       AND expires_at > ?
      ORDER BY id DESC
      LIMIT 1
      FOR UPDATE`,
-    [email]
+    [email, new Date()]
   );
   return rows[0] || null;
 }

@@ -97,6 +97,7 @@ async function findValidTreeEditGrant(accountId, rawKey) {
   const submittedKey = String(rawKey || "").trim();
   if (!submittedKey) return null;
 
+  // expires_at do Node ghi nên so với giờ của Node; created_at do DB tự ghi nên so với NOW() của DB.
   const [rows] = await db.query(
     `
       SELECT
@@ -107,16 +108,15 @@ async function findValidTreeEditGrant(accountId, rawKey) {
         expires_at,
         created_by_account_id,
         created_at,
-        TIMESTAMPDIFF(MICROSECOND, NOW(6), expires_at) / 1000 AS expires_remaining_ms,
         TIMESTAMPDIFF(MICROSECOND, NOW(6), DATE_ADD(created_at, INTERVAL 1 HOUR)) / 1000 AS created_remaining_ms
       FROM member_tree_edit_keys
       WHERE member_account_id = ?
         AND key_hash = ?
-        AND expires_at > NOW()
+        AND expires_at > ?
         AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)
       LIMIT 1
     `,
-    [accountId, hashTreeEditKey(submittedKey)],
+    [accountId, hashTreeEditKey(submittedKey), new Date()],
   );
 
   return rows[0] || null;
@@ -209,16 +209,11 @@ async function buildGenerationEditScope(memberPersonId, clanId) {
 
 async function buildTreeEditSession(grant) {
   const scope = await buildGenerationEditScope(grant.member_person_id, grant.clan_id);
-  const expiresAtTime = new Date(grant.expires_at).getTime();
-  const createdExpiryTime = new Date(grant.created_at).getTime() + TEMP_EDIT_TTL_MS;
-  const dbRemainingCandidates = [grant.expires_remaining_ms, grant.created_remaining_ms]
-    .map((value) => Number(value))
-    .filter((value) => Number.isFinite(value));
-  const expiresInMs = dbRemainingCandidates.length
-    ? Math.max(0, Math.min(...dbRemainingCandidates))
-    : Number.isFinite(expiresAtTime) && Number.isFinite(createdExpiryTime)
-      ? Math.max(0, Math.min(expiresAtTime, createdExpiryTime) - Date.now())
-      : 0;
+  const createdRemaining = grant.created_remaining_ms === null || grant.created_remaining_ms === undefined
+    ? new Date(grant.created_at).getTime() + TEMP_EDIT_TTL_MS - Date.now()
+    : Number(grant.created_remaining_ms);
+  const remaining = [new Date(grant.expires_at).getTime() - Date.now(), createdRemaining];
+  const expiresInMs = remaining.every(Number.isFinite) ? Math.max(0, Math.min(...remaining)) : 0;
   const effectiveExpiresAt = new Date(Date.now() + expiresInMs);
 
   return {
