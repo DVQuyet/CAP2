@@ -30,6 +30,21 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 | Thành viên dùng khóa sửa tạm: lưu xong trang cây tải lại từ đầu nên mất thanh "Tiếp: ..."; phải mở lại danh sách | S |
 | Ảnh đang chờ duyệt: cây tính là đã có, trang thống kê tính là chưa có, nên hai số có thể lệch | S |
 
+## Lượt 26/12/2026 – phần hỏi quan hệ và hồ sơ của trợ lý (nhánh `d2612-chat-4`)
+
+Đã làm: `pathPeople` cho mọi câu có đường quan hệ (`relationPathDetails.js`), câu giải thích "Gọi là ... vì ..." (`kinshipReason.js`);
+"X là ai" khớp nhiều người thì hỏi lại kèm `candidates` (`personInfoTarget.js`); 429 có `retryAfterSec` và `Retry-After`;
+"những ai mệnh Kim", "ai cùng mệnh với tôi", "hồ sơ của tôi còn thiếu gì", "ai chưa có cha mẹ", "vì sao tôi gọi X là chú";
+ngày giờ trong câu tạo/sửa/tra lịch tính theo giờ Việt Nam; `treeFocusParams` nằm ở `shared/utils`.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Tra tên gần đúng bỏ qua họ khác hẳn: hỏi "Đỗ Thị Hóa" mà gia phả chỉ có "Ngô Thị Hoa" thì trả luôn Ngô Thị Hoa, không nói là tên gần giống (có từ trước) | S |
+| "Vợ của ông Tổ là gì của Trần Văn Quản?" (người thứ nhất là một cụm quan hệ, người thứ hai là tên) chưa hiểu, báo không tìm thấy | S |
+| "Ai chưa có con?" đi tìm người tên "Ai chưa" (có từ trước) | S |
+| Hàng nút tên người dưới câu trả lời danh sách: hai người trùng hệt họ tên thì hai nút giống nhau (chữ trong câu đã có năm sinh) | S |
+| "Hồ sơ của tôi còn thiếu gì" chỉ nêu tên trang Hồ sơ cá nhân, chưa có nút mở trang | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
@@ -51,6 +66,8 @@ thanh "Tiếp: <tên>" sau khi đóng form; liên kết từ trang thống kê (
 | `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
 | Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
 | `manager/event.service.js` và `calendar.controller.js` còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy; hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
+
+| Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
 
 ## Lượt 22/12/2026 AI (subagent) – danh xưng ghép, "X làm gì", câu hỏi tiếp (nhánh `d2212-ai`)
 

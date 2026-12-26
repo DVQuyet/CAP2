@@ -61,7 +61,9 @@ function explainRelationship(relation, { viewerIsSource = true } = {}) {
     const names = Array.isArray(relation.pathPeople) ? relation.pathPeople.map((item) => item?.name) : [];
     const steps = relation.relationshipPath.map((edge, index) => {
         const name = names[index + 1];
-        const word = edge === 'half_sibling' ? 'anh/chị/em cùng cha hoặc mẹ' : edgeToVietnamese(edge);
+        // Vợ/chồng: bằng chứng của bước đó đã biết giới tính nên nói rõ "vợ" hay "chồng".
+        const spouseWord = edge === 'spouse' ? relation.evidence?.steps?.[index]?.edgeLabel : null;
+        const word = edge === 'half_sibling' ? 'anh/chị/em cùng cha hoặc mẹ' : spouseWord || edgeToVietnamese(edge);
         return name ? `${word}: ${name}` : describeStep(edge, index);
     });
     const chain = names.length === relation.relationshipPath.length + 1

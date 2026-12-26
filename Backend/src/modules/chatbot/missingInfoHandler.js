@@ -99,4 +99,4 @@ async function handleMissingInfo({ clanId, parsed }) {
     return { success: true, intent: parsed.intent, answer: result.answer, confidence: parsed.confidence || 0.86, people: peopleRefs(result.people, MAX_LISTED) };
 }
 
-module.exports = { handleMissingInfo, describeField, describeOverview };
+module.exports = { handleMissingInfo, describeField, describeOverview, FIELDS, hintFor };

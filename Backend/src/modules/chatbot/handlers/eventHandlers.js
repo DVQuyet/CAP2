@@ -5,6 +5,8 @@ const { queryOptional } = require('../chatbotUtils');
 const { needsCurrentPersonAnswer } = require('../dataIntentHandlers');
 const { computeClanFounders } = require('./generationHandlers');
 const relationshipEngine = require('../relationshipEngine');
+const { daysBetween } = require('../../../shared/utils/isoCalendar');
+const { vietnamToday } = require('../../../shared/utils/vietnamDate');
 
 async function findEventsByKeyword({ clanId, accountId, keyword }) {
     const like = `%${keyword}%`;
@@ -27,12 +29,12 @@ async function findEventsByKeyword({ clanId, accountId, keyword }) {
 }
 
 function describeEventMatch(events, keyword, now = new Date()) {
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const today = vietnamToday(now);
     const upcoming = events.filter((item) => item.end >= today).sort((a, b) => a.start.localeCompare(b.start));
     const range = (item) => (item.end && item.end !== item.start ? `${formatDateVN(item.start)} - ${formatDateVN(item.end)}` : formatDateVN(item.start));
     if (upcoming.length) {
         const first = upcoming[0];
-        const days = Math.round((new Date(`${first.start}T00:00:00`) - new Date(`${today}T00:00:00`)) / 86400000);
+        const days = daysBetween(today, first.start);
         const when = days > 0 ? ` (còn ${days} ngày)` : days === 0 ? ' (hôm nay)' : ' (đang diễn ra)';
         const more = upcoming.length > 1 ? ` Sau đó: ${upcoming.slice(1, 3).map((item) => `${item.title} (${range(item)})`).join('; ')}.` : '';
         return `Theo lịch của dòng họ, ${first.title}: ${range(first)}${first.time ? ` lúc ${first.time}` : ''}${when}.${more}`;
@@ -85,4 +87,4 @@ async function handleEventLookup({ clanId, accountId, parsed }) {
     };
 }
 
-module.exports = { handlePersonAnniversary, handleEventLookup };
+module.exports = { handlePersonAnniversary, handleEventLookup, describeEventMatch };

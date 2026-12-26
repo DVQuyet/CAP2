@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getClarificationOptions, getMessageText } from "../src/features/ai-chat/model/chatMessage.js";
+import { getChoiceLabel, getClarificationOptions, getMessageText } from "../src/features/ai-chat/model/chatMessage.js";
 
 test("getMessageText đọc content, message hoặc answer", () => {
   assert.equal(getMessageText({ content: "Chào" }), "Chào");
@@ -35,4 +35,11 @@ test("getClarificationOptions đọc metadata.clarification.options (L10) khi kh
     { id: "mo-me", label: "Mợ (vợ của cậu)", hint: "miền Bắc", showGeneration: false },
   ]);
   assert.deepEqual(getClarificationOptions({}), []);
+});
+
+test("getChoiceLabel giữ thứ tự nhãn cũ: label, mô tả, rồi tên kèm đời", () => {
+  const t = (key, vars = {}) => (vars.n ? `${key}:${vars.n}` : key);
+  assert.equal(getChoiceLabel({ label: "A", description: "B" }, t), "A");
+  assert.equal(getChoiceLabel({ name: "Hòa", description: "Hòa (đời 4)" }, t), "Hòa (đời 4)");
+  assert.equal(getChoiceLabel({ name: "Hòa", generation: 4 }, t), "HòaaiChat.generationParen:4");
 });

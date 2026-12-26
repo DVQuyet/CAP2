@@ -12,3 +12,12 @@ test("describeChatError: mất mạng, hỏi quá nhanh, máy chủ lỗi đều
   assert.deepEqual(describeChatError({ status: 429, message: "x" }, { t }), { kind: "limited", text: "common.states.error.rateLimited" });
   assert.deepEqual(describeChatError({ status: 500, message: "ER_BAD_FIELD" }, { t }), { kind: "server", text: "common.states.error.server" });
 });
+
+test("describeChatError: 429 có retryAfterSec thì nói rõ chờ bao nhiêu giây hoặc phút", (context) => {
+  context.mock.method(console, "error", () => {});
+  const withParams = (key, params = {}) => `${key}:${params.seconds ?? params.minutes ?? ""}`;
+  const limited = (retryAfterSec) => describeChatError({ status: 429, message: "x", data: { retryAfterSec } }, { t: withParams }).text;
+  assert.equal(limited(42), "aiChat.limitedRetrySeconds:42");
+  assert.equal(limited(91), "aiChat.limitedRetryMinutes:2");
+  assert.equal(limited(0), "common.states.error.rateLimited:");
+});

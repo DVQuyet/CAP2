@@ -40,4 +40,5 @@ function parseMissingInfo(message) {
     return OVERVIEW.some((form) => form.test(text)) ? intent({ field: 'any' }) : null;
 }
 
-module.exports = { parseMissingInfo };
+// FORMS: mẫu "ai chưa có ..." dùng chung với intents/profileGaps.js.
+module.exports = { parseMissingInfo, FORMS: { SCOPE, WHO, LACKS, END } };
