@@ -1,8 +1,8 @@
-// Khóa sửa tạm của thành viên: không với tới người bị ẩn trên cây và không lộ họ qua thông báo lỗi.
+// Khóa sửa tạm của thành viên: không với tới người bị ẩn trên cây, không lộ họ qua thông báo lỗi, hết hiệu lực khi đã chuyển họ.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
-const { getTreeEditSessionForAccount } = require('../src/shared/utils/treeEditPermissions');
+const { assertTreeMutationPermission, getTreeEditSessionForAccount } = require('../src/shared/utils/treeEditPermissions');
 const tree = require('../src/modules/genealogy/tree.controller');
 
 const MEMBER = 10;
@@ -69,4 +69,23 @@ test('lỗi chỉ nói về người mình thấy được thì giữ nguyên; c
     const saved = await run(tree.updateTreePerson, { params: { id: CHILD }, body: { hometown: 'Huế' } });
     assert.equal(saved.statusCode, 200, JSON.stringify(saved.body));
     assert.doesNotMatch(JSON.stringify(saved.body), /Trần Ẩn|\b22\b/);
+});
+
+test('người giữ khóa đã chuyển họ: khóa của họ cũ hết hiệu lực, không ghi được vị trí ở họ mới', async () => {
+    people.find((row) => row.id === MEMBER).clan_id = 2;
+    assert.equal(await getTreeEditSessionForAccount(50, 'GPEK-X'), null);
+    for (const id of [MEMBER, 20]) {
+        const permission = await assertTreeMutationPermission({ user: { id: 50, role_id: 3 }, headers: { 'x-tree-edit-key': 'GPEK-X' } },
+            { action: 'move_person', affectedPersonIds: [id] });
+        assert.equal(permission.status, 403);
+        assert.equal((await run(tree.updatePersonPosition, { params: { id }, body: { tree_x: 9, tree_y: 9 } })).statusCode, 403);
+    }
+    assert.equal(mock.find(/^UPDATE/).length, 0);
+});
+
+test('hồ sơ ghi trong khóa không còn ở họ cấp khóa: không cho sửa hồ sơ đó', async () => {
+    // Tài khoản đã gắn sang hồ sơ khác cùng họ, còn hồ sơ cũ nằm ở họ khác.
+    const { buildGenerationEditScope } = require('../src/shared/utils/treeEditPermissions');
+    people.find((row) => row.id === MEMBER).clan_id = 2;
+    assert.deepEqual((await buildGenerationEditScope(MEMBER, 1)).allowedNodeIds, []);
 });

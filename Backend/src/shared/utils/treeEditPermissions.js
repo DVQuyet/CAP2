@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../../config/db");
 const { MEMBER, can, isMember } = require('../../config/permissions');
+const { getAccountContext } = require('../../modules/member/memberAccount.helpers');
 const { applyFamilyVisibility } = require('../../modules/genealogy/treeVisibility');
 
 const TREE_EDIT_KEY_HEADER = "x-tree-edit-key";
@@ -155,7 +156,7 @@ async function buildGenerationEditScope(memberPersonId, clanId) {
 
   if (!member || !Number.isInteger(memberGeneration) || memberGeneration <= 0) {
     return {
-      allowedNodeIds: uniqueNumericIds([memberPersonId]),
+      allowedNodeIds: member ? uniqueNumericIds([memberPersonId]) : [], // hồ sơ không còn ở họ cấp khóa thì không sửa được gì
       memberGeneration: null,
       allowedGenerations: [],
     };
@@ -209,12 +210,9 @@ async function buildTreeEditSession(grant) {
 async function getTreeEditSessionForAccount(accountId, rawKey) {
   const grant = await findValidTreeEditGrant(accountId, rawKey);
   if (!grant) return null;
-  return buildTreeEditSession(grant);
-}
-
-async function activateTreeEditSessionForAccount(accountId, rawKey) {
-  const grant = await findValidTreeEditGrant(accountId, rawKey);
-  if (!grant) return null;
+  // Khóa chỉ dùng trong dòng họ đã cấp: người giữ khóa chuyển họ thì khóa hết hiệu lực ngay, không đợi hết hạn.
+  const context = await getAccountContext(accountId);
+  if (Number(context?.clan_id) !== Number(grant.clan_id)) return null;
   return buildTreeEditSession(grant);
 }
 
@@ -282,7 +280,7 @@ module.exports = {
   createTemporaryTreeEditKey,
   readTreeEditKeyFromRequest,
   getTreeEditSessionForAccount,
-  activateTreeEditSessionForAccount,
+  activateTreeEditSessionForAccount: getTreeEditSessionForAccount,
   assertTreeMutationPermission,
   buildGenerationEditScope,
 };
