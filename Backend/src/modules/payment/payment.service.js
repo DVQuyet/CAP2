@@ -207,7 +207,11 @@ async function handleSepayWebhook(headers, rawPayload) {
   }
 
   const payment = await refreshExpiredPayment(payments[0]);
-  if (!payment) return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
+  if (!payment) return paymentNotFound();
+  return applyTransferToPayment(payment, payload, amount);
+}
+
+async function applyTransferToPayment(payment, payload, amount) {
   if (payment.status === 'paid') {
     return { body: { success: true, message: 'Payment đã được xác nhận trước đó.' } };
   }
