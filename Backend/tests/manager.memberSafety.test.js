@@ -19,6 +19,7 @@ function fixture(t, options = {}) {
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', account_limit: 4, person_limit: 5 }]];
         if (/AS current_people/.test(sql)) return [[{ current_people: options.full ? 5 : 1 }]];
         if (/AS current_accounts/.test(sql)) return [[{ current_accounts: options.accountsFull ? 4 : 1 }]];
+        if (/FROM families WHERE|FROM children WHERE/.test(sql)) return [options.related ? [{ id: 3 }] : []];
         if (/FROM accounts WHERE email/.test(sql)) return [options.duplicate ? [{ id: 9 }] : []];
         if (/^INSERT INTO people/.test(sql)) return [{ insertId: 51 }];
         if (/^INSERT INTO accounts/.test(sql)) {
@@ -181,4 +182,14 @@ test('kích hoạt tài khoản phải kiểm giới hạn trên kết nối đ�
     assert.equal(res.body.code, 'ACCOUNT_LIMIT_REACHED');
     assert.equal(f.find(/FROM clans WHERE id .*FOR UPDATE/).length, 1);
     assert.deepEqual(f.find(/BEGIN|ROLLBACK|RELEASE|^UPDATE/).map(c => c.sql), ['BEGIN', 'ROLLBACK', 'RELEASE']);
+});
+
+test('admin không chuyển dòng họ cho người còn quan hệ trong cây', async t => {
+    const f = fixture(t, { sameClan: true, related: true });
+    const res = mockRes();
+    await members.updateMemberByManager({ user: { id: 1, role_id: 1 }, params: { id: '8' }, body: { clan_id: 12 } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /còn quan hệ/);
+    assert.equal(f.find(/^UPDATE/).length, 0);
+    assert.equal(f.find(/^ROLLBACK/).length, 1);
 });

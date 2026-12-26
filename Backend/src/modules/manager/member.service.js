@@ -38,6 +38,7 @@ const {
     loadTreeEditKeyTargets,
     resolveManagedClanId,
 } = require('./managerClan.service');
+const { clanMoveError } = require('../genealogy/clanMove.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
 
@@ -288,6 +289,8 @@ async function preparePersonUpdate(conn, user, full, body) {
         person.clan_id = Number(body.clan_id);
         const [clans] = await members.findClan(conn, person.clan_id);
         if (!clans.length) throw new MemberUpdateError(400, { message: 'Dòng họ không tồn tại' });
+        const message = await clanMoveError(full.person_id, full.clan_id, person.clan_id, conn);
+        if (message) throw new MemberUpdateError(400, { message });
     }
     return person;
 }
