@@ -1,7 +1,8 @@
 // Tuổi âm (can chi, con giáp) theo ngày sinh ghi trong gia phả (intents/zodiac.js).
 const relationshipEngine = require('./relationshipEngine');
-const { dateParts, isoDate, formatDateVN } = require('./chatbotFormat');
+const { dateParts, formatDateWithPrecision } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
+const { lunarBirthYear } = require('./lunarBirthYear');
 
 const STEMS = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
 const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
@@ -19,13 +20,13 @@ function describeZodiac(person, toLunar = solarToLunar) {
     const precision = person.birth_date_precision || 'exact';
     const parts = precision === 'unknown' ? null : dateParts(person.birth_date);
     if (!parts) return `Gia phả chưa ghi ngày sinh của ${name} nên tôi chưa tính được tuổi âm.`;
-    const lunar = precision === 'exact' ? toLunar(isoDate(person.birth_date)) : null;
-    if (!lunar) {
+    const lunarYear = lunarBirthYear(person, toLunar);
+    if (!lunarYear) {
         const year = precision === 'approximate' ? `khoảng năm ${parts.year}` : `năm ${parts.year}`;
         return `Gia phả chỉ ghi ${name} sinh ${year}: tuổi ${canChiOf(parts.year)}. Nếu sinh trước Tết năm đó thì là tuổi ${canChiOf(parts.year - 1)}.`;
     }
-    const note = lunar.year === parts.year ? '' : ` (trước Tết, còn thuộc năm âm lịch ${lunar.year})`;
-    return `${name} sinh ngày ${formatDateVN(person.birth_date)}${note}, tuổi ${canChiOf(lunar.year)}.`;
+    const note = lunarYear === parts.year ? '' : ` (trước Tết, còn thuộc năm âm lịch ${lunarYear})`;
+    return `${name} sinh ${formatDateWithPrecision(person.birth_date, precision)}${note}, tuổi ${canChiOf(lunarYear)}.`;
 }
 
 async function handleZodiac({ res, resolveNamedPerson, clanId, currentMemberId, parsed }) {
