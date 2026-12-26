@@ -28,4 +28,12 @@ function buildAllowedOrigins(env = process.env) {
     return [...new Set(origins)];
 }
 
-module.exports = { buildAllowedOrigins };
+// Hàm `origin` cho gói cors: origin lạ là lỗi phía người gọi (403), không phải lỗi máy chủ.
+function corsOrigin(allowedOrigins) {
+    return (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(Object.assign(new Error('Nguồn truy cập này không được phép gọi máy chủ.'), { status: 403, code: 'CORS_FORBIDDEN' }));
+    };
+}
+
+module.exports = { buildAllowedOrigins, corsOrigin };
