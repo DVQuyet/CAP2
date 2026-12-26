@@ -10,7 +10,7 @@ function VisibilityField({ form, onChange, canCreateGlobal }) {
   return (
     <label className="vn-reminder-field">
       {t("vnCalendar.form.visibility")}
-      <select value={form.visibility} disabled={!canCreateGlobal} onChange={(event) => onChange("visibility", event.target.value)}>
+      <select value={form.visibility} onChange={(event) => onChange("visibility", event.target.value)}>
         <option value="personal">{t("vnCalendar.form.visibilityPersonal")}</option>
         <option value="global">{t("vnCalendar.form.visibilityGlobal")}</option>
       </select>
