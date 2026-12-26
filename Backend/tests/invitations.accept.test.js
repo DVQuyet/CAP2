@@ -57,3 +57,47 @@ test('lời mời của đúng dòng họ vẫn kích hoạt được tài kho�
     fixture({ account: {}, personClan: 3 });
     assert.ok((await social()).token);
 });
+
+const me = require('../src/modules/me/me.controller');
+
+async function completeProfile() {
+    const res = mockRes();
+    await me.updateMyProfile({ user: { id: 82, role_id: 3, invite_clan_id: 3 }, body: { full_name: 'Đinh An', gender: '1' } }, res);
+    return res;
+}
+
+for (const [name, options, usage, code] of [
+    ['kích hoạt tài khoản đang chờ khi hết chỗ tài khoản', { account: {}, personClan: 3 }, { accounts: 10 }, 'ACCOUNT_LIMIT_REACHED'],
+    ['tạo tài khoản mới khi hết chỗ người', {}, { people: 20 }, 'PERSON_LIMIT_REACHED'],
+    ['tạo tài khoản mới khi hết chỗ tài khoản', {}, { accounts: 10 }, 'ACCOUNT_LIMIT_REACHED'],
+]) {
+    test(`lời mời không vượt giới hạn gói: ${name}`, async () => {
+        const mock = fixture({ ...options, usage });
+        const res = await accept();
+        assert.equal(res.statusCode, 403, JSON.stringify(res.body));
+        assert.equal(res.body.code, code);
+        assert.equal(res.body.billing, undefined, 'người được mời không cần biết chi tiết gói');
+        assert.equal(mock.find(/^(UPDATE accounts|INSERT INTO accounts|COMMIT)/).length, 0);
+    });
+}
+
+test('đăng nhập Google khi gói hết chỗ: tài khoản vẫn chờ duyệt, lời mời chưa bị dùng', async () => {
+    const mock = fixture({ account: {}, personClan: 3, usage: { accounts: 10 } });
+    assert.equal((await social()).accountPending, true);
+    assert.equal(mock.find(/^UPDATE invitations SET status = 'accepted'/).length, 0);
+});
+
+test('hoàn thiện hồ sơ tạo người mới: đếm giới hạn sau khi khóa dòng họ, hết chỗ thì 403', async () => {
+    const newcomer = { account: { status: 'active', person_id: null, profile_completed: 0 } };
+    const full = fixture({ ...newcomer, usage: { people: 20 } });
+    const refused = await completeProfile();
+    assert.equal(refused.statusCode, 403, JSON.stringify(refused.body));
+    assert.equal(full.find(/^INSERT INTO people/).length, 0);
+
+    const mock = fixture(newcomer);
+    assert.equal((await completeProfile()).statusCode, 200);
+    const at = (re) => mock.calls.findIndex((call) => re.test(call.sql));
+    assert.ok(at(/^BEGIN$/) < at(/FROM clans WHERE id = \? .*FOR UPDATE/));
+    assert.ok(at(/FROM clans WHERE id = \? .*FOR UPDATE/) < at(/AS current_people/));
+    assert.ok(at(/AS current_people/) < at(/^INSERT INTO people/));
+});

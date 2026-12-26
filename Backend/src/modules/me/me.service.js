@@ -4,6 +4,7 @@ const db = require("../../config/db");
 const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { isAdmin: isAdminRole } = require('../../config/permissions');
+const { beginCapacityTransaction, checkNewMember } = require("../invitations/invitationGate.service");
 const repository = require("./me.repository");
 
 const success = body => ({ body });
@@ -174,7 +175,7 @@ async function saveProfilePerson(connection, account, clanId, fields, jwtGenerat
 
 async function updateMyProfile(connection, accountId, user, body) {
   await ensureProfileCompletedColumn();
-  await connection.beginTransaction();
+  await beginCapacityTransaction(connection);
   const account = await repository.findAccountForUpdate(connection, accountId);
   if (!account) {
     await connection.rollback();
@@ -195,6 +196,11 @@ async function updateMyProfile(connection, accountId, user, body) {
   if (!clanId) {
     await connection.rollback();
     return failure(400, "Khong xac dinh duoc dong ho cua loi moi.");
+  }
+  const refused = account.person_id ? null : await checkNewMember(connection, clanId);
+  if (refused) {
+    await connection.rollback();
+    return refused;
   }
 
   const personId = await saveProfilePerson(connection, account, clanId, fields, user?.invite_generation);

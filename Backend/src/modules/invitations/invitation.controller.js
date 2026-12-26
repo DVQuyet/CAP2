@@ -12,7 +12,7 @@ const {
   createRawInviteToken, ensureInvitationSchema, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, roleToId, roleToName,
 } = require("./invitation.service");
-const { checkInvitedAccount } = require("./invitationGate.service");
+const { beginCapacityTransaction, checkInvitedAccount } = require("./invitationGate.service");
 const { timeZone } = require('../../shared/utils/vietnamDate');
 const INVITE_TTL_HOURS = Number(process.env.INVITE_TTL_HOURS || 72);
 const DEFAULT_INVITE_FRONTEND_URL = "https://cap-2-seven.vercel.app";
@@ -301,7 +301,7 @@ exports.acceptInvitation = async (req, res) => {
     if (rejectWeakPassword(res, password)) return;
     if (password !== confirmPassword) return res.status(400).json({ success: false, message: "Mat khau xac nhan khong khop." });
 
-    await connection.beginTransaction();
+    await beginCapacityTransaction(connection);
 
     const [inviteRows] = await connection.query(
       `SELECT *
@@ -342,18 +342,17 @@ exports.acceptInvitation = async (req, res) => {
       [email]
     );
 
+    const existing = accountRows[0] || null;
+    if (String(existing?.status) === "active" && Number(existing.profile_completed) === 1) {
+      await connection.rollback();
+      return res.status(409).json({ success: false, message: "Email nay da co tai khoan. Vui long dang nhap." });
+    }
+    const refused = await checkInvitedAccount(connection, invitation, existing);
+    if (refused) { await connection.rollback(); return res.status(refused.status).json(refused.body); }
+
     let accountId;
     let personId = null;
-    if (accountRows.length) {
-      const existing = accountRows[0];
-      if (String(existing.status) === "active" && Number(existing.profile_completed) === 1) {
-        await connection.rollback();
-        return res.status(409).json({ success: false, message: "Email nay da co tai khoan. Vui long dang nhap." });
-      }
-
-      const refused = await checkInvitedAccount(connection, invitation, existing);
-      if (refused) { await connection.rollback(); return res.status(refused.status).json(refused.body); }
-
+    if (existing) {
       accountId = existing.id;
       personId = existing.person_id || null;
       await connection.query(

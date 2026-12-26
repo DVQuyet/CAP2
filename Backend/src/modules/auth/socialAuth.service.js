@@ -7,7 +7,7 @@ const { getRoleName } = require("../../config/roles");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
-const { checkInvitedAccount } = require("../invitations/invitationGate.service");
+const { beginCapacityTransaction, checkInvitedAccount } = require("../invitations/invitationGate.service");
 let ensuredSocialAuthSchema = false;
 
 function normalizeProvider(value) {
@@ -364,7 +364,7 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
   const connection = await db.getConnection();
 
   try {
-    await connection.beginTransaction();
+    await beginCapacityTransaction(connection);
 
     const result = await resolveSocialLogin(connection, {
       provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,

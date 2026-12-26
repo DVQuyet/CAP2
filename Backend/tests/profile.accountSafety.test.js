@@ -15,6 +15,8 @@ function fixture(existing = true) {
         if (/FROM accounts WHERE id .*FOR UPDATE/.test(sql)) return [[{ ...account, person_id: existing ? 22 : null }]];
         if (/FROM accounts a LEFT JOIN/.test(sql)) return [[account]];
         if (/FROM account_clans/.test(sql)) return [[{ clan_id: 5 }]];
+        if (/FROM clans WHERE/.test(sql)) return [[{ id: 5 }]];
+        if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         if (/FROM people WHERE id/.test(sql)) return [[{ ...account, id: 22 }]];
         if (/^INSERT INTO people/.test(sql)) return [{ insertId: 22 }];
         if (/FROM people p WHERE p.clan_id/.test(sql)) {
