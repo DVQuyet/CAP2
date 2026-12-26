@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { isAuthenticated, getCurrentUser, getAuthToken, logout } from "../utils/auth";
 import { isTokenExpired, buildLoginRedirect } from "../utils/sessionExpiry";
@@ -6,8 +7,12 @@ export default function ProtectedRoute({ allowedRoles }) {
   const location = useLocation();
 
   // Token đã hết hạn từ trước khi mở app: xóa phiên và về đăng nhập (kèm trang định quay lại).
-  if (isAuthenticated() && isTokenExpired(getAuthToken())) {
-    logout();
+  // Xóa phiên trong effect, không làm lúc render: StrictMode render hai lần, lần hai thấy đã mất phiên nên đưa về "/".
+  const expired = isAuthenticated() && isTokenExpired(getAuthToken());
+  useEffect(() => {
+    if (expired) logout();
+  }, [expired]);
+  if (expired) {
     return <Navigate to={buildLoginRedirect(location.pathname, location.search)} replace />;
   }
 

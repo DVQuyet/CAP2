@@ -24,7 +24,7 @@ async function openExport(page, testInfo) {
 
 test("hộp thoại xuất ảnh có tên, focus ở trong, nút chọn báo trạng thái, Esc đóng", async ({ page }, testInfo) => {
   const opener = await openExport(page, testInfo);
-  const dialog = page.getByRole("dialog", { name: "Xuất ảnh cây gia phả" });
+  const dialog = page.getByRole("dialog", { name: "Xuất cây gia phả" });
   await expect(dialog).toBeVisible();
   await expect.poll(() => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 
