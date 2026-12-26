@@ -169,51 +169,68 @@ export default function useBillingPayments(t, confirm, data, status, labels) {
     setPurchaseQuantities((current) => ({ ...current, [planId]: next }));
   };
 
+  const showPendingPayment = (payment) => {
+    setSelectedPayment(payment);
+    handlePaySelectedPayment(payment);
+    setMessage(t("billingPayment.messages.pendingExists"));
+  };
+
+  // Hỏi trước khi bỏ đơn đang chờ; trả false khi người dùng giữ đơn cũ.
+  const replacePendingPayment = async (plan, periodQuantity) => {
+    const ok = await confirm({ message: t("billingPayment.messages.replacePendingConfirm", {
+        pending: activePendingPayment.plan_name || activePendingPayment.plan_code || "",
+        plan: getPlanNameText(plan),
+        quantity: periodQuantity,
+        unit: getPlanPeriodUnit(plan),
+      }) });
+    if (!ok) {
+      setSelectedPayment(activePendingPayment);
+      return false;
+    }
+
+    setPaymentActionLoading(true);
+    try {
+      await cancelPendingPayment(activePendingPayment.id);
+    } finally {
+      setPaymentActionLoading(false);
+    }
+    // Đơn cũ đã hủy: cất mã QR và chi tiết của nó.
+    setSelectedPayment(null);
+    setPaymentDialog(null);
+    return true;
+  };
+
   const handleCreateSepayPayment = async (plan) => {
     try {
       setMessage("");
       const periodQuantity = getPlanPeriodQuantity(plan, purchaseQuantities);
-      if (activePendingPayment) {
-        if (paymentMatchesPlanPurchase(activePendingPayment, plan, periodQuantity)) {
-          setSelectedPayment(activePendingPayment);
-          handlePaySelectedPayment(activePendingPayment);
-          setMessage(t("billingPayment.messages.pendingExists"));
-          return;
-        }
-
-        const ok = await confirm({ message: t("billingPayment.messages.replacePendingConfirm", {
-            pending: activePendingPayment.plan_name || activePendingPayment.plan_code || "",
-            plan: getPlanNameText(plan),
-            quantity: periodQuantity,
-            unit: getPlanPeriodUnit(plan),
-          }) });
-        if (!ok) {
-          setSelectedPayment(activePendingPayment);
-          return;
-        }
-
-        setPaymentActionLoading(true);
-        try {
-          await cancelPendingPayment(activePendingPayment.id);
-        } finally {
-          setPaymentActionLoading(false);
-        }
-        await loadBillingForClan(clanId);
-      }
-
       if (isPlanDowngrade(plan.code)) {
         setMessage(t("billingPayment.messages.downgradeError"));
         return;
       }
+      if (activePendingPayment) {
+        if (paymentMatchesPlanPurchase(activePendingPayment, plan, periodQuantity)) {
+          showPendingPayment(activePendingPayment);
+          return;
+        }
+        if (!(await replacePendingPayment(plan, periodQuantity))) return;
+      }
 
-      const payload = getPaymentPayload(isAdmin, clanId, plan, periodQuantity);
-
-      const result = await createSepayPayment(payload);
-
+      const result = await createSepayPayment(getPaymentPayload(isAdmin, clanId, plan, periodQuantity));
+      await loadBillingForClan(clanId); // lịch sử có đơn vừa tạo, lần bấm mua sau mới biết đang có đơn chờ
       setPaymentDialog(getNewPaymentDialog(result, plan, periodQuantity, getPlanPeriodUnit));
     } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
+      await showCreateError(error);
     }
+  };
+
+  // Máy chủ từ chối vì đã có đơn chờ (tạo ở máy khác hoặc trang đang mở từ trước) thì mở đơn đó, không chỉ báo lỗi.
+  const showCreateError = async (error) => {
+    const pendingId = error?.status === 400 ? error.data?.payment?.id : null;
+    const bundle = pendingId || activePendingPayment ? await loadBillingForClan(clanId) : null;
+    const pending = pendingId && bundle?.payments.find((payment) => String(payment.id) === String(pendingId));
+    if (pending) showPendingPayment(pending);
+    else setMessage(friendlyErrorMessage(error, t));
   };
 
   return {

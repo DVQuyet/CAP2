@@ -1,7 +1,7 @@
-import { formatMoney, hasPeriodPicker, getPlanPeriodQuantity, getPlanTotalAmount } from "../model/billingPlans.js";
+import { formatMoney, getPlanPeriodQuantity, getPlanTotalAmount, hasPeriodPicker, normalizePlanCode } from "../model/billingPlans.js";
 
 function PlanActions({
-  t, isAdmin, plan, isCurrent, hasActivePending, isDowngrade, openEditPlanEditor,
+  t, isAdmin, plan, isCurrent, isPendingPlan, isDowngrade, openEditPlanEditor,
   handleManualUpgrade, handleCreateSepayPayment,
 }) {
   return (
@@ -30,13 +30,13 @@ function PlanActions({
         <button
           type="button"
           className="billing-primary-btn"
-          disabled={hasActivePending || isDowngrade}
+          disabled={isDowngrade}
           onClick={() => handleCreateSepayPayment(plan)}
         >
-          {hasActivePending
-            ? t("billingPayment.plans.pending")
-            : isDowngrade
-              ? t("billingPayment.plans.cannotDowngrade")
+          {isDowngrade
+            ? t("billingPayment.plans.cannotDowngrade")
+            : isPendingPlan
+              ? t("billingPayment.plans.pending")
               : t("billingPayment.plans.upgradeNow")}
         </button>
       )}
@@ -59,7 +59,7 @@ export default function BillingPlans({
         {plans.map((plan) => {
           const isCurrent = billing?.plan_code === plan.code;
           const isDowngrade = isPlanDowngrade(plan.code);
-          const hasActivePending = Boolean(activePendingPayment);
+          const isPendingPlan = Boolean(activePendingPayment) && normalizePlanCode(activePendingPayment.plan_code) === normalizePlanCode(plan.code);
           const isFeatured = String(plan.code || "").toLowerCase().includes("pro") || String(plan.name || "").toLowerCase().includes("pro");
 
           return (
@@ -97,7 +97,7 @@ export default function BillingPlans({
 
               <PlanActions
                 t={t} isAdmin={isAdmin} plan={plan} isCurrent={isCurrent}
-                hasActivePending={hasActivePending} isDowngrade={isDowngrade}
+                isPendingPlan={isPendingPlan} isDowngrade={isDowngrade}
                 openEditPlanEditor={openEditPlanEditor} handleManualUpgrade={handleManualUpgrade}
                 handleCreateSepayPayment={handleCreateSepayPayment}
               />

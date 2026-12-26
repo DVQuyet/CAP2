@@ -28,22 +28,26 @@ export default function useBillingData(t) {
     if (bundle.error) setMessage(friendlyErrorMessage(bundle.error, t));
   };
 
+  // Trả gói dữ liệu vừa tải (null khi lỗi) để nơi gọi dùng ngay, không phải chờ lần render sau.
   const loadBillingForClan = async (targetClanId) => {
     if (!targetClanId) {
       setBilling(null);
       setPayments([]);
-      return;
+      return null;
     }
 
     try {
       setBillingLoading(true);
       setMessage("");
-      applyBilling(await fetchClanBilling(targetClanId));
+      const bundle = await fetchClanBilling(targetClanId);
+      applyBilling(bundle);
+      return bundle;
     } catch (error) {
       console.error("loadBillingForClan error:", error);
       setBilling(null);
       setPayments([]);
       setMessage(friendlyErrorMessage(error, t));
+      return null;
     } finally {
       setBillingLoading(false);
     }
