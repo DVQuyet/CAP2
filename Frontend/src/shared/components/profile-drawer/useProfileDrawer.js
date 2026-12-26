@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../../../services/api";
 import { uploadImage } from "../../../api/mediaUpload";
-import { getStoredUser, persistAuthSession } from "../../utils/auth";
-import { ensureMediaToken } from "../../../services/mediaToken";
+import { getStoredUser } from "../../utils/auth";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
-import { passwordPolicyMessage } from "../../utils/passwordPolicy";
 import { withMediaAccess } from "../../utils/media";
 import { buildDrawerForms } from "../../utils/profileDrawerForms.js";
 import useAsyncData from "../../hooks/useAsyncData.js";
 import useProfileDrawerAvatar from "./useProfileDrawerAvatar.js";
+import useProfilePassword from "./useProfilePassword.js";
 
 const buildName = (profile) =>
   profile?.display_name ||
@@ -221,61 +220,6 @@ function useSubmitProfileContent({ profile, contentForm, setContentForm, setProf
   ]);
 
   return { savingContent, submitProfileContent };
-}
-
-function useProfilePassword(profile, currentUser, setMessage, t) {
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({
-    current_password: "",
-    new_password: "",
-    confirm_password: "",
-  });
-
-  const updatePasswordField = useCallback((event) => {
-    const { name, value } = event.target;
-    setPasswordForm((prev) => ({ ...prev, [name]: value }));
-  }, []);
-
-  const savePassword = useCallback(async () => {
-    setMessage("");
-
-    if (!passwordForm.current_password || !passwordForm.new_password) { setMessage(t("shared.profile.passwordRequired")); return; }
-    if (passwordForm.new_password !== passwordForm.confirm_password) { setMessage(t("auth.forgotPassword.passwordMismatch")); return; }
-    const weakPassword = passwordPolicyMessage(t, passwordForm.new_password, { email: profile?.email || currentUser?.email });
-    if (weakPassword) { setMessage(weakPassword); return; }
-
-    setSavingPassword(true);
-
-    try {
-      const result = await apiRequest("/api/member/password", {
-        method: "PUT",
-        body: JSON.stringify({
-          current_password: passwordForm.current_password,
-          new_password: passwordForm.new_password,
-        }),
-      });
-
-      // Backend thu hồi token cũ khi đổi mật khẩu và trả token mới.
-      if (result?.token) {
-        persistAuthSession({ token: result.token });
-        await ensureMediaToken();
-      }
-
-      setPasswordForm({
-        current_password: "",
-        new_password: "",
-        confirm_password: "",
-      });
-
-      setMessage(t("shared.profile.passwordChanged"));
-    } catch (error) {
-      setMessage(friendlyErrorMessage(error, t));
-    } finally {
-      setSavingPassword(false);
-    }
-  }, [passwordForm, profile?.email, currentUser?.email, setMessage, t]);
-
-  return { passwordForm, savingPassword, updatePasswordField, savePassword };
 }
 
 export default function useProfileDrawer({ open, onClose, currentUser, setCurrentUser, t }) {
