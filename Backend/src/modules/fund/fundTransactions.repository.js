@@ -23,7 +23,7 @@ function listIncome(clanId, isManager, currentUserPersonId) {
             SELECT 
                 ec.id, ec.amount, ec.contribution_date as date, ec.note, ec.method,
                 'income' as type, ec.status, p.display_name as person_name, fc.name as campaign_name,
-                ${isManager ? 'ec.evidence_media_id' : 'CASE WHEN ec.person_id = ? THEN ec.evidence_media_id END AS evidence_media_id'}
+                ${isManager ? 'ec.evidence_media_id, ec.manager_note' : 'CASE WHEN ec.person_id = ? THEN ec.evidence_media_id END AS evidence_media_id'}
             FROM event_contributions ec
             LEFT JOIN people p ON ec.person_id = p.id
             LEFT JOIN fund_campaigns fc ON ec.campaign_id = fc.id
