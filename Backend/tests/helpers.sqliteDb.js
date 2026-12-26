@@ -15,7 +15,7 @@ CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT,
 CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
   status TEXT DEFAULT 'pending', UNIQUE (account_id, clan_id));
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
-  is_default INT DEFAULT 0, UNIQUE (account_id, person_id));
+  is_default INT DEFAULT 0, updated_at TEXT, UNIQUE (account_id, person_id));
 CREATE TABLE archived_members (id INTEGER PRIMARY KEY, account_id INT, person_json TEXT);
 CREATE TABLE families (id INTEGER PRIMARY KEY, clan_id INT, father_id INT, mother_id INT, visibility TEXT DEFAULT 'public');
 CREATE TABLE children (id INTEGER PRIMARY KEY, family_id INT, person_id INT, sort_order INT DEFAULT 0);

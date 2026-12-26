@@ -68,22 +68,27 @@ function buildPersonName(person) {
     .join(" ") || `Thành viên #${person.id || person.person_id}`;
 }
 
+// Người mà tài khoản đang đại diện. "Góc nhìn" đã lưu (account_people) chỉ dùng khi người đó còn trong dòng họ hiện tại
+// của tài khoản: chuyển họ rồi mà dòng cũ còn đó thì không được mở lại dữ liệu họ cũ. Admin không gắn với họ nào nên không xét.
+async function findCurrentPerson(connection, account, clanId) {
+  const mappedId = toPositiveId(account.mapped_person_id);
+  if (mappedId && (clanId || isAdminRole(account))) {
+    const mapped = await repository.findContextPerson(connection, mappedId);
+    if (mapped && (isAdminRole(account) || Number(mapped.clan_id) === clanId)) return mapped;
+  }
+  const ownId = toPositiveId(account.account_person_id) || toPositiveId(account.membership_person_id);
+  return ownId ? repository.findContextPerson(connection, ownId) : null;
+}
+
 async function resolveMyContext(connection, accountId) {
   await repository.ensureAccountPeopleTable(connection);
   const account = await repository.getAccountBaseContext(connection, accountId);
   if (!account) return null;
 
-  const preferredPersonId =
-    toPositiveId(account.mapped_person_id) ||
-    toPositiveId(account.account_person_id) ||
-    toPositiveId(account.membership_person_id);
-
-  const person = preferredPersonId ? await repository.findContextPerson(connection, preferredPersonId) : null;
-
-  const clanId =
-    toPositiveId(person?.clan_id) ||
-    toPositiveId(account.mapped_clan_id) ||
-    toPositiveId(account.membership_clan_id);
+  // Cùng thứ tự với getAccountContext của module member: họ của hồ sơ chính, rồi liên kết đang hoạt động.
+  const officialClanId = toPositiveId(account.own_clan_id) || toPositiveId(account.membership_clan_id);
+  const person = await findCurrentPerson(connection, account, officialClanId);
+  const clanId = toPositiveId(person?.clan_id) || officialClanId;
 
   const clan = clanId ? await repository.findClan(connection, clanId) : null;
 
