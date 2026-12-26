@@ -2482,6 +2482,8 @@
         "peopleLimit": "Tệp vượt giới hạn 5.000 người.",
         "planLimit": "Dòng họ đã chạm giới hạn số người của gói đang dùng. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
         "planLimitCount": "Dòng họ đã chạm giới hạn số người của gói: tối đa {{limit}} người, đang có {{current}} người. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
+        "planLimitDetail": "Gói {{plan}} cho phép tối đa {{limit}} người. Dòng họ đang có {{current}} người và tệp này sẽ làm vượt giới hạn {{overBy}} người. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
+        "planLimitOver": "Gói hiện tại cho phép tối đa {{limit}} người. Dòng họ đang có {{current}} người và tệp này sẽ làm vượt giới hạn {{overBy}} người. Hãy gộp hoặc bỏ qua bớt người, hoặc nâng cấp gói rồi nhập lại.",
         "forbidden": "Bạn không có quyền nhập GEDCOM vào dòng họ này.",
         "encoding": "Tệp phải dùng mã hóa UTF-8 hợp lệ.",
         "version": "Phiên bản được hỗ trợ là GEDCOM 5.5.1.",

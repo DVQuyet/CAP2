@@ -1,3 +1,6 @@
+import i18n from "i18next";
+import { localizedPlanName } from "../../../shared/utils/planName.js";
+
 export const MAX_GEDCOM_BYTES = 5 * 1024 * 1024;
 export const GEDCOM_ACTIONS = ["skip", "merge", "create"];
 
@@ -96,7 +99,11 @@ function planLimitIssue(error) {
   const limit = Number(billing.person_limit);
   const current = Number(billing.current_people);
   const counted = billing.person_limit != null && billing.current_people != null && Number.isFinite(limit) && Number.isFinite(current);
-  return counted ? { key: "planLimitCount", values: { limit, current }, recovery: "edit" } : { key: "planLimit", recovery: "edit" };
+  if (!counted) return { key: "planLimit", recovery: "edit" };
+  const overBy = Number(error.data?.over_by ?? error.over_by);
+  if (!Number.isSafeInteger(overBy) || overBy <= 0) return { key: "planLimitCount", values: { limit, current }, recovery: "edit" };
+  const plan = localizedPlanName(billing, i18n.t);
+  return { key: plan ? "planLimitDetail" : "planLimitOver", values: { limit, current, overBy, plan }, recovery: "edit" };
 }
 
 export function classifyImportError(error, phase) {
