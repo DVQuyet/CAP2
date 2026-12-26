@@ -2464,6 +2464,9 @@
     "title": "Family Tree",
     "pathHighlight": {
       "banner": "Highlighting relationship path ({{count}} people)",
+      "step": "{{index}}/{{total}}",
+      "previous": "Previous person on the path",
+      "next": "Next person on the path",
       "clear": "Clear highlight"
     },
     "page": {

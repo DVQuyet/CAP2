@@ -1,0 +1,49 @@
+/* Nút đi tới từng người khi đường quan hệ không vừa khung. */
+.fte-pathStep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fte-pathStepName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.fte-pathBanner .fte-pathStep button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.fte-pathBanner .fte-pathStep button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .fte-pathBanner.is-tour {
+    width: calc(100% - 24px);
+  }
+
+  .fte-pathBanner.is-tour > .material-symbols-outlined {
+    display: none;
+  }
+
+  .fte-pathBanner .fte-pathStep {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .fte-pathBanner .fte-pathStep button {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -2463,6 +2463,9 @@
     },
     "pathHighlight": {
       "banner": "Đang tô sáng đường quan hệ ({{count}} người)",
+      "step": "{{index}}/{{total}}",
+      "previous": "Người trước trên đường quan hệ",
+      "next": "Người tiếp theo trên đường quan hệ",
       "clear": "Bỏ tô sáng"
     },
     "page": {

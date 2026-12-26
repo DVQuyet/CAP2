@@ -5,16 +5,12 @@ import { CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { fullName, toInt } from "../utils/tree-editor/treePersonUtils.js";
 import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
 import { normalizePathIds } from "../utils/treePathHighlight";
-import { focusPoint, visibleViewport } from "../model/viewportFocus.js";
+import { focusPoint } from "../model/viewportFocus.js";
+import { usePathTour } from "./usePathTour.js";
 import { useTreeFlash, useTreeTimeout } from "./useTreeTimeout.js";
+import { visibleAreaOf } from "./treeVisibleArea.js";
 
-// Khung nổi có thể che cây. Khung trợ lý thuộc tính năng khác nên nhận qua DOM; khung mới chỉ cần gắn data-tree-cover.
-const TREE_COVER_SELECTOR = "[data-tree-cover], .ai-chat-window";
 const WAIT_FOR_CARD_STEPS = 5;
-
-const visibleAreaOf = (viewport) => (
-  visibleViewport(viewport.getBoundingClientRect(), document.querySelector(TREE_COVER_SELECTOR)?.getBoundingClientRect())
-);
 
 function usePersonFocus(editor, view, scene, scheduleFocus) {
   const { people, setSelectedId, setSelectedType, setSelectedCoupleId, setFocusedPersonId, setSelfPersonId } = editor;
@@ -90,7 +86,7 @@ function useChatFocus(editor, view, scene, focusPerson, scheduleFocus) {
   const { setMobileTreePanel } = view;
   const { treeViewMode, visiblePeople } = scene;
   // "Xem trên cây" từ trợ lý AI: nhảy tới người trọng tâm và làm nổi bật các người được nhắc.
-  const fitToPersonIds = useFitPath(view, scene, scheduleFocus);
+  const { tour: pathTour, fitToPersonIds, stepPath } = usePathTour(view, scene, scheduleFocus);
   const applyChatFocus = useCallback((target) => {
     if (!target?.focus) return false;
     if (!people.some((person) => Number(person.id) === target.focus)) return false;
@@ -141,33 +137,7 @@ function useChatFocus(editor, view, scene, focusPerson, scheduleFocus) {
     if (loading || !pendingChatFocusRef.current || !people.length) return;
     if (applyChatFocusRef.current(pendingChatFocusRef.current)) pendingChatFocusRef.current = null;
   }, [loading, people.length, applyChatFocus]);
-  return { clearPathHighlight };
-}
-
-function useFitPath(view, scene, scheduleFit) {
-  const { viewportRef, transformApiRef, isTreeMobile, autoFit } = view;
-  const { displayNodeByPersonIdRef } = scene;
-  // Thu phóng vừa các người trên đường quan hệ (sau khi cây vẽ lại với các nhánh được hiện tạm).
-  return useCallback((ids) => {
-    autoFit.hold();
-    scheduleFit(() => {
-      autoFit.release();
-      const api = transformApiRef.current;
-      const viewport = viewportRef.current;
-      if (!api?.setTransform || !viewport) return;
-      const nodes = ids.map((id) => displayNodeByPersonIdRef.current.get(Number(id))).filter(Boolean);
-      if (!nodes.length) return;
-      const area = visibleAreaOf(viewport);
-      if (!area.width || !area.height) return;
-      const left = Math.min(...nodes.map((node) => toInt(node.x, 0)));
-      const top = Math.min(...nodes.map((node) => toInt(node.y, 0)));
-      const right = Math.max(...nodes.map((node) => toInt(node.x, 0) + node.width));
-      const bottom = Math.max(...nodes.map((node) => toInt(node.y, 0) + node.height));
-      const padding = isTreeMobile ? 36 : 90;
-      const scale = Math.min(1.4, Math.max(0.3, Math.min((area.width - padding * 2) / Math.max(1, right - left), (area.height - padding * 2) / Math.max(1, bottom - top))));
-      api.setTransform(area.x + area.width / 2 - ((left + right) / 2) * scale, area.y + area.height / 2 - ((top + bottom) / 2) * scale, scale, motionMs(320));
-    }, 260);
-  }, [autoFit, displayNodeByPersonIdRef, isTreeMobile, transformApiRef, viewportRef, scheduleFit]);
+  return { clearPathHighlight, pathTour, stepPath };
 }
 
 export function useTreeNavigation(editor, view, scene) {
@@ -176,7 +146,7 @@ export function useTreeNavigation(editor, view, scene) {
   const { treeSearch, treeViewMode, visiblePeople } = scene;
   const scheduleFocus = useTreeTimeout();
   const { focusPerson } = usePersonFocus(editor, view, scene, scheduleFocus);
-  const { clearPathHighlight } = useChatFocus(editor, view, scene, focusPerson, scheduleFocus);
+  const { clearPathHighlight, pathTour, stepPath } = useChatFocus(editor, view, scene, focusPerson, scheduleFocus);
   const handleFindMe = useCallback(() => {
     const accountId = Number(currentAccount?.account_id || currentAccount?.accountId || currentAccount?.id);
     const personIdFromAccount = Number(currentAccount?.person_id || currentAccount?.personId);
@@ -225,5 +195,5 @@ export function useTreeNavigation(editor, view, scene) {
     },
   };
 
-  return { focusPerson, clearPathHighlight, handleFindMe, treeSearchProps, rootSelectorProps };
+  return { focusPerson, clearPathHighlight, pathTour, stepPath, handleFindMe, treeSearchProps, rootSelectorProps };
 }
