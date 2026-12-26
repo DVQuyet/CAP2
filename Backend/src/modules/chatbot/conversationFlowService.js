@@ -15,7 +15,6 @@ const ELLIPSIS_SUFFIX = pattern('^(?<rest>.+?) (?:thì sao|thì thế nào)\\s*[
 const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|giới|nào|kỷ|mà)\\b),? (?<rest>.+)$');
 // "Còn ông ấy mất năm nào?": "còn" nối câu. "Còn sống không", "còn mấy ngày nữa" thì "còn" thuộc phần hỏi.
 const STILL_LINK = pattern('^còn (?!(?:sống|bao|mấy|ai|những|lại|không|nữa|khoảng|chừng|đúng|đủ|thiếu|trẻ|tại)\\b)(?<rest>.+)$');
-const KIN_OF_PRONOUN = pattern('^{kin} (?:ông|bà|cụ|anh|chị|chú|cô|dì|cậu|mợ|thím|dượng|bác|em|người) (?:ấy|đó|này|kia)$|^{kin} (?:ổng|nó)$'); // "còn vợ ông ấy"
 const KIN_OF_NAMED = pattern('^{kin} (?:ông|bà|cụ|bác|chú|cô|cậu|dì|anh|chị) (?<name>\\p{L}+(?: \\p{L}+){0,3})$|^{kin} (?<full>\\p{L}+(?: \\p{L}+){1,4})$'); // "Còn em gái ông Sang?"
 // "Hai người đó có mấy đứa con?" sau khi hỏi vợ/chồng của một người.
 const COUPLE = pattern('^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|nó|họ)(?<rest> (?:có|sinh|đẻ) .*\\bcon\\b.*)$');
@@ -72,7 +71,8 @@ function rewriteEllipsis(message, memory) {
         const connective = CONNECTIVE.match(text) || (still && !still.plainMatch ? still : null); // không dấu: "con" có thể là người con
         return connective && FULL_QUESTION.match(connective.groups.rest) ? { message: connective.groups.rest, kind: 'connective' } : null;
     }
-    if (KIN_OF_PRONOUN.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' };
+    const pronoun = findPronoun(rest);
+    if (pronoun?.end === rest.length && BARE_KIN.match(rest.slice(0, pronoun.start).trim())) return { message: `${rest} là ai?`, kind: 'relation' };
     const named = KIN_OF_NAMED.match(rest);
     if (named && /^\p{Lu}/u.test(named.groups.name || named.groups.full)) return { message: `${rest} là ai?`, kind: 'relation' };
     if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
