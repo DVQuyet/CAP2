@@ -153,3 +153,37 @@ test('Google: không bỏ qua link mới còn hạn của họ khác để kích
     assert.equal((await social()).accountPending, true);
     assert.deepEqual(snapshot(state), before);
 });
+
+test('Google: link còn hạn đúng họ vẫn phải chờ gói có chỗ sau khi link họ khác hết hạn', async t => {
+    const state = fixture(t);
+    state.sqlite.prepare('UPDATE invitations SET clan_id = 7 WHERE token_hash = ?').run(hashInviteToken(other));
+    state.sqlite.exec('UPDATE plans SET account_limit = 1');
+    expireLatestWhileWaiting(t, state);
+    const before = snapshot(state);
+    const denied = await social();
+    assert.equal(denied.accountPending, true);
+    assert.equal(denied.token, undefined);
+    assert.deepEqual(snapshot(state), before);
+
+    state.sqlite.exec('UPDATE plans SET account_limit = 10');
+    const retry = await social();
+    assert.equal(retry.treeClanId, 3);
+    assert.equal(retry.user.role_id, 3);
+    assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'expired']);
+});
+
+test('mật khẩu: hết hạn lúc chờ hồ sơ không tự chuyển sang link khác cùng email', async t => {
+    const state = fixture(t);
+    expireLatestWhileWaiting(t, state);
+    const before = snapshot(state);
+    const events = [];
+    const refused = await accept(state, other, events);
+    assert.equal(refused.statusCode, 410);
+    assert.equal(refused.body.token, undefined);
+    assert.deepEqual(snapshot(state), before);
+    assert.deepEqual(events, []);
+
+    assert.equal((await accept(state, first, events)).statusCode, 200);
+    assert.deepEqual(events.map(e => e.room), ['clan_3']);
+    assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['accepted', 'expired']);
+});
