@@ -17,7 +17,7 @@ async function findPendingInvitation(connection, email) {
     `SELECT *
      FROM invitations
      WHERE LOWER(TRIM(email)) = ?
-       AND status = 'pending'
+       AND status = 'pending' AND accepted_at IS NULL
        AND expires_at > ?
      ORDER BY id DESC
      LIMIT 1
