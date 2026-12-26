@@ -242,15 +242,15 @@ async function findInviteClan(connection, accountId) {
   return inviteRows?.[0]?.clan_id || null;
 }
 
-async function findInviteGeneration(connection, accountId) {
+async function findInviteGeneration(connection, accountId, clanId) {
   const [inviteRows] = await connection.query(
     `SELECT generation FROM invitations
      WHERE email = (SELECT email FROM accounts WHERE id = ? LIMIT 1)
        AND status = 'accepted'
-       AND generation IS NOT NULL
+       AND clan_id = ?
      ORDER BY accepted_at DESC, id DESC
      LIMIT 1`,
-    [accountId]
+    [accountId, clanId]
   ).catch((error) => {
     if (error?.code === "ER_NO_SUCH_TABLE" || error?.code === "ER_BAD_FIELD_ERROR") return [[]];
     throw error;
