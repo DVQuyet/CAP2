@@ -117,10 +117,9 @@ async function restoreArchivedMember(req, res) {
 
 async function createMember(req, res) {
     try {
-        const result = await members.createMember(req.user, req.body);
-        const response = send(res, result);
-        if (result.body.code !== 'WEAK_PASSWORD') return response;
+        return send(res, await members.createMember(req.user, req.body));
     } catch (error) {
+        if (error instanceof MemberUpdateError) return res.status(error.status).json(error.body);
         console.error('createMember error:', error);
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({ success: false, message: 'Email đã tồn tại trong hệ thống' });
