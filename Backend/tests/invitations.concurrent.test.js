@@ -66,3 +66,64 @@ test('không có SMTP: lỗi đọc lại thì không khẳng định link còn 
     assert.ok(tokenOf(next));
     assert.deepEqual(statuses(), ['revoked', 'pending']);
 });
+
+// SQLite dùng một kết nối. Mô phỏng lượt thứ hai chờ khóa của lượt đầu ở SELECT FOR UPDATE,
+// chỉ mở giao dịch SQLite thứ hai sau khi lượt đầu đã commit hoặc rollback.
+async function overlapAccepts(t, failFirst) {
+    const first = await db.getConnection();
+    const second = await db.getConnection();
+    const waiting = Promise.withResolvers();
+    const released = Promise.withResolvers();
+    const begin = second.beginTransaction;
+    const query = second.query;
+    let lockSql;
+    second.beginTransaction = async () => {
+        second.query = async (sql, params) => {
+            lockSql = sql;
+            waiting.resolve();
+            await released.promise;
+            await begin();
+            second.query = query;
+            return query(sql, params);
+        };
+    };
+    const commit = first.commit;
+    first.commit = async () => {
+        await waiting.promise;
+        if (failFirst) throw new Error('fixture commit');
+        await commit();
+    };
+    first.release = () => released.resolve();
+    const queue = [first, second];
+    t.mock.method(db, 'getConnection', async () => queue.shift(), { times: 2 });
+    return () => assert.match(lockSql, /FROM invitations\s+WHERE token_hash = \?\s+LIMIT 1\s+FOR UPDATE/i);
+}
+
+for (const failFirst of [false, true]) {
+    test(`hai lượt nhận cùng mã, lượt đầu ${failFirst ? 'hoàn tác' : 'thành công'}: chỉ một phiên và một lần đổi cây`, async t => {
+        const { state, invite, accept, events, statuses } = fixture(t);
+        const token = tokenOf(await invite());
+        const before = [getTreeRevision(3), getTreeRevision(7)];
+        if (failFirst) t.mock.method(console, 'error', () => {});
+        const checkLock = await overlapAccepts(t, failFirst);
+        const passwords = ['Matkhau4789!', 'Matkhau5298!'];
+        const results = await Promise.all(passwords.map(password => accept(token, password)));
+        checkLock();
+        assert.deepEqual(results.map(res => res.statusCode), failFirst ? [500, 200] : [200, 409]);
+        const winner = failFirst ? 1 : 0;
+        assert.ok(results[winner].body.token);
+        assert.equal(results[1 - winner].body.token, undefined);
+        const [account] = state.all('SELECT * FROM accounts WHERE id = 12');
+        assert.equal(account.status, 'active');
+        assert.equal(account.person_id, 112);
+        assert.ok(await require('bcryptjs').compare(passwords[winner], account.password));
+        assert.deepEqual(statuses(), ['accepted']);
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.equal((await accept(token)).statusCode, 409);
+        assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), [account]);
+        assert.notEqual(getTreeRevision(3), before[0]);
+        assert.equal(getTreeRevision(7), before[1]);
+        assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+            [['clan_3', before[0], getTreeRevision(3)]]);
+    });
+}
