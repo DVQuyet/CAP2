@@ -3,6 +3,7 @@ const { createNotification } = require('../../shared/utils/notifications');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { ensureGenealogySchema } = require('../genealogy/genealogySchema.service');
 const { applyYearlyRecurrence } = require('./calendarRecurrence');
+const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
 
@@ -652,9 +653,8 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
       continue;
     }
 
-    // Ngày mất / ngày giỗ phải lặp theo ngày âm.
-    // Hệ thống lấy ngày dương đã nhập trong hồ sơ, quy đổi ra ngày âm gốc,
-    // rồi mỗi năm âm lịch sẽ quy đổi ngược lại sang ngày dương tương ứng để hiện trên lịch.
+    // Ngày giỗ lặp theo ngày âm: lấy ngày âm gốc (ghi sẵn hoặc đổi từ ngày mất), mỗi năm âm đổi lại sang dương.
+    // Tháng thiếu và tháng nhuận xử lý ở lunarAnniversary.js.
     const deathDate = toIsoDate(person.death_date);
     const recordedAnniversary = String(person.death_anniversary_lunar || '').match(/^(\d{1,2})-(\d{1,2})$/);
     const deathLunar = recordedAnniversary
@@ -663,15 +663,15 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
     if (!deathLunar) continue;
 
     for (let lunarYear = fromYear - 1; lunarYear <= toYear + 1; lunarYear += 1) {
-      const eventDate = convertLunar2SolarDate(deathLunar.day, deathLunar.month, lunarYear, deathLunar.leap || 0, 7);
-      if (!eventDate) continue;
-
+      const anniversary = anniversaryInLunarYear(deathLunar, lunarYear, { toSolar: convertLunar2SolarDate, toLunar: solarIsoToLunar });
+      if (!anniversary) continue;
+      const eventDate = anniversary.iso;
+      const shifted = [deathLunar.leap ? 'Mất vào tháng nhuận nên giỗ tính theo tháng thường.' : '', shiftNote(anniversary)].filter(Boolean).join(' ');
       const anniversaryLunar = solarIsoToLunar(eventDate);
       const originalDeathLunarText = recordedAnniversary
         ? `${pad2(deathLunar.day)}/${pad2(deathLunar.month)} âm lịch`
         : formatLunarDisplay(deathLunar);
       const anniversaryLunarText = formatLunarDisplay(anniversaryLunar);
-
       pushPersonEvent({
         person,
         eventDate,
@@ -682,8 +682,8 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
         originalLunarDate: originalDeathLunarText,
         anniversaryLunarDate: anniversaryLunarText,
         note: recordedAnniversary
-          ? `Tự động từ ngày giỗ âm lịch đã ghi của ${name} (${originalDeathLunarText}). Ngày giỗ năm này: ${anniversaryLunarText}.`
-          : `Tự động từ ngày mất của ${name}. Ngày mất dương lịch: ${toDisplayDate(deathDate)}. Ngày mất âm lịch gốc: ${originalDeathLunarText}. Ngày giỗ âm lịch năm này: ${anniversaryLunarText}.`,
+          ? `Tự động từ ngày giỗ âm lịch đã ghi của ${name} (${originalDeathLunarText}). Ngày giỗ năm này: ${anniversaryLunarText}.${shifted ? ` ${shifted}` : ''}`
+          : `Tự động từ ngày mất của ${name}. Ngày mất dương lịch: ${toDisplayDate(deathDate)}. Ngày mất âm lịch gốc: ${originalDeathLunarText}. Ngày giỗ âm lịch năm này: ${anniversaryLunarText}.${shifted ? ` ${shifted}` : ''}`,
       });
     }
   }

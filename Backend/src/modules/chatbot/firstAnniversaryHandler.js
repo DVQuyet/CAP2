@@ -4,6 +4,7 @@
 const relationshipEngine = require('./relationshipEngine');
 const { formatDateVN, dateParts } = require('./chatbotFormat');
 const { parseLunarMonthDay, daysUntil } = require('./anniversaryDates');
+const { anniversaryInLunarYear, shiftNote } = require('../calendar/lunarAnniversary');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 
 const isoOf = (parts) => `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
@@ -17,13 +18,15 @@ function firstAnniversaryAnswer(person, now = new Date()) {
     const exact = parts && (!person.death_date_precision || person.death_date_precision === 'exact');
     if (exact) {
         const death = calendar.solarIsoToLunar(isoOf(parts));
-        const first = death ? calendar.convertLunar2SolarDate(death.day, death.month, death.year + 1, 0, 7) : null;
+        const firstYear = death ? anniversaryInLunarYear(death, death.year + 1) : null;
+        const first = firstYear?.iso || null;
         if (death && first) {
-            const lunar = `ngày ${death.day}/${death.month} âm lịch năm ${death.year + 1}`;
+            const lunar = `ngày ${firstYear.day}/${firstYear.month} âm lịch năm ${death.year + 1}`;
             const days = daysUntil(first, now);
             const when = days > 0 ? `, còn ${days} ngày nữa` : days === 0 ? ', chính là hôm nay' : ' (đã qua)';
             return `Giỗ đầu của ${name} là ${lunar}, tức ${formatDateVN(first)} dương lịch${when}. `
-                + `${name} mất ngày ${formatDateVN(isoOf(parts))} (${death.day}/${death.month} âm lịch năm ${death.year}).`;
+                + `${name} mất ngày ${formatDateVN(isoOf(parts))} (${death.day}/${death.month}${death.leap ? ' nhuận' : ''} âm lịch năm ${death.year}).`
+                + `${death.leap ? ' Mất vào tháng nhuận nên giỗ tính theo tháng thường.' : ''}${shiftNote(firstYear) ? ` ${shiftNote(firstYear)}` : ''}`;
         }
     }
     const recorded = parseLunarMonthDay(person.death_anniversary_lunar);
