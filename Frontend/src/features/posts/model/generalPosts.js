@@ -58,6 +58,11 @@ export function preparePost(form, t) {
   return { description, content, imageUrl, postType };
 }
 
+// Form vẫn đang giữ đúng bài đã gửi (người dùng chưa gõ bài khác).
+export function isSamePost(current, sent) {
+  return ["description", "content", "image_url"].every((field) => current[field] === sent[field]);
+}
+
 export function postFormForType(current, type) {
   return {
     ...current,

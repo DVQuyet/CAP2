@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { submitMaterial } from "../../../api/memberService";
+import useDelayedAction from "../../../shared/hooks/useDelayedAction";
+import useRequestScope from "../../../shared/hooks/useRequestScope";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import { emptyPostForm, postFormForType, preparePost } from "../model/generalPosts.js";
+import { emptyPostForm, isSamePost, postFormForType, preparePost } from "../model/generalPosts.js";
 
 export default function usePostComposer(t, refreshHead, showFeedError) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -18,6 +20,9 @@ export default function usePostComposer(t, refreshHead, showFeedError) {
   const [formError, setFormError] = useState("");
   const [formNotice, setFormNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Mỗi lần mở form là một phạm vi: kết quả và hẹn giờ đóng của lần trước không đụng tới form mở lại.
+  const { scope, isCurrent } = useRequestScope(showAddModal);
+  const closeLater = useDelayedAction(showAddModal);
 
   const changeFormField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -62,11 +67,11 @@ export default function usePostComposer(t, refreshHead, showFeedError) {
         image_url: postType === "media" ? imageUrl : "",
         media_type: form.media_type || "",
       });
-      setForm(emptyPostForm);
-      setFormNotice(result.message || t("posts.messages.postSuccess"));
+      setForm((current) => (isSamePost(current, form) ? emptyPostForm : current));
+      if (isCurrent(scope)) setFormNotice(result.message || t("posts.messages.postSuccess"));
       // Bài đã lưu: làm mới feed lỗi thì báo ngoài danh sách, không báo là gửi bài lỗi.
       await refreshHead().catch(showFeedError);
-      window.setTimeout(closeAddModal, 700);
+      if (isCurrent(scope)) closeLater(closeAddModal, 700);
     } catch (err) {
       setFormError(friendlyErrorMessage(err, t));
     } finally {
