@@ -1,5 +1,6 @@
 const db = require('../../config/db');
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
+const { bindMoment } = require('./fundImport.repository');
 
 async function findAccountPersonId(accountId) {
     const [rows] = await db.query('SELECT person_id FROM accounts WHERE id = ?', [accountId]);
@@ -112,7 +113,7 @@ function insertExpense({
             note,
             recipient_note || null,
             paid_to_manager ? 1 : 0,
-            date || new Date(),
+            date || bindMoment(new Date()), // giây Unix: không lệch khi máy Node và phiên DB khác múi giờ
             category || 'Khác',
             finalStatus,
             method || 'Tiền mặt'
