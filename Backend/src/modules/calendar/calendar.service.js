@@ -1,7 +1,7 @@
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
 const { daysBetween } = require('../../shared/utils/isoCalendar');
 const { isAdmin } = require('../../config/permissions');
-const { applyYearlyRecurrence } = require('./calendarRecurrence');
+const { applyYearlyRecurrence, autoEventRange } = require('./calendarRecurrence');
 const { toIsoDate } = require('./lunarConversion');
 const { hasPersonLinkColumns } = require('./calendarSchema');
 const { buildManagerEventsForCalendar } = require('./managerCalendarEvents.service');
@@ -55,8 +55,8 @@ const listEvents = async ({ user, requestedClanId, from: fromInput, to: toInput 
   const withRecurrence = await hasPersonLinkColumns();
   const rows = await repository.listVisibleEvents({ clanId, from, to, accountId: user.id, withRecurrence });
   const dbEvents = rows.map((row) => mapEventRow(row, user));
-  const autoPersonEvents = await buildYearlyPersonEvents({ clanId, from, to });
-  // Lặp hằng năm cho sự kiện gắn người, đồng thời không trùng ngày giỗ/sinh nhật tự tính (theo người + loại + năm).
+  const autoPersonEvents = await buildYearlyPersonEvents({ clanId, ...autoEventRange({ userEvents: dbEvents, from, to }) });
+  // Lặp hằng năm cho sự kiện gắn người, đồng thời không trùng ngày giỗ/sinh nhật tự tính (theo người + loại + lần).
   const { userEvents, autoEvents: personEvents } = applyYearlyRecurrence({ userEvents: dbEvents, autoEvents: autoPersonEvents, from, to });
   const managerEvents = await buildManagerEventsForCalendar({ clanId, from, to, today });
   const events = [...userEvents, ...personEvents, ...managerEvents].sort((a, b) => {
