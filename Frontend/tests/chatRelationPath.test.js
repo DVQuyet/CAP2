@@ -47,6 +47,17 @@ test("máy chủ không gửi evidence: thiếu tên người giữa thì chỉ 
   assert.deepEqual(flat(path), [[1, "Bạn", ""], [2, "", "anh trai"], [3, "Nam", "cháu"]]);
 });
 
+test("pathPeople: dùng đúng tên, thứ tự máy chủ gửi; người bị ẩn không có id; kèm câu giải thích", () => {
+  const path = build({
+    relationshipPath: ["father", "younger_brother", "son"], pathNodes: [1, 2, 3, null], relationshipLabel: "em họ",
+    pathPeople: [{ id: 1, name: "Mai" }, { id: 2, name: "Lực" }, { id: 3, name: "Vô" }, { id: null, name: "một người thân" }],
+    pathVisualizer: { edges: [{ label: "cha" }, { label: "em trai" }, { label: "con trai" }] },
+    kinshipReason: "Gọi là em họ vì ...",
+  });
+  assert.deepEqual(flat(path), [[1, "Bạn", ""], [2, "Lực", "cha"], [3, "Vô", "em trai của cha"], [null, "một người thân", "em họ"]]);
+  assert.equal(path.reason, "Gọi là em họ vì ...");
+});
+
 test("người bị ẩn vì quyền riêng tư: không mở được trên cây", () => {
   const path = build({
     relationshipPath: ["father", "father"], pathNodes: [1, 2, 3], relationshipLabel: "ông nội", targetPerson: { id: 3, name: "B" },

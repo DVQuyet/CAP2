@@ -253,7 +253,8 @@
     padding: 10px 0 8px;
   }
 
-  .ai-relationship-head {
+  .ai-relationship-head,
+  .ai-relationship-reason {
     margin-inline: 12px;
   }
 
