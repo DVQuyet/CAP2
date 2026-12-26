@@ -1,5 +1,3 @@
-const crypto = require("crypto");
-const bcrypt = require("bcryptjs");
 const { verifyJwt } = require("../../config/jwt");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
@@ -8,6 +6,7 @@ const { invalidateAccountCache } = require("../../middleware/authMiddleware");
 const { beginCapacityTransaction } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
+const { isProviderEmailVerified, notifyPasswordVoided } = require("./socialLinkSafety");
 
 let ensuredSocialAuthSchema = false;
 
@@ -80,11 +79,6 @@ async function ensureSocialAuthSchema() {
   ensuredSocialAuthSchema = true;
 }
 
-async function createSocialPasswordHash() {
-  const randomPassword = crypto.randomBytes(32).toString("hex");
-  return bcrypt.hash(randomPassword, 10);
-}
-
 async function attachSocialProviderToAccount(connection, { accountId, token }) {
   if (!token) return null;
   await ensureSocialAuthSchema();
@@ -99,7 +93,7 @@ async function attachSocialProviderToAccount(connection, { accountId, token }) {
   return social;
 }
 
-async function handleSocialLogin({ provider, providerId, email, fullName, avatarUrl }) {
+async function handleSocialLogin({ provider, providerId, email, emailVerified, fullName, avatarUrl }) {
   const normalizedProvider = normalizeProvider(provider);
   const normalizedEmail = normalizeEmail(email);
   const normalizedProviderId = String(providerId || "").trim();
@@ -125,10 +119,12 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
 
     const result = await resolveSocialLogin(connection, {
       provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
+      emailVerified: emailVerified === true,
     });
     await connection.commit();
     // Đăng nhập có thể vừa nhận lời mời (đổi trạng thái, vai trò): bỏ trạng thái tài khoản đang nhớ đệm.
     if (result.token) invalidateAccountCache(result.user.id);
+    if (result.passwordVoided) await notifyPasswordVoided(result.user.id, normalizedProvider);
     return result;
   } catch (error) {
     try { await connection.rollback(); } catch (_) {}
@@ -162,6 +158,7 @@ module.exports = {
   buildOAuthRedirectUrl,
   getAuthenticatedUser,
   handleSocialLogin,
+  isProviderEmailVerified,
   verifySocialRegistrationToken,
 };
 

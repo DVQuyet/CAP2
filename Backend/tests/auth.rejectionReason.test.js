@@ -43,7 +43,7 @@ test('quản lý không ghi lý do: giữ câu chung', async () => {
 test('đăng nhập Google vào tài khoản bị từ chối cũng nêu lý do', async () => {
     const state = await rejected({ reason: 'Trùng hồ sơ' });
     state.sqlite.exec('CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT, avatar_url TEXT, updated_at TEXT)');
-    const result = await handleSocialLogin({ provider: 'google', providerId: '9', email: 'tk12@example.test' });
+    const result = await handleSocialLogin({ provider: 'google', providerId: '9', email: 'tk12@example.test', emailVerified: true });
     assert.equal(result.accountDisabled, true);
     assert.match(result.message, /Lý do: Trùng hồ sơ\./);
 });

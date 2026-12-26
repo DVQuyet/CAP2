@@ -17,7 +17,7 @@ const { createOAuthCode } = require('./oauthCodeStore');
 const { verifyToken } = require('../../middleware/authMiddleware');
 const {
     buildOAuthRedirectUrl,
-    handleSocialLogin,
+    handleSocialLogin, isProviderEmailVerified,
 } = require('./socialAuth.service');
 
 function getBackendUrl() {
@@ -71,7 +71,7 @@ if (oauthConfigured.google) {
                 const result = await handleSocialLogin({
                     provider: 'google',
                     providerId: profile.id,
-                    email: getProfileEmail(profile),
+                    email: getProfileEmail(profile), emailVerified: isProviderEmailVerified('google', profile),
                     fullName: profile.displayName,
                     avatarUrl: getProfileAvatar(profile),
                 });
@@ -103,7 +103,7 @@ if (oauthConfigured.facebook) {
                 const result = await handleSocialLogin({
                     provider: 'facebook',
                     providerId: profile.id,
-                    email,
+                    email, emailVerified: isProviderEmailVerified('facebook', profile),
                     fullName: profile.displayName,
                     avatarUrl: getProfileAvatar(profile),
                 });
