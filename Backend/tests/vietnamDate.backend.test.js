@@ -32,7 +32,7 @@ function setup(t, rows = []) {
         if (/FROM calendar_events WHERE repeat_yearly/.test(sql)) return [rows];
         if (/INSERT INTO calendar_events/.test(sql)) return [{ insertId: 5 }];
         if (/SELECT \* FROM calendar_events WHERE id/.test(sql)) return [rows];
-        if (/SET reminder_sent_at = NOW/.test(sql)) return [{ affectedRows: 1 }];
+        if (/SET reminder_sent_at = (NOW|GREATEST)/.test(sql)) return [{ affectedRows: 1 }];
         return [[]];
     });
     return { calendar, db };
@@ -67,9 +67,9 @@ test('VN21 chặn nhắc lặp từ đúng nửa đêm Việt Nam kể cả khi 
     const { calendar, db } = setup(t, [{ ...event, sent_seconds: sent - 1 }, { ...event, id: 6, sent_seconds: sent }]);
     const result = await calendar.processDueReminders();
     assert.deepEqual(result.map(item => item.event_id), [5]);
-    const [claim] = db.find(/SET reminder_sent_at = NOW/);
+    const [claim] = db.find(/SET reminder_sent_at = GREATEST/);
     assert.match(claim.sql, /reminder_sent_at < FROM_UNIXTIME\(\?\)/);
-    assert.deepEqual(claim.params, [5, sent]);
+    assert.deepEqual(claim.params, [sent, 5, sent]);
 });
 test('VN22 tạo lịch ngày mai nhắc trước một ngày phải gửi ngay', async (t) => {
     clock(t);

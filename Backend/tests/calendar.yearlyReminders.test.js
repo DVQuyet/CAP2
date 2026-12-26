@@ -22,7 +22,7 @@ const yearly = (extra) => ({
 const setup = ({ rows = [], hasColumns = true, people = [], claimOk = true, existing = null } = {}) => createMockDb((sql) => {
     if (/^SHOW COLUMNS FROM calendar_events/.test(sql)) return [hasColumns ? [{ Field: 'person_id' }, { Field: 'repeat_yearly' }] : []];
     if (/FROM calendar_events WHERE repeat_yearly = 1/.test(sql)) return [rows];
-    if (/^UPDATE calendar_events SET reminder_sent_at = NOW\(\)/.test(sql)) return [{ affectedRows: claimOk ? 1 : 0 }];
+    if (/^UPDATE calendar_events SET reminder_sent_at = (NOW|GREATEST)\(/.test(sql)) return [{ affectedRows: claimOk ? 1 : 0 }];
     if (/FROM people WHERE clan_id = \?/.test(sql)) return [people];
     if (/^SELECT id FROM people WHERE id = \? AND clan_id = \?/.test(sql)) return [[{ id: 3 }]];
     if (/^INSERT INTO calendar_events/.test(sql)) return [{ insertId: 7 }];
@@ -60,9 +60,11 @@ test('quét nhắc: sự kiện lặp đã nhắc năm trước được nhắc 
     const summary = await loadFreshCalendar().processDueReminders();
     assert.deepStrictEqual(summary.map((s) => s.event_id), [7]);
     assert.match(messages(mock)[0], /28\/12\/2026/);
-    const claim = mock.find(/^UPDATE calendar_events SET reminder_sent_at = NOW\(\)/)[0];
+    // Đồng hồ DB có thể chậm hơn Node vài giây lúc nửa đêm: dấu đã nhắc không được rơi trước ngày bắt đầu nhắc.
+    const claim = mock.find(/^UPDATE calendar_events SET reminder_sent_at = GREATEST\(NOW\(\), FROM_UNIXTIME\(\?\)\)/)[0];
     assert.match(claim.sql, /reminder_sent_at IS NULL OR reminder_sent_at < FROM_UNIXTIME\(\?\)/);
-    assert.deepStrictEqual(claim.params, [7, Date.parse('2026-12-24T17:00Z') / 1000]);
+    const windowStart = Date.parse('2026-12-24T17:00Z') / 1000;
+    assert.deepStrictEqual(claim.params, [windowStart, 7, windowStart]);
 });
 test('quét nhắc: đã nhắc trong năm, chưa tới hạn, hoặc tiến trình khác đã giành thì không gửi', async (t) => {
     freeze(t);

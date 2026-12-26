@@ -609,10 +609,12 @@ const notifyEventRecipients = async (eventRow) => {
 
 // Giành quyền gửi bằng một UPDATE có điều kiện: nhiều instance cùng chạy scheduler thì chỉ một instance gửi, tránh trùng.
 // windowStart (sự kiện lặp): lần nhắc trước ngày này thuộc về năm trước nên vẫn được giành. Trả null nếu không giành được.
+// Không ghi dấu sớm hơn ngày đó: đồng hồ DB chậm hơn Node lúc nửa đêm sẽ khiến lần quét sau gửi trùng.
 const claimAndNotify = async (event, windowStart = null) => {
+  const start = windowStart && vietnamMidnight(windowStart);
   const [claim] = await db.query(
-    `UPDATE calendar_events SET reminder_sent_at = NOW() WHERE id = ? AND ${windowStart ? '(reminder_sent_at IS NULL OR reminder_sent_at < FROM_UNIXTIME(?))' : 'reminder_sent_at IS NULL'}`,
-    windowStart ? [event.id, vietnamMidnight(windowStart)] : [event.id]
+    `UPDATE calendar_events SET reminder_sent_at = ${start ? 'GREATEST(NOW(), FROM_UNIXTIME(?))' : 'NOW()'} WHERE id = ? AND ${start ? '(reminder_sent_at IS NULL OR reminder_sent_at < FROM_UNIXTIME(?))' : 'reminder_sent_at IS NULL'}`,
+    start ? [start, event.id, start] : [event.id]
   );
   if (!claim.affectedRows) return null;
 
