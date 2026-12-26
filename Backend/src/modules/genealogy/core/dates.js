@@ -54,6 +54,8 @@ const parseHistoricalDate = (value, precision = 'exact') => {
     const day = parts.day || 1;
     let start;
     let end;
+    // 29/02 năm thường, 31/04...: Date.UTC sẽ tràn sang tháng sau. Chỉ biết tháng/năm thì phần ngày không dùng tới.
+    if (level === 'exact' && day > lastDayOfMonth(year, month)) return null;
     if (level === 'exact') {
         start = dayNumber(year, month, day);
         end = start;
