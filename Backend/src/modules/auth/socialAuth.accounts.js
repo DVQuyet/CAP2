@@ -2,7 +2,7 @@ const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
-const { checkInvitedAccount } = require("../invitations/invitationGate.service");
+const { checkExpiry, checkInvitedAccount } = require("../invitations/invitationGate.service");
 const { recordAcceptance } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
@@ -25,7 +25,7 @@ async function findPendingInvitation(connection, email) {
      FOR UPDATE`,
     [email, new Date()]
   );
-  return rows[0] || null;
+  return rows[0] && !checkExpiry(rows[0]) ? rows[0] : null;
 }
 
 async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }) {
