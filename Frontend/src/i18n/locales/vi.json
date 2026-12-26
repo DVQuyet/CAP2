@@ -1326,7 +1326,8 @@
       "monthLabel": "Tháng {{month}}",
       "spent": "Đã chi",
       "balance": "Còn lại",
-      "noCampaignFound": "Không tìm thấy đợt thu nào"
+      "noCampaignFound": "Không tìm thấy đợt thu nào",
+      "completion": "Hoàn thành"
     },
     "ledger": {
       "title": "Nhật ký quỹ chung",

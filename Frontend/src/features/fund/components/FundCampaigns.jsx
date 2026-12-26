@@ -99,7 +99,8 @@ export default function FundCampaigns({
 
               <div className="campaign-card-footer">
                 <div className="completion-rate">
-                  {campaignCompletionRate(c).toFixed(1)}%
+                  <span>{t("fund.campaigns.completion")}:</span>
+                  <strong>{campaignCompletionRate(c).toFixed(1)}%</strong>
                 </div>
               </div>
             </div>

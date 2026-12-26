@@ -346,6 +346,10 @@ export default `
                 padding: 0.8rem;
               }
 
+              .ledger-scroll-wrapper {
+                padding: 0.6rem;
+              }
+
               .tx-name {
                 max-width: none;
                 white-space: normal;

@@ -1326,7 +1326,8 @@
       "monthLabel": "Month {{month}}",
       "spent": "Spent",
       "balance": "Balance",
-      "noCampaignFound": "No matching campaigns found."
+      "noCampaignFound": "No matching campaigns found.",
+      "completion": "Completed"
     },
     "ledger": {
       "title": "Cash Flow Ledger",
