@@ -18,11 +18,13 @@ const YEAR = words(`^(?:(?:người|con|bé|em bé|trẻ|ai) )?(?:sinh )?(?:vào
     + ` (?:${ELEMENT}(?:,?(?: và)? ${SIGN})?|(?:${SIGN}|con gì)(?:,?(?: và)?${IS} ${ELEMENT})?)${END}`);
 const NOT_PERSON = words('^(?:.*\\b)?(?:ai|người nào|năm (?:nay|sau|ngoái|tới)|giỗ|lễ|tết)(?:\\b.*)?$');
 
+// "Xem ngày cưới của bố mẹ tôi" là xem ngày đã ghi, không phải chọn ngày: để intents/marriageDate.js nhận.
+const PAST_WEDDING = 'cưới(?! của (?:bố mẹ|ba mẹ|cha mẹ|thầy u|thầy mẹ|ông bà nội|ông bà ngoại)(?: của)?(?: tôi| mình| tui)?$)';
 const FORTUNE = [
     '\\b(?:xem|coi) (?:bói|tử vi|phong thủy|số mệnh|vận mệnh|vận hạn)\\b|\\bbói toán\\b|\\btử vi\\b',
     '\\b(?:hợp|kỵ|khắc|xung) (?:tuổi|mệnh|mạng)\\b|\\b(?:tuổi|mệnh) .+ hợp nhau\\b|\\b(?:tuổi|mệnh) (?:có )?hợp (?:với|không)\\b',
-    '\\b(?:ngày|giờ) (?:tốt|đẹp|hoàng đạo|hắc đạo)\\b',
-    '\\b(?:xem|coi|chọn) (?:ngày|giờ) (?:cưới|ăn hỏi|động thổ|khởi công|nhập trạch|khai trương|xuất hành|chuyển nhà|bốc mộ|sang cát|an táng)\\b',
+    '\\b(?:ngày|giờ) (?:tốt(?! nghiệp)|đẹp|hoàng đạo|hắc đạo)\\b',
+    `\\b(?:xem|coi|chọn) (?:ngày|giờ) (?:${PAST_WEDDING}|ăn hỏi|động thổ|khởi công|nhập trạch|khai trương|xuất hành|chuyển nhà|bốc mộ|sang cát|an táng)\\b`,
     '\\b(?:phạm|bị|gặp|dính) (?:tam tai|kim lâu|hoang ốc)\\b|\\bsao (?:gì |nào )?chiếu\\b',
 ].map((source) => words(source));
 
