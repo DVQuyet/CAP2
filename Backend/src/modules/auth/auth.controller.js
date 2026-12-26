@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getJwtSecret, signMediaToken } = require('../../config/jwt');
 const { getRoleName } = require('../../config/roles');
+const { loginBlock } = require('./loginBlock.service');
 const { consumeOAuthCode } = require('./oauthCodeStore');
 const { verifyMeToken } = require('../../middleware/authMiddleware');
 const { rejectWeakPassword } = require('../../shared/validation/passwordPolicy');
@@ -122,16 +123,8 @@ exports.login = async (req, res) => {
         const match = await bcrypt.compare(String(password), user ? String(user.password) : dummyPasswordHash()).catch(() => false);
 
         if (user && match) {
-            const [archivedRows] = await db.query('SELECT id FROM archived_members WHERE account_id = ? LIMIT 1', [user.id]);
-            if (archivedRows.length > 0) {
-                return res.status(403).json({ success: false, message: 'Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager.' });
-            }
-            if (user.status === 'rejected') {
-                return res.status(403).json({ success: false, message: 'Tài khoản của bạn đã bị từ chối đăng nhập. Vui lòng liên hệ quản trị viên.' });
-            }
-            if (user.status === 'pending') {
-                return res.status(403).json({ success: false, message: 'Tài khoản của bạn đang chờ quản trị viên phê duyệt.' });
-            }
+            const blocked = await loginBlock(user);
+            if (blocked) return res.status(403).json(blocked);
 
             const secret = getJwtSecret();
             const role_name = getRoleName(user.role_id);

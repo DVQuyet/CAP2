@@ -1,5 +1,6 @@
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
+const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 
 function roleToId(role) {
@@ -158,7 +159,9 @@ async function resolveSocialLogin(connection, profile) {
     return {
       accountDisabled: true,
       code: "ACCOUNT_BLOCKED",
-      message: "Tài khoản của bạn đã bị khóa hoặc bị từ chối.",
+      message: fresh.status === "rejected"
+        ? rejectedMessage(await findRejectionReason(account.id, connection))
+        : "Tài khoản của bạn đã bị khóa hoặc bị từ chối.",
     };
   }
   await linkProvider(connection, { ...profile, accountId: account.id });

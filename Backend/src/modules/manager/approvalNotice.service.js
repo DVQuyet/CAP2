@@ -5,6 +5,9 @@ const { tryDelivery } = require('./notification.service');
 
 const LINKS = { user: '/user/dashboard', post: '/user/submissions', memory: '/user/time-capsule', profile: '/user/profile' };
 
+// Tài khoản bị từ chối không vào được trang thông báo, nên màn đăng nhập đọc lại lý do từ dòng này (auth/loginBlock.service.js).
+const ACCOUNT_REJECTED = { type: 'approval_result', title: 'Tài khoản bị từ chối', defaultMessage: 'Tài khoản của bạn đã bị trưởng họ từ chối.' };
+
 async function notifyApprovalResult(realtime, receiverId, { relatedType, relatedId, title, message }) {
     const accountId = Number(receiverId);
     if (!accountId) return;
@@ -20,4 +23,4 @@ async function notifyApprovalResult(realtime, receiverId, { relatedType, related
     }));
 }
 
-module.exports = { notifyApprovalResult };
+module.exports = { ACCOUNT_REJECTED, notifyApprovalResult };

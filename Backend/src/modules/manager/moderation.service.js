@@ -7,7 +7,7 @@ const {
     mapManagerMemoryRow,
 } = require('./memoryModeration.service');
 const { withRelationTransaction } = require('../genealogy/relationCommand.service');
-const { notifyApprovalResult } = require('./approvalNotice.service');
+const { ACCOUNT_REJECTED, notifyApprovalResult } = require('./approvalNotice.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure } = require('./managerOperation.service');
 const moderation = require('./moderation.repository');
@@ -87,7 +87,7 @@ async function rejectUser(user, accountId, reason, realtime) {
     emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
 
     await notifyApprovalResult(realtime, accountId, {
-        title: "Tài khoản bị từ chối", message: reason || "Tài khoản của bạn đã bị trưởng họ từ chối.",
+        title: ACCOUNT_REJECTED.title, message: reason || ACCOUNT_REJECTED.defaultMessage,
         relatedType: "user", relatedId: accountId,
     });
 
