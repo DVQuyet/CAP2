@@ -51,3 +51,45 @@ test('gửi thẳng id của người bị ẩn hoặc đã lưu trữ: thành v
     assert.deepEqual(state.all('SELECT * FROM account_people'), []);
     assert.equal((await call(state, me.setCurrentPerson, 20, { body: { personId: 115 } })).statusCode, 200);
 });
+
+const REGISTER = { clan_name: 'Họ Mới', email: 'moi@example.test', password: 'Mat-khau-dai-2026!', display_name: 'Nguyễn Văn Mới' };
+const linksOf = (state) => state.all('SELECT account_id, clan_id, person_id, status FROM account_clans WHERE clan_id NOT IN (3, 7)');
+
+test('đăng ký dòng họ kèm quản lý: có liên kết tài khoản - dòng họ, sửa hồ sơ ngay được và không sinh liên kết trùng', async () => {
+    const state = seedTwoClans(createSqliteDb());
+    const { body } = await call(state, registerClanWithManager, null, { body: REGISTER });
+    assert.equal(body.success, true, JSON.stringify(body));
+    const link = { account_id: body.account_id, clan_id: body.clan_id, person_id: body.person_id, status: 'active' };
+    assert.deepEqual(linksOf(state), [link]);
+
+    const res = await call(state, me.updateMyProfile, body.account_id, { body: { phone: '0900000000' } });
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(res.body.profile.clan_id, body.clan_id);
+    assert.deepEqual(linksOf(state), [link]);
+});
+
+test('đăng ký dòng họ: ghi liên kết lỗi thì không để lại dòng họ, hồ sơ, tài khoản', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const state = seedTwoClans(createSqliteDb());
+    state.fail = /INTO account_clans/;
+    const res = await call(state, registerClanWithManager, null, { body: REGISTER });
+    assert.equal(res.statusCode, 500);
+    assert.equal(state.all('SELECT id FROM clans').length, 2);
+    assert.deepEqual(state.all("SELECT id FROM accounts WHERE email = 'moi@example.test'"), []);
+});
+
+test('quản lý đăng ký trước khi có bản sửa (thiếu liên kết) vẫn sửa được hồ sơ và được bù liên kết', async () => {
+    const state = seedTwoClans(createSqliteDb());
+    state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 20');
+    const res = await call(state, me.updateMyProfile, 20, { body: { phone: '0900000000' } });
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.deepEqual(state.all('SELECT clan_id, person_id, status FROM account_clans WHERE account_id = 20'), [{ clan_id: 3, person_id: 120, status: 'active' }]);
+});
+
+test('liên kết cũ lệch với hồ sơ chính: sửa hồ sơ giữ đúng họ của hồ sơ chính', async () => {
+    const state = seedTwoClans(createSqliteDb());
+    state.sqlite.exec('UPDATE people SET clan_id = 3 WHERE id = 170');
+    const res = await call(state, me.updateMyProfile, 70, { body: { phone: '0900000000' } });
+    assert.equal(res.body.profile.clan_id, 3);
+    assert.deepEqual(state.all('SELECT clan_id FROM account_clans WHERE account_id = 70'), [{ clan_id: 3 }]);
+});

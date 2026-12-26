@@ -140,13 +140,17 @@ function buildUser(account) {
   };
 }
 
-async function resolveClanId(connection, accountId, jwtClanId) {
-  const membershipClanId = await repository.findMembershipClan(connection, accountId);
+// Đã có hồ sơ thì họ của hồ sơ là chuẩn; liên kết, lời mời chỉ dùng khi chưa có hồ sơ.
+async function resolveClanId(connection, account, jwtClanId) {
+  const person = account.person_id ? await repository.findContextPerson(connection, account.person_id) : null;
+  if (person?.clan_id) return person.clan_id;
+
+  const membershipClanId = await repository.findMembershipClan(connection, account.id);
   if (membershipClanId) return membershipClanId;
 
   const invitedClanId = Number(jwtClanId);
   if (Number.isFinite(invitedClanId) && invitedClanId > 0) return invitedClanId;
-  return repository.findInviteClan(connection, accountId);
+  return repository.findInviteClan(connection, account.id);
 }
 
 async function resolveInviteGeneration(connection, accountId, jwtGeneration) {
@@ -208,7 +212,7 @@ async function updateMyProfile(connection, accountId, user, body) {
     delete fields.bio;
     delete fields.avatar_url;
   }
-  const clanId = await resolveClanId(connection, accountId, user?.invite_clan_id);
+  const clanId = await resolveClanId(connection, account, user?.invite_clan_id);
   if (!clanId) {
     await connection.rollback();
     return failure(400, "Khong xac dinh duoc dong ho cua loi moi.");

@@ -34,6 +34,9 @@ CREATE TABLE manager_task_assignments (id INTEGER PRIMARY KEY, task_id INT, memb
   status TEXT DEFAULT 'assigned', assigned_at TEXT, completed_at TEXT);
 CREATE TABLE notifications (id INTEGER PRIMARY KEY, receiver_account_id INT, receiver_person_id INT, type TEXT, title TEXT, message TEXT,
   is_read INT DEFAULT 0, link_url TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE plans (id INTEGER PRIMARY KEY, code TEXT, name TEXT, price_vnd INT, billing_cycle TEXT, is_active INT DEFAULT 1);
+CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, clan_id INT UNIQUE, plan_id INT, status TEXT, started_at TEXT, expires_at TEXT, cancelled_at TEXT);
+CREATE TABLE invitations (id INTEGER PRIMARY KEY, email TEXT, clan_id INT, generation INT, status TEXT, accepted_at TEXT);
 CREATE TABLE conversations (id INTEGER PRIMARY KEY, account_id INT, title TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_id INT, sender_type TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `;
@@ -109,6 +112,7 @@ function createSqliteDb({ dbOffsetHours = 0 } = {}) {
 
 // Hai họ 3 và 7. Mỗi tài khoản có hồ sơ trùng số với mình cộng 100.
 function seedTwoClans(state) {
+    state.insert('plans', { id: 1, code: 'FREE', price_vnd: 0, billing_cycle: 'free' });
     state.insert('clans', { id: 3, clan_name: 'Họ Ba' }, { id: 7, clan_name: 'Họ Bảy' });
     const add = (id, clanId, name, roleId = 3) => {
         state.insert('people', { id: id + 100, clan_id: clanId, display_name: name });
