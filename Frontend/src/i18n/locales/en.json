@@ -852,6 +852,13 @@
       "changePassword": "Change password",
       "changePasswordHelp": "The new password will be encrypted and saved in the database.",
       "currentPassword": "Current password",
+      "emailChange": {
+        "passwordLabel": "Current password (required to change email)",
+        "passwordRequired": "Enter your current password to change the email.",
+        "passwordIncorrect": "Current password is incorrect. If you only sign in with Google/Facebook, use “Forgot password” to set a password first.",
+        "emailInvalid": "Invalid email. Use only unaccented letters, digits and characters such as . _ - @",
+        "saved": "Sign-in email changed. Other devices have been signed out."
+      },
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
       "changingPassword": "Changing...",

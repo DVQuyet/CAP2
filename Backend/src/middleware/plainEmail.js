@@ -2,6 +2,7 @@
 // Cột accounts.email so sánh không phân biệt dấu (utf8mb4_unicode_ci): email có ký tự có dấu vẫn khớp tài khoản khác,
 // trong khi thư gửi đi lại tới đúng địa chỉ vừa gõ. Không chặn ở đăng nhập để không khóa tài khoản cũ lỡ có ký tự lạ.
 const PLAIN = /^[\x21-\x7e]*$/;
+const isPlainEmail = (value) => PLAIN.test(String(value ?? '').trim());
 
 function requirePlainEmail(req, res, next) {
     const email = req.body?.email;
@@ -14,4 +15,4 @@ function requirePlainEmail(req, res, next) {
     });
 }
 
-module.exports = { requirePlainEmail };
+module.exports = { requirePlainEmail, isPlainEmail };

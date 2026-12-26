@@ -16,8 +16,12 @@ test('đăng ký dòng họ: email lưu chữ thường', async () => {
 
 test('sửa hồ sơ: email lưu chữ thường, không nhận email của người khác viết hoa', async () => {
     const state = seedTwoClans(createSqliteDb());
-    const save = (email) => call(state, member.updateProfile, 12, { body: { email } });
-    assert.equal((await save('TK13@Example.Test')).statusCode, 400);
+    const password = 'Dung#Mat-Khau-2026'; // đổi email phải kèm mật khẩu hiện tại
+    state.sqlite.prepare('UPDATE accounts SET password = ? WHERE id = 12').run(require('bcryptjs').hashSync(password, 4));
+    const save = (email) => call(state, member.updateProfile, 12, { body: { email, current_password: password } });
+    const taken = await save('TK13@Example.Test');
+    assert.equal(taken.statusCode, 400);
+    assert.match(taken.body.message, /Email đã được/);
     assert.equal((await save('Moi@Example.Test')).statusCode, 200);
     assert.deepEqual(state.all('SELECT email FROM accounts WHERE id = 12'), [{ email: 'moi@example.test' }]);
 });

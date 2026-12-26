@@ -28,8 +28,10 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
-| Đổi email đăng nhập không hỏi mật khẩu (`member/memberProfile.controller.js:74`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu. Chọn: (a) hỏi mật khẩu hiện tại khi email đổi và báo về email cũ; (b) gửi mã tới email mới trước khi đổi; (c) chỉ quản lý hoặc admin đổi được. Tài khoản chỉ đăng nhập bằng Google/Facebook chưa có mật khẩu nên (a) cần lối riêng |
-| Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh (`auth/socialAuth.accounts.js:130`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Người khác đăng ký trước bằng email của bạn thì vẫn giữ mật khẩu sau khi bạn đăng nhập Google. Chọn: (a) lần gắn đầu tiên đặt mật khẩu ngẫu nhiên và thu hồi token cũ; (b) xác minh email lúc đăng ký; (c) hỏi mật khẩu của tài khoản trước khi gắn |
+| Đổi email đăng nhập không hỏi mật khẩu | **Đã sửa 26/12** (nhánh `d2612c-qd-taikhoan`, cách (a): hỏi mật khẩu hiện tại, thu hồi phiên khác, thông báo trong ứng dụng). Còn: gửi thư báo về email cũ; xác minh email mới (chưa có cờ xác minh ở `accounts`, cần migration) |
+| Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh | **Đã sửa 26/12** (nhánh `d2612c-qd-taikhoan`): lần đầu gắn thì vô hiệu mật khẩu cũ và thu hồi token; chỉ tin email Google đã xác minh; Facebook không tự gắn vào tài khoản có sẵn. Xem `SOAT_BAO_MAT_2026_12_26.md` mục P2 |
+| Facebook không còn tự gắn vào tài khoản có sẵn theo email (`auth/socialLinkSafety.js`) | **Cần chốt**: giữ như vậy (an toàn nhất), hay làm lối "liên kết Facebook" từ trang hồ sơ sau khi đã đăng nhập. Người đã đăng ký bằng mật khẩu nay bấm Facebook lần đầu sẽ thấy lỗi `SOCIAL_EMAIL_UNVERIFIED` |
+| Google gắn lần đầu không gỡ liên kết Facebook đã có trên tài khoản | Nếu Facebook từng trả email chưa xác minh thì liên kết cũ đó vẫn vào được. Chọn: gỡ mọi liên kết khác khi gắn lần đầu (người dùng thật mất lối Facebook), hoặc giữ |
 | Chưa cấu hình gửi thư thì link mời trả thẳng cho người mời | Người mời đặt được mật khẩu cho tài khoản đang chờ có email đó. Chọn: (a) chỉ trả link khi email chưa có tài khoản, hoặc khi không phải bản thật; (b) bắt cấu hình gửi thư; (c) tài khoản đã có phải xác nhận bằng mật khẩu hoặc mã |
 
 Đã chốt 26/12/2026:
@@ -156,7 +158,7 @@ Người triển khai: `scripts/media-orphans.js --confirm` nay nhận **mã** i
 | Member có khóa sửa ghi đè bố cục, kiểu cây của cả họ | Chưa đổi, test `genealogy.editKeyScope.test.js` đang khóa hành vi này |
 | Đăng ký công khai; admin tạo hoặc kích hoạt tài khoản ở màn Tài khoản | Không kiểm giới hạn gói. Người chờ duyệt, bị từ chối vẫn tính vào số người |
 | `POST /api/member/reminders` | Member nào cũng thêm được dòng `events` cho cả họ |
-| Đổi email không cần xác minh, trong khi đăng nhập Google/Facebook ghép tài khoản theo email | Có thể chiếm trước email của người khác |
+| Đăng ký không xác minh email (đổi email và ghép Google/Facebook đã sửa 26/12, xem `SOAT_BAO_MAT_2026_12_26.md` P1, P2) | Vẫn đăng ký trước được bằng email của người khác; chủ email lấy lại bằng "Quên mật khẩu" hoặc đăng nhập Google |
 
 **Còn mở**
 

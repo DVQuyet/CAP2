@@ -1,6 +1,6 @@
 // Schema kỷ niệm gia đình và hồ sơ cá nhân.
 const { validate, v } = require('../validate');
-const { EMAIL_MAX, TEXT_BYTES, name, nullableId } = require('./fields');
+const { EMAIL_MAX, TEXT_BYTES, name, nullableId, password } = require('./fields');
 
 // ---- Kỷ niệm / time capsule ----
 const memoryReader = v.object({
@@ -35,6 +35,7 @@ const updateMemberProfile = validate({
         middle_name: name('tên đệm'),
         first_name: name('tên'),
         email: name('email', EMAIL_MAX),
+        current_password: password({ label: 'mật khẩu hiện tại' }), // bắt buộc khi email thay đổi, controller kiểm
         hometown: name('quê quán', 255),
         generation: v.int({ min: 0, max: 1000, label: 'đời' }),
     },

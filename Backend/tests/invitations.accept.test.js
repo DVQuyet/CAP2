@@ -32,7 +32,7 @@ async function accept() {
     await invitation.acceptInvitation({ body }, res);
     return res;
 }
-const social = () => handleSocialLogin({ provider: 'google', providerId: '123', email: EMAIL });
+const social = () => handleSocialLogin({ provider: 'google', providerId: '123', email: EMAIL, emailVerified: true });
 
 for (const status of ['pending', 'rejected']) {
     test(`lời mời của họ khác không mở khóa tài khoản ${status}`, async () => {

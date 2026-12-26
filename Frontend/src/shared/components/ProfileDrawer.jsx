@@ -83,7 +83,7 @@ export default function ProfileDrawer({
         <ProfileBasicInfo
           t={t}
           basicForm={basicForm}
-          setBasicForm={setBasicForm}
+          setBasicForm={setBasicForm} savedEmail={profile.email}
           loading={loading}
           savingBasic={savingBasic}
           saveBasicInfo={saveBasicInfo}

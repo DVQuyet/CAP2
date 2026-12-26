@@ -157,9 +157,7 @@ async function createMember(user, body) {
     const emailTrim = String(email || '').trim().toLowerCase();
     const pwd = String(password || '');
     const shouldCreateAccount = Boolean(pwd);
-    if (shouldCreateAccount && (!emailTrim || !pwd)) {
-        return failure(400, 'Vui lòng nhập email và mật khẩu');
-    }
+    if (shouldCreateAccount && (!emailTrim || !pwd)) return failure(400, 'Vui lòng nhập email và mật khẩu');
     const weak = shouldCreateAccount && weakPasswordBody(pwd, { email: emailTrim });
     if (weak) return { status: 400, body: weak };
     const sn = surname != null ? String(surname).trim() : '';
@@ -237,6 +235,10 @@ async function prepareAccountUpdate(conn, user, full, body) {
     if (Object.hasOwn(body, 'email')) {
         fields.email = String(body.email || '').trim().toLowerCase();
         if (!fields.email) throw new MemberUpdateError(400, { message: 'Email không được để trống' });
+        // Email của chính mình chỉ đổi ở trang hồ sơ, nơi có hỏi mật khẩu hiện tại.
+        if (Number(full.account_id) === Number(user.id) && fields.email !== String(full.email || '').trim().toLowerCase()) {
+            throw new MemberUpdateError(400, { code: 'EMAIL_CHANGE_NEEDS_PASSWORD', message: 'Email của chính bạn chỉ đổi được ở trang hồ sơ (cần mật khẩu hiện tại).' });
+        }
         const [dup] = await members.findDuplicateEmail(conn, fields.email, full.account_id);
         if (dup.length) throw new MemberUpdateError(400, { message: 'Email đã được tài khoản khác sử dụng' });
     }
@@ -324,9 +326,7 @@ async function saveMemberProfile(conn, full, person, body, user) {
 
 async function updateMemberByManager(user, id, body, disconnect) {
     const targetAccountId = Number(id);
-    if (!Number.isFinite(targetAccountId)) {
-        return failure(400, 'account_id không hợp lệ');
-    }
+    if (!Number.isFinite(targetAccountId)) return failure(400, 'account_id không hợp lệ');
     const revoke = await withRelationTransaction(null, async conn => {
         const gate = await assertCanManageAccount({ user }, targetAccountId, conn, getManagedMemberFullContext);
         if (!gate.ok) throw new MemberUpdateError(gate.status, { message: gate.message });
