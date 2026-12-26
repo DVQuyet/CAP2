@@ -87,3 +87,30 @@ test('Số rời sau đáp án không tự đổi người hoặc làm mất ch�
     assert.match((await reply(session, '2')).answer, /chưa có danh sách/i);
     assert.match((await reply(session, 'Còn mẹ?')).answer, lan);
 });
+
+const childQuestion = 'con dau cua ong binh la ai';
+const eldest = /con cả của Đinh Văn Bình là Đinh Văn Lâm/;
+const daughterInLaw = /con dâu của Đinh Văn Bình là: Ngô Thị Hoa/;
+const wife = /vợ của Đinh Văn Bình là: Hoàng Thị Nga/;
+for (const [i, [choice, follow, expected]] of [
+    ['1', 'Còn vợ?', wife],
+    ['2', 'Còn vợ?', wife],
+    ['1', 'Còn con dâu?', daughterInLaw],
+    ['2', 'Còn con đầu?'.normalize('NFD'), eldest],
+    ['2', 'Con cả thì sao?', eldest],
+].entries()) {
+    test('Giữ chủ thể sau chọn cách gọi ' + choice + ' → ' + follow, async () => {
+        const session = 'numeric-child-' + i;
+        await reply(session, childQuestion);
+        assert.match((await reply(session, choice)).answer, choice === '1' ? eldest : daughterInLaw);
+        assert.match((await reply(session, follow)).answer, expected);
+    });
+}
+
+test('Câu nối không dấu vẫn phải hỏi con đầu hay con dâu của đúng người', async () => {
+    const session = 'numeric-child-plain';
+    await reply(session, childQuestion);
+    await reply(session, '2');
+    assert.equal((await reply(session, 'con con dau thi sao')).clarification?.kind, 'ambiguous_term');
+    assert.match((await reply(session, '1')).answer, eldest);
+});

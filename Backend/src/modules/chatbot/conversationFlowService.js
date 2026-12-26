@@ -4,6 +4,7 @@
 //   - đang hỏi lại vì trùng tên: hiểu "1", "người thứ hai", "sinh 1965", tên người.
 
 const { findPronoun, resolvePronounPerson, rewritePronoun, coupleFollowUp } = require('./conversationPronouns');
+const { matchLevel } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { chooseOption } = require('./clarificationService');
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
@@ -54,6 +55,23 @@ function rewriteBareKin(rawRest, memory) {
     return replaceInsensitive(question, focus, `${rest} của ${focus}`) || `${rest} của ${focus} là ai?`;
 }
 
+// Sau “Con cả của ong binh là ai?”, giữ tên đầy đủ đã tra được, không ghép “con cả của vợ …”.
+const CHILD_LOOKUP = pattern('^con (?:{eldest}|út|dâu) của (?<owner>.+?) {ask:who}[?.!]*$');
+const TITLED_OWNER = pattern('^{title} (?<name>.+)$');
+const CHILD_RANK = pattern('^con (?:{eldest}|út)$');
+const UNCLEAR_CHILD = pattern('^con đầu$');
+function afterChildLookup(rest, memory) {
+    const subject = memory?.lastSubject;
+    if (!subject?.id || !subject.name || !memory.lastQuestion) return null;
+    const raw = CHILD_LOOKUP.match(memory.lastQuestion)?.groups.owner;
+    const owner = raw && (TITLED_OWNER.match(raw)?.groups.name || raw);
+    if (!owner || !matchLevel(owner, subject.name.split(' ').slice(-owner.split(' ').length).join(' '))) return null;
+    if (UNCLEAR_CHILD.match(rest)?.plainMatch) return { message: `${rest} la ai?`, kind: 'child' };
+    if (!CHILD_RANK.match(rest) && !BARE_KIN.match(rest)) return null;
+    const term = hasVietnameseDiacritics(rest) ? rest : plainTermToKey(rest);
+    return term ? { message: `${term} của ${subject.name} là ai?`, kind: 'relation', subject } : null;
+}
+
 // Câu lược -> câu đầy đủ. memory.lastQuestion: câu trước (đã thay đại từ); memory.lastFocusText: tên/xưng hô trong câu đó.
 function rewriteEllipsis(message, memory) {
     const child = childFollowUp(message, memory?.lastSubject);
@@ -74,6 +92,8 @@ function rewriteEllipsis(message, memory) {
     const named = KIN_OF_NAMED.match(rest);
     if (named && /^\p{Lu}/u.test(named.groups.name || named.groups.full)) return { message: `${rest} là ai?`, kind: 'relation' };
     if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
+    const fromChild = afterChildLookup(rest, memory);
+    if (fromChild) return fromChild;
     const kin = BARE_KIN.match(rest) ? rewriteBareKin(rest, memory) : null;
     if (kin) return { message: kin, kind: 'relation' };
     const replaced = memory?.lastQuestion && memory?.lastFocusText ? replaceInsensitive(memory.lastQuestion, memory.lastFocusText, rest) : null;
