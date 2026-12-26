@@ -26,13 +26,16 @@ test("chọn kết quả tìm kiếm đưa thẻ người cần tìm vào khung 
   await expect(result).toBeInViewport({ ratio: 0.9 });
 });
 
-// Đỏ ngày 26/12: nút "Thu gọn nhánh con" trên thanh công cụ của thẻ không đứng yên (Playwright báo "element is not stable"
-// rồi "detached") nên không bấm được trong 60 giây. Chưa xác định nguyên nhân.
-test.fixme("thu nhánh của Quản ẩn Nam, mở lại hiện đúng người", async ({ page }) => {
+test("thu nhánh của Quản ẩn Nam, mở lại hiện đúng người", async ({ page }) => {
   const parent = card(page, accounts.manager.name);
   const child = card(page, grandson);
-  await parent.hover();
-  await parent.getByRole("button", { name: "Thu gọn nhánh con", exact: true }).click();
+  const collapse = parent.getByRole("button", { name: "Thu gọn nhánh con", exact: true });
+  // Cây tự căn sau khi tải. Nếu thẻ trượt khỏi con trỏ, rê lại tới khi nút sẵn sàng rồi bấm một lần.
+  await expect(async () => {
+    await parent.hover();
+    await collapse.click({ trial: true, timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await collapse.click();
   await expect(child).toHaveCount(0);
   await expect(card(page, accounts.member.name)).toBeVisible();
   await parent.locator(".fte-branchBadge").filter({ hasText: "+" }).click();

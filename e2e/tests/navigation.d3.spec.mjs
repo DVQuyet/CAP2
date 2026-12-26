@@ -22,13 +22,13 @@ for (const path of ["/user/calendar", "/user/dashboard", "/manager/dashboard", "
   });
 }
 
-// Còn mở: trên CI (Linux, MySQL; vẫn là vite dev, không phải bản build) bài này về "/" cả hai lượt chạy (run 51963808362).
-// Ở máy 26/12 đêm: xanh trên bản dev và cả bản build (E2E_FRONTEND=build), chưa tái hiện được. Xem docs/VIEC_CHUA_LAM.md.
-test.fixme("phiên hết hạn về đăng nhập và giữ đường dẫn tới lịch", async ({ page }) => {
+test("phiên hết hạn về đăng nhập và giữ đường dẫn tới lịch", async ({ page }) => {
   await loginAs(page, "member");
   // Chỉ đổi giờ trong trình duyệt, dùng thời điểm hết hạn của chính phiên vừa đăng nhập.
   const expiry = getTokenExpiry(await page.evaluate(() => localStorage.getItem("auth_token")));
   expect(expiry).toBeGreaterThan(0);
+  // Rời dashboard trước khi đổi giờ để trang cũ không xử lý hết phiên thay cho lịch.
+  await page.goto("about:blank");
   await page.clock.setFixedTime(new Date((expiry + 1) * 1000));
   await page.goto("/user/calendar");
   await expect(page).toHaveURL("/login?redirect=%2Fuser%2Fcalendar");
