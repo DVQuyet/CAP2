@@ -4,7 +4,7 @@ const { isManager } = require("../../config/permissions");
 const { refreshAccountSession } = require("../../shared/utils/accountSession");
 const { ensureInvitationSchema, hashInviteToken, markExpiredInvitations } = require("./invitation.service");
 const { createInvitation } = require("./invitationCreate.service");
-const { acceptInvitation } = require("./invitationAccept.service");
+const { acceptInvitation, checkInvitation } = require("./invitationAccept.service");
 
 exports.createInvitation = async (req, res) => {
   try {
@@ -69,22 +69,11 @@ exports.verifyInvitation = async (req, res) => {
     );
     const invitation = rows[0];
 
-    if (!invitation) {
-      return res.status(404).json({ success: false, code: "INVITATION_INVALID", message: "Lời mời không hợp lệ." });
-    }
-
-    const expired = new Date(invitation.expires_at).getTime() <= Date.now() || invitation.status === "expired";
-    const used = invitation.status === "accepted" || Boolean(invitation.accepted_at);
-    const revoked = invitation.status === "revoked";
-
-    if (expired) {
-      return res.status(410).json({ success: false, expired: true, used: false, message: "Lời mời đã hết hạn." });
-    }
-    if (used) {
-      return res.status(409).json({ success: false, expired: false, used: true, message: "Lời mời đã được sử dụng." });
-    }
-    if (revoked) {
-      return res.status(409).json({ success: false, expired: false, used: false, message: "Lời mời đã bị thu hồi." });
+    const invalid = checkInvitation(invitation);
+    if (invalid) {
+      const { status, body, used = false } = invalid;
+      if (!invitation) return res.status(status).json(body);
+      return res.status(status).json({ ...body, expired: status === 410, used });
     }
 
     return res.json({
