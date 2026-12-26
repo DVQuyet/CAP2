@@ -37,11 +37,22 @@ export function prepareMessagesForRetry(messages = [], failedMessageId, messageT
   return { messages: next, appendUserMessage: !duplicateUser };
 }
 
+// Cùng một tin: câu trả lời đối chiếu theo messageId máy chủ trả về, còn lại theo vai và nội dung.
+function isSavedCopy(saved, local) {
+  if (saved.role !== local.role) return false;
+  const messageId = local.metadata?.messageId;
+  return messageId ? String(saved.id) === String(messageId) : saved.content === local.content;
+}
+
 // Lịch sử tải xong sau khi đã gửi câu mới: giữ các tin gửi từ lúc bắt đầu tải (since, ISO), trừ tin máy chủ đã trả kèm.
+// Tin đã lưu phải là một đoạn LIỀN ở cuối lịch sử và ở đầu các tin mới; hỏi lại đúng câu cũ thì câu cũ không bị nhận nhầm.
 export function mergeLoadedHistory(history, current = [], since = "") {
   const recent = current.filter((item) => typeof item.id === "string" && item.created_at >= since);
-  const saved = history.slice(-recent.length);
-  return [...history, ...recent.filter((item) => !saved.some((old) => old.role === item.role && old.content === item.content))];
+  const sent = recent.filter((item) => !item.isError); // bong bóng lỗi không lưu ở máy chủ
+  let count = Math.min(sent.length, history.length);
+  while (count > 0 && !sent.slice(0, count).every((item, index) => isSavedCopy(history[history.length - count + index], item))) count -= 1;
+  const saved = new Set(sent.slice(0, count));
+  return [...history, ...recent.filter((item) => !saved.has(item))];
 }
 
 export function getLatestAssistantAnnouncement(messages = []) {
