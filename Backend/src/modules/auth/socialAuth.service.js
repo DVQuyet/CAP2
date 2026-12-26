@@ -5,6 +5,7 @@ const { getJwtSecret } = require("../../config/jwt");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
+const { invalidateAccountCache } = require("../../middleware/authMiddleware");
 const { beginCapacityTransaction } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
@@ -128,6 +129,8 @@ async function handleSocialLogin({ provider, providerId, email, fullName, avatar
       provider: normalizedProvider, providerId: normalizedProviderId, email: normalizedEmail, fullName, avatarUrl,
     });
     await connection.commit();
+    // Đăng nhập có thể vừa nhận lời mời (đổi trạng thái, vai trò): bỏ trạng thái tài khoản đang nhớ đệm.
+    if (result.token) invalidateAccountCache(result.user.id);
     return result;
   } catch (error) {
     try { await connection.rollback(); } catch (_) {}

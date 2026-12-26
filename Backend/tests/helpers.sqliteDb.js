@@ -11,7 +11,7 @@ CREATE TABLE people (id INTEGER PRIMARY KEY, clan_id INT, display_name TEXT, fir
   phone TEXT, email TEXT, address TEXT, hometown TEXT, bio TEXT, avatar_url TEXT, avatar_media_id INT, pending_bio TEXT,
   pending_avatar_url TEXT, pending_avatar_media_id INT, moderation_status TEXT DEFAULT 'none', moderation_reason TEXT);
 CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, person_id INT UNIQUE, role_id INT DEFAULT 3,
-  status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1);
+  status TEXT DEFAULT 'active', profile_completed INT DEFAULT 1, password_changed_at TEXT);
 CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT NOT NULL UNIQUE,
   status TEXT DEFAULT 'pending', UNIQUE (account_id, clan_id));
 CREATE TABLE account_people (id INTEGER PRIMARY KEY, account_id INT, person_id INT, clan_id INT, role TEXT DEFAULT 'self',
@@ -34,7 +34,8 @@ CREATE TABLE manager_task_assignments (id INTEGER PRIMARY KEY, task_id INT, memb
   status TEXT DEFAULT 'assigned', assigned_at TEXT, completed_at TEXT);
 CREATE TABLE notifications (id INTEGER PRIMARY KEY, receiver_account_id INT, receiver_person_id INT, type TEXT, title TEXT, message TEXT,
   is_read INT DEFAULT 0, link_url TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE plans (id INTEGER PRIMARY KEY, code TEXT, name TEXT, price_vnd INT, billing_cycle TEXT, is_active INT DEFAULT 1);
+CREATE TABLE plans (id INTEGER PRIMARY KEY, code TEXT, name TEXT, price_vnd INT, billing_cycle TEXT, is_active INT DEFAULT 1,
+  person_limit INT DEFAULT 1000, account_limit INT DEFAULT 1000, can_use_ai INT DEFAULT 0, sort_order INT DEFAULT 0);
 CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, clan_id INT UNIQUE, plan_id INT, status TEXT, started_at TEXT, expires_at TEXT, cancelled_at TEXT);
 CREATE TABLE invitations (id INTEGER PRIMARY KEY, email TEXT, token_hash TEXT UNIQUE, invited_by_account_id INT, clan_id INT, role TEXT DEFAULT 'member',
   generation INT, status TEXT, expires_at TEXT, accepted_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -85,6 +86,8 @@ function createSqliteDb({ dbOffsetHours = 0 } = {}) {
         const [Y, m, d, H, i, s] = String(time || '').split(/\D/);
         return time && format.replace(/%([YmdHis])/g, (_, key) => ({ Y, m, d, H, i, s })[key]);
     });
+    sqlite.function('FROM_UNIXTIME', (seconds) => sqlTime(new Date(Number(seconds) * 1000)));
+    sqlite.function('UNIX_TIMESTAMP', (time) => (time ? Date.parse(`${time.replace(' ', 'T')}Z`) / 1000 : null));
     sqlite.function('JSON_UNQUOTE', (value) => value);
 
     const state = { sqlite, fail: null, before: null };

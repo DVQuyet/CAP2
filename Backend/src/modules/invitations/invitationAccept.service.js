@@ -1,6 +1,7 @@
 // Nhận lời mời: đặt mật khẩu, tạo hoặc kích hoạt tài khoản, gắn dòng họ. Trả { status, body } để controller gửi về.
 const bcrypt = require("bcryptjs");
 const db = require("../../config/db");
+const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
   ensureInvitationSchema, hashInviteToken, markExpiredInvitations, normalizeEmail, roleToId,
@@ -24,11 +25,11 @@ function checkInvitation(invitation) {
 async function saveAccount(connection, { existing, email, hashedPassword, roleId }) {
   if (existing) {
     const personId = existing.person_id || null;
+    // Mật khẩu mới thì phiên và mã xem ảnh cấp trước đó hết hiệu lực, như khi đổi mật khẩu.
+    await updatePasswordHash(connection, existing.id, hashedPassword);
     await connection.query(
-      `UPDATE accounts
-       SET password = ?, role_id = ?, status = 'active', profile_completed = ?
-       WHERE id = ?`,
-      [hashedPassword, roleId, personId ? 1 : 0, existing.id]
+      "UPDATE accounts SET role_id = ?, status = 'active', profile_completed = ? WHERE id = ?",
+      [roleId, personId ? 1 : 0, existing.id]
     );
     return { accountId: existing.id, personId };
   }
