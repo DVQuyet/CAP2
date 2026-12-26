@@ -206,7 +206,7 @@ export default function PersonInspector({
 
           <label>
             {t("tree.inspector.fields.phone")}
-            <input value={form.phone} onChange={(event) => setField("phone", event.target.value)} disabled={!canEdit} />
+            <input value={form.phone} maxLength={20} onChange={(event) => setField("phone", event.target.value)} disabled={!canEdit} />
           </label>
 
           <label>

@@ -1622,7 +1622,7 @@
       "planSaveError": "Không thể lưu gói sử dụng.",
       "replacePendingConfirm": "Bạn đang có giao dịch chờ thanh toán cho gói {{pending}}. Hủy giao dịch cũ để tạo mã QR mới cho {{plan}} ({{quantity}} {{unit}})?",
       "missingApiToken": "Hệ thống chưa tự xác nhận được khoản thanh toán này. Vui lòng liên hệ quản trị hệ thống và gửi kèm mã đơn.",
-      "reconcileError": "Chưa kiểm tra được khoản thanh toán lúc này. Vui lòng thử lại sau vài phút."
+      "reconcileError": "Chưa kiểm tra được với cổng thanh toán, hệ thống sẽ thử lại"
     },
     "period": {
       "year": "năm",

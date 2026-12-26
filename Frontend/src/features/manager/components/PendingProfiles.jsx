@@ -92,7 +92,7 @@ export function PendingProfiles({ filteredProfiles, actingId, approveProfile, re
               className="pending-pro-reject"
               type="button"
               disabled={actingId === `profile-${profile.person_id}`}
-              onClick={() => rejectProfile(profile.person_id)}
+              onClick={() => rejectProfile(profile)}
             >
               <span className="material-symbols-outlined">cancel</span>
               {t("common.reject")}

@@ -65,11 +65,11 @@ trong danh sách giao dịch, khung hỏi nhanh ở trang chính. SQL mới đã
 
 | Việc | Công sức |
 | --- | --- |
-| Duyệt bài, hồ sơ, kỷ niệm: gửi `review_version` nhận từ danh sách chờ; gặp 409 `CONTENT_CHANGED` thì tải lại danh sách (`src/api/manager/*.js`). Chưa gửi thì backend vẫn duyệt như cũ, tức là chưa có tác dụng chống duyệt nhầm | S |
-| Trạng thái thanh toán: thêm câu riêng cho `reconciliation.reason` = `ambiguous_transfer` (nội dung chuyển khoản có nhiều mã đơn) và `api_error` | S |
-| `CompleteProfile.jsx`: ngày sinh gõ sai đang gửi `null`; nên báo lỗi ngay ở ô nhập | S |
+| ✅ Frontend đã gửi `review_version` khi duyệt và từ chối bài, hồ sơ, kỷ niệm. Gặp 409 `CONTENT_CHANGED` thì báo và tải lại danh sách. Backend hiện chỉ so phiên bản khi duyệt. | S |
+| ✅ Trạng thái thanh toán đã có câu riêng cho `reconciliation.reason` = `ambiguous_transfer` và `api_error` | S |
+| ✅ `CompleteProfile.jsx` báo lỗi tại ô ngày sinh và chặn gửi khi ngày không hợp lệ. Để trống vẫn gửi `null`. | S |
 | Khung hỏi nhanh ở trang chính: chưa có nút chọn khi trợ lý hỏi lại hoặc đưa bản nháp sự kiện (gõ số thứ tự vẫn được); có thể thay bằng nút mở trợ lý nổi | S |
-| Giới hạn ô nhập cho khớp backend: số điện thoại 20 ký tự, tên dòng họ 200, loại chi 100 | S |
+| ✅ Đã giới hạn số điện thoại 20 ký tự và tên dòng họ 200. Loại chi quỹ chỉ chọn từ danh sách cố định, mọi giá trị đều dưới 100 ký tự. | S |
 
 **Còn mở**
 

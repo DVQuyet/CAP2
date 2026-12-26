@@ -1,5 +1,6 @@
 import i18n from "../../i18n/i18n";
 import { asArray, request } from "./request.js";
+import { reviewOptions } from "./reviewDecision.js";
 
 export const getPendingUsers = () =>
   request("/pending", {}, i18n.t("apiErrors.manager.loadPendingUsers"));
@@ -25,64 +26,51 @@ export const rejectUserAPI = (id) =>
 export const getPendingPosts = () =>
   request("/pending-posts", {}, i18n.t("apiErrors.manager.loadPendingPosts"));
 
-export const approvePostAPI = (id) =>
+export const approvePostAPI = (id, reviewVersion) =>
   request(
     `/approve-post/${id}`,
-    {
-      method: "POST",
-    },
+    reviewOptions(reviewVersion),
     i18n.t("apiErrors.manager.approvePost")
   );
 
-export const rejectPostAPI = (id, reason) =>
+export const rejectPostAPI = (id, reason, reviewVersion) =>
   request(
     `/reject-post/${id}`,
-    {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    },
+    reviewOptions(reviewVersion, reason),
     i18n.t("apiErrors.manager.rejectPost")
   );
 
 export const getPendingProfileUpdates = () =>
   request("/pending-profiles", {}, i18n.t("apiErrors.manager.loadPendingProfiles"));
 
-export const approveProfileUpdateAPI = (id) =>
+export const approveProfileUpdateAPI = (id, reviewVersion) =>
   request(
     `/approve-profile/${id}`,
-    {
-      method: "POST",
-    },
+    reviewOptions(reviewVersion),
     i18n.t("apiErrors.manager.approveProfile")
   );
 
-export const rejectProfileUpdateAPI = (id, reason) =>
+export const rejectProfileUpdateAPI = (id, reason, reviewVersion) =>
   request(
     `/reject-profile/${id}`,
-    {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    },
+    reviewOptions(reviewVersion, reason),
     i18n.t("apiErrors.manager.rejectProfile")
   );
 
 export const getPendingMemories = () =>
   request("/pending-memories", {}, i18n.t("apiErrors.manager.loadPendingMemories"));
 
-export const approveMemoryAPI = (id) =>
+export const approveMemoryAPI = (id, reviewVersion) =>
   request(
     `/approve-memory/${id}`,
-    { method: "POST" },
+    reviewOptions(reviewVersion),
     i18n.t("apiErrors.manager.approveMemory")
   );
 
-export const rejectMemoryAPI = (id, reason) =>
+export const rejectMemoryAPI = (id, reason, reviewVersion) =>
   request(
     `/reject-memory/${id}`,
-    {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    },
+    reviewOptions(reviewVersion, reason),
     i18n.t("apiErrors.manager.rejectMemory")
   );
 

@@ -137,7 +137,7 @@ export function PendingPosts({ filteredPosts, actingId, approvePost, rejectPost,
               className="pending-pro-reject"
               type="button"
               disabled={actingId === `post-${post.post_id}`}
-              onClick={() => rejectPost(post.post_id)}
+              onClick={() => rejectPost(post)}
             >
               <span className="material-symbols-outlined">cancel</span>
               {t("common.reject")}
@@ -201,7 +201,7 @@ export function PendingMemories({ filteredMemories, actingId, approveMemory, rej
               className="pending-pro-reject"
               type="button"
               disabled={actingId === `memory-${memory.id}`}
-              onClick={() => rejectMemory(memory.id)}
+              onClick={() => rejectMemory(memory)}
             >
               <span className="material-symbols-outlined">cancel</span>
               {t("common.reject")}

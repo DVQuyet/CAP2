@@ -300,7 +300,7 @@ export default function GenealogyManagement() {
                         <label>
                             <span>{t("admin.genealogy.modal.fields.clanName")} <b>*</b></span>
                             <input
-                                value={clanForm.clan_name}
+                                value={clanForm.clan_name} maxLength={200}
                                 onChange={(event) => setClanForm(prev => ({ ...prev, clan_name: event.target.value }))}
                                 placeholder={t("admin.genealogy.modal.fields.clanNamePlaceholder")}
                                 autoFocus

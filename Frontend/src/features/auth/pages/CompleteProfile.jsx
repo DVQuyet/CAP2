@@ -8,18 +8,8 @@ import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession, getAuthToken, getStoredUser } from "../../../shared/utils/auth";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
-import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
+import { initialForm, prepareCompleteProfile } from "../model/completeProfile.js";
 import "./invite.css";
-
-const initialForm = {
-  full_name: "",
-  gender: "",
-  birth_date: "",
-  phone: "",
-  address: "",
-  hometown: "",
-  bio: "",
-};
 
 function dashboardPath(user) {
   const roleId = Number(user?.role_id);
@@ -29,18 +19,19 @@ function dashboardPath(user) {
   return "/user/dashboard";
 }
 
-export default function CompleteProfile() {
-  const { t } = useTranslation();
+function useCompleteProfile(t) {
   const navigate = useNavigate();
   const user = getStoredUser();
   const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState("");
+  const [dateError, setDateError] = useState("");
   const [saving, setSaving] = useState(false);
   const { scope, isCurrent } = useRequestScope("complete-profile");
 
   const updateField = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
+    if (name === "birth_date") setDateError("");
     if (message) setMessage("");
   };
 
@@ -48,24 +39,17 @@ export default function CompleteProfile() {
     event.preventDefault();
     setMessage("");
 
-    const fullName = form.full_name.trim();
-    if (!fullName) {
-      setMessage(t("auth.completeProfile.nameRequired"));
-      return;
-    }
-    if (!form.gender) {
-      setMessage(t("auth.completeProfile.genderRequired"));
+    const { payload, errorKey, birthDateErrorKey } = prepareCompleteProfile(form);
+    if (!payload) {
+      if (birthDateErrorKey) setDateError(birthDateErrorKey);
+      if (errorKey) setMessage(t(errorKey));
       return;
     }
 
     setSaving(true);
     const session = getAuthToken();
     try {
-      const result = await completeMyProfile({
-        ...form,
-        full_name: fullName,
-        birth_date: vietnamDateToIso(form.birth_date) || null,
-      });
+      const result = await completeMyProfile(payload);
       // Rời trang mà vẫn cùng phiên thì vẫn ghi: hồ sơ đã lưu, không ghi thì lần sau bị đòi điền lại.
       if (getAuthToken() !== session) return;
       persistAuthSession(result);
@@ -78,6 +62,13 @@ export default function CompleteProfile() {
       setSaving(false);
     }
   };
+
+  return { user, form, message, dateError, saving, updateField, handleSubmit };
+}
+
+export default function CompleteProfile() {
+  const { t } = useTranslation();
+  const { user, form, message, dateError, saving, updateField, handleSubmit } = useCompleteProfile(t);
 
   return (
     <main className="invite-auth-page">
@@ -121,12 +112,14 @@ export default function CompleteProfile() {
 
           <label>
             {t("common.birthDate")}
-            <DateInput name="birth_date" value={form.birth_date} onChange={updateField} />
+            <DateInput name="birth_date" value={form.birth_date} onChange={updateField}
+              aria-invalid={Boolean(dateError)} aria-describedby={dateError ? "birth-date-error" : undefined} />
+            {dateError && <small id="birth-date-error" role="alert" className="invite-alert is-error">{t(dateError)}</small>}
           </label>
 
           <label>
             {t("auth.completeProfile.phone")}
-            <input name="phone" value={form.phone} onChange={updateField} />
+            <input name="phone" maxLength={20} value={form.phone} onChange={updateField} />
           </label>
 
           <label>
