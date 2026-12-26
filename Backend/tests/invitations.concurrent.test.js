@@ -132,12 +132,9 @@ function deadlock() {
     return Object.assign(new Error('fixture deadlock'), { code: 'ER_LOCK_DEADLOCK' });
 }
 
-test('nhận gặp khóa chéo: đọc lại đúng mã đã bị lượt mời khác thu hồi', async t => {
-    const { state, invite, accept, events, statuses } = fixture(t);
-    const token = tokenOf(await invite());
-    const before = state.all('SELECT * FROM accounts WHERE id = 12');
-    const revision = getTreeRevision(3);
-    let replacement;
+// Cho lượt cạnh tranh ghi xong giữa lúc hoàn tác và lúc mở lại giao dịch.
+function interruptRevocation(state, competingRequest) {
+    const before = state.before;
     let interrupted = false;
     state.before = async sql => {
         if (!interrupted && /^UPDATE invitations SET status = CASE/.test(sql)) {
@@ -145,10 +142,20 @@ test('nhận gặp khóa chéo: đọc lại đúng mã đã bị lượt mời 
             throw deadlock();
         }
         if (interrupted && /^SET TRANSACTION/.test(sql)) {
-            state.before = null;
-            replacement = await invite();
+            state.before = before;
+            await competingRequest();
         }
+        await before?.(sql);
     };
+}
+
+test('nhận gặp khóa chéo: đọc lại đúng mã đã bị lượt mời khác thu hồi', async t => {
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const token = tokenOf(await invite());
+    const before = state.all('SELECT * FROM accounts WHERE id = 12');
+    const revision = getTreeRevision(3);
+    let replacement;
+    interruptRevocation(state, async () => { replacement = await invite(); });
     const result = await accept(token);
     assert.equal(result.statusCode, 409);
     assert.match(result.body.message, /thu hồi/);
@@ -196,17 +203,7 @@ test('mời lại sau khóa chéo phải thấy tài khoản vừa kích hoạt 
     mail.isSmtpConfigured.mock.mockImplementation(() => true);
     const sent = t.mock.method(mail, 'sendMail', async () => {});
     let accepted;
-    state.before = sql => {
-        if (/^UPDATE invitations SET status = CASE/.test(sql)) {
-            state.before = async next => {
-                if (/^SET TRANSACTION/.test(next)) {
-                    state.before = null;
-                    accepted = await accept(token);
-                }
-            };
-            throw deadlock();
-        }
-    };
+    interruptRevocation(state, async () => { accepted = await accept(token); });
     assert.equal((await invite()).statusCode, 409);
     assert.equal(accepted.statusCode, 200);
     assert.deepEqual(statuses(), ['accepted']);
@@ -238,3 +235,40 @@ for (const phase of ['commit', 'rollback']) {
         assert.equal(state.sqlite.isTransaction, false);
     });
 }
+
+test('hai mã trùng cho tài khoản thiếu hồ sơ: lượt thử lại sau khóa chéo không ghi đè mật khẩu đã nhận', async t => {
+    const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const first = tokenOf(await invite());
+    const duplicate = 'd'.repeat(40);
+    state.sqlite.exec(`
+        DELETE FROM account_clans WHERE account_id = 12;
+        UPDATE accounts SET person_id = NULL, profile_completed = 0 WHERE id = 12;
+    `);
+    state.insert('invitations', {
+        email: ' Tk12@example.test ', token_hash: hashInviteToken(duplicate), clan_id: 3,
+        status: 'pending', role: 'member', expires_at: '2099-01-01 00:00:00',
+    });
+    const before = [getTreeRevision(3), getTreeRevision(7)];
+    const winningPassword = 'Matkhau5298!';
+    let winner;
+    state.before = sql => {
+        if (/^INSERT INTO account_clans/.test(sql)) {
+            throw Object.assign(new Error('fixture legacy'), { code: 'ER_BAD_NULL_ERROR' });
+        }
+    };
+    interruptRevocation(state, async () => { winner = await accept(duplicate, winningPassword); });
+    const loser = await accept(first);
+    assert.equal(loser.statusCode, 409);
+    assert.equal(loser.body.token, undefined);
+    assert.equal(winner.statusCode, 200);
+    assert.equal(winner.body.next, '/complete-profile');
+    assert.equal(winner.body.user.id, 12);
+    assert.deepEqual(statuses(), ['revoked', 'accepted']);
+    const [account] = state.all('SELECT * FROM accounts WHERE id = 12');
+    assert.ok(await require('bcryptjs').compare(winningPassword, account.password));
+    for (const token of [duplicate, first]) assert.equal((await accept(token)).statusCode, 409);
+    assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), [account]);
+    assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], before);
+    assert.deepEqual(events, []);
+});
