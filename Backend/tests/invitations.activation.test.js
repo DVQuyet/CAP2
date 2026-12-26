@@ -128,6 +128,24 @@ test('Google kích hoạt hồ sơ cũ báo đúng họ, lần đăng nhập sau
     assertActivation(state, before, events);
 });
 
+test('Google nhận lời mời cho tài khoản cũ thiếu hồ sơ dù cờ hoàn thiện mặc định là 1', async t => {
+    const state = fixture(t);
+    state.sqlite.exec(`
+        UPDATE accounts SET person_id = NULL, profile_completed = 1 WHERE id = 12;
+        DROP TABLE account_clans;
+        CREATE TABLE account_clans (id INTEGER PRIMARY KEY, account_id INT, clan_id INT, person_id INT,
+            status TEXT, created_at TEXT, UNIQUE (account_id, clan_id));
+    `);
+    const before = snapshot();
+    const first = await social();
+    assert.equal(first.user.profile_completed, 0);
+    assert.equal(first.user.clan_id, 3);
+    assert.equal(first.treeClanId, null);
+    assert.equal((await social()).user.profile_completed, 0);
+    assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'accepted' }]);
+    assert.deepEqual(snapshot(), before);
+});
+
 test('Google gắn tài khoản đã hoạt động không dùng lời mời và không báo đổi cây', async t => {
     const state = fixture(t);
     state.sqlite.exec("UPDATE accounts SET status = 'active' WHERE id = 12");

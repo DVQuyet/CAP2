@@ -56,7 +56,8 @@ async function isArchivedAccount(connection, accountId) {
 
 async function acceptInvitationForAccount(connection, { account, invitation }) {
   const roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(invitation.role);
-  const profileCompleted = account.person_id ? 1 : Number(account.profile_completed || 0);
+  // Như luồng đặt mật khẩu, tài khoản cũ có thể mang cờ mặc định 1 dù chưa có hồ sơ.
+  const profileCompleted = account.person_id ? 1 : 0;
 
   await connection.query(
     `UPDATE accounts
