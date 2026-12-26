@@ -70,7 +70,7 @@ function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
 function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApprovalModal }) {
   return (
     <div className="ledger-table-wrapper">
-      <table className="fund-table-v3">
+      <table className="fund-table-v3 ui-table-cards">
         <thead>
           <tr>
             <th>{t("fund.modal.form.payer")}</th>
@@ -83,18 +83,18 @@ function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApp
         <tbody>
           {selectedCampaign.transactions.map((tx) => (
             <tr key={`${tx.type}-${tx.id}`}>
-              <td>
+              <td data-label={t("fund.modal.form.payer")}>
                 <strong>{tx.person_name || '---'}</strong>
                 <div style={{ fontSize: '0.75rem', color: '#666' }}>{tx.note}</div>
               </td>
 
-              <td>{formatDateVN(tx.contribution_date || tx.created_at)}</td>
+              <td data-label={t("fund.modal.form.date")}>{formatDateVN(tx.contribution_date || tx.created_at)}</td>
 
-              <td className="tx-val income">
+              <td className="tx-val income" data-label={t("fund.modal.form.amount")}>
                 +{formatCurrency(tx.amount)}
               </td>
 
-              <td>
+              <td data-label={t("fund.modal.form.action")}>
                 {tx.status === "pending" ? (
                   <FundReviewButtons
                     t={t}

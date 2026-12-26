@@ -1,5 +1,5 @@
 /* Gia Pha Viet unified fund UI */
-
+@import "../../../styles/table-cards.css";
 :root {
     --fund-bg: rgba(255, 248, 235, 0.96);
     --fund-bg-soft: rgba(255, 251, 242, 0.86);

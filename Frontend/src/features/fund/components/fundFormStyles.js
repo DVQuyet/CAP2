@@ -347,7 +347,8 @@ export default `
               }
 
               .tx-name {
-                max-width: 150px;
+                max-width: none;
+                white-space: normal;
               }
 
               .modal-header-v2 h3 {

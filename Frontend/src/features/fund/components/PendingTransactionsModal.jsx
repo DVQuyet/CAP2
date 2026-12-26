@@ -20,7 +20,7 @@ export default function PendingTransactionsModal({
         </div>
         <div className="modal-body-v2">
           <div className="ledger-table-wrapper" style={{ maxHeight: '60vh' }}>
-            <table className="fund-table-v3">
+            <table className="fund-table-v3 ui-table-cards">
               <thead>
                 <tr>
                   <th>{t("fund.ledger.transaction")}</th>
@@ -32,15 +32,15 @@ export default function PendingTransactionsModal({
               <tbody>
                 {pendingTransactions.map(tx => (
                   <tr {...rowLikeProps} key={`${tx.type}-${tx.id}`} onClick={() => setSelectedTransaction(tx)} style={{ cursor: 'pointer' }}>
-                    <td>
+                    <td data-label={t("fund.ledger.transaction")}>
                       <div className="tx-name">{tx.note || (tx.type === 'income' ? t("fund.modal.pending.income") : t("fund.modal.pending.expense"))}</div>
                       <div className="tx-date">{formatDateVN(tx.date)}</div>
                     </td>
-                    <td>{tx.person_name || '---'}</td>
-                    <td className={`tx-val ${tx.type}`}>
+                    <td data-label={`${t("fund.modal.transactionDetail.payer")}/${t("fund.modal.transactionDetail.recipient")}`}>{tx.person_name || '---'}</td>
+                    <td className={`tx-val ${tx.type}`} data-label={t("fund.ledger.amount")}>
                       {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
                     </td>
-                    <td>
+                    <td data-label={t("fund.modal.form.action")}>
                       {canReviewTransaction(tx) ? (
                         <FundReviewButtons
                           t={t}
