@@ -72,7 +72,7 @@ const setupContext = ({ person, ownerAccountId = null, clanOfAccount = 13 }) => 
         return [[{ account_id: 9, role_id: 3, account_person_id: null, mapped_person_id: null, mapped_clan_id: null, membership_person_id: null, membership_clan_id: clanOfAccount }]];
     }
     if (/SELECT id, clan_name FROM clans/.test(sql)) return [[{ id: clanOfAccount, clan_name: 'Họ Đinh' }]];
-    if (/FROM people WHERE id = \? LIMIT 1 FOR UPDATE/.test(sql)) return [[person].filter(Boolean)];
+    if (/FROM people p WHERE p\.id = \? .*LIMIT 1 FOR UPDATE/.test(sql)) return [[person].filter(Boolean)];
     if (/SELECT id FROM accounts WHERE person_id = \? AND id <> \?/.test(sql)) return [ownerAccountId ? [{ id: ownerAccountId }] : []];
     return [[]];
 });

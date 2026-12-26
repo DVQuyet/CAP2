@@ -1,17 +1,17 @@
 const { parsePageParams, finishPage } = require("../../shared/utils/pagination");
 const db = require("../../config/db");
 const { normalizeMediaId } = require("../../shared/utils/media");
+const { VIETNAM_NOW_SQL, vietnamIsoSql, parseVietnamDateTime } = require("../../shared/utils/vietnamDateTime");
 const { can } = require("../../config/permissions");
 const { getAccountContext, canModifyClanContent } = require("./memberAccount.helpers");
 const { notifyManagersAboutPendingApproval } = require("./memberRealtime.helpers");
-const { createMemory } = require("./memberMemory.repository");
+const { createMemory, updateMemory } = require("./memberMemory.repository");
 const { listMemoryReaders } = require("./memberMemory.service");
 const {
   ensureFamilyMemoriesSchema,
   inferMemoryMediaType,
   mapMemoryRow,
   normalizeMemoryVisibility,
-  parseMemorySchedule,
   normalizeMemoryReaders,
 } = require("./memberMemory.helpers");
 
@@ -32,7 +32,7 @@ exports.getFamilyMemories = async (req, res) => {
           OR EXISTS (
             SELECT 1
             FROM family_memory_readers fmr
-            WHERE fmr.memory_id = fm.id
+            WHERE fm.visibility = 'selected' AND fmr.memory_id = fm.id
               AND (
                 fmr.reader_account_id = ?
                 OR (fmr.reader_person_id IS NOT NULL AND fmr.reader_person_id = ?)
@@ -46,7 +46,7 @@ exports.getFamilyMemories = async (req, res) => {
       AND (
         (
           fm.status = 'approved'
-          AND (fm.scheduled_publish_at IS NULL OR fm.scheduled_publish_at <= NOW() OR fm.author_account_id = ?)
+          AND (fm.scheduled_publish_at IS NULL OR fm.scheduled_publish_at <= ${VIETNAM_NOW_SQL} OR fm.author_account_id = ?)
           AND ${approvedVisibility}
         )
     `;
@@ -65,7 +65,8 @@ exports.getFamilyMemories = async (req, res) => {
       values.push(memoriesBeforeId);
     }
     const [fetchedMemories] = await db.query(
-      `SELECT fm.*, COALESCE(NULLIF(TRIM(p.display_name), ''), 'Thành viên dòng họ') AS author_name,
+      `SELECT fm.*, ${vietnamIsoSql('fm.scheduled_publish_at')} AS scheduled_publish_vn,
+              COALESCE(NULLIF(TRIM(p.display_name), ''), 'Thành viên dòng họ') AS author_name,
               (
                 SELECT COUNT(*)
                 FROM family_memory_readers fmr_count
@@ -120,11 +121,14 @@ exports.createFamilyMemory = async (req, res) => {
     const mediaUrl = req.body?.media_url ? String(req.body.media_url).trim() : null;
     const mediaType = inferMemoryMediaType(mimeType || req.body?.media_type);
     const visibility = normalizeMemoryVisibility(req.body?.visibility);
-    const scheduledPublishAt = parseMemorySchedule(req.body?.scheduled_publish_at);
+    const scheduledPublishAt = parseVietnamDateTime(req.body?.scheduled_publish_at);
     const readers = visibility === 'selected' ? normalizeMemoryReaders(req.body?.readers) : [];
 
     if (!title && !content && !mediaId && !mediaUrl) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập nội dung hoặc tải tệp kỉ niệm' });
+    }
+    if (scheduledPublishAt === undefined) {
+      return res.status(400).json({ success: false, message: 'Thời điểm công khai không hợp lệ' });
     }
     if (visibility === 'selected' && readers.length === 0) {
       return res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất một người được đọc kỉ niệm' });
@@ -241,8 +245,7 @@ exports.updateFamilyMemory = async (req, res) => {
       sets.push("status = 'pending'", 'rejection_reason = NULL', 'approved_by_account_id = NULL', 'approved_at = NULL');
     }
 
-    values.push(memoryId);
-    await db.query(`UPDATE family_memories SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, values);
+    await updateMemory(memoryId, sets, values, { clearReaders: visibility !== undefined && visibility !== 'selected' });
     if (backToPending && memory.status !== 'pending') await notifyMemoryEdited(req, memory);
     return res.json({
       success: true,

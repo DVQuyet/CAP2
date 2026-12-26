@@ -34,6 +34,7 @@ const emitToClan = (req, clanId, eventName, payload) => {
 
 };
 
+// Dòng họ của quản lý xác định như getManagerClanId: hồ sơ chính, rồi liên kết đang hoạt động đầu tiên.
 const getClanManagerAccounts = async (clanId) => {
   if (!clanId) return [];
 
@@ -41,11 +42,14 @@ const getClanManagerAccounts = async (clanId) => {
     `
       SELECT DISTINCT a.id AS account_id
       FROM accounts a
-      LEFT JOIN account_clans ac ON ac.account_id = a.id
-      LEFT JOIN people p ON p.id = COALESCE(a.person_id, ac.person_id)
+      LEFT JOIN people p ON p.id = a.person_id
       WHERE a.role_id = 2
         AND a.status = 'active'
-        AND COALESCE(p.clan_id, ac.clan_id) = ?
+        AND COALESCE(p.clan_id, (
+          SELECT ac.clan_id FROM account_clans ac
+          WHERE ac.account_id = a.id AND ac.status = 'active'
+          ORDER BY ac.id ASC LIMIT 1
+        )) = ?
     `,
     [clanId]
   );

@@ -66,6 +66,11 @@ exports.registerClanWithManager = async(req, res) => {
             "INSERT INTO accounts (email, password, person_id, role_id, status) VALUES (?, ?, ?, 2, 'active')", [String(email).trim(), hashedPassword, personId]
         );
 
+        // Thiếu liên kết này thì các trang xác định dòng họ qua account_clans không nhận ra quản lý vừa đăng ký.
+        await connection.query(
+            "INSERT INTO account_clans (account_id, clan_id, person_id, status) VALUES (?, ?, ?, 'active')", [accountResult.insertId, clanId, personId]
+        );
+
         await connection.commit();
 
         return res.json({

@@ -43,7 +43,7 @@ exports.getNotifications = async (req, res) => {
     });
   } catch (error) {
     console.error("getNotifications error:", error);
-    return res.status(500).json({ success: false, message: "Khong the tai thong bao" });
+    return res.status(500).json({ success: false, message: "Không thể tải thông báo" });
   }
 };
 
@@ -51,7 +51,7 @@ exports.markNotificationRead = async (req, res) => {
   try {
     const notificationId = Number(req.params.id);
     if (!Number.isInteger(notificationId) || notificationId <= 0) {
-      return res.status(400).json({ success: false, message: "ID thong bao khong hop le" });
+      return res.status(400).json({ success: false, message: "ID thông báo không hợp lệ" });
     }
 
     const context = await getAccountContext(req.user.id);
@@ -75,7 +75,7 @@ exports.markNotificationRead = async (req, res) => {
     return res.json({ success: true });
   } catch (error) {
     console.error("markNotificationRead error:", error);
-    return res.status(500).json({ success: false, message: "Khong the cap nhat thong bao" });
+    return res.status(500).json({ success: false, message: "Không thể cập nhật thông báo" });
   }
 };
 
@@ -99,7 +99,7 @@ exports.markAllNotificationsRead = async (req, res) => {
     return res.json({ success: true, updated: result.affectedRows || 0 });
   } catch (error) {
     console.error("markAllNotificationsRead error:", error);
-    return res.status(500).json({ success: false, message: "Khong the cap nhat thong bao" });
+    return res.status(500).json({ success: false, message: "Không thể cập nhật thông báo" });
   }
 };
 

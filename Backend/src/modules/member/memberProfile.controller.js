@@ -29,7 +29,7 @@ exports.getProfile = async (req, res) => {
     if (!context) {
       return res.status(404).json({ success: false, message: "Không tìm thấy tài khoản" });
     }
-    const relations = await getOwnedFamilyRelations(context.person_id);
+    const relations = await getOwnedFamilyRelations(context.person_id, req.user);
     return res.json({
       success: true,
       profile: buildProfilePayload(context, relations),
@@ -139,7 +139,7 @@ exports.updateProfile = async (req, res) => {
     }
     await saveProfile(req.user, context, req.body, relationBody);
 
-    return await sendUpdatedProfile(accountId, res);
+    return await sendUpdatedProfile(accountId, req.user, res);
   } catch (error) {
     if (error instanceof RelationError) {
       return res.status(error.status).json(relationResultPayload(error.relationResult));
@@ -152,9 +152,9 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
-async function sendUpdatedProfile(accountId, res) {
+async function sendUpdatedProfile(accountId, user, res) {
   const fresh = await getAccountContext(accountId);
-  const relations = await getOwnedFamilyRelations(fresh.person_id);
+  const relations = await getOwnedFamilyRelations(fresh.person_id, user);
   return res.json({
     success: true,
     message: "Cập nhật thông tin thành công",

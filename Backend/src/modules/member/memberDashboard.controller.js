@@ -15,6 +15,7 @@ const {
   buildProfilePayload,
 } = require("./memberAccount.helpers");
 const { ensureTaskTables } = require("./memberTasks.helpers");
+const { findAssignedTasks } = require("./memberTask.repository");
 const { buildFamilyTree } = require("./memberTree.service");
 
 exports.getDashboard = async (req, res) => {
@@ -117,42 +118,7 @@ exports.getDashboard = async (req, res) => {
       );
       reminders = eventRows;
 
-      const [taskRows] = await db.query(
-        `
-          SELECT
-            a.id,
-            a.task_id,
-            t.title,
-            t.description,
-            t.due_date,
-            t.created_at,
-            t.event_id,
-            e.title AS event_title,
-            e.event_date,
-            e.description AS event_description,
-            a.status,
-            a.assigned_at,
-            a.completed_at,
-            COALESCE(pm.display_name, am.email, 'Manager') AS manager_name
-          FROM manager_task_assignments a
-          INNER JOIN manager_tasks t ON t.id = a.task_id
-          LEFT JOIN events e ON e.id = t.event_id
-          INNER JOIN accounts am ON am.id = t.manager_account_id
-          LEFT JOIN people pm ON pm.id = am.person_id
-          WHERE a.member_account_id = ?
-          ORDER BY
-            CASE a.status
-              WHEN 'assigned' THEN 0
-              WHEN 'in_progress' THEN 1
-              WHEN 'completed' THEN 2
-              ELSE 3
-            END,
-            t.created_at DESC,
-            a.id DESC
-        `,
-        [accountId]
-      );
-      assignedTasks = taskRows;
+      assignedTasks = await findAssignedTasks(accountId, clanId);
 
       const [notificationRows] = await db.query(
         `
@@ -186,7 +152,7 @@ exports.getDashboard = async (req, res) => {
       })),
     ];
 
-    const relations = await getOwnedFamilyRelations(context.person_id);
+    const relations = await getOwnedFamilyRelations(context.person_id, req.user);
 
     return res.json({
       success: true,

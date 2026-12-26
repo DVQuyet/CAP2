@@ -72,14 +72,14 @@ const inferMemoryMediaType = (mimeType) => {
   return 'text';
 };
 
-const mapMemoryRow = (row) => ({
+const mapMemoryRow = ({ scheduled_publish_vn: scheduledPublishAt, ...row }) => ({
   ...row,
   media_id: row.media_id || null,
   // URL lưu lúc upload đã kèm khóa truy cập (?k=); chỉ dựng từ id khi thiếu URL.
   media_url: row.media_url || (row.media_id ? `/api/media/${row.media_id}` : null),
   author_name: row.author_name || row.author_email || 'Thành viên dòng họ',
   visibility: row.visibility || 'clan',
-  scheduled_publish_at: row.scheduled_publish_at || null,
+  scheduled_publish_at: scheduledPublishAt || null,
   reader_count: Number(row.reader_count || 0),
 });
 
@@ -88,15 +88,7 @@ const normalizeMemoryVisibility = (value) => {
   return ['clan', 'selected', 'private'].includes(normalized) ? normalized : 'clan';
 };
 
-const parseMemorySchedule = (value) => {
-  const raw = String(value || '').trim();
-  if (!raw) return null;
-  const normalized = raw.replace('T', ' ').slice(0, 19);
-  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})\s(\d{2}):(\d{2})(?::(\d{2}))?$/);
-  if (!match) return null;
-  return `${match[1]}-${match[2]}-${match[3]} ${match[4]}:${match[5]}:${match[6] || '00'}`;
-};
-
+// Số người tối đa do schema createFamilyMemory chặn (vượt thì 400); ở đây không cắt bớt trong im lặng.
 const normalizeMemoryReaders = (value) => {
   const rows = Array.isArray(value) ? value : [];
   const seen = new Set();
@@ -111,8 +103,7 @@ const normalizeMemoryReaders = (value) => {
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    })
-    .slice(0, 100);
+    });
 };
 
 module.exports = {
@@ -120,6 +111,5 @@ module.exports = {
   inferMemoryMediaType,
   mapMemoryRow,
   normalizeMemoryVisibility,
-  parseMemorySchedule,
   normalizeMemoryReaders,
 };

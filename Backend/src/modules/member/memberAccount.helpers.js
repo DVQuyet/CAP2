@@ -1,6 +1,7 @@
 const { hasTimeZone } = require('../../shared/utils/isoCalendar');
 const db = require("../../config/db");
 const { isAdmin, isManager } = require("../../config/permissions");
+const { applyFamilyVisibility, canSeeSensitiveRelations } = require("../genealogy/treeVisibility");
 const { vietnamToday } = require('../../shared/utils/vietnamDate');
 /** Ghép họ + tên đệm + tên → display_name (khoảng trắng gọn) */
 const buildDisplayNameFromParts = (surname, middleName, firstName) => {
@@ -64,11 +65,11 @@ const getAccountContext = async (accountId) => {
   return rows[0] || null;
 };
 
-// Admin được quản lý nội dung mọi dòng họ; manager chỉ trong dòng họ của mình.
+// Admin được quản lý nội dung mọi dòng họ. Tác giả và manager chỉ trong dòng họ hiện tại của mình: chuyển họ thì hết quyền ở họ cũ.
 const canModifyClanContent = async (user, authorId, contentClanId, context) => {
-  if (Number(user.id) > 0 && Number(user.id) === Number(authorId)) return true;
   if (isAdmin(user)) return true;
-  if (!isManager(user)) return false;
+  const isAuthor = Number(user.id) > 0 && Number(user.id) === Number(authorId);
+  if (!isAuthor && !isManager(user)) return false;
   context ??= await getAccountContext(user.id);
   return context?.clan_id != null && Number(context.clan_id) === Number(contentClanId);
 };
@@ -103,28 +104,33 @@ const ensurePeopleExist = async (ids) => {
   return rows.length === ids.length;
 };
 
-const getOwnedFamilyRelations = async (personId) => {
-  if (!personId) {
-    return { family_id: null, spouse_id: null, children_ids: [] };
-  }
+const NO_RELATIONS = Object.freeze({ family_id: null, spouse_id: null, children_ids: [] });
 
-  const [familyRows] = await db.query(
-    `
-      SELECT id, father_id, mother_id
-      FROM families
-      WHERE father_id = ? OR mother_id = ?
-      ORDER BY id ASC
-      LIMIT 1
-    `,
-    [personId, personId]
+const findFamiliesOf = async (personIds) => {
+  const [rows] = await db.query(
+    `SELECT id, father_id, mother_id, visibility
+     FROM families WHERE father_id IN (?) OR mother_id IN (?)
+     ORDER BY id ASC`,
+    [personIds, personIds]
   );
+  return rows;
+};
 
-  const family = familyRows[0] || null;
-  if (!family) {
-    return { family_id: null, spouse_id: null, children_ids: [] };
+// Gia đình người xem được thấy, cùng bộ lọc với cây. Bộ lọc giấu bên có ít quan hệ hơn nên cần cả các gia đình của người bạn đời.
+const findVisibleFamily = async (personId, user) => {
+  let families = await findFamiliesOf([personId]);
+  if (!canSeeSensitiveRelations(user) && families.some((family) => family.visibility === "managers")) {
+    const partners = families.flatMap((family) => [family.father_id, family.mother_id]).filter(Boolean);
+    families = applyFamilyVisibility({ families: await findFamiliesOf([...new Set(partners)]) }, user).families;
   }
+  return families.find((family) => [family.father_id, family.mother_id].some((id) => Number(id) === Number(personId)));
+};
 
-  const spouseId = family.father_id === personId ? family.mother_id : family.father_id;
+const getOwnedFamilyRelations = async (personId, user) => {
+  const family = personId ? await findVisibleFamily(personId, user) : null;
+  if (!family) return { ...NO_RELATIONS };
+
+  const spouseId = Number(family.father_id) === Number(personId) ? family.mother_id : family.father_id;
   const [childrenRows] = await db.query(
     "SELECT person_id FROM children WHERE family_id = ? ORDER BY id ASC",
     [family.id]

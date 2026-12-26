@@ -74,6 +74,33 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 | Tài khoản bị từ chối không đăng nhập được nên không đọc được thông báo từ chối đã lưu | S |
 | `wife_rank` của các bà còn lại bị hụt số có thể gợi ra một người bị ẩn | S |
 
+## Lượt 26/12/2026 tối – module thành viên (nhánh `d2612c-thanh-vien`)
+
+Đã sửa trong `Backend/src/modules/{member,me,clan}`, xem `git log d2612c-thanh-vien`: người đã chuyển họ còn quyền ở họ cũ; người đọc kỷ niệm còn quyền sau khi đổi sang riêng tư; giờ hẹn kỷ niệm tính theo giờ Việt Nam; quan hệ ẩn lộ ở hồ sơ; lưu tin nhắn trợ lý lỗi vẫn báo thành công; quản lý mới đăng ký thiếu liên kết dòng họ. Không có migration. Đã chạy SQL mới trên TiDB `cap2_test` trong transaction rồi ROLLBACK.
+
+Giờ hẹn đã lưu trước đây là giờ Việt Nam do giao diện gửi, nên không cần đổi dữ liệu cũ.
+
+**Cần người quyết**
+
+| Việc | Hiện trạng |
+| --- | --- |
+| Quản lý và admin xem được kỷ niệm riêng tư đã duyệt của thành viên | Chưa đổi. Quản lý cũng đọc nội dung lúc duyệt. Nếu giữ thì nên ghi rõ trên giao diện khi chọn "riêng tư" |
+| Người đã bị gỡ khỏi họ gọi `PUT /api/me/profile` có thể vào lại họ cũ qua lời mời đã nhận trước đây (`findInviteClan`) | Suy từ mã, chưa tái hiện. Cần chốt lời mời đã dùng còn giá trị hay không |
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| `chatbot/chatbotContext.js` (`recentMemories`) đọc kỷ niệm đã duyệt mà không lọc `scheduled_publish_at`: kỷ niệm chưa tới giờ có thể vào ngữ cảnh trợ lý. Thêm điều kiện với `VIETNAM_NOW_SQL` | S |
+| `shared/utils/mediaReferences.js` so giờ hẹn với `NOW()`: DB chạy UTC nên tệp đính kèm mở trễ 7 giờ so với kỷ niệm. Đổi sang `VIETNAM_NOW_SQL` | S |
+| `manager/memoryModeration.service.js` trả `scheduled_publish_at` theo múi giờ máy chủ; nên dùng `vietnamIsoSql` | S |
+| Module voice: giờ hẹn cũng lưu và so bằng `NOW()`; `sender_name` lùi về email người gửi | S |
+| `proposeProfileUpdate`: chỉ gửi ảnh thì mất tiểu sử đang chờ duyệt và ngược lại (giao diện luôn gửi cả hai) | S |
+| Trang tổng quan trả `pending_avatar_url` (ảnh chưa duyệt) của người khác cho cả họ; `memberTree.service.js` cũng vậy | S |
+| `PUT /api/me/profile`: ngày sinh sai định dạng bị lưu thành trống thay vì báo lỗi | S |
+| Thông báo của họ cũ và danh sách bài đã gửi ở họ cũ vẫn hiện sau khi chuyển họ | S |
+| Việc cũ không xác định được dòng họ (việc, sự kiện, người giao đều thiếu) nay không hiện với thành viên | S |
+
 ## Lượt 26/12/2026 – trợ lý: lỗi lộ dữ liệu và câu hỏi quan hệ (nhánh `d2612c-chat-5`)
 
 Đã sửa ba lỗi lộ dữ liệu, mỗi lỗi có test tái hiện:

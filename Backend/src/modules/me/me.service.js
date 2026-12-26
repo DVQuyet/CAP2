@@ -68,22 +68,27 @@ function buildPersonName(person) {
     .join(" ") || `Thành viên #${person.id || person.person_id}`;
 }
 
+// Người mà tài khoản đang đại diện. "Góc nhìn" đã lưu (account_people) chỉ dùng khi người đó còn trong dòng họ hiện tại
+// của tài khoản: chuyển họ rồi mà dòng cũ còn đó thì không được mở lại dữ liệu họ cũ. Admin không gắn với họ nào nên không xét.
+async function findCurrentPerson(connection, account, clanId) {
+  const mappedId = toPositiveId(account.mapped_person_id);
+  if (mappedId && (clanId || isAdminRole(account))) {
+    const mapped = await repository.findContextPerson(connection, mappedId);
+    if (mapped && (isAdminRole(account) || Number(mapped.clan_id) === clanId)) return mapped;
+  }
+  const ownId = toPositiveId(account.account_person_id) || toPositiveId(account.membership_person_id);
+  return ownId ? repository.findContextPerson(connection, ownId) : null;
+}
+
 async function resolveMyContext(connection, accountId) {
   await repository.ensureAccountPeopleTable(connection);
   const account = await repository.getAccountBaseContext(connection, accountId);
   if (!account) return null;
 
-  const preferredPersonId =
-    toPositiveId(account.mapped_person_id) ||
-    toPositiveId(account.account_person_id) ||
-    toPositiveId(account.membership_person_id);
-
-  const person = preferredPersonId ? await repository.findContextPerson(connection, preferredPersonId) : null;
-
-  const clanId =
-    toPositiveId(person?.clan_id) ||
-    toPositiveId(account.mapped_clan_id) ||
-    toPositiveId(account.membership_clan_id);
+  // Cùng thứ tự với getAccountContext của module member: họ của hồ sơ chính, rồi liên kết đang hoạt động.
+  const officialClanId = toPositiveId(account.own_clan_id) || toPositiveId(account.membership_clan_id);
+  const person = await findCurrentPerson(connection, account, officialClanId);
+  const clanId = toPositiveId(person?.clan_id) || officialClanId;
 
   const clan = clanId ? await repository.findClan(connection, clanId) : null;
 
@@ -135,13 +140,17 @@ function buildUser(account) {
   };
 }
 
-async function resolveClanId(connection, accountId, jwtClanId) {
-  const membershipClanId = await repository.findMembershipClan(connection, accountId);
+// Đã có hồ sơ thì họ của hồ sơ là chuẩn; liên kết, lời mời chỉ dùng khi chưa có hồ sơ.
+async function resolveClanId(connection, account, jwtClanId) {
+  const person = account.person_id ? await repository.findContextPerson(connection, account.person_id) : null;
+  if (person?.clan_id) return person.clan_id;
+
+  const membershipClanId = await repository.findMembershipClan(connection, account.id);
   if (membershipClanId) return membershipClanId;
 
   const invitedClanId = Number(jwtClanId);
   if (Number.isFinite(invitedClanId) && invitedClanId > 0) return invitedClanId;
-  return repository.findInviteClan(connection, accountId);
+  return repository.findInviteClan(connection, account.id);
 }
 
 async function resolveInviteGeneration(connection, accountId, jwtGeneration) {
@@ -181,18 +190,18 @@ async function updateMyProfile(connection, accountId, user, body) {
   const account = await repository.findAccountForUpdate(connection, accountId);
   if (!account) {
     await connection.rollback();
-    return failure(404, "Khong tim thay tai khoan.");
+    return failure(404, "Không tìm thấy tài khoản.");
   }
 
   const fields = profileFields(body || {});
   const completing = !account.person_id || Number(account.profile_completed) === 0;
   if ((completing || "display_name" in fields) && !fields.display_name) {
     await connection.rollback();
-    return failure(400, "Vui long nhap ho va ten.");
+    return failure(400, "Vui lòng nhập họ và tên.");
   }
   if ((completing || "gender" in fields) && fields.gender === undefined) {
     await connection.rollback();
-    return failure(400, "Vui long chon gioi tinh.");
+    return failure(400, "Vui lòng chọn giới tính.");
   }
   // Hồ sơ đã hoàn thiện: tiểu sử và ảnh đại diện của thành viên phải qua duyệt, như khi gửi ở trang hồ sơ.
   if (!completing && !can({ role_id: account.role_id }, "content.autoApprove")) {
@@ -203,10 +212,10 @@ async function updateMyProfile(connection, accountId, user, body) {
     delete fields.bio;
     delete fields.avatar_url;
   }
-  const clanId = await resolveClanId(connection, accountId, user?.invite_clan_id);
+  const clanId = await resolveClanId(connection, account, user?.invite_clan_id);
   if (!clanId) {
     await connection.rollback();
-    return failure(400, "Khong xac dinh duoc dong ho cua loi moi.");
+    return failure(400, "Không xác định được dòng họ của lời mời.");
   }
   const refused = account.person_id ? null : await checkNewMember(connection, clanId);
   if (refused) {
@@ -220,7 +229,7 @@ async function updateMyProfile(connection, accountId, user, body) {
 
   return success({
     success: true,
-    message: "Da hoan thien ho so.",
+    message: "Đã hoàn thiện hồ sơ.",
     token: signAuthToken(fresh),
     user: buildUser(fresh),
     profile: {
@@ -301,6 +310,7 @@ async function setCurrentPerson(connection, user, body) {
   }
 
   await repository.ensureAccountPeopleTable(connection);
+  await ensureArchivedMembersTable();
   await connection.beginTransaction();
 
   const context = await resolveMyContext(connection, accountId);
@@ -321,6 +331,11 @@ async function setCurrentPerson(connection, user, body) {
   if (!clanId || !allowedClanId || Number(clanId) !== Number(allowedClanId)) {
     await connection.rollback();
     return failure(403, "Thành viên không thuộc dòng họ hiện tại.");
+  }
+  // Người bị ẩn trên cây: trả lời như không tồn tại, không để lộ tên.
+  if (!(await withoutHiddenPeople(clanId, user, [person], row => row.id)).length) {
+    await connection.rollback();
+    return failure(404, "Không tìm thấy thành viên trong gia phả.");
   }
   if (person.is_living !== null && person.is_living !== undefined && Number(person.is_living) === 0) {
     await connection.rollback();

@@ -35,6 +35,7 @@ async function getAccountBaseContext(connection, accountId) {
       a.profile_completed,
       ap.person_id AS mapped_person_id,
       ap.clan_id AS mapped_clan_id,
+      own.clan_id AS own_clan_id,
       ac.person_id AS membership_person_id,
       ac.clan_id AS membership_clan_id
     FROM accounts a
@@ -42,6 +43,8 @@ async function getAccountBaseContext(connection, accountId) {
       ON ap.account_id = a.id AND ap.is_default = 1
     LEFT JOIN account_clans ac
       ON ac.account_id = a.id AND ac.status = 'active'
+    LEFT JOIN people own
+      ON own.id = COALESCE(a.person_id, ac.person_id)
     WHERE a.id = ?
     ORDER BY ap.id DESC, ac.id ASC
     LIMIT 1
@@ -60,11 +63,14 @@ async function getAccountBaseContext(connection, accountId) {
         a.profile_completed,
         NULL AS mapped_person_id,
         NULL AS mapped_clan_id,
+        own.clan_id AS own_clan_id,
         ac.person_id AS membership_person_id,
         ac.clan_id AS membership_clan_id
       FROM accounts a
       LEFT JOIN account_clans ac
         ON ac.account_id = a.id AND ac.status = 'active'
+      LEFT JOIN people own
+        ON own.id = COALESCE(a.person_id, ac.person_id)
       WHERE a.id = ?
       ORDER BY ac.id ASC
       LIMIT 1
@@ -139,9 +145,9 @@ async function listContextPeople(clanId, search, limit) {
 async function findPersonForUpdate(connection, personId) {
   const [personRows] = await connection.query(
     `
-    SELECT id, clan_id, display_name, surname, middle_name, first_name, is_living
-    FROM people
-    WHERE id = ?
+    SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name, p.is_living
+    FROM people p
+    WHERE p.id = ? AND ${NOT_ARCHIVED_SQL}
     LIMIT 1
     FOR UPDATE
     `,
