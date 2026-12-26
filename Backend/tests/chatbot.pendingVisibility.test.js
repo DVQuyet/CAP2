@@ -93,3 +93,12 @@ test('chọn lại sau khi đã trả lời phải kiểm tra quyền trước k
     assert.doesNotMatch(JSON.stringify(next), /Lê Thị Cúc/);
     assert.match(next.answer, /Trần Thị Cúc[\s\S]*Bạn muốn hỏi/);
 });
+
+test('nhập sai số sau khi đổi quyền không hiện lại danh sách cũ', async () => {
+    const session = 'sai-so-doi-quyen';
+    assert.match((await ask('Chồng của Cúc là ai?', session)).answer, /Lê Thị Cúc/);
+    change({ secret: 'managers' });
+    const next = await ask('99', session);
+    assert.doesNotMatch(JSON.stringify(next), /Lê Thị Cúc/);
+    assert.match(next.answer, /Trần Thị Cúc[\s\S]*Bạn muốn hỏi/);
+});

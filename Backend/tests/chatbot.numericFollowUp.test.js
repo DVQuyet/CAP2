@@ -33,3 +33,36 @@ test('Chọn lại rồi hỏi lược hai lần theo lựa chọn mới', async
     assert.match((await reply(session, 'Còn mẹ?')).answer, lan);
     assert.match((await reply(session, 'Còn vợ?')).answer, /vợ của Đinh Văn Hùng là: Vũ Thị Thu/);
 });
+
+for (const [i, invalid] of ['0', '3', 'số 99', 'người thứ 3', '-1', '1.2', 'số 1965', 'Ý tôi là -1'].entries()) {
+    test('Số sai không làm mất danh sách hoặc chọn nhầm: ' + invalid, async () => {
+        const session = 'numeric-invalid-' + i;
+        const initial = await reply(session, father);
+        const retry = await reply(session, invalid);
+        assert.deepEqual(retry.clarification?.options, initial.clarification.options);
+        assert.match(retry.answer, /chọn từ 1 đến 2/);
+        await reply(session, '2');
+        assert.match((await reply(session, 'Còn mẹ?')).answer, cuc);
+    });
+}
+
+test('Nhập sai nhiều lần khi chọn cách gọi, chọn tiếp rồi hỏi bằng đại từ', async () => {
+    const session = 'numeric-term';
+    const first = await reply(session, 'con dau cua ong binh la ai');
+    assert.equal(first.clarification.kind, 'ambiguous_term');
+    for (const text of ['0', '3', 'số 12']) {
+        assert.deepEqual((await reply(session, text)).clarification, { ...first.clarification,
+            question: 'Số thứ tự chưa hợp lệ. Bạn hãy chọn từ 1 đến 2.' });
+    }
+    assert.match((await reply(session, '2')).answer, /con dâu của Đinh Văn Bình là: Ngô Thị Hoa/);
+    assert.match((await reply(session, 'Bà ấy sinh năm nào?')).answer, /Ngô Thị Hoa sinh ngày 14.02.1972/);
+});
+
+for (const [i, choice] of ['1965', 'sinh 1965', 'người số 2', 'Mình chọn số 2'.normalize('NFD')].entries()) {
+    test('Phân biệt năm sinh và số thứ tự: ' + choice, async () => {
+        const session = 'numeric-year-' + i;
+        await reply(session, father);
+        assert.match((await reply(session, choice)).answer, /cha của Đinh Văn Hùng là: Đinh Văn Hòa/);
+        assert.match((await reply(session, 'Còn mẹ?')).answer, cuc);
+    });
+}

@@ -67,9 +67,18 @@ function correctPending(change, pending, options) {
     return reviseLookup(change, { lastQuestion: pending.message, lastFocusText: pending.subject });
 }
 
-// Chỉ mở lại danh sách khi người dùng sửa lựa chọn ngay sau câu trả lời, không dùng cho số rời.
-function isChoiceCorrection(change) {
-    return Boolean(change && (!change.next || CHOICE.match(change.next) || /^\d{1,4}$/.test(change.next)));
+// Đọc trước khi bỏ dấu câu để "-1" không biến thành "1". Năm đứng riêng vẫn để bộ chọn theo năm sinh xử lý.
+const NUMERIC = pattern('^(?:(?:(?:tôi|mình) )?chọn |là )?(?:người )?(?:số |thứ )?(?<value>[+−-]?\\d+(?:[.,/]\\d+)?)[?!.]*$');
+function numericChoice(message) {
+    const text = String(message || '').trim();
+    const value = NUMERIC.match(text)?.groups.value;
+    if (!value || /^(?:1[5-9]|20)\d{2}[?!.]*$/.test(text)) return null;
+    return /^\d+$/.test(value) ? Number(value) : 0;
 }
 
-module.exports = { correction, correctQuestion, correctPending, isChoiceCorrection };
+// Chỉ mở lại danh sách khi người dùng sửa lựa chọn ngay sau câu trả lời, không dùng cho số rời.
+function isChoiceCorrection(change) {
+    return Boolean(change && (!change.next || CHOICE.match(change.next) || numericChoice(change.next) !== null || /^\d{4}$/.test(change.next)));
+}
+
+module.exports = { correction, correctQuestion, correctPending, isChoiceCorrection, numericChoice };

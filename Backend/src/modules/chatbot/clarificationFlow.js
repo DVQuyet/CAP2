@@ -13,7 +13,7 @@ const {
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { replacePronounWith } = require('./conversationPronouns');
-const { correction, correctPending, isChoiceCorrection } = require('./conversationCorrection');
+const { correction, correctPending, isChoiceCorrection, numericChoice } = require('./conversationCorrection');
 const { pendingAllowed } = require('./currentVisibility');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
@@ -87,15 +87,22 @@ async function settleTurnPayload(turn, payload, message) {
     }
 }
 
-async function narrowPending(turn, pending, options, message) {
+async function narrowPending(turn, pending, options, message, prompt) {
     const ids = new Set(options.map((item) => item.id));
     const candidates = (pending.candidates || []).filter((item) => ids.has(item.id));
     const narrowed = { ...pending, options, candidates };
     turn.pending = narrowed;
     await savePendingClarification(turn, narrowed);
-    const question = pending.kind === 'ambiguous_term' ? 'Ý bạn là cách gọi nào?' : 'Ý bạn là người nào?';
+    const question = prompt || (pending.kind === 'ambiguous_term' ? 'Ý bạn là cách gọi nào?' : 'Ý bạn là người nào?');
     const clarification = buildClarification({ kind: pending.kind, question, options });
     return { pending: narrowed, option: null, message, clarification };
+}
+
+function pickReply(answer, options) {
+    const index = numericChoice(answer);
+    if (index === null) return chooseOption(answer, options);
+    const option = options[index - 1];
+    return option ? { status: 'chosen', option, reason: 'selected_by_index' } : { status: 'invalid_index' };
 }
 
 // Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
@@ -110,12 +117,17 @@ async function resolvePendingClarification({ turn, message, memory, choiceId, ki
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
-    const picked = choiceId || change?.next === null ? null : chooseOption(change?.next || message, options);
+    const picked = choiceId || change?.next === null ? null : pickReply(change?.next || message, options);
     const retryMiss = retry && (!picked || picked.status === 'none');
     const revised = picked?.reason === 'selected_by_index' ? null : correctPending(change, pending, options);
     if ((choiceId || retryMiss || revised || picked?.status !== 'none') && !(await pendingAllowed(turn, pending))) {
         await clearPendingClarification(turn);
         return { pending, option: null, message: pending.message || message, restarted: true };
+    }
+    if (picked?.status === 'invalid_index') {
+        const prompt = options.length === 1 ? 'Chỉ có một lựa chọn. Bạn có muốn chọn mục 1 không?'
+            : `Số thứ tự chưa hợp lệ. Bạn hãy chọn từ 1 đến ${options.length}.`;
+        return narrowPending(turn, pending, options, message, retry ? prompt + ' Ý bạn là người nào?' : prompt);
     }
     if (retryMiss) return narrowPending(turn, pending, options, message);
     if (revised) {
