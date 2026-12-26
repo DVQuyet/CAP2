@@ -1406,3 +1406,14 @@ Nhánh `d2612c-cay-3`, chưa push.
 5. Anh em họ qua cả bên nội lẫn bên ngoại mà vai trái nhau: ưu tiên bên nội, bên gần hơn, hay giữ "anh/em họ" (đang dùng)?
 6. Anh chị em của kỵ trở lên và vợ/chồng họ: "cụ chú" (đang dùng chung từ cụ trở lên) hay "kỵ chú" (Bắc, Trung), "cố chú/sơ chú" (Nam)?
 7. Hai gia đình cùng cha đều chưa ghi mẹ: "cùng cha khác mẹ" (đang dùng) hay chỉ "anh/em" kèm ghi chú chưa rõ mẹ?
+
+## Duyệt sự kiện chung của dòng họ (nhánh `d2612c-qd-sukien`, 26/12)
+
+Đã làm: thành viên thường tạo/sửa lịch chung thì chờ trưởng họ duyệt (`calendar/calendarApproval*.js`, khung "Sự kiện chung chờ duyệt" trên trang lịch của quản lý). Phải chạy `2026_12_26_calendar_events_approval.sql` trước khi đưa mã lên.
+
+Còn mở:
+
+- Chưa thử trên trình duyệt và chưa có test tích hợp với MySQL thật cho luồng gửi – duyệt – từ chối. **S**
+- Thành viên sửa sự kiện chung đã duyệt thì bản cũ ẩn với cả họ cho tới khi duyệt lại; bị từ chối thì sự kiện thành lịch riêng của người tạo (không tự trở về bản đã duyệt trước đó). Muốn giữ bản cũ hiện trong lúc chờ thì cần bảng lưu bản nháp. **M**
+- Trợ lý tạo lịch qua chat vẫn luôn là lịch cá nhân; chưa có câu lệnh "tạo sự kiện cho cả họ". **S**
+- Sự kiện ở bảng `events` (khu Sự kiện & công việc) chỉ quản lý tạo nên không qua duyệt.

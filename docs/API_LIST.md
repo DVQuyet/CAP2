@@ -124,10 +124,13 @@ Prefix: `/api/calendar`
 | POST | `/api/calendar/events` | admin, manager, member | Tạo sự kiện lịch |
 | PUT | `/api/calendar/events/:id` | admin, manager, member | Cập nhật sự kiện lịch |
 | DELETE | `/api/calendar/events/:id` | admin, manager, member | Xóa sự kiện lịch |
+| GET | `/api/calendar/events/pending` | admin, manager | Sự kiện chung do thành viên gửi, đang chờ duyệt (manager: chỉ dòng họ của mình) |
+| POST | `/api/calendar/events/:id/approve` | admin, manager | Duyệt: sự kiện thành lịch chung, cả họ thấy và được nhắc; người tạo nhận thông báo |
+| POST | `/api/calendar/events/:id/reject` | admin, manager | Từ chối, body `{reason?≤500}`; sự kiện vẫn chỉ người tạo thấy, người tạo nhận lý do |
 | POST | `/api/calendar/reminders/run` | admin, manager | Chạy xử lý reminder đến hạn (manager: chỉ dòng họ của mình; admin: toàn hệ thống) |
 
 Sự kiện lịch có `person_id` (gắn với người trên cây, có thể null) và `repeat_yearly` (lặp hằng năm: giỗ, sinh nhật). Cần chạy migration `2026_12_26_calendar_runtime_schema.sql`.
-Member không nhận sự kiện, giỗ, sinh nhật của người bị ẩn. Lịch chung (`global`) chỉ admin, manager tạo được; member gửi `global` thì lưu thành lịch cá nhân.
+Member không nhận sự kiện, giỗ, sinh nhật của người bị ẩn. Lịch chung (`global`) do admin, manager tạo thì hiện ngay. Member gửi `global` (tạo hoặc sửa, kể cả sửa sự kiện chung đã duyệt của mình) thì sự kiện chờ duyệt: lưu `visibility = personal`, `approval_status = pending`, chỉ người tạo thấy trong lịch/nhắc/trợ lý; quản lý được báo. Mỗi sự kiện trả thêm `approval_status` (`approved`/`pending`/`rejected`) và `rejection_reason`. Cần chạy migration `2026_12_26_calendar_events_approval.sql` (thêm 2 cột đó; thiếu cột thì member gửi lịch chung và màn chờ duyệt báo lỗi 500, phần còn lại của lịch vẫn chạy).
 
 ## Billing
 
