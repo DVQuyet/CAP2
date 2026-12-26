@@ -27,11 +27,17 @@ exports.getNotifications = async (req, res) => {
 
     const page = finishPage(fetched, limit);
     const rows = page.items;
-    const unreadCount = rows.filter((row) => Number(row.is_read) === 0).length;
+    // Đếm trên mọi thông báo, không chỉ trang đang trả: client lấy số này làm huy hiệu.
+    const [[unread]] = await db.query(
+      `SELECT COUNT(*) AS total FROM notifications
+       WHERE is_read = 0
+         AND (receiver_account_id = ? OR (receiver_account_id IS NULL AND receiver_person_id = ?))`,
+      [req.user.id, context?.person_id || 0]
+    );
     return res.json({
       success: true,
       notifications: rows,
-      unread_count: unreadCount,
+      unread_count: Number(unread?.total || 0),
       has_more: page.has_more,
       next_before_id: page.next_before_id,
     });
