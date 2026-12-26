@@ -127,7 +127,8 @@ function approveProfileUpdate(conn, personId) {
         SET
             bio = COALESCE(pending_bio, bio),
             avatar_url = COALESCE(pending_avatar_url, avatar_url),
-            avatar_media_id = COALESCE(pending_avatar_media_id, avatar_media_id),
+            avatar_media_id = CASE WHEN pending_avatar_url IS NOT NULL THEN pending_avatar_media_id
+                                   ELSE COALESCE(pending_avatar_media_id, avatar_media_id) END,
             pending_bio = NULL,
             pending_avatar_url = NULL,
             pending_avatar_media_id = NULL,

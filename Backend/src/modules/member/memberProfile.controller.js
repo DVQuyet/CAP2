@@ -205,14 +205,14 @@ exports.proposeProfileUpdate = async (req, res) => {
         `UPDATE people
          SET bio = COALESCE(?, bio),
              avatar_url = COALESCE(?, avatar_url),
-             avatar_media_id = COALESCE(?, avatar_media_id),
+             avatar_media_id = CASE WHEN ? THEN ? ELSE avatar_media_id END,
              pending_bio = NULL,
              pending_avatar_url = NULL,
              pending_avatar_media_id = NULL,
              moderation_status = 'none',
              moderation_reason = NULL
          WHERE id = ?`,
-        [pendingBio, pendingAvatarUrl, pendingAvatarMediaId, context.person_id]
+        [pendingBio, pendingAvatarUrl, sendsAvatar, pendingAvatarMediaId, context.person_id]
       );
 
       return res.json({

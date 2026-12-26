@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const member = require('../src/modules/member/member.controller');
+const moderation = require('../src/modules/manager/moderation.controller');
 
 const pendingOf = (state, id) => ({ ...state.all(
     `SELECT pending_bio, pending_avatar_url, pending_avatar_media_id, moderation_status FROM people WHERE id = ${id}`
@@ -34,4 +35,22 @@ test('nội dung đã bị từ chối không quay lại hàng chờ khi gửi p
     await propose(state, { avatar_url: '/api/media/9', avatar_media_id: 9 });
     assert.equal(pendingOf(state, 112).pending_bio, null);
     assert.equal(pendingOf(state, 112).moderation_status, 'pending');
+});
+
+test('đổi sang ảnh ngoài: duyệt xong không còn trỏ về tệp ảnh cũ', async () => {
+    const outside = { avatar_url: 'https://example.com/a.png', avatar_media_id: null };
+    const setAvatar = (state, id) => state.sqlite.exec(`UPDATE people SET avatar_url = '/api/media/5', avatar_media_id = 5 WHERE id = ${id}`);
+    const avatarOf = (state, id) => ({ ...state.all(`SELECT avatar_url, avatar_media_id FROM people WHERE id = ${id}`)[0] });
+
+    const state = seedTwoClans(createSqliteDb());
+    setAvatar(state, 112);
+    await propose(state, outside);
+    const approved = await call(state, moderation.approveProfileUpdate, 20, { params: { id: 112 } });
+    assert.equal(approved.statusCode, 200, JSON.stringify(approved.body));
+    assert.deepEqual(avatarOf(state, 112), outside);
+
+    // Quản lý tự sửa hồ sơ của mình thì áp dụng ngay.
+    setAvatar(state, 120);
+    assert.equal((await call(state, member.proposeProfileUpdate, 20, { body: outside })).statusCode, 200);
+    assert.deepEqual(avatarOf(state, 120), outside);
 });
