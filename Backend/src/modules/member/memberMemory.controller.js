@@ -96,7 +96,7 @@ exports.getFamilyMemories = async (req, res) => {
 
 exports.getMemoryReaderOptions = async (req, res) => {
   try {
-    const readers = await listMemoryReaders(req.user.id);
+    const readers = await listMemoryReaders(req.user);
     if (!readers) return res.status(400).json({ success: false, message: 'Tài khoản chưa liên kết dòng họ' });
     return res.json({ success: true, readers });
   } catch (error) {
