@@ -311,6 +311,17 @@ test('hai nhánh cùng độ dài, đảo thứ tự nhập vẫn giữ hai tổ
     }
 });
 
+// Nguồn: genealogy.kinshipNaming.test.js (chưa biết vai thì giữ các khả năng). Trước đây hai người cùng gọi nhau là "anh họ".
+test('anh em họ qua hai nhánh có vai ngược nhau: không ai được chốt là anh', () => {
+    // Cha của 7 (3) là anh cha của 8 (5); mẹ của 7 (6) là chị mẹ của 8 (4). Đảo một bên thì hai nhánh trái nhau.
+    const cousins = (motherOrder) => tree([1, 3, 5, 7, 8], [2, 4, 6], [
+        [1, null, [3, 5]], [null, 2, motherOrder], [3, 6, [7]], [5, 4, [8]],
+    ]);
+    const both = (graph) => [[7, 8], [8, 7]].map(([a, b]) => core.describeKinship(graph, a, b).label);
+    assert.deepEqual(both(cousins([6, 4])), ['em họ', 'anh họ']);
+    assert.deepEqual(both(cousins([4, 6])), ['anh/em họ', 'anh/em họ']);
+});
+
 // Nguồn: kinshipNaming.js commonAncestry ưu tiên blood trước kin dù nhánh nuôi gần hơn.
 test('vừa là cháu ruột vừa là con thừa tự, lõi chọn huyết thống hai chiều', () => {
     const graph = tree([1, 2, 3, 4], [], [

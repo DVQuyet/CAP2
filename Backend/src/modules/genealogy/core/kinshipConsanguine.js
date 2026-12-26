@@ -34,7 +34,11 @@ const commonAncestry = (graph, sourceId, targetId) => {
         const matches = graph.nearestCommonAncestors(sourceId, targetId, { kind, maxDepth: 12 });
         if (!matches.length) continue;
         const best = matches.find((match) => match.branchA && match.branchB) || matches[0];
-        return { ...best, kind, adoptive: kind !== 'blood' };
+        // Cùng đời mà chung tổ tiên qua hai nhánh có vai ngược nhau (bên này là anh, bên kia là em): không chọn vai.
+        const ranks = new Set(best.depthA > 1 && best.depthA === best.depthB
+            ? matches.filter((match) => match.depthA === best.depthA).map((match) => graph.compareSiblingSeniority(match.branchB, match.branchA))
+            : []);
+        return { ...best, kind, adoptive: kind !== 'blood', mixedRank: ranks.has(1) && ranks.has(-1) };
     }
     return null;
 };
@@ -137,7 +141,7 @@ const describeConsanguine = (graph, sourceId, targetId, region) => {
         return { ...base, category: 'ancestor', label, genealogyLabel: label };
     }
 
-    const seniority = seniorityWord(graph.compareSiblingSeniority(branchB, branchA));
+    const seniority = ancestry.mixedRank ? null : seniorityWord(graph.compareSiblingSeniority(branchB, branchA));
     const result = { ...base, seniority };
 
     if (dA === 1 && dB === 1) return describeSibling(graph, { sourceId, targetId, target, seniority, ancestry, result });
