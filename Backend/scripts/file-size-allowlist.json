@@ -21,8 +21,6 @@
         "src/modules/genealogy/relationCommand.service.js": 846,
         "src/modules/genealogy/tree.controller.js": 1507,
         "src/modules/invitations/invitation.controller.js": 422,
-        "src/modules/manager/eventTask.controller.js": 1251,
-        "src/modules/manager/member.controller.js": 966,
         "src/modules/manager/moderation.controller.js": 861,
         "src/modules/me/me.controller.js": 612,
         "src/modules/payment/payment.controller.js": 834,
