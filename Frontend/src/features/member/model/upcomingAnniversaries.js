@@ -9,6 +9,11 @@ const toUtc = (iso) => {
 };
 const pad = (value) => String(value).padStart(2, "0");
 
+// Hôm nay theo giờ Việt Nam: lịch của máy chủ tính theo giờ này, thiết bị có thể đang ở múi giờ khác.
+export function vietnamToday(now = new Date()) {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 // Khoảng ngày cần hỏi lịch: từ hôm nay tới hết `days` ngày sau.
 export function upcomingRange(todayIso, days = 30) {
   const end = new Date(toUtc(todayIso) + days * DAY_MS);
