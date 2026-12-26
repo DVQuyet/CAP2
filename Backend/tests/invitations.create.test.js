@@ -130,3 +130,46 @@ test('gửi thư và thu hồi cùng lỗi phải cảnh báo lời mời có th
     assert.match(res.body.message, /có thể vẫn còn hiệu lực/);
     assert.equal(res.body.invite_link, undefined);
 });
+
+test('mời lại khi thư đầu chưa gửi xong: phản hồi đầu chỉ đúng link đã thu hồi', async t => {
+    let second;
+    let sent = 0;
+    const state = setup(t, async () => {
+        if (++sent === 1) second = await invite(state);
+    });
+    t.after(() => state.sqlite.close());
+    const first = await invite(state);
+    assert.equal(first.statusCode, 201);
+    assert.equal(second.statusCode, 201);
+    assert.deepEqual(statuses(state), ['revoked', 'pending']);
+    assert.equal(second.body.invitation.status, 'pending');
+    assert.equal(first.body.invitation.status, 'revoked');
+    assert.match(first.body.message, /đã bị thu hồi/);
+    assert.equal(first.body.invite_link, undefined);
+});
+
+for (const [status, change, message] of [
+    ['accepted', 'accepted_at = CURRENT_TIMESTAMP', /đã được sử dụng/],
+    ['expired', "expires_at = '2020-01-01 00:00:00'", /đã hết hạn/],
+]) {
+    test(`gửi thư xong khi link đã chuyển sang ${status} thì không báo đang chờ`, async t => {
+        const state = setup(t, async () => state.sqlite.exec(`UPDATE invitations SET ${change}`));
+        t.after(() => state.sqlite.close());
+        const res = await invite(state);
+        assert.equal(res.statusCode, 201);
+        assert.equal(res.body.invitation.status, status);
+        assert.match(res.body.message, message);
+        assert.equal(res.body.invite_link, undefined);
+    });
+}
+
+test('đọc trạng thái lỗi sau khi đã gửi thư không thu hồi link hoặc báo gửi thất bại', async t => {
+    const state = setup(t, async () => { state.fail = /^SELECT .* FROM invitations/; });
+    t.after(() => state.sqlite.close());
+    const res = await invite(state);
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.invitation.status, null);
+    assert.match(res.body.message, /kiểm tra lại trạng thái/);
+    assert.deepEqual(statuses(state), ['pending']);
+    assert.equal(res.body.invite_link, undefined);
+});

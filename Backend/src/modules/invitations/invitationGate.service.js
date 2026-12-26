@@ -24,6 +24,12 @@ function checkExpiry(invitation) {
   return null;
 }
 
+function invitationStatus(invitation) {
+  if (invitation.accepted_at) return "accepted";
+  if (invitation.status === "pending" && checkExpiry(invitation)) return "expired";
+  return invitation.status;
+}
+
 // Kiểm tra lại sau khi chờ khóa tài khoản và dòng họ, ngay trước khi kích hoạt bằng mật khẩu hoặc OAuth.
 async function checkInvitedAccount(connection, invitation, account) {
   const refused = await checkAccountAndCapacity(connection, invitation, account);
@@ -58,4 +64,4 @@ async function checkPersonClan(connection, invitation, account) {
   };
 }
 
-module.exports = { beginCapacityTransaction, checkExpiry, checkInvitedAccount, checkNewMember };
+module.exports = { invitationStatus, beginCapacityTransaction, checkExpiry, checkInvitedAccount, checkNewMember };

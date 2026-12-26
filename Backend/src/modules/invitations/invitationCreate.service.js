@@ -7,7 +7,7 @@ const {
   createRawInviteToken, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
-const { beginCapacityTransaction } = require("./invitationGate.service");
+const { beginCapacityTransaction, invitationStatus } = require("./invitationGate.service");
 const { findClan } = require("../manager/member.repository");
 const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
 
@@ -104,6 +104,26 @@ async function revokeUndelivered(id) {
   }
 }
 
+// SMTP có thể trả về sau lần mời tiếp theo. Chỉ đọc lại đúng link vừa tạo, không thu hồi khi đọc lỗi.
+async function statusAfterDelivery(id) {
+  try {
+    const [rows] = await db.query(
+      "SELECT status, accepted_at, expires_at FROM invitations WHERE id = ?", [id]
+    );
+    return rows.length ? invitationStatus(rows[0]) : null;
+  } catch (error) {
+    console.error("read delivered invitation error:", error);
+    return null;
+  }
+}
+
+const deliveryMessages = {
+  pending: "Đã gửi email mời.",
+  accepted: "Đã gửi email mời. Lời mời đã được sử dụng.",
+  revoked: "Đã gửi email mời nhưng lời mời này đã bị thu hồi.",
+  expired: "Đã gửi email mời nhưng lời mời này đã hết hạn.",
+};
+
 async function createInvitation(user, body) {
   await markExpiredInvitations();
 
@@ -132,12 +152,16 @@ async function createInvitation(user, body) {
   }
 
   const { email, role, generation, clanId } = invite;
+  const status = mail.sent ? await statusAfterDelivery(id) : "pending";
+  const message = mail.sent
+    ? deliveryMessages[status] || "Đã gửi email mời. Vui lòng kiểm tra lại trạng thái lời mời."
+    : "Đã tạo lời mời. Hệ thống chưa cấu hình gửi email nên trả về đường dẫn mời.";
   return {
     status: 201,
     body: {
       success: true,
-      message: mail.sent ? "Đã gửi email mời." : "Đã tạo lời mời. Hệ thống chưa cấu hình gửi email nên trả về đường dẫn mời.",
-      invitation: { id, email, clan_id: clanId, role, generation, status: "pending", expires_at: expiresAt },
+      message,
+      invitation: { id, email, clan_id: clanId, role, generation, status, expires_at: expiresAt },
       invite_link: mail.sent ? undefined : inviteLink,
       smtp_configured: isSmtpConfigured(),
     },
