@@ -11,6 +11,7 @@ import "../../../shared/components/StateComponents.css";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
 import { canDraftAnnouncement, postsPathFromCalendarPath, toIsoLocal } from "../../posts/postAiHelpers";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
+import CalendarExportButton from "../components/CalendarExportButton";
 import "./VietnamCalendarPage.css";
 import "./VietnamCalendarResponsive.css";
 
@@ -133,8 +134,7 @@ export default function VietnamCalendarPage() {
 
   const MONTH_NAMES = useMemo(() => {
     const months = t("vnCalendar.labels.months", { returnObjects: true });
-    if (Array.isArray(months)) return months;
-    return [];
+    return Array.isArray(months) ? months : [];
   }, [t]);
 
   const WEEKDAY_LABELS = useMemo(() => {
@@ -166,8 +166,7 @@ export default function VietnamCalendarPage() {
   const [calendarStatus, setCalendarStatus] = useState("");
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
-  const emptyEventForm = EMPTY_EVENT_FORM;
-  const [eventForm, setEventForm] = useState(emptyEventForm);
+  const [eventForm, setEventForm] = useState(EMPTY_EVENT_FORM);
 
   const visibleDays = useMemo(() => {
     if (viewMode === "day") return [selectedDate];
@@ -261,15 +260,15 @@ export default function VietnamCalendarPage() {
 
   const resetEventForm = () => {
     setEditingEvent(null);
-    setEventForm({ ...emptyEventForm });
+    setEventForm({ ...EMPTY_EVENT_FORM });
   };
 
   const openCreateForm = (template = null) => {
     setEditingEvent(null);
     setEventForm({
-      ...emptyEventForm,
+      ...EMPTY_EVENT_FORM,
       ...(template || {}),
-      visibility: canCreateGlobal ? template?.visibility || emptyEventForm.visibility : "personal",
+      visibility: canCreateGlobal ? template?.visibility || EMPTY_EVENT_FORM.visibility : "personal",
     });
     setShowEventForm(true);
   };
@@ -326,7 +325,7 @@ export default function VietnamCalendarPage() {
         });
       }
 
-      setEventForm({ ...emptyEventForm });
+      setEventForm({ ...EMPTY_EVENT_FORM });
       setEditingEvent(null);
       setShowEventForm(false);
       setCalendarStatus(
@@ -405,6 +404,7 @@ export default function VietnamCalendarPage() {
               <button type="button" className={viewMode === "week" ? "active" : ""} onClick={() => setViewMode("week")}>{t("vnCalendar.week")}</button>
               <button type="button" className={viewMode === "month" ? "active" : ""} onClick={() => setViewMode("month")}>{t("vnCalendar.month")}</button>
             </div>
+            <CalendarExportButton year={selectedDate.getFullYear()} />
           </div>
         </div>
 
