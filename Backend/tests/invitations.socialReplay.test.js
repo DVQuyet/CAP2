@@ -1,8 +1,10 @@
 process.env.JWT_SECRET ||= 'test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createSqliteDb, seedTwoClans } = require('./helpers.sqliteDb');
+const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const { handleSocialLogin, verifySocialRegistrationToken } = require('../src/modules/auth/socialAuth.service');
+
+const { getSocialRegistrationProfile } = require('../src/modules/auth/auth.controller');
 
 const email = 'moi@example.test';
 const pending = { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' };
@@ -55,4 +57,62 @@ test('đăng ký Google chỉ gợi ý link còn hạn khi link mới hết hạ
     assert.equal(result.invite.generation, 2);
     assert.deepEqual(verifySocialRegistrationToken(result.socialRegistrationToken).invite, result.invite);
     assert.deepEqual(state.all('SELECT id FROM invitations WHERE accepted_at IS NOT NULL'), []);
+});
+
+const register = () => handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: true });
+const profile = (state, token) => call(state, getSocialRegistrationProfile, null, { query: { token } });
+
+for (const [reason, change] of [
+    ['đổi địa chỉ nhận', "email = 'khac@example.test'"],
+    ['thu hồi rồi mời lại', "status = 'revoked'"],
+    ['đã nhận dù trạng thái cũ còn pending', 'accepted_at = CURRENT_TIMESTAMP'],
+    ['hết hạn', "expires_at = '2020-01-01 00:00:00'"],
+]) {
+    test(`mở lại trang đăng ký Google sau khi ${reason} không gợi ý từ link cũ hoặc lấy nhầm link mới`, async t => {
+        const state = fixture(t);
+        state.insert('invitations', { ...pending, email: ' MOI@example.test ', generation: 2 });
+        const first = await register();
+        const initial = await profile(state, first.socialRegistrationToken);
+        assert.deepEqual(initial.body.profile.invite, first.invite);
+        assert.equal(initial.body.profile.clan_id, 3);
+        state.sqlite.exec(`UPDATE invitations SET ${change}`);
+        state.insert('invitations', { ...pending, generation: 5 });
+        const old = await profile(state, first.socialRegistrationToken);
+        assert.equal(old.statusCode, 200);
+        assert.equal(old.body.profile.email, email);
+        assert.equal(old.body.profile.invite, null);
+        assert.equal(old.body.profile.clan_id, null);
+        const fresh = await profile(state, (await register()).socialRegistrationToken);
+        assert.equal(fresh.body.profile.invite.generation, 5);
+        assert.equal(fresh.body.profile.clan_id, 3);
+        assert.deepEqual(state.all('SELECT status FROM invitations WHERE id = 2'), [{ status: 'pending' }]);
+    });
+}
+
+test('phiên cũ thiếu ID lời mời vẫn điền email nhưng không đoán họ theo email', async t => {
+    const state = fixture(t);
+    state.insert('invitations', pending);
+    const { socialRegistration } = require('../src/modules/auth/socialAuth.session');
+    const legacy = socialRegistration({ provider: 'google', providerId: '123', email }, pending);
+    const res = await profile(state, legacy.socialRegistrationToken);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.profile.email, email);
+    assert.equal(res.body.profile.invite, null);
+    assert.equal(res.body.profile.clan_id, null);
+});
+
+test('lỗi đọc gợi ý không báo nhầm phiên Google đã hết hạn, phiên sai vẫn bị từ chối', async t => {
+    const state = fixture(t);
+    state.insert('invitations', pending);
+    const first = await register();
+    t.mock.method(console, 'error', () => {});
+    state.fail = /^SELECT .* FROM invitations/;
+    const res = await profile(state, first.socialRegistrationToken);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.profile.email, email);
+    assert.equal(res.body.profile.invite, null);
+    assert.equal(res.body.profile.clan_id, null);
+    const invalid = await profile(state, 'invalid');
+    assert.equal(invalid.statusCode, 400);
+    assert.match(invalid.body.message, /không hợp lệ hoặc đã hết hạn/);
 });

@@ -3,7 +3,7 @@ const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { ensureInvitationSchema, markExpiredInvitations, normalizeEmail } = require("../invitations/invitation.service");
 const { invalidateAccountCache } = require("../../middleware/authMiddleware");
-const { beginCapacityTransaction } = require("../invitations/invitationGate.service");
+const { beginCapacityTransaction, invitationStatus } = require("../invitations/invitationGate.service");
 const { linkProvider, getFreshAccount, resolveSocialLogin } = require("./socialAuth.accounts");
 const { buildSocialUser } = require("./socialAuth.session");
 const { isProviderEmailVerified, notifyPasswordVoided } = require("./socialLinkSafety");
@@ -49,7 +49,27 @@ function verifySocialRegistrationToken(token) {
     fullName: String(decoded.fullName || "").trim(),
     avatarUrl: String(decoded.avatarUrl || "").trim(),
     invite: decoded.invite || null,
+    invitationId: decoded.invitationId,
   };
+}
+
+// Gợi ý trên trang đăng ký chỉ thuộc link ban đầu. Không thay bằng một lời mời khác cùng email.
+async function currentRegistrationInvite({ invitationId, email, invite }) {
+  if (!invitationId || !invite) return null;
+  try {
+    const [rows] = await db.query(
+      "SELECT email, clan_id, role, generation, status, accepted_at, expires_at FROM invitations WHERE id = ?",
+      [invitationId]
+    );
+    const row = rows[0];
+    if (!row || normalizeEmail(row.email) !== email || invitationStatus(row) !== "pending") return null;
+    if (row.clan_id !== invite.clan_id || row.role !== invite.role || row.generation !== invite.generation) return null;
+    return invite;
+  } catch (error) {
+    // Không lấy được gợi ý vẫn cho điền hồ sơ bằng phiên đăng ký hợp lệ.
+    console.error("read social invitation error:", error.code);
+    return null;
+  }
 }
 
 async function ensureSocialAuthSchema() {
@@ -156,6 +176,7 @@ function buildOAuthRedirectUrl({ code, error, message, socialRegistrationToken, 
 module.exports = {
   attachSocialProviderToAccount,
   buildOAuthRedirectUrl,
+  currentRegistrationInvite,
   getAuthenticatedUser,
   handleSocialLogin,
   isProviderEmailVerified,

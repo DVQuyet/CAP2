@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../../config/jwt");
 const { getRoleName } = require("../../config/roles");
 
-function signSocialRegistrationToken({ provider, providerId, email, fullName, avatarUrl, invite }) {
+function signSocialRegistrationToken({ provider, providerId, email, fullName, avatarUrl, invite, invitationId }) {
   const secret = getJwtSecret();
   return jwt.sign(
     {
@@ -13,6 +13,7 @@ function signSocialRegistrationToken({ provider, providerId, email, fullName, av
       fullName: fullName || "",
       avatarUrl: avatarUrl || "",
       invite: invite || null,
+      invitationId,
     },
     secret,
     { expiresIn: "15m" }
@@ -76,7 +77,7 @@ function socialRegistration(profile, invitation) {
   } : null;
   return {
     requiresRegistration: true,
-    socialRegistrationToken: signSocialRegistrationToken({ ...profile, invite }),
+    socialRegistrationToken: signSocialRegistrationToken({ ...profile, invite, invitationId: invitation?.id }),
     profile: { email, fullName: fullName || "", avatarUrl: avatarUrl || "", provider },
     invite,
   };

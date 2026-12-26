@@ -12,6 +12,7 @@ const { ensureProfileCompletedColumn } = require('../../shared/utils/profileComp
 const {
     attachSocialProviderToAccount,
     getAuthenticatedUser,
+    currentRegistrationInvite,
     verifySocialRegistrationToken,
 } = require('./socialAuth.service');
 
@@ -169,6 +170,7 @@ exports.login = async (req, res) => {
 exports.getSocialRegistrationProfile = async (req, res) => {
     try {
         const social = verifySocialRegistrationToken(req.query?.token);
+        const invite = await currentRegistrationInvite(social);
         const nameParts = String(social.fullName || '').trim().split(/\s+/).filter(Boolean);
         const firstName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : (nameParts[0] || '');
         const surname = nameParts.length > 1 ? nameParts[0] : '';
@@ -185,8 +187,8 @@ exports.getSocialRegistrationProfile = async (req, res) => {
                 middle_name: middleName,
                 first_name: firstName,
                 avatar_url: social.avatarUrl,
-                invite: social.invite || null,
-                clan_id: social.invite?.clan_id || null,
+                invite,
+                clan_id: invite?.clan_id || null,
             },
         });
     } catch (error) {
