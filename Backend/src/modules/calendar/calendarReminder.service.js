@@ -84,6 +84,16 @@ const claimAndNotify = async (event, windowStart = null) => {
   return { event_id: event.id, ...result };
 };
 
+// Một lịch gửi lỗi thì ghi log rồi đi tiếp: quyền gửi đã trả lại nên lần quét sau thử lại, các lịch khác không bị chặn.
+const tryClaimAndNotify = async (event, windowStart = null) => {
+  try {
+    return await claimAndNotify(event, windowStart);
+  } catch (error) {
+    console.error('calendar reminder error:', { event_id: event.id, error: error.message });
+    return null;
+  }
+};
+
 // Ngày giỗ/sinh nhật tự tính của những người gắn với sự kiện lặp, khóa `người|loại`: nhắc đúng ngày đang hiện trên lịch.
 const loadAutoDates = async (events, today) => {
   const peopleByClan = new Map();
@@ -116,7 +126,7 @@ const processRecurringReminders = async ({ today, clanId = null, eventId = null,
     const sentOn = event.sent_seconds == null ? null : vietnamToday(Number(event.sent_seconds) * 1000);
     const windowStart = dueWindowStart({ occurrence, reminderDays: event.reminder_days, today, sentOn });
     if (!windowStart) continue;
-    const result = await claimAndNotify({ ...event, event_date: occurrence }, windowStart);
+    const result = await tryClaimAndNotify({ ...event, event_date: occurrence }, windowStart);
     if (result) summary.push(result);
   }
   return summary;
@@ -129,7 +139,7 @@ const processDueReminders = async (clanId = null) => {
 
   const summary = [];
   for (const event of events) {
-    const result = await claimAndNotify(event);
+    const result = await tryClaimAndNotify(event);
     if (result) summary.push(result);
   }
   return [...summary, ...(await processRecurringReminders({ today, clanId, limit: MAX_REMINDERS_PER_RUN - summary.length }))];
