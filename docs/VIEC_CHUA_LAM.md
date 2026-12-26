@@ -6,6 +6,27 @@ Các file đó giữ làm nhật ký; việc mới thêm vào đây.
 
 Ký hiệu công sức: **S** < 2 giờ · **M** nửa ngày–1 ngày · **L** nhiều ngày. Cột "Ai làm" gợi ý chia việc khi chạy nhiều agent.
 
+## Lượt 26/12/2026 – tải tệp lên và quyền xem ảnh (nhánh `d2612-cx-upload`)
+
+Đã làm: kiểm loại tệp theo nội dung, đóng lối xem ảnh ẩn danh (`?k=`, media cũ, `/uploads`), quyền xem suy từ dữ liệu đang dùng tệp
+(quy tắc ở `PHAN_QUYEN.md`), chặn gắn tệp của người khác, sửa ảnh bài chờ duyệt không hiện ở trang Duyệt chờ.
+
+Lưu ý khi triển khai:
+
+- Đưa Backend và Frontend lên cùng lúc. Frontend cũ không gắn token cho URL có `?k=` nên ảnh sẽ trống nếu Backend mới chạy trước; người đang mở trang cần tải lại.
+- `BACKEND_PUBLIC_URL` nên là địa chỉ backend thật. Sai thì ảnh trong ứng dụng vẫn hiện (giao diện tự đổi về địa chỉ API), riêng ảnh trang chủ dùng nguyên URL đã lưu.
+- `Backend/uploads` và `Backend/storage/recordings` phải là thư mục thật, không phải liên kết (symlink/junction): mã từ chối đi qua liên kết.
+- Không cần migration.
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Trước khi lên bản thật: đếm ảnh mà không dữ liệu nào dùng và không ghi dòng họ (`media_files.clan_id IS NULL`), chỉ admin và người tải lên xem được. Chưa chạy vì không đụng DB thật | S |
+| TiDB chỉ nhận mỗi dòng 6 MB nên ảnh/video trên khoảng 6 MB không lưu được dù giới hạn cấu hình là 50 MB (nay báo 413 rõ ràng thay vì 500). Cần chốt: hạ giới hạn, nén video ở trình duyệt, hay lưu theo mảnh | M |
+| Video/ghi âm trong `media_files` chưa trả theo đoạn (`Range`), iPhone có thể không phát được; `/uploads` và ghi âm giọng nói đã có | S |
+| Token xem ảnh nằm trên URL, sống 24 giờ và mở được mọi ảnh người đó có quyền xem: chép địa chỉ ảnh gửi cho người khác là gửi cả quyền xem. Token không gọi được API, bị thu hồi khi đổi mật khẩu. Có thể rút ngắn hạn hoặc ký theo từng tệp | M |
+| Tệp tải lên rồi bỏ dở (không lưu bài) nằm lại trong `media_files`; cần tác vụ dọn tệp không ai dùng | S |
+| Thành viên cùng họ vẫn xem được ảnh của bài viết đang chờ duyệt nếu đoán đúng số id | S |
+
 ## Lượt 26/12/2026 – giao diện trợ lý (nhánh `d2612-chatui`)
 
 Đã làm: đường quan hệ có tên từng người, bấm mở cây; nút chọn người khi tên khớp nhiều người; gợi ý theo đúng câu trả lời cuối.
