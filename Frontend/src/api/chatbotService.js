@@ -44,13 +44,13 @@ export function getChatbotSuggestions(params = {}) {
   return apiRequest(`${BASE_URL}/suggestions${suffix}`);
 }
 
-export function getRelationshipById(personId, params = {}) {
+export function getRelationshipById(personId, params = {}, options = {}) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") query.set(key, value);
   });
   const suffix = query.toString() ? `?${query.toString()}` : "";
-  return apiRequest(`${BASE_URL}/relationship/${encodeURIComponent(personId)}${suffix}`);
+  return apiRequest(`${BASE_URL}/relationship/${encodeURIComponent(personId)}${suffix}`, options);
 }
 
 export function getRelationshipPath(params = {}) {

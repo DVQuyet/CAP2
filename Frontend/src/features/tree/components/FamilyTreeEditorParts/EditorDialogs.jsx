@@ -5,6 +5,8 @@ import TreeExportDialog from "./TreeExportDialog";
 import PersonActionDialog from "./PersonActionDialog.jsx";
 import { CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./index.js";
 import { GenealogyAiDialog } from "./GenealogyAiDialog.jsx";
+import PersonFacts from "./PersonFacts.jsx";
+import { useViewerKinship } from "../../hooks/useViewerKinship.js";
 
 function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
   const { t, canEditAll, setSelectedCoupleId } = editor;
@@ -75,10 +77,11 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
 }
 
 function EditorPersonInspector({ editor, scene, person, creation }) {
-  const { canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
+  const { clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
   const { treeRealtime } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
   const { openCreateDialog } = creation;
+  const kinship = useViewerKinship({ clanId: clan?.id || clan?.clan_id, tree: canonicalTree, personId: selectedPerson?.id });
   return (
     <PersonInspector
       person={selectedPerson}
@@ -89,6 +92,9 @@ function EditorPersonInspector({ editor, scene, person, creation }) {
       canEditRelations={canEditAll && selectedCanEdit}
       canDelete={canEditAll && selectedCanEdit}
       notice={selectedNotice}
+      facts={selectedPerson ? (
+        <PersonFacts person={selectedPerson} people={people} families={canonicalTree.families} childRows={canonicalTree.childRows} kinship={kinship} />
+      ) : null}
       onClose={() => {
         if (selectedPerson && selectedCanEdit) treeRealtime.stopEditing(selectedPerson.id);
         setSelectedId(null);

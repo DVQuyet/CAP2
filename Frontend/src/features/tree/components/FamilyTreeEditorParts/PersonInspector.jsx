@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { fullName, personToForm } from "../../utils/tree-editor/treePersonUtils";
 import ImageUpload from "../../../../shared/components/ImageUpload";
+import HometownInput from "../../../../shared/components/HometownInput";
 import HistoricalPersonFields from "./HistoricalPersonFields";
 import BiographyDraftDialog from "../../../../shared/components/BiographyDraftDialog";
 import { PASSWORD_MIN_LENGTH } from "../../../../shared/utils/passwordPolicy";
@@ -19,8 +20,7 @@ export default function PersonInspector({
   canEditRelations = false,
   canDelete = false,
   notice = "",
-  relationSummary = [],
-  kinshipLabel = "",
+  facts = null,
 }) {
   const { t } = useLanguage();
   const [form, setForm] = useState(() => personToForm(person));
@@ -82,11 +82,11 @@ export default function PersonInspector({
 
   return (
     <div className="fte-modalOverlay fte-inspectorOverlay" role="presentation" onMouseDown={onClose}>
-      <aside className="fte-inspector" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+      <aside className="fte-inspector" role="dialog" aria-modal="true" aria-labelledby="fte-inspector-name" onMouseDown={(event) => event.stopPropagation()}>
         <div className="fte-inspectorHeader">
           <div>
             <span>{t("tree.inspector.title")}</span>
-            <h3>{fullName(person, t("tree.card.fallbackName"))}</h3>
+            <h3 id="fte-inspector-name">{fullName(person, t("tree.card.fallbackName"))}</h3>
             <p>{spouse ? t("tree.inspector.spouseLabel", { name: fullName(spouse) }) : t("tree.inspector.fallbackSubtitle")}</p>
           </div>
           <button type="button" className="fte-iconButton" onClick={onClose} title={t("tree.inspector.closePanel")} aria-label={t("tree.inspector.closePanel")}>
@@ -116,17 +116,7 @@ export default function PersonInspector({
         ) : null}
 
         {notice ? <div className="fte-readOnlyNote">{notice}</div> : null}
-        {kinshipLabel ? <div className="fte-kinshipNote">{kinshipLabel}</div> : null}
-        {relationSummary.length ? (
-          <ul className="fte-relationSummary">
-            {relationSummary.map((line, index) => (
-              <li key={`${index}-${line.text}`} className={line.muted ? "is-muted" : ""}>
-                <span className="material-symbols-outlined">{line.icon || "link"}</span>
-                {line.text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {facts}
 
         <div className="fte-formGrid">
           <label>
@@ -204,7 +194,7 @@ export default function PersonInspector({
 
           <label className="is-wide">
             {t("tree.inspector.fields.hometown")}
-            <input value={form.hometown} onChange={(event) => setField("hometown", event.target.value)} disabled={!canEdit} />
+            <HometownInput value={form.hometown} onChange={(event) => setField("hometown", event.target.value)} disabled={!canEdit} />
           </label>
 
           <label className="is-wide">
