@@ -1375,3 +1375,34 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Trang cây của quản lý trộn hai phông (phần đầu trang và phần cây). Cần chọn một quy ước | S |
 
 **Chưa kiểm:** điện thoại thật, Safari, Firefox (mới thử bằng Chromium giả lập 390x844); kéo thẻ và lưu cây 1.500 người với máy chủ thật (mới thử với phản hồi giả).
+
+## Lượt 26/12/2026 tối – soát xưng hô (nhánh `d2612c-cx-xungho`)
+
+Đã sửa ở lõi (`genealogy/core`): con nuôi dưỡng, liên kết con riêng, hồ sơ thiếu giới tính, anh chị của cha mẹ chưa rõ giới, anh em họ qua hai nhánh trái vai, họ hàng của dâu rể và của cha mẹ kế. Test: `tests/kinship.*.test.js`, `genealogy.kinshipInLaw.test.js`.
+
+**Lỗi thật còn ở `modules/chatbot`** (13 ca `todo` trong `kinship.review*.test.js`; làm sau khi tách `relationshipEngine.js`):
+
+| Lỗi | Chỗ sửa |
+| --- | --- |
+| "Con ruột/Em ruột của tôi là ai?" trả không tìm thấy | `handlers/kinshipHandlers.js` `formatKinshipMatches`: nhánh `strict` so nguyên nhãn với `con`/`em`. Thay bằng `item.kind === 'blood'`, nhãn không kết thúc bằng " họ", và `siblingKind === 'full'` nếu là anh chị em. **S** |
+| Con của hai anh em nuôi bị nói "cùng huyết thống" | `relationshipEngine.js` `buildRelationshipResult` trả thêm `kinshipKind: structural?.kind`; `kinshipCheckHandler.js` `viaAdoption` xét `kinshipKind === 'adoptive'` trước. **S** |
+| Con nuôi, con riêng: nhãn đúng nhưng đường giải thích ghi "cha" | `relationshipEngine.js` `reverseEdgeType`: cạnh `adopted_*` đảo thành `adopted_parent`, `step_*` thành `step_father`/`step_mother`. Khi hồ sơ thiếu giới tính cần vai cha/mẹ từ `familyId` của cạnh. **S** |
+| Chưa rõ thứ bậc nhưng giải thích chốt "em gái"/"chị gái" | `relationshipEngine.js` `compareSiblingOrder` lùi về `display_order` rồi `id`. Dùng `graph.kinship.compareSiblingSeniority`; null thì cạnh `sibling` (nhãn đã có ở `edgeToVietnamese`). Phải thêm `sibling` vào các tập cạnh anh em. **M** |
+| "Cô/mợ/cha vợ" không ra người khi vùng gọi "o/mự/ba vợ" | `text/lexicon/kinship.js`: thêm `labels` `['cô','o']`, `['mợ','mự']`, `['cha vợ','bố vợ','ba vợ']`, tương tự cha chồng, cô họ. "Mự tôi là ai?" cũng chưa được nhận. **S** |
+| "Anh trai/Chị gái tôi" bỏ sót người có nhãn "anh/em trai", "chị/em gái" | `kinshipTermService.js` `labelAlternatives`: hậu tố ` trai`/` gái` của phần cuối phải áp cho mọi phần như ` họ`. **S** |
+| Đường dự phòng: 4 đời gọi "cụ ông"; họ xa cùng đời gọi "chú họ xa" | `vietnameseKinshipRules.js` `describeAncestor` (4 bậc là kỵ, miền Nam là sơ); `kinshipPathInterpreter.js` `buildAddressLabel` bỏ nhánh đổi độ lệch 0 thành -1 (test `chatbot.kinshipPathInterpreter` cần xem lại). **S** |
+
+- **Đường dự phòng theo chuỗi cạnh vẫn gọi người ngoài huyết thống bằng nhãn ruột** khi lõi trả null (nhiều liên kết kế/nuôi nối tiếp: "ông nội" cho cha dượng của cha dượng). Nên thay bằng mô tả đường đi. **M**
+- **Trợ lý chưa hiểu** "Con riêng của tôi", "Con nuôi của tôi", "Cha nuôi của tôi là ai". **S**
+- **Một chiều có nhãn, chiều ngược trống:** người thân của vợ khác của chồng ("bố vợ của chồng") và vài quan hệ dâu rể qua ba cuộc hôn nhân. **M**
+- **Con riêng mà không ghi cha/mẹ ruột:** cả hai người trong gia đình thành cha dượng và mẹ kế; hai con riêng cùng nhà thành "anh em kế" dù có thể là ruột. Nên hỏi khi nhập ai là cha/mẹ ruột. **M**
+
+**Cần chủ dự án xác nhận cách gọi** (mã giữ như cũ):
+
+1. Chồng của cô, dì ở miền Bắc: "chú" (như `customs/knowledgeKin.js`) hay "dượng" (lõi đang dùng cho cả ba miền)?
+2. Con vợ ba gọi vợ hai của cha: "mẹ cả" (đang dùng), "mẹ hai", "dì" hay "mẹ kế"? Hai người vợ gọi nhau: "vợ của chồng" (đang dùng) hay "chị cả/em"?
+3. Vợ cả của ông khi bà ruột là vợ thứ: "bà kế" (đang dùng), "bà cả" hay "bà"?
+4. Vợ/chồng của bác ở miền Bắc: "bác gái/bác trai" (đang dùng) hay "bác dâu/bác rể"?
+5. Anh em họ qua cả bên nội lẫn bên ngoại mà vai trái nhau: ưu tiên bên nội, bên gần hơn, hay giữ "anh/em họ" (đang dùng)?
+6. Anh chị em của kỵ trở lên và vợ/chồng họ: "cụ chú" (đang dùng chung từ cụ trở lên) hay "kỵ chú" (Bắc, Trung), "cố chú/sơ chú" (Nam)?
+7. Hai gia đình cùng cha đều chưa ghi mẹ: "cùng cha khác mẹ" (đang dùng) hay chỉ "anh/em" kèm ghi chú chưa rõ mẹ?

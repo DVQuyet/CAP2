@@ -18,8 +18,11 @@ const {
     normalizePersonRow,
     normalizeFamilyRow,
     normalizeChildRow,
+    markRoleGenders,
     isBloodLink,
     isAdoptiveLink,
+    isFosterLink,
+    linkIsOfKind,
 } = require('./kinshipRows');
 
 class KinshipGraph {
@@ -46,6 +49,9 @@ class KinshipGraph {
             }
         }
 
+        markRoleGenders(this.people, this.families);
+
+        this.hasFosterLinks = false;
         const seen = new Set();
         for (const raw of children) {
             const link = normalizeChildRow(raw);
@@ -53,6 +59,7 @@ class KinshipGraph {
             const key = `${link.familyId}:${link.personId}`;
             if (seen.has(key)) continue;
             seen.add(key);
+            if (isFosterLink(link)) this.hasFosterLinks = true;
             if (!this.childLinksByPerson.has(link.personId)) this.childLinksByPerson.set(link.personId, []);
             this.childLinksByPerson.get(link.personId).push(link);
             if (!this.childLinksByFamily.has(link.familyId)) this.childLinksByFamily.set(link.familyId, []);
@@ -104,7 +111,7 @@ class KinshipGraph {
         return this.parentLinks(personId).find(isBloodLink) || null;
     }
 
-    // Cha mẹ theo loại quan hệ. kind: 'blood' | 'adoptive' | 'any' | 'lineage'
+    // Cha mẹ theo loại quan hệ. kind: 'blood' | 'adoptive' | 'kin' | 'raised' | 'any' | 'lineage'
     parentIds(personId, kind = 'blood') {
         const ids = new Set();
         for (const link of this.parentLinksOfKind(personId, kind)) {
@@ -115,11 +122,8 @@ class KinshipGraph {
 
     parentLinksOfKind(personId, kind = 'blood') {
         const links = this.parentLinks(personId);
-        if (kind === 'blood') return links.filter(isBloodLink);
-        if (kind === 'adoptive') return links.filter(isAdoptiveLink);
-        if (kind === 'kin') return links.filter((link) => isBloodLink(link) || isAdoptiveLink(link));
         if (kind === 'lineage') return links.filter((link) => link.isPrimary);
-        return links;
+        return links.filter((link) => linkIsOfKind(link, kind));
     }
 
     childLinksOfFamily(familyId) {
@@ -171,9 +175,7 @@ class KinshipGraph {
         for (const familyId of this.unionIds(personId)) {
             for (const link of this.childLinksOfFamily(familyId)) {
                 if (!this.people.has(link.personId)) continue;
-                if (kind === 'blood' && !isBloodLink(link)) continue;
-                if (kind === 'adoptive' && !isAdoptiveLink(link)) continue;
-                if (kind === 'kin' && !isBloodLink(link) && !isAdoptiveLink(link)) continue;
+                if (!linkIsOfKind(link, kind)) continue;
                 if (!ids.includes(link.personId)) ids.push(link.personId);
             }
         }
@@ -279,11 +281,14 @@ class KinshipGraph {
             if (sameFather) return 'half_paternal';
             if (sameMother) return 'half_maternal';
         }
-        const kinA = new Set(this.parentIds(a, 'kin'));
-        if (this.parentIds(b, 'kin').some((id) => kinA.has(id))) return 'adoptive';
+        const kinA = new Set(this.parentIds(a, 'raised'));
+        if (this.parentIds(b, 'raised').some((id) => kinA.has(id))) return 'adoptive';
         const parentsA = this.parentIds(a, 'any');
         const parentsB = this.parentIds(b, 'any');
         if (parentsA.some((pa) => parentsB.some((pb) => this.spouseIds(pa).includes(pb)))) return 'step';
+        // Cùng một cha/mẹ nhưng chỉ một người là con của người đó, người kia là con riêng của vợ/chồng.
+        const kinB = new Set(this.parentIds(b, 'raised'));
+        if (parentsA.some((id) => parentsB.includes(id) && (kinA.has(id) || kinB.has(id)))) return 'step';
         return null;
     }
 
