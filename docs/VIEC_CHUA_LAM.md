@@ -65,7 +65,7 @@ check-accent-strip xanh. Hai dòng "Ai trên 80 tuổi…" và "X cưới năm n
 | --- | --- |
 | Frontend: 3 test `treeScene.snapshot` (random120/500/2000) đỏ trên Linux, kể cả ở `3c347a6`. Đã đối chiếu ngày 15/12 trên Windows, Node 26.9.0 đạt 263/263. Còn tìm nguyên nhân khác biệt trên Linux. | S |
 | Lỗi thật: thứ tự anh chị em trên cây đổi theo thứ tự dữ liệu vào khi có người thiếu ngày sinh – `docs/tu-dong/de-xuat/thu-tu-anh-chi-em-tren-cay.md` (cần quyết vì đổi ảnh chuẩn) | S |
-| Cuối `Frontend/src/features/tree/components/FamilyTreeEditor.jsx` có chú thích chứa họ tên người thật (danh sách "thêm con cho…") đang nằm trong git; xem có cần nhập vào gia phả rồi bỏ khỏi mã (chưa động vào) | S |
+| Chú thích chứa họ tên người thật (danh sách "thêm con cho…") ở cuối `FamilyTreeEditor.jsx` đã bỏ khỏi mã khi tách file (26/12, `f028944`), vẫn còn trong lịch sử git (bản `88e8275`); còn phải xem có cần nhập những người đó vào gia phả không | S |
 | Nâng ngưỡng CI accent lên 422, hội thoại lên 23: `docs/tu-dong/de-xuat/ci-nang-min-accent.md` | S |
 | ~~15/12 — “chu nam lam gi” vẫn chưa rõ là hỏi nghề hay hoạt động.~~ Xong 22/12 (xem mục Lượt 22/12/2026 AI). | M |
 | Cần nhóm quyết: cha nuôi trong câu "cha của X"; nghĩa "chắt nội/ngoại"; "cháu đích tôn"; "ai mất sớm nhất" | M |

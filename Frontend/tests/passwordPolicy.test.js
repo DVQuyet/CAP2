@@ -94,13 +94,13 @@ test("lỗi API WEAK_PASSWORD hiện câu i18n, không hiện câu tiếng Việ
 test("không còn minLength viết thẳng hay kiểm độ dài 6 ở form mật khẩu", () => {
   const files = [
     "features/tree/components/FamilyTreeEditorParts/PersonInspector.jsx",
-    "features/tree/components/FamilyTreeEditor.jsx",
+    "features/tree/components/FamilyTreeEditor.jsx", "features/tree/components/FamilyTreeEditorParts/GenealogyAiFields.jsx",
+    "features/tree/hooks/useTreeCreatePerson.js", "features/tree/hooks/useTreePersonActions.js", "features/tree/utils/tree-editor/genealogyAiSave.js",
     "features/admin/pages/MembersPage.jsx",
     "features/manager/pages/AccountPage.jsx",
   ];
   for (const file of files) {
     const text = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
-    assert.doesNotMatch(text, /minLength=\{\d+\}/, file);
-    assert.doesNotMatch(text, /password\.length\s*[<>]=?\s*\d/i, file);
+    assert.doesNotMatch(text, /minLength=\{\d+\}|password\.length\s*[<>]=?\s*\d/i, file);
   }
 });
