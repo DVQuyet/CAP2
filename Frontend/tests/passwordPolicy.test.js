@@ -97,7 +97,7 @@ test("không còn minLength viết thẳng hay kiểm độ dài 6 ở form mậ
     "features/tree/components/FamilyTreeEditor.jsx", "features/tree/components/FamilyTreeEditorParts/GenealogyAiFields.jsx",
     "features/tree/hooks/useTreeCreatePerson.js", "features/tree/hooks/useTreePersonActions.js", "features/tree/utils/tree-editor/genealogyAiSave.js",
     "features/admin/pages/MembersPage.jsx",
-    "features/manager/pages/AccountPage.jsx",
+    "features/manager/pages/AccountPage.jsx", "features/manager/hooks/useAccounts.js", "features/manager/model/accountForms.js", "features/manager/components/account/MemberAccountFields.jsx",
   ];
   for (const file of files) {
     const text = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
