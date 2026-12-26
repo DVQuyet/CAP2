@@ -1,6 +1,7 @@
 // Trang xem thử trình chỉnh sửa cây gia phả với dữ liệu mẫu, không cần backend.
 // Chạy `npm run dev` rồi mở /dev/tree-preview.html
 // (tham số: ?readonly=1, ?theme=modern|dark, ?orient=vertical, ?mode=overview, ?focus=<id người>, ?lang=en,
+//  ?n=1500&fold=1&self=<id> mở cây lớn như lần đầu của một người dùng thật (3 đời),
 //  ?expand=1 mở mọi nhánh, ?n=500|2000 sinh cây lớn để đo hiệu năng, ?profile=1 ghi thời gian React commit vào window.__commits).
 // Không được import từ app chính nên không nằm trong bản build.
 import React, { Profiler } from "react";
@@ -101,10 +102,10 @@ people.forEach((item) => { if (unknownIds.has(item.id)) item.is_living = null; }
 const previewState = params.get("state");
 const bigCount = Number(params.get("n")) || 0;
 const data = previewState === "empty" || previewState === "loading" ? { people: [], families: [], children: [] } : bigCount > 0 ? generateTree(bigCount) : { people, families, children };
-if (bigCount > 0) localStorage.setItem("auth_user", JSON.stringify({ id: 1, role_id: 2, role_name: "manager", person_id: 1 }));
+if (bigCount > 0) localStorage.setItem("auth_user", JSON.stringify({ id: 1, role_id: 2, role_name: "manager", person_id: Number(params.get("self")) || 1 }));
 const previewClanId = bigCount > 0 ? 1000 + bigCount : 1;
 // Cây lớn (hoặc ?expand=1): mở sẵn mọi nhánh thay cho mặc định "3 đời quanh tôi", để đo với đủ số thẻ.
-if (bigCount > 0 || params.get("expand") === "1") {
+if ((bigCount > 0 && params.get("fold") !== "1") || params.get("expand") === "1") {
   localStorage.setItem(`cap2.tree.collapsed.1.${previewClanId}`, JSON.stringify({ collapsed: [], hiddenAncestors: [] }));
 }
 window.__commits = [];

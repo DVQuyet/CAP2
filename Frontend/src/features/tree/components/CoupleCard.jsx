@@ -20,6 +20,7 @@ function PersonHalf({
   hasAncestors,
   descendantsCollapsed,
   ancestorsCollapsed,
+  onToggleCollapse,
   onToggleDescendants,
   onToggleAncestors,
   detail = true,
@@ -66,7 +67,7 @@ function PersonHalf({
           aria-label={t("tree.card.branchBadge", { count: descendantCount })}
           aria-expanded={false}
           onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-          onClick={(event) => { event.stopPropagation(); onToggleDescendants?.(person.id); }}
+          onClick={(event) => { event.stopPropagation(); onToggleCollapse?.(person.id); }}
         >
           +{descendantCount}
         </button>
@@ -107,6 +108,7 @@ function CoupleCard({
   cardOrientation = "horizontal",
   displayMode = "detail",
   fontSize,
+  onToggleCollapse,
   onToggleDescendants,
   onToggleAncestors,
   onPointerDown,
@@ -185,6 +187,7 @@ function CoupleCard({
         hasAncestors={orderedHalves[0].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[0].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[0].ancestorsCollapsed}
+        onToggleCollapse={onToggleCollapse}
         onToggleDescendants={onToggleDescendants}
         onToggleAncestors={onToggleAncestors}
         detail={detail}
@@ -204,6 +207,7 @@ function CoupleCard({
         hasAncestors={orderedHalves[1].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[1].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[1].ancestorsCollapsed}
+        onToggleCollapse={onToggleCollapse}
         onToggleDescendants={onToggleDescendants}
         onToggleAncestors={onToggleAncestors}
         detail={detail}
