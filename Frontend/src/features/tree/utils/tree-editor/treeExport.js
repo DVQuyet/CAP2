@@ -5,8 +5,10 @@ import { isPaper } from "../../model/export/paper.js";
 import { collectAvatarSources, loadExportAvatars } from "./treeExportAvatars.js";
 import { DEFAULT_TREE_EXPORT_OPTIONS, TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "./treeExportConfig.js";
 import { loadEmbeddedFontCss, waitForExportFonts } from "./treeExportFonts.js";
+import { isCompactLayout } from "../../model/export/printSheets.js";
 import { cancelledError, throwIfAborted } from "./treeExportEncoder.js";
 import { drawPages, pdfBlob, zipBlob } from "./treeExportPages.js";
+import { exportPrint } from "./treeExportPrint.js";
 import { guideSheetSvg, posterSheetSvg } from "./treeExportPoster.js";
 import { exportError, nextFrame } from "./treeExportRaster.js";
 import { buildPageSvg, composeExportPage, composePoster, svgDocument } from "./treeExportSvg.js";
@@ -37,14 +39,14 @@ export function downloadBlob(blob, fileName) {
 }
 
 // Ghép nhiều tờ chỉ có nghĩa với khổ giấy thật.
-export const isPosterExport = ({ sheets, paper }) => sheets === "many" && isPaper(paper);
+export const isPosterExport = ({ layout, sheets, paper }) => sheets === "many" && isPaper(paper) && !isCompactLayout(layout);
 
 function normalizeExportOptions(options = {}) {
   const merged = { ...DEFAULT_TREE_EXPORT_OPTIONS, ...options };
   const known = Object.values(TREE_EXPORT_FORMAT).includes(merged.format) ? merged.format : TREE_EXPORT_FORMAT.PNG;
   return {
     ...merged,
-    format: isPosterExport(merged) && known === TREE_EXPORT_FORMAT.SVG ? TREE_EXPORT_FORMAT.PDF : known,
+    format: (isPosterExport(merged) || isCompactLayout(merged.layout)) && known === TREE_EXPORT_FORMAT.SVG ? TREE_EXPORT_FORMAT.PDF : known,
     mode: merged.mode === TREE_EXPORT_MODE.OVERVIEW ? TREE_EXPORT_MODE.OVERVIEW : TREE_EXPORT_MODE.DETAIL,
     quality: normalizeExportScale(merged.quality),
   };
@@ -70,8 +72,7 @@ function pageBuilders(input, drawing) {
   };
 }
 
-async function runExport({ scene, options: rawOptions, treeStyle, clanName, personName, directIds = [], t, onProgress, signal }) {
-  const options = normalizeExportOptions(rawOptions);
+async function runScreenExport({ scene, options, treeStyle, clanName, personName, directIds = [], t, onProgress, signal }) {
   const overview = options.mode === TREE_EXPORT_MODE.OVERVIEW;
   onProgress?.("fonts", 0.05);
   await waitForExportFonts();
@@ -102,9 +103,16 @@ async function runExport({ scene, options: rawOptions, treeStyle, clanName, pers
   return { ...result, scaleInfo, extension: "png", blob: images[0].blob };
 }
 
-// scene: { people, nodes, lines } của phần cây cần xuất. signal: hủy giữa chừng, có tác dụng ngay dù đang chờ font, ảnh hay worker;
+function runExport(input) {
+  const options = normalizeExportOptions(input.options);
+  if (isCompactLayout(options.layout)) return exportPrint({ ...input, options, measureCtx: exportMeasureContext(), pause: nextFrame });
+  return runScreenExport({ ...input, options });
+}
+
+// scene: { people, nodes, lines } của phần cây cần xuất, thêm { families, childRows } cho hai bố cục in gọn. signal: hủy giữa chừng, có tác dụng ngay dù đang chờ font, ảnh hay worker;
 // phần chạy dở tự dừng ở điểm kiểm tra kế tiếp và không tải tệp nào xuống.
-// Trả { blob, extension, scaleInfo, missingPhotos, sheets } với sheets là số tờ của tấm ghép (0 = một trang).
+// Trả { blob, extension, scaleInfo, missingPhotos, sheets } với sheets là số tờ của tấm ghép (0 = một trang);
+// bố cục in gọn trả thêm pages (số trang) và asImages (PDF phải dùng ảnh vì phông thiếu chữ).
 export function exportTree(input) {
   const { signal } = input;
   if (!signal) return runExport(input);
