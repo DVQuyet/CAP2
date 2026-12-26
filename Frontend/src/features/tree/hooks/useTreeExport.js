@@ -5,7 +5,7 @@ import { PRINT_LAYOUT } from "../model/export/printSheets.js";
 import { EXPORT_SCOPE, buildExportScene, scopeNeedsPerson } from "../model/export/scope.js";
 import { downloadBlob, exportTree } from "../utils/tree-editor/treeExport";
 
-const FILE_PARTS = { [PRINT_LAYOUT.FOLD]: "gap-nhanh", [PRINT_LAYOUT.LIST]: "danh-sach" };
+const FILE_PARTS = { [PRINT_LAYOUT.FOLD]: (count) => `gap-nhanh-${count}-to`, [PRINT_LAYOUT.LIST]: (count) => `danh-sach-${count}-trang` };
 const DONE_MESSAGES = { svg: "tree.export.svgDone", pdf: "tree.export.pdfDone" };
 
 export function useTreeExport(editor, view, layout, scene) {
@@ -58,7 +58,7 @@ export function useTreeExport(editor, view, layout, scene) {
     });
     const branch = scopeNeedsPerson(options.scope) ? personName : "";
     const paper = options.paper === PAPER.FIT ? "" : options.paper;
-    downloadBlob(blob, exportFileName(clan?.clan_name, extension, { parts: [branch, paper, sheets ? `ghep-${sheets}-to` : "", pages ? `${FILE_PARTS[options.layout]}-${pages}-to` : ""] }));
+    downloadBlob(blob, exportFileName(clan?.clan_name, extension, { parts: [branch, paper, sheets ? `ghep-${sheets}-to` : "", pages ? FILE_PARTS[options.layout](pages) : ""] }));
     if (scaleInfo?.limited && !sheets) {
       setStatus(t("tree.export.scaleLimited", { scale: Math.round(scaleInfo.scale * 100) / 100, width: scaleInfo.pixelWidth, height: scaleInfo.pixelHeight }));
     } else if (pages) {
