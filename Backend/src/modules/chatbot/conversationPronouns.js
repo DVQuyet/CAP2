@@ -92,7 +92,8 @@ function repeatsOlderKin(question, reference) {
     const previous = OLDER_KIN.match(question || '');
     if (!previous || previous.plainMatch) return false;
     const titles = previous.groups.title.toLowerCase().split(/\s+/);
-    return titles.includes(reference.toLowerCase().split(/\s+/)[0]);
+    const title = reference.toLowerCase().split(/\s+/)[0];
+    return titles.includes(title === 'ổng' ? 'ông' : title === 'bả' ? 'bà' : title);
 }
 
 function rememberedPeople(memory, readings, lookup, reference = '') {

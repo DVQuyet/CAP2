@@ -55,3 +55,13 @@ test('“bác lúc nãy” không chọn chủ thể nam khi có hai đáp án n
         ['Vợ của Đinh Văn Hòa là ai?', /Trần Thị Lan, Lê Thị Cúc/],
         ['Còn chồng bác lúc nãy?', /2 người hợp với .*Trần Thị Lan, Lê Thị Cúc/],
         ['Cúc'.normalize('NFD'), /chồng của Lê Thị Cúc là: Đinh Văn Hòa/]));
+
+test('“ổng” sau khi hỏi ông nội không trỏ về cháu trai', () =>
+    dialogue('elder-contracted-grandfather',
+        ['Ông nội của Đinh Văn Lâm là ai?', /Đinh Công Thành/],
+        ['Ổng sinh năm nào?', /Đinh Công Thành sinh năm 1880/]));
+
+test('“bả” sau khi hỏi bà nội không trỏ về cháu gái', () =>
+    dialogue('elder-contracted-grandmother',
+        ['Bà nội của Đinh Thị Linh là ai?', /Trần Thị Lan/],
+        ['Còn chồng bả?', /chồng của Trần Thị Lan là: Đinh Văn Hòa/]));
