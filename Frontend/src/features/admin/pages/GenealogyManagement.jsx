@@ -18,6 +18,7 @@ import useDismissable from "../../../shared/hooks/useDismissable";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
 import LoadingState from "../../../shared/components/LoadingState";
+import ErrorState from "../../../shared/components/ErrorState";
 
 const emptyClanForm = {
     clan_name: "",
@@ -30,7 +31,7 @@ const emptyClanForm = {
     manager_first_name: "",
 };
 
-const EMPTY_TREE_VIEW = { clan: null, people: [], families: [], children: [], layoutSettings: { line_routes: {}, card_sizes: {} } };
+const EMPTY_TREE_VIEW = { clanId: null, clan: null, people: [], families: [], children: [], layoutSettings: { line_routes: {}, card_sizes: {} } };
 
 export default function GenealogyManagement() {
     const { t } = useTranslation();
@@ -64,21 +65,23 @@ export default function GenealogyManagement() {
 
     const loadTree = useCallback(async () => {
         if (!selectedClanId) return EMPTY_TREE_VIEW;
-        try {
-            const res = await getAdminClanTree(selectedClanId);
-            return {
-                clan: res.clan,
-                people: res.treeMembers || [],
-                families: res.families || [],
-                children: res.children || [],
-                layoutSettings: res.layoutSettings || EMPTY_TREE_VIEW.layoutSettings,
-            };
-        } catch {
-            return EMPTY_TREE_VIEW;
-        }
+        const res = await getAdminClanTree(selectedClanId);
+        return {
+            clanId: selectedClanId,
+            clan: res.clan,
+            people: res.treeMembers || [],
+            families: res.families || [],
+            children: res.children || [],
+            layoutSettings: res.layoutSettings || EMPTY_TREE_VIEW.layoutSettings,
+        };
     }, [selectedClanId]);
-    const { data: treeData, loading: treeLoading, reload: fetchTree } = useAsyncData(loadTree, { initialData: EMPTY_TREE_VIEW });
-    const clanInfo = treeData.clan;
+    const { data: treeData, loading: treeLoading, error: treeError, reload: fetchTree } = useAsyncData(loadTree, { initialData: EMPTY_TREE_VIEW });
+    // Lỗi mà chưa có cây của clan đang chọn thì hiện ErrorState; tải lại nền lỗi thì giữ cây đang xem và báo.
+    const hasTree = treeData.clanId === selectedClanId;
+
+    useEffect(() => {
+        if (treeError && hasTree) notify(friendlyErrorMessage(treeError, t));
+    }, [treeError, hasTree, t]);
 
     const scheduleReloadTree = useCallback(() => {
         if (treeReloadTimerRef.current) {
@@ -268,9 +271,11 @@ export default function GenealogyManagement() {
 
             <main className="tree-view-main">
                 <div className="tree-canvas-container">
-                    {selectedClan ? (
+                    {selectedClan && treeError && !hasTree ? (
+                        <ErrorState error={treeError} onRetry={fetchTree} />
+                    ) : selectedClan ? (
                         <FamilyTreeEditor
-                            clan={clanInfo}
+                            clan={treeData.clan}
                             people={treeData.people}
                             families={treeData.families}
                             children={treeData.children}
