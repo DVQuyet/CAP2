@@ -2,6 +2,7 @@
 process.env.JWT_SECRET ||= 'test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createMockDb, mockRes } = require('./helpers.mockDb');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const me = require('../src/modules/me/me.controller');
 const { registerClanWithManager } = require('../src/modules/clan/clan.controller');
@@ -50,6 +51,15 @@ test('gửi thẳng id của người bị ẩn hoặc đã lưu trữ: thành v
     }
     assert.deepEqual(state.all('SELECT * FROM account_people'), []);
     assert.equal((await call(state, me.setCurrentPerson, 20, { body: { personId: 115 } })).statusCode, 200);
+});
+
+test('chọn hồ sơ: đặt READ COMMITTED trước khi mở transaction, để sau khi chờ khóa thấy người vừa nhận hồ sơ', async () => {
+    const mock = createMockDb(() => [[]]);
+    await me.setCurrentPerson({ user: { id: 12, role_id: 3 }, body: { personId: 114 } }, mockRes());
+    const steps = mock.calls.map((row) => row.sql);
+    const begin = steps.indexOf('BEGIN');
+    assert.ok(begin > 0);
+    assert.match(steps[begin - 1], /^SET TRANSACTION ISOLATION LEVEL READ COMMITTED/);
 });
 
 const REGISTER = { clan_name: 'Họ Mới', email: 'moi@example.test', password: 'Mat-khau-dai-2026!', display_name: 'Nguyễn Văn Mới' };

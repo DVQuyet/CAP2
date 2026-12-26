@@ -311,7 +311,8 @@ async function setCurrentPerson(connection, user, body) {
 
   await repository.ensureAccountPeopleTable(connection);
   await ensureArchivedMembersTable();
-  await connection.beginTransaction();
+  // READ COMMITTED: chờ khóa hồ sơ xong phải thấy người vừa nhận hồ sơ đó.
+  await beginCapacityTransaction(connection);
 
   const context = await resolveMyContext(connection, accountId);
   if (!context) {
