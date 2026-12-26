@@ -4,7 +4,9 @@ const { getManagerClanId } = require('../manager/managerClan.service');
 const { isAdmin, isManager } = require('../../config/permissions');
 const paymentsRepo = require('./payment.repository');
 const ordersRepo = require('./paymentOrder.repository');
-const { markPaymentAsPaid, recordLateTransfer, recordMismatchedTransfer } = require('./paymentSettlement.service');
+const {
+  markPaymentAsPaid, recordAmbiguousTransfer, recordLateTransfer, recordMismatchedTransfer,
+} = require('./paymentSettlement.service');
 const {
   isValidWebhookSecret,
   getSepayQrUrl,
@@ -52,6 +54,11 @@ async function canAccessPaymentClan(user, paymentClanId) {
 
 function acknowledgeLateTransfer() {
   return { body: { success: true, message: 'Đã ghi nhận giao dịch của đơn đã hủy để đối soát.' } };
+}
+
+// 200 để SePay không gửi lại: gửi lại cũng không biết tiền trả cho đơn nào.
+function acknowledgeAmbiguousTransfer() {
+  return { body: { success: true, message: 'Giao dịch liên quan nhiều đơn, đã ghi nhận để đối soát.' } };
 }
 
 function paymentNotFound() {
@@ -214,6 +221,11 @@ async function handleSepayWebhook(headers, rawPayload) {
     };
   }
 
+  if (payments.length > 1) {
+    await recordAmbiguousTransfer(payments, payload);
+    return acknowledgeAmbiguousTransfer();
+  }
+
   const payment = await refreshExpiredPayment(payments[0]);
   if (!payment) return paymentNotFound();
   return applyTransferToPayment(payment, payload, amount);
@@ -247,6 +259,7 @@ async function applyTransferToPayment(payment, payload, amount) {
 
   const purchase = await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
   if (purchase === undefined) return paymentNotFound();
+  if (purchase === false) return acknowledgeAmbiguousTransfer();
   if (!purchase) return acknowledgeLateTransfer();
 
   return confirmedPaymentResult(purchase);

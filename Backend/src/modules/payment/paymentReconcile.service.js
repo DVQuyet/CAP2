@@ -11,6 +11,10 @@ async function reconcilePayment(payment) {
   if (reconciliation.transaction) {
     const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
     if (purchase === undefined) return false;
+    if (purchase === false) {
+      payment.reconciliation = { checked: true, matched: false, reason: 'ambiguous_transfer' };
+      return true;
+    }
     payment.status = purchase ? 'paid' : 'cancelled';
     if (purchase) payment.paid_at = new Date();
     payment.reconciliation = {

@@ -128,7 +128,7 @@ function lockSubscription(connection, clanId) {
   );
 }
 
-function updatePaidPayment(connection, payment, purchase, baseTime, source, rawPayload) {
+function updatePaidPayment(connection, payment, purchase, baseTime, source, rawPayload, transactionId) {
   return connection.query(
     `
       UPDATE payments
@@ -139,6 +139,7 @@ function updatePaidPayment(connection, payment, purchase, baseTime, source, rawP
             WHEN ? IS NULL THEN NULL
             ELSE DATE_ADD(?, INTERVAL ? MONTH)
           END,
+          provider_transaction_id = ?,
           raw_response = JSON_MERGE_PATCH(COALESCE(raw_response, JSON_OBJECT()), ?)
       WHERE id = ?
       `,
@@ -146,6 +147,7 @@ function updatePaidPayment(connection, payment, purchase, baseTime, source, rawP
       purchase.periodMonths,
       baseTime,
       purchase.periodMonths,
+      transactionId,
       JSON.stringify({
         type: source,
         sepay_payload: rawPayload,
