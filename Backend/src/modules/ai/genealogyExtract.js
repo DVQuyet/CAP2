@@ -29,16 +29,28 @@ function normalizeGender(value) {
     return null;
 }
 
+function normalizeLivingStatus(value, deathYear, deathDate) {
+    const status = normalizeText(value)?.normalize('NFC').toLowerCase();
+    if (value === true || status === '1' || status === 'true' || status === 'còn sống') return 1;
+    if (value === false || value === 0 || status === '0' || status === 'false' || status === 'đã mất') return 0;
+    return deathYear || deathDate ? 0 : null;
+}
+
 function normalizeGenealogyMember(member, index) {
     const temporaryId = normalizeText(member.temporary_id, 40) || normalizeText(member.id, 40) || `p${index}`;
+    const year = Number(normalizeText(member.death_year));
+    const deathYear = Number.isInteger(year) && year > 0 && year <= 9999 ? year : null;
+    const deathDate = validIsoDate(member.death_date);
+    const isLiving = normalizeLivingStatus(member.is_living, deathYear, deathDate);
     return {
         temporary_id: temporaryId,
         full_name: normalizeText(member.full_name || member.name, 255),
         gender: normalizeGender(member.gender),
         birth_year: Number(member.birth_year) || null, // Number(null) = 0: thiếu năm thì để null, không phải năm 0
-        death_year: Number(member.death_year) || null,
+        is_living: isLiving,
+        death_year: isLiving === 1 ? null : deathYear,
         birth_date: validIsoDate(member.birth_date),
-        death_date: validIsoDate(member.death_date),
+        death_date: isLiving === 1 ? null : deathDate,
         hometown: normalizeText(member.hometown, 255),
         note: normalizeText(member.note, 1000),
         confidence: Math.max(0, Math.min(Number(member.confidence || 0.85), 1)),
@@ -116,6 +128,7 @@ Chỉ trả JSON đúng schema:
       "temporary_id": "p1",
       "full_name": "Nguyễn Văn A",
       "gender": "male hoặc female hoặc null",
+      "is_living": null,
       "birth_year": null,
       "death_year": null,
       "birth_date": null,
@@ -134,6 +147,7 @@ Chỉ trả JSON đúng schema:
 }
 
 Quan hệ hợp lệ chỉ gồm parent_child và spouse.
+is_living là 1 khi văn bản nói rõ còn sống, 0 khi nói đã mất hoặc ghi năm/ngày mất, và null khi chưa rõ.
 Nếu không chắc, đưa vào uncertain_items hoặc warnings.`;
 }
 
