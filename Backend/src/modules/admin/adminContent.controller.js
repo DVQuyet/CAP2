@@ -1,6 +1,7 @@
 const { refreshAccountSession } = require('../../shared/utils/accountSession');
 const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { realtime } = require('../manager/realtimeChannel');
 const service = require('./adminContent.service');
 const { AdminInputError } = require('./adminTransaction');
 
@@ -156,7 +157,7 @@ exports.updatePostStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: "Trạng thái không hợp lệ" });
     }
 
-    if (!await service.updatePostStatus(postId, status)) {
+    if (!await service.updatePostStatus(postId, status, { actor: req.user, realtime: realtime(req) })) {
       return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
     }
     return res.json({ success: true, message: "Đã cập nhật trạng thái bài viết" });

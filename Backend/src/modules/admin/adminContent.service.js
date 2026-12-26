@@ -3,6 +3,7 @@ const { archivePersonOrAccountForAdmin, buildDisplayNameFromParts } = require('.
 const { clanExists } = require('./adminAccount.repository');
 const { checkClanMove } = require('../genealogy/clanMove.service');
 const { moveAccountClan } = require('../genealogy/treePerson.repository');
+const { announcePostResult, emitPendingChange } = require('../manager/approvalNotice.service');
 const { assertAllowed, reject, transaction } = require('./adminTransaction');
 
 const NAME_PARTS = ['surname', 'middle_name', 'first_name'];
@@ -51,10 +52,17 @@ async function deleteGalleryItem(postId) {
   if (!await repo.deletePost(postId)) reject(404, 'Không tìm thấy ảnh');
 }
 
-async function updatePostStatus(postId, status) {
-  const rows = await repo.findPost(postId);
-  if (!rows.length) return false;
-  await repo.updatePostStatus(postId, status);
+const POST_MESSAGES = {
+  approved: 'Bài viết của bạn đã được quản trị viên duyệt.',
+  rejected: 'Bài viết của bạn đã bị quản trị viên từ chối.',
+};
+
+async function updatePostStatus(postId, status, { actor, realtime }) {
+  const [post] = await repo.findPost(postId);
+  if (!post) return false;
+  if (!await repo.updatePostStatus(postId, status)) return true; // không đổi gì thì không báo lại tác giả
+  if (POST_MESSAGES[status]) await announcePostResult(realtime, post, status, { actor, message: POST_MESSAGES[status] });
+  else emitPendingChange(realtime, post.clan_id, 'post', status, postId);
   return true;
 }
 

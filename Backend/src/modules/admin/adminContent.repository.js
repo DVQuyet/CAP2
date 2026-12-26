@@ -91,12 +91,16 @@ async function getPostsByClan(clanId) {
 }
 
 async function findPost(postId) {
-  const [rows] = await db.query("SELECT id FROM posts WHERE id = ? LIMIT 1", [postId]);
+  const [rows] = await db.query("SELECT id, clan_id, author_id AS author_account_id FROM posts WHERE id = ? LIMIT 1", [postId]);
   return rows;
 }
 
+// Trả false khi bài đã ở đúng trạng thái đó (bấm hai lần, hoặc quản lý vừa xử lý). Lý do từ chối của lần trước không còn đúng.
 async function updatePostStatus(postId, status) {
-  await db.query("UPDATE posts SET status = ? WHERE id = ?", [status, postId]);
+  const [result] = await db.query(
+    "UPDATE posts SET status = ?, rejection_reason = NULL WHERE id = ? AND COALESCE(status, '') <> ?", [status, postId, status]
+  );
+  return result.affectedRows > 0;
 }
 
 module.exports = {
