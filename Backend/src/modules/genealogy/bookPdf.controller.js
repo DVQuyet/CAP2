@@ -16,7 +16,7 @@ const loadBookSource = async (clanId, user) => {
     const [peopleRows] = await db.query(
         `SELECT p.id, p.display_name, p.first_name, p.middle_name, p.surname, p.generation, p.birth_date, p.death_date,
                 p.is_living, p.gender, ${TREE_PERSON_EXTRA_COLUMNS}
-         FROM people p
+         FROM people p LEFT JOIN accounts a ON a.person_id = p.id
          ${ARCHIVED_MEMBER_JOIN_SQL}
          WHERE p.clan_id = ? ${ACTIVE_TREE_MEMBER_WHERE_SQL}
          ORDER BY p.generation, p.display_order, p.id`,

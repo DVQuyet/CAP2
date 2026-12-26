@@ -68,6 +68,15 @@ test('quản lý: bỏ qua clan_id trong query, chỉ lấy dòng họ của ch�
     for (const call of mock.find(/FROM (people p|families)/)) assert.strictEqual(call.params[0], 1);
 });
 
+test('câu lấy người có nối bảng accounts: thiếu thì MySQL báo không có cột a.id và tải PDF lỗi 500', async () => {
+    const mock = installDb({ accountClan: 1 });
+    const res = fakeRes();
+    await controller.exportBookPdfManager({ user: MANAGER, query: {}, params: {} }, res);
+    await finished(res);
+    const [call] = mock.find(/FROM people p/);
+    assert.match(call.sql, /LEFT JOIN accounts a ON a\.person_id = p\.id\s+LEFT JOIN archived_members am/);
+});
+
 test('admin chọn được dòng họ bằng clan_id; clan_id không có thì 404 khi không có dòng họ nào', async () => {
     const mock = installDb({ clanId: 7 });
     const res = fakeRes();
