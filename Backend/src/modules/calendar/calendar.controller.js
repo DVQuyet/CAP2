@@ -7,6 +7,8 @@ const { anniversaryInLunarYear, shiftNote } = require('./lunarAnniversary');
 const { pad2, toIsoDate, convertLunar2SolarDate, solarIsoToLunar, formatLunarDisplay } = require('./lunarConversion');
 const { can, isAdmin } = require('../../config/permissions');
 const { getManagerClanId } = require('../manager/managerClan.service');
+const { ensureArchivedMembersTable } = require('../manager/archive.service');
+const { ARCHIVED_MEMBER_JOIN_SQL, ACTIVE_TREE_MEMBER_WHERE_SQL } = require('../manager/common.service');
 
 let schemaReady = false;
 let schedulerStarted = false;
@@ -365,7 +367,8 @@ const getPersonDisplayName = (person) => {
   return person.display_name || text || `Thành viên #${person.id}`;
 };
 
-const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
+// personIds: chỉ tính cho những người này (nhắc lịch lặp); bỏ trống là cả dòng họ.
+const buildYearlyPersonEvents = async ({ clanId, from, to, personIds = [] }) => {
   if (!clanId || !from || !to) return [];
 
   const fromDate = new Date(`${from}T00:00:00`);
@@ -376,6 +379,8 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
   const toYear = toDate.getFullYear();
 
   await ensureGenealogySchema();
+  await ensureArchivedMembersTable();
+  // Lọc người như cây gia phả: bỏ người đã lưu trữ và người có tài khoản chưa duyệt.
   // Ngày giỗ âm lịch (death_anniversary_lunar) được ưu tiên: gia phả xưa thường chỉ ghi ngày giỗ, không ghi ngày mất dương lịch.
   // Ngày chỉ biết năm/ước lượng (lưu dạng 01-01) không được dùng để sinh sinh nhật/ngày giỗ giả.
   const [people] = await db.query(
@@ -384,6 +389,12 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
            birth_date_precision, death_date_precision, death_anniversary_lunar
     FROM people
     WHERE clan_id = ?
+      AND id IN (
+        SELECT p.id FROM people p
+        LEFT JOIN accounts a ON a.person_id = p.id
+        ${ARCHIVED_MEMBER_JOIN_SQL}
+        WHERE p.clan_id = ? ${ACTIVE_TREE_MEMBER_WHERE_SQL}
+      )${personIds.length ? ` AND id IN (${personIds.map(() => '?').join(',')})` : ''}
       AND (
         (is_living = 1 AND birth_date IS NOT NULL AND birth_date_precision = 'exact')
         OR ((is_living = 0 OR is_living IS NULL OR death_date IS NOT NULL)
@@ -391,7 +402,7 @@ const buildYearlyPersonEvents = async ({ clanId, from, to }) => {
       )
     ORDER BY display_name ASC, id ASC
     `,
-    [clanId]
+    [clanId, clanId, ...personIds]
   );
 
   const events = [];
