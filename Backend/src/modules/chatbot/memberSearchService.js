@@ -278,8 +278,8 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
     }
 
     all.sort((a, b) => b.score - a.score);
-    // Thành viên thường không thấy người chỉ có quan hệ nhạy cảm (đã ẩn khỏi cây): bỏ khỏi kết quả tìm.
-    if (isPublic) {
+    // Người không có trên cây của người hỏi (chỉ có quan hệ nhạy cảm, tài khoản chưa duyệt, đã lưu trữ): bỏ khỏi kết quả tìm.
+    if (graph) {
         for (let index = all.length - 1; index >= 0; index -= 1) {
             if (!graph.people.has(Number(all[index].id))) all.splice(index, 1);
         }

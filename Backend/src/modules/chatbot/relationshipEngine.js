@@ -1,6 +1,6 @@
 const db = require('../../config/db');
 const { createCache } = require('../../platform/cache');
-const { ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
+const { ACTIVE_TREE_MEMBER_WHERE_SQL, ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
 const { ensureArchivedMembersTable } = require('../manager/archive.service');
 const {
     describeRelationshipPath,
@@ -235,14 +235,14 @@ async function loadClanGraph(clanId, options = {}) {
         clearClanCache(normalizedClanId);
     }
 
-    // Thành viên đã bị xóa khỏi cây (chuyển vào kho lưu trữ) không tham gia suy luận quan hệ.
+    // Đúng điều kiện của truy vấn cây: bỏ người đã chuyển vào kho lưu trữ và hồ sơ của tài khoản chưa duyệt.
     await ensureArchivedMembersTable();
     const peopleSql = (historicalFields) => `
         SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name,
                p.gender, p.generation, p.branch, p.birth_date, p.death_date, p.is_living, p.display_order${historicalFields}
         FROM people p LEFT JOIN accounts a ON a.person_id = p.id
         ${ARCHIVED_MEMBER_JOIN_SQL}
-        WHERE p.clan_id = ? AND am.id IS NULL
+        WHERE p.clan_id = ? ${ACTIVE_TREE_MEMBER_WHERE_SQL}
         GROUP BY p.id`;
     let [peopleRows] = await queryPeopleWithHistory(peopleSql, [normalizedClanId], 'p.');
     let [familyRows] = await db.query('SELECT * FROM families WHERE clan_id = ?', [normalizedClanId]);
