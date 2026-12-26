@@ -1,9 +1,10 @@
 // AI tóm tắt quỹ dòng họ. Server tự tính số liệu từ các khoản đã duyệt (không nhận số từ client),
 // AI chỉ viết lời tóm tắt dựa trên đúng các số đó; số lạ trong câu trả lời bị đưa vào unverified[].
 // Không đưa tên người đóng góp/nhận chi vào prompt (chỉ đếm số người).
-const db = require('../../config/db');
-const { vietnamParts, vietnamMidnight } = require('../../shared/utils/vietnamDate');
+const repository = require('./ai.repository');
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const { daysBetween } = require('../../shared/utils/isoCalendar');
+
 const PERIODS = ['month', 'quarter', 'year'];
 const MAX_RANGE_DAYS = 3660;
 const TOP_LIMIT = 5;
@@ -55,44 +56,13 @@ const cleanLabel = (value, fallback) => {
 // Tính toàn bộ số liệu cho kỳ [from, to] của dòng họ. Chỉ lấy khoản đã duyệt.
 async function loadFundAggregates(clanId, range) {
     const { from, to } = range;
-    const start = vietnamMidnight(from);
-    const end = vietnamMidnight(to) + 86400;
-    const [[inc = {}] = []] = await db.query(
-        "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt, COUNT(DISTINCT person_id) AS contributors FROM event_contributions WHERE clan_id = ? AND status = 'approved' AND contribution_date BETWEEN ? AND ?",
-        [clanId, from, to]
-    );
-    const [[exp = {}] = []] = await db.query(
-        "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt FROM event_costs WHERE clan_id = ? AND status = 'approved' AND created_at >= FROM_UNIXTIME(?) AND created_at < FROM_UNIXTIME(?)",
-        [clanId, start, end]
-    );
-    const [[incBefore = {}] = []] = await db.query(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM event_contributions WHERE clan_id = ? AND status = 'approved' AND contribution_date < ?",
-        [clanId, from]
-    );
-    const [[expBefore = {}] = []] = await db.query(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM event_costs WHERE clan_id = ? AND status = 'approved' AND created_at < FROM_UNIXTIME(?)",
-        [clanId, start]
-    );
-    const [topExpenseRows] = await db.query(
-        "SELECT category, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt FROM event_costs WHERE clan_id = ? AND status = 'approved' AND created_at >= FROM_UNIXTIME(?) AND created_at < FROM_UNIXTIME(?) GROUP BY category ORDER BY total DESC LIMIT ?",
-        [clanId, start, end, TOP_LIMIT]
-    );
-    const [topIncomeRows] = await db.query(
-        "SELECT fc.name AS name, COALESCE(SUM(ec.amount), 0) AS total, COUNT(*) AS cnt FROM event_contributions ec LEFT JOIN fund_campaigns fc ON fc.id = ec.campaign_id WHERE ec.clan_id = ? AND ec.status = 'approved' AND ec.contribution_date BETWEEN ? AND ? GROUP BY ec.campaign_id, fc.name ORDER BY total DESC LIMIT ?",
-        [clanId, from, to, TOP_LIMIT]
-    );
+    const { inc, exp, incBefore, expBefore, topExpenseRows, topIncomeRows } =
+        await repository.loadFundTotals(clanId, from, to, TOP_LIMIT);
 
     const totalIncome = num(inc.total);
     const totalExpense = num(exp.total);
     const largeThreshold = Math.max(MIN_LARGE_AMOUNT, Math.round((totalIncome + totalExpense) * LARGE_SHARE));
-    const [[largeInc = {}] = []] = await db.query(
-        "SELECT COUNT(*) AS cnt FROM event_contributions WHERE clan_id = ? AND status = 'approved' AND contribution_date BETWEEN ? AND ? AND amount >= ?",
-        [clanId, from, to, largeThreshold]
-    );
-    const [[largeExp = {}] = []] = await db.query(
-        "SELECT COUNT(*) AS cnt FROM event_costs WHERE clan_id = ? AND status = 'approved' AND created_at >= FROM_UNIXTIME(?) AND created_at < FROM_UNIXTIME(?) AND amount >= ?",
-        [clanId, start, end, largeThreshold]
-    );
+    const { largeInc, largeExp } = await repository.countLargeTransactions(clanId, from, to, largeThreshold);
 
     const opening = num(incBefore.total) - num(expBefore.total);
     return {
