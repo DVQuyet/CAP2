@@ -1,6 +1,6 @@
 # Danh sách API trong dự án
 
-Tài liệu này được tổng hợp từ các file route trong dự án tại thời điểm quét:
+Đối chiếu với mã ngày 26/12/2026 ở commit `a4d4f82`: 227 route. Nguồn:
 
 - `Backend/server.js`
 - `Backend/src/modules/**/*.routes.js`
@@ -14,7 +14,43 @@ Base URL backend chính: `http://localhost:3000`
 - Các API có ghi `Public` không cần token.
 - Các API có ghi role yêu cầu header `Authorization: Bearer <token>`.
 - Role dùng trong route: `admin`, `manager`, `member`.
+- Cột "Quyền" là cổng vai trò của route. Nhiều API còn kiểm thêm dòng họ, chủ nội dung hoặc khóa sửa cây. Xem `docs/PHAN_QUYEN.md`.
 - `GET /uploads/*` và `GET /api/media/:id` trả file, không phải JSON. Quyền xem: `docs/PHAN_QUYEN.md`, mục "Quyền xem ảnh và tệp".
+- Token ảnh (`GET /api/auth/media-token`) chỉ mở được ảnh và ghi âm, không gọi được API khác.
+
+### Mã lỗi khi xác thực
+
+| HTTP | `code` | Khi nào |
+|---|---|---|
+| 401 | `NO_TOKEN` | Không gửi token |
+| 403 | `TOKEN_INVALID` | Token sai hoặc hết hạn |
+| 401 | `TOKEN_INVALID` | Mật khẩu đã đổi sau khi cấp token, hoặc dùng token ảnh để gọi API |
+| 401 | `ACCOUNT_NOT_FOUND` | Tài khoản không còn |
+| 403 | `ACCOUNT_PENDING` | Tài khoản đang chờ duyệt |
+| 403 | `ACCOUNT_DISABLED` | Tài khoản bị khóa, bị từ chối hoặc đã lưu trữ |
+| 403 | `MEDIA_FORBIDDEN` | Gửi id hoặc đường dẫn của tệp mà mình không được xem (mọi route ghi) |
+| 503 | – | Không đọc được DB để kiểm tài khoản |
+
+### Giới hạn lượt gọi
+
+Vượt giới hạn trả 429, `code: AUTH_RATE_LIMITED` (trợ lý: `CHATBOT_RATE_LIMITED`), kèm `retryAfterSec`. Bộ đếm nằm trong bộ nhớ Backend.
+
+| Nhóm | Mặc định | Tính theo |
+|---|---|---|
+| Đăng nhập | 10 lần sai / 15 phút; 20 lần sai / 15 phút; 100 lượt / 15 phút | Email; địa chỉ máy; địa chỉ máy |
+| Đăng ký, đăng ký dòng họ | 10 / giờ | Địa chỉ máy |
+| Quên mật khẩu | 5 / 15 phút; 5 / giờ và 10 / ngày | Địa chỉ máy; email |
+| Đặt lại mật khẩu | 10 / 15 phút | Địa chỉ máy |
+| Đổi mật khẩu | 10 / 15 phút | Tài khoản |
+| Đổi mã đăng nhập mạng xã hội | 30 / 15 phút | Địa chỉ máy |
+| Xem lời mời; nhận lời mời; tạo lời mời | 30 / 15 phút; 10 / 15 phút; 30 / giờ | Địa chỉ máy; địa chỉ máy; tài khoản |
+| Tải tệp | 60 / 10 phút | Tài khoản |
+| Gửi bài viết và kỷ niệm (chung một hạn mức) | 30 / 10 phút | Tài khoản |
+| Bình luận; tin chat | 60 / 5 phút; 120 / 5 phút | Tài khoản |
+| Tạo thanh toán | 10 / 10 phút | Tài khoản |
+| Webhook SePay | 30 lần sai khóa / 15 phút | Địa chỉ máy |
+| Trợ lý; xưng hô trên cây | 30 / phút; 120 / phút | Tài khoản |
+| Các API `/api/ai` | 10 / phút | Tài khoản |
 
 ## Backend chung
 
@@ -35,8 +71,39 @@ Prefix: `/api/auth`
 | POST | `/api/auth/login` | Public | Đăng nhập |
 | POST | `/api/auth/forgot-password` | Public | Gửi mã đặt lại mật khẩu |
 | POST | `/api/auth/reset-password` | Public | Đặt lại mật khẩu bằng mã |
-| POST | `/api/auth/register-clan` | Public | Đăng ký dòng họ |
+| POST | `/api/auth/register-clan` | Public | Đã ngừng: luôn trả 410 `ROUTE_GONE`. Dùng `/register-clan-manager` |
 | POST | `/api/auth/register-clan-manager` | Public | Đăng ký dòng họ kèm tài khoản manager |
+| GET | `/api/auth/me` | Token đăng nhập | Tài khoản hiện tại. Tài khoản chờ duyệt cũng gọi được |
+| GET | `/api/auth/media-token` | Đăng nhập | Cấp token ảnh để gắn vào đường dẫn ảnh, ghi âm |
+| GET | `/api/auth/google` | Public | Bắt đầu đăng nhập Google; chưa cấu hình thì 503 |
+| GET | `/api/auth/google/callback` | Public | Google gọi về, chuyển hướng tới Frontend kèm mã dùng một lần |
+| GET | `/api/auth/facebook` | Public | Bắt đầu đăng nhập Facebook; chưa cấu hình thì 503 |
+| GET | `/api/auth/facebook/callback` | Public | Facebook gọi về, như Google |
+| POST | `/api/auth/oauth/exchange` | Public | Đổi mã dùng một lần (sống 60 giây) lấy token đăng nhập |
+| GET | `/api/auth/social-registration` | Token đăng ký mạng xã hội | Thông tin điền sẵn cho form đăng ký |
+
+## Lời mời
+
+Prefix: `/api/invitations`
+
+| Method | Endpoint | Quyền | Mô tả ngắn |
+|---|---|---|---|
+| GET | `/api/invitations/health` | Public | Kiểm tra module đang chạy |
+| GET | `/api/invitations/verify` | Public | Xem lời mời theo token. 400 thiếu token, 404 không có, 409 đã dùng hoặc bị thu hồi, 410 hết hạn |
+| POST | `/api/invitations/accept` | Public | Nhận lời mời, đặt mật khẩu. 400 `WEAK_PASSWORD`; 404, 409, 410 như trên; 409 `ACCOUNT_IN_OTHER_CLAN` |
+| GET | `/api/invitations` | admin, manager | Danh sách lời mời |
+| POST | `/api/invitations` | admin, manager | Tạo và gửi lời mời. Manager chỉ mời thành viên vào họ mình (403); email đang có tài khoản hoạt động: 409. Lời mời cũ còn chờ của email đó bị thu hồi |
+
+## Hồ sơ và góc nhìn của tôi
+
+Prefix: `/api/me`
+
+| Method | Endpoint | Quyền | Mô tả ngắn |
+|---|---|---|---|
+| PUT | `/api/me/profile` | Đăng nhập | Hoàn thiện hoặc sửa hồ sơ, trả token mới. Member đã hoàn thiện hồ sơ mà gửi tiểu sử, ảnh đại diện: 403 (phải qua `/api/member/content/profile`) |
+| GET | `/api/me/context` | Đăng nhập | Dòng họ và người đang chọn làm góc nhìn |
+| GET | `/api/me/context/people` | Đăng nhập | Danh sách người để chọn; `search`, `limit` (≤ 200). Bỏ người đã lưu trữ, bỏ người bị ẩn với member. 400 `CLAN_CONTEXT_REQUIRED` khi chưa có dòng họ |
+| POST | `/api/me/context/person` | Đăng nhập | Chọn góc nhìn (chỉ ghi vào `account_people`). 400, 403, 404, 409 |
 
 ## Media
 
@@ -57,9 +124,10 @@ Prefix: `/api/calendar`
 | POST | `/api/calendar/events` | admin, manager, member | Tạo sự kiện lịch |
 | PUT | `/api/calendar/events/:id` | admin, manager, member | Cập nhật sự kiện lịch |
 | DELETE | `/api/calendar/events/:id` | admin, manager, member | Xóa sự kiện lịch |
-
-Sự kiện lịch có thêm `person_id` (gắn với người trên cây, có thể null) và `repeat_yearly` (boolean, lặp hằng năm: giỗ, sinh nhật). Cần migrate cột `calendar_events.person_id`, `calendar_events.repeat_yearly`.
 | POST | `/api/calendar/reminders/run` | admin, manager | Chạy xử lý reminder đến hạn (manager: chỉ dòng họ của mình; admin: toàn hệ thống) |
+
+Sự kiện lịch có `person_id` (gắn với người trên cây, có thể null) và `repeat_yearly` (lặp hằng năm: giỗ, sinh nhật). Cần chạy migration `2026_12_26_calendar_runtime_schema.sql`.
+Member không nhận sự kiện, giỗ, sinh nhật của người bị ẩn. Lịch chung (`global`) chỉ admin, manager tạo được; member gửi `global` thì lưu thành lịch cá nhân.
 
 ## Billing
 
@@ -70,6 +138,8 @@ Prefix: `/api/billing`
 | GET | `/api/billing/plans` | Đăng nhập | Lấy danh sách gói |
 | GET | `/api/billing/clans/:clanId` | admin, manager | Lấy thông tin billing của dòng họ |
 | GET | `/api/billing/clans/:clanId/payments` | admin, manager | Lịch sử thanh toán của dòng họ |
+| POST | `/api/billing/admin/plans` | admin | Tạo gói |
+| PUT | `/api/billing/admin/plans/:planId` | admin | Sửa gói |
 | PATCH | `/api/billing/admin/clans/:clanId/manual-upgrade` | admin | Nâng cấp gói thủ công. Đã ghi xong mà đọc lại gói lỗi thì vẫn 200, `billing` là `null` |
 
 ## Payments
@@ -85,15 +155,19 @@ Prefix: `/api/payments`
 
 ## Chatbot
 
-Prefix: `/api/chatbot` (role admin, manager, member; có rate limit)
+Prefix: `/api/chatbot` (role admin, manager, member; giới hạn lượt gọi ở đầu tài liệu)
 
 | Method | Endpoint | Mô tả ngắn |
 |---|---|---|
-| POST | `/api/chatbot/ask` (alias `/message`) | Hỏi chatbot. Response thêm `messageId` (id tin trả lời đã lưu, null nếu lưu lỗi), `personIds` (mọi id người được nhắc, người trọng tâm đứng đầu; `[]` nếu không có), `relationshipPath` (câu hỏi quan hệ; `[]` khi không có đường duy nhất) |
+| POST | `/api/chatbot/ask` | Hỏi chatbot. Response thêm `messageId` (id tin trả lời đã lưu, null nếu lưu lỗi), `personIds` (mọi id người được nhắc, người trọng tâm đứng đầu; `[]` nếu không có), `relationshipPath` (câu hỏi quan hệ; `[]` khi không có đường duy nhất) |
 | GET | `/api/chatbot/history` | Lịch sử chat; mỗi tin trả lời có `feedbackRating` (1, -1 hoặc null) |
 | DELETE | `/api/chatbot/history?clanId=` | Xóa lịch sử chat (ẩn mềm bằng `hidden_at`); bắt buộc `clanId` |
-| POST | `/api/chatbot/messages/:id/feedback` | Đánh giá tin trả lời, body `{ rating: 1 \| -1, comment? }` |
+| POST | `/api/chatbot/messages/:id/feedback` | Đánh giá tin trả lời, body `{ rating, comment? }`, `rating` là 1 hoặc -1 |
 | GET | `/api/chatbot/suggestions` | Gợi ý câu hỏi; mỗi gợi ý có `text`, `intent_hint`, và `hint` (vd "còn 5 ngày") cho gợi ý giỗ/sinh nhật sắp tới |
+| POST | `/api/chatbot/message` | Tên khác của `/ask` |
+| POST | `/api/chatbot/voice` | Hỏi bằng lời đã chuyển thành chữ; thiếu chữ thì 400 `VOICE_TRANSCRIPT_REQUIRED` |
+| GET | `/api/chatbot/relationship/:id` | Người này là gì của tôi và nên gọi thế nào; hạn mức riêng 120 lượt / phút |
+| GET | `/api/chatbot/path` | Đường quan hệ giữa hai người: `clanId`, `sourceId`, `targetId`. Member luôn đi từ hồ sơ của mình |
 
 ## Phân trang và lỗi validation
 
@@ -113,7 +187,7 @@ Prefix: `/api/chatbot` (role admin, manager, member; có rate limit)
 
 | `code` | HTTP | Khi nào |
 |---|---|---|
-| `PERSON_LIMIT_REACHED`, `ACCOUNT_LIMIT_REACHED`, `NO_SUBSCRIPTION` | 403 | Thêm người, duyệt, nhận lời mời, hoàn thiện hồ sơ, chuyển sang họ đã đầy hoặc chưa có gói |
+| `PERSON_LIMIT_REACHED`, `ACCOUNT_LIMIT_REACHED`, `NO_SUBSCRIPTION`, `SUBSCRIPTION_EXPIRED` | 403 | Thêm người, duyệt, nhận lời mời, hoàn thiện hồ sơ, chuyển sang họ đã đầy, chưa có gói hoặc gói hết hạn |
 | `PERSON_LIMIT_REACHED`, `NO_SUBSCRIPTION` | 409 | Bước ghi GEDCOM (chỉ đếm người tạo mới, không đếm người gộp) |
 | `CLAN_MOVE_WITH_RELATIONS` | 400 | Vừa đổi dòng họ vừa đặt quan hệ trong một yêu cầu |
 | `ACCOUNT_IN_OTHER_CLAN` | 409 | Lời mời dành cho tài khoản đang chờ hoặc bị từ chối ở họ khác |
@@ -127,10 +201,11 @@ Prefix: `/api/ai`
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
-| POST | `/api/ai/event-form/generate` | admin, manager | Gọi Groq (qua backend) để sinh form sự kiện và danh sách task |
+| POST | `/api/ai/event-form/generate` | admin, manager, `aiRateLimit` | Gọi Groq (qua backend) để sinh form sự kiện và danh sách task |
+| POST | `/api/ai/genealogy/extract` | admin, manager, member, `aiRateLimit` | Đọc đoạn văn kể về gia đình, trả danh sách người và quan hệ nháp. Không ghi DB |
 | POST | `/api/ai/fund-summary/generate` | admin, manager, member (như xem thống kê quỹ), `aiRateLimit` | Body `{period: month/quarter/year (bắt buộc), from?, to? (YYYY-MM-DD, phải đi cùng nhau, ≤ 3660 ngày), clan_id? (chỉ admin)}`. Server tự tính số liệu khoản đã duyệt trong kỳ (kỳ hiện tại nếu không có from/to): tổng thu/chi, chênh lệch, số dư đầu/cuối kỳ, số người đóng góp, top hạng mục chi/nguồn thu, số giao dịch lớn (≥ 10% tổng kỳ và ≥ 1.000.000 đ); không đưa tên người vào prompt. Trả `{success, clan_id, period, from, to, numbers, summary, unverified[], ai}` (`unverified` = số trong lời tóm tắt không có trong số liệu; `ai:false` khi kỳ không có giao dịch nên không gọi AI); 400 kỳ/khoảng ngày sai, 403 xem quỹ dòng họ khác, 503 `AI_UNAVAILABLE` khi thiếu GROQ_API_KEY/AI lỗi. Không ghi DB |
 | POST | `/api/ai/person/:id/biography-draft` | admin, manager, member (quyền sửa hồ sơ người đó), `aiRateLimit` | Body `{purpose?: biography/memorial, tone?: formal/warm, length?: short/medium, language?: vi/en}`. Server tự đọc dữ kiện trên cây, trả bản nháp (có bản mẫu dự phòng khi AI lỗi); memorial chỉ cho người đã mất. Không ghi DB |
-| POST | `/api/ai/post-draft/generate` | admin, manager, member (như quyền đăng bài) | Body `{idea?≤1000, event_id?, kind?: meeting/anniversary/celebration/general, tone?: formal/friendly}` (cần `idea` hoặc `event_id`). `event_id` = id lịch số, `birthday-/death-<người>-<năm>` hoặc `manager-event-<id>-<ngày>`; server tự đọc dữ kiện trong dòng họ của người dùng (404 nếu không thấy/không được xem). Trả bản nháp `{success, draft:true, title, content, facts_used[], unverified[], options}` (`unverified` = ngày/giờ AI thêm mà đầu vào không có); 503 `AI_UNAVAILABLE` khi thiếu GROQ_API_KEY/AI lỗi. Không ghi DB |
+| POST | `/api/ai/post-draft/generate` | admin, manager, member (như quyền đăng bài), `aiRateLimit` | Body `{idea?≤1000, event_id?, kind?: meeting/anniversary/celebration/general, tone?: formal/friendly}` (cần `idea` hoặc `event_id`). `event_id` = id lịch số, `birthday-/death-<người>-<năm>` hoặc `manager-event-<id>-<ngày>`; server tự đọc dữ kiện trong dòng họ của người dùng (404 nếu không thấy/không được xem). Trả bản nháp `{success, draft:true, title, content, facts_used[], unverified[], options}` (`unverified` = ngày/giờ AI thêm mà đầu vào không có); 503 `AI_UNAVAILABLE` khi thiếu GROQ_API_KEY/AI lỗi. Không ghi DB |
 
 ## Admin
 
@@ -152,8 +227,6 @@ Prefix: `/api/admin`
 | GET | `/api/admin/members` | admin | Danh sách thành viên |
 | PUT | `/api/admin/members/:id` | admin | Cập nhật thành viên |
 | DELETE | `/api/admin/members/:id` | admin | Xóa thành viên |
-| GET | `/api/admin/settings` | admin | Lấy cấu hình hệ thống |
-| POST | `/api/admin/settings` | admin | Cập nhật cấu hình hệ thống |
 | GET | `/api/admin/events` | admin | Danh sách sự kiện |
 | POST | `/api/admin/events` | admin | Tạo sự kiện |
 | PUT | `/api/admin/events/:id` | admin | Cập nhật sự kiện |
@@ -172,10 +245,10 @@ Nội dung trang chủ công khai (hero, giới thiệu, tính năng, số liệ
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
-| GET | `/api/public/landing?lang=vi|en` | Public | `{ success, lang, content }`; `content` = `{ sections: { <key>: { visible, tag, title, body, quote, image_url, items_custom, items[] } }, order[] }` hoặc `null`. Cache bộ nhớ 60s, xóa khi admin ghi |
-| GET | `/api/public/landing/news/:id?lang=vi|en` | Public | Chi tiết một bài tin: `{ success, lang, item: { id, title, body, meta, image_url, link_url, content, ... } }`; 404 nếu bài/mục Tin tức bị ẩn, chưa tùy chỉnh hoặc không tồn tại. Danh sách công khai chỉ có `has_content`, không kèm nội dung dài |
+| GET | `/api/public/landing?lang=` | Public | `{ success, lang, content }`; `content` = `{ sections: { <key>: { visible, tag, title, body, quote, image_url, items_custom, items[] } }, order[] }` hoặc `null`. Cache bộ nhớ 60s, xóa khi admin ghi |
+| GET | `/api/public/landing/news/:id?lang=` | Public | Chi tiết một bài tin: `{ success, lang, item: { id, title, body, meta, image_url, link_url, content, ... } }`; 404 nếu bài/mục Tin tức bị ẩn, chưa tùy chỉnh hoặc không tồn tại. Danh sách công khai chỉ có `has_content`, không kèm nội dung dài |
 | GET | `/api/admin/landing` | admin | Toàn bộ mục + mục con (kể cả ẩn), đủ vi/en; `tableMissing: true` nếu chưa migrate |
-| PUT | `/api/admin/landing/sections/:key` | admin | Cập nhật mục (`hero|about|features|stats|news|guide` và đợt 12: `demo|benefits|benefits_why|news_latest|news_categories|news_subscribe|guide_videos|faq|footer|footer_contact|footer_links|footer_social`): tag/title/body/quote_vi/en, image_url, is_visible, sort_order; tự tạo dòng mục nếu chưa có |
+| PUT | `/api/admin/landing/sections/:key` | admin | Cập nhật mục (`hero`, `about`, `features`, `stats`, `news`, `guide`, `demo`, `benefits`, `benefits_why`, `news_latest`, `news_categories`, `news_subscribe`, `guide_videos`, `faq`, `footer`, `footer_contact`, `footer_links`, `footer_social`): tag/title/body/quote_vi/en, image_url, is_visible, sort_order; tự tạo dòng mục nếu chưa có |
 | PUT | `/api/admin/landing/sections/order` | admin | Sắp xếp các mục, body `{ keys: [] }` |
 | DELETE | `/api/admin/landing/sections/:key` | admin | Khôi phục mặc định: xóa mục và mọi mục con |
 | POST | `/api/admin/landing/sections/:key/items` | admin | Thêm mục con (title/body/meta/link_label_vi/en, image_url, link_url, icon, is_visible) |
@@ -206,6 +279,7 @@ Prefix: `/api/manager`
 | GET | `/api/manager/members-archive` | admin, manager | Danh sách thành viên đã lưu trữ |
 | POST | `/api/manager/members-archive/:id/restore` | admin, manager | Khôi phục thành viên đã lưu trữ |
 | DELETE | `/api/manager/members-archive/:id` | admin, manager | Xóa vĩnh viễn bản lưu trữ |
+| DELETE | `/api/manager/members-archive` | admin, manager | Xóa vĩnh viễn **toàn bộ** kho lưu trữ, không lấy lại được |
 | GET | `/api/manager/tree-edit-keys` | admin, manager | Danh sách temporary edit key |
 | POST | `/api/manager/tree-edit-keys` | admin, manager | Tạo temporary edit key |
 | GET | `/api/manager/pending` | admin, manager | Danh sách user chờ duyệt |
@@ -229,12 +303,25 @@ Prefix: `/api/manager`
 | POST | `/api/manager/assign-task` | admin, manager | Giao task |
 | POST | `/api/manager/tasks/bulk-assign` | admin, manager | Giao nhiều task |
 | GET | `/api/manager/tasks` | admin, manager | Danh sách task đã giao |
-| PATCH | `/api/manager/tasks/:id/complete` | admin, manager | Đánh dấu task hoàn thành |
+| PUT | `/api/manager/tasks/:id` | admin, manager | Sửa task; manager chỉ trong họ mình |
+| DELETE | `/api/manager/tasks/:id` | admin, manager | Xóa task; manager chỉ trong họ mình |
+| PATCH | `/api/manager/tasks/:id/complete` | admin, manager | Xác nhận hoàn thành; manager làm được với mọi task trong họ mình |
 | GET | `/api/manager/clans/:clanId/family-tree` | admin, manager | Lấy cây gia phả theo dòng họ |
 | PATCH | `/api/manager/clans/:clanId/family-tree/layout` | admin, manager | Lưu layout cây gia phả theo dòng họ |
 | GET | `/api/manager/tree/duplicates` | admin, manager (dòng họ của mình; admin thêm `clan_id`) | Gợi ý cặp người có thể trùng lặp (chỉ đọc), query `limit` (≤100), `offset`. Trả `{success, clan_id, total, limit, offset, pairs:[{key, score, confidence: high/medium/low, reasons:[{code,points}], a, b}]}`; không có API tự gộp |
-| GET | `/api/manager/tree/export.gedcom` | admin, manager (dòng họ của mình; admin thêm `clan_id`) | Tải file GEDCOM 5.5.1 UTF-8 (`Content-Disposition: attachment`, CRLF): INDI (NAME `Tên /Họ/`, SEX, BIRT/DEAT theo `*_date_precision`, PLAC = quê quán, NOTE = tiểu sử), FAM (HUSB/WIFE/CHIL, MARR), gồm cả quan hệ `visibility=managers`; không có SĐT/email/địa chỉ. Chưa hỗ trợ nhập |
+| GET | `/api/manager/tree/export.gedcom` | admin, manager (dòng họ của mình; admin thêm `clan_id`) | Tải file GEDCOM 5.5.1 UTF-8 (`Content-Disposition: attachment`, CRLF): INDI (NAME `Tên /Họ/`, SEX, BIRT/DEAT theo `*_date_precision`, PLAC = quê quán, NOTE = tiểu sử), FAM (HUSB/WIFE/CHIL, MARR), gồm cả quan hệ `visibility=managers`; không có SĐT/email/địa chỉ |
 | POST | `/api/manager/tree/duplicates/dismiss` | admin, manager | Body `{person_a_id, person_b_id}`: lưu "không trùng" (bảng `genealogy_duplicate_dismissals`, tự tạo nếu thiếu) |
+| POST | `/api/manager/tree/import.gedcom/preview` | admin, manager (admin phải gửi `clan_id`) | Xem trước tệp GEDCOM UTF-8, tối đa 5 MiB; không ghi gì. Quá cỡ: 413 `FILE_LIMIT` |
+| POST | `/api/manager/tree/import.gedcom/commit` | admin, manager (admin phải gửi `clan_id`) | Ghi vào cây. Cần `idempotency_key`, `preview_hash`, `decisions`. 409 `PREVIEW_STALE` khi cây đã đổi sau lúc xem trước; 409 `IDEMPOTENCY_CONFLICT` khi dùng lại khóa cho nội dung khác |
+| GET | `/api/manager/tree/genealogy-book.pdf` | admin, manager | Sổ gia phả PDF: `generation_from`, `generation_to`, `root_id`, `living_only`, `lang` |
+| GET | `/api/manager/tree/audit` | admin, manager | Kiểm tra cây, trả danh sách chỗ sai hoặc nghi ngờ |
+| POST | `/api/manager/tree/recompute-generations` | admin, manager | Tính lại số đời |
+| GET | `/api/manager/tree/genealogy-policy` | admin, manager | Xem quy tắc gia phả của dòng họ |
+| PUT | `/api/manager/tree/genealogy-policy` | admin, manager | Đổi quy tắc gia phả |
+| GET | `/api/manager/tree/relation-overrides` | admin, manager | Các lần ghi quan hệ có bỏ qua cảnh báo; `limit` (≤ 500) |
+| GET | `/api/manager/tree/kinship` | admin, manager | Cách gọi giữa hai người: `source_person_id`, `target_person_id`, `region` |
+| POST | `/api/manager/tree/layout/batch` | admin, manager, member | Lưu bố cục nhiều thẻ một lần (`positions`); member cần khóa sửa |
+| POST | `/api/manager/people/link/preview` | admin, manager, member | Xem trước việc nối quan hệ, không ghi |
 | POST | `/api/manager/people` | admin, manager, member | Tạo người trong gia phả |
 | POST | `/api/manager/people/create` | admin, manager, member | Alias tạo người trong gia phả |
 | PATCH | `/api/manager/people/link` | admin, manager, member | Liên kết quan hệ |
@@ -258,6 +345,9 @@ Prefix: `/api/manager`
 | POST | `/api/manager/fund/income` | admin, manager | Thêm khoản thu |
 | POST | `/api/manager/fund/expense` | admin, manager | Thêm khoản chi |
 
+Member đi qua cổng vai trò của các route ghi cây nhưng phải có khóa sửa còn hạn, và chỉ sửa được thông tin, vị trí của người trong phạm vi.
+Tạo hoặc xóa người, nối quan hệ (kể cả xem trước), tạo hoặc sửa gia đình, thêm con: member luôn nhận 403 (`shared/utils/treeEditPermissions.js`).
+
 ## Member
 
 Prefix: `/api/member`
@@ -266,9 +356,11 @@ Prefix: `/api/member`
 |---|---|---|---|
 | GET | `/api/member/dashboard` | admin, manager, member | Dashboard member |
 | GET | `/api/member/clan-stats` | admin, manager, member | Thống kê dòng họ, chỉ số liệu gộp (admin chọn `?clan_id=`; thành viên không tính người bị ẩn qua quan hệ nhạy cảm) |
+| GET | `/api/member/genealogy-book.pdf` | admin, manager, member | Sổ gia phả PDF của dòng họ mình; member không thấy quan hệ bị ẩn |
 | GET | `/api/member/notifications` | admin, manager, member | Danh sách thông báo |
 | PATCH | `/api/member/notifications/read-all` | admin, manager, member | Đánh dấu tất cả thông báo đã đọc |
 | PATCH | `/api/member/notifications/:id/read` | admin, manager, member | Đánh dấu một thông báo đã đọc |
+| GET | `/api/member/profile` | admin, manager, member | Hồ sơ của tôi; member không thấy vợ/chồng, con của gia đình bị ẩn |
 | PUT | `/api/member/profile` | admin, manager, member | Cập nhật hồ sơ cá nhân |
 | PUT | `/api/member/password` | admin, manager, member | Đổi mật khẩu |
 | POST | `/api/member/tree-edit-session` | admin, manager, member | Xác thực temporary tree edit key |
@@ -284,21 +376,24 @@ Prefix: `/api/member`
 | GET | `/api/member/posts/:id/comments` | admin, manager, member | Bình luận của bài viết |
 | POST | `/api/member/posts/:id/comments` | admin, manager, member | Thêm bình luận |
 | POST | `/api/member/posts/:id/like` | admin, manager, member | Like/unlike bài viết |
+| PATCH | `/api/member/posts/:id` | admin, manager, member | Sửa bài: tác giả còn ở họ đó, hoặc quản lý họ đó |
+| DELETE | `/api/member/posts/:id` | admin, manager, member | Xóa bài, quyền như sửa |
 | GET | `/api/member/submissions` | admin, manager, member | Danh sách đóng góp của tôi |
 | GET | `/api/member/memories` | admin, manager, member | Danh sách kỷ niệm gia đình |
 | GET | `/api/member/memories/reader-options` | admin, manager, member | Danh sách người có thể đọc kỷ niệm |
 | POST | `/api/member/memories` | admin, manager, member | Tạo kỷ niệm gia đình |
+| PATCH | `/api/member/memories/:id` | admin, manager, member | Sửa kỷ niệm: tác giả còn ở họ đó, hoặc quản lý họ đó |
+| DELETE | `/api/member/memories/:id` | admin, manager, member | Xóa kỷ niệm, quyền như sửa |
 | GET | `/api/member/fund/campaigns` | admin, manager, member | Danh sách chiến dịch quỹ |
 | GET | `/api/member/fund/transactions` | admin, manager, member | Lịch sử giao dịch quỹ |
 | GET | `/api/member/fund/campaigns/:id` | admin, manager, member | Chi tiết chiến dịch quỹ |
 | POST | `/api/member/fund/report-payment` | admin, manager, member | Báo đã thanh toán/đóng góp |
 | GET | `/api/member/fund/stats` | admin, manager, member | Thống kê quỹ |
-| POST | `/api/member/fund/income` | admin, manager, member | Thêm khoản thu |
-| POST | `/api/member/fund/expense` | admin, manager, member | Thêm khoản chi |
+| POST | `/api/member/fund/income` | admin, manager, member | Thêm khoản thu; của member thì chờ duyệt |
 
 ## Genealogy API cấp root
 
-Các route này được khai báo trực tiếp trong `Backend/server.js` ngoài prefix `/api/manager`. Một số endpoint có chức năng trùng với route trong `/api/manager`.
+Tên khác của các route trong `/api/manager`, khai ở `Backend/src/modules/genealogy/tree.routes.js`. Hai bên dùng chung một chuỗi kiểm quyền và kiểm dữ liệu (`treeRouteChains.js`). Không có `PATCH /api/families/:familyId`.
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
@@ -317,7 +412,7 @@ Các route này được khai báo trực tiếp trong `Backend/server.js` ngoà
 
 Prefix: `/api/voice`
 
-Tất cả route trong nhóm này yêu cầu đăng nhập với role `admin`, `manager` hoặc `member`. Riêng `GET /recordings/:id/audio` có thể truyền token qua query `?token=...` nếu không có header Authorization.
+Tất cả route trong nhóm này yêu cầu đăng nhập với role `admin`, `manager` hoặc `member`. Riêng `GET /recordings/:id/audio` nhận **token ảnh** qua `?token=...`; token đăng nhập phải gửi bằng header.
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
@@ -327,7 +422,7 @@ Tất cả route trong nhóm này yêu cầu đăng nhập với role `admin`, `
 | GET | `/api/voice/recordings/:id` | admin, manager, member | Chi tiết bản ghi âm |
 | POST | `/api/voice/recordings/:id/send` | admin, manager, member | Gửi bản ghi âm/transcript cho người nhận |
 | GET | `/api/voice/recordings/:id/audio` | admin, manager, member | Stream file audio |
-| POST | `/api/voice/recording-recipients/process-due` | admin, manager | Xử lý lịch gửi voice đến hạn |
+| POST | `/api/voice/recording-recipients/process-due` | admin | Chạy tay việc gửi ghi âm đến hạn của mọi dòng họ (bình thường tự chạy mỗi phút) |
 | PATCH | `/api/voice/recordings/:id/transcript` | admin, manager, member | Sửa transcript |
 | POST | `/api/voice/recordings/:id/retry` | admin, manager, member | Đưa bản ghi âm về hàng đợi xử lý lại |
 
@@ -335,7 +430,8 @@ Tất cả route trong nhóm này yêu cầu đăng nhập với role `admin`, `
 
 Socket server chạy cùng backend chính.
 
-Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: Bearer <token>`.
+Yêu cầu token đăng nhập qua `socket.handshake.auth.token` hoặc header `Authorization: Bearer <token>`. Kiểm giống API; token ảnh bị từ chối.
+Kết nối bị ngắt khi token hết hạn, và máy chủ kiểm lại tài khoản mỗi 5 phút (`SOCKET_RECHECK_MS`).
 
 ### Client gửi lên server
 
@@ -345,7 +441,6 @@ Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: B
 | `family_tree_join` | Join room realtime cây gia phả |
 | `person_editing_start` | Báo bắt đầu sửa một người trong cây |
 | `person_editing_stop` | Báo dừng sửa một người trong cây |
-| `send_task` | Gửi thông báo task mới tới user nhận |
 
 ### Server phát xuống client
 
@@ -360,6 +455,8 @@ Yêu cầu JWT qua `socket.handshake.auth.token` hoặc header `Authorization: B
 | `family_tree_editing_users` | Danh sách người đang sửa cây gia phả |
 | `post_feed_updated` | Feed bài viết thay đổi |
 | `calendar_updated` | Lịch/sự kiện thay đổi |
+| `pending_approval_changed` | Có thay đổi trong danh sách chờ duyệt |
+| `chatbot_answered` | Trợ lý trả lời xong một câu của tài khoản |
 
 ## Endpoint frontend đang gọi nhưng chưa thấy route backend tương ứng
 
