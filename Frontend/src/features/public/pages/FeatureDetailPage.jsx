@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LandingFamilyTree from "./LandingFamilyTree";
 import LandingLink from "../landing/LandingLink";
+import LazyImage from "../landing/LazyImage";
 import { withLinks } from "../landing/landingLinks";
 import useLandingContent from "../landing/useLandingContent";
 import {
@@ -131,10 +132,7 @@ export default function FeatureDetailPage() {
 
         <section className="feature-advanced stitch-split second">
           <div className="feature-advanced-image">
-            <img
-              src={featuresText.image_url}
-              alt={featuresText.tag}
-            />
+            <LazyImage src={featuresText.image_url} alt={featuresText.tag} />
           </div>
 
           <div>
@@ -205,11 +203,11 @@ export default function FeatureDetailPage() {
 
         <section className="feature-preservation-section">
           <div className="preservation-media">
-            <img
+            <LazyImage
               src="https://images.unsplash.com/photo-1516410529446-2c777cb7366d?auto=format&fit=crop&w=900&q=80"
               alt={t("public.features.preservation.imageAlt1")}
             />
-            <img
+            <LazyImage
               src="https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&w=900&q=80"
               alt={t("public.features.preservation.imageAlt2")}
             />

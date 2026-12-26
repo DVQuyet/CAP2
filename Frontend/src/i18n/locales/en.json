@@ -3584,6 +3584,8 @@
     "windowLabel": "Family tree assistant",
     "close": "Close",
     "launcherOpen": "Open family tree assistant",
+    "windowLoading": "Opening the assistant…",
+    "windowLoadFailed": "The assistant could not be loaded. Check your connection, then reload the page.",
     "launcherClose": "Close family tree assistant",
     "typing": "Replying",
     "suggestionsLabel": "Suggested questions",

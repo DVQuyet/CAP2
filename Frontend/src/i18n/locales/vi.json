@@ -3584,6 +3584,8 @@
     "windowLabel": "Trợ lý gia phả",
     "close": "Đóng",
     "launcherOpen": "Mở trợ lý gia phả",
+    "windowLoading": "Đang mở trợ lý…",
+    "windowLoadFailed": "Chưa tải được trợ lý. Kiểm tra mạng rồi tải lại trang.",
     "launcherClose": "Đóng trợ lý gia phả",
     "typing": "Đang trả lời",
     "suggestionsLabel": "Gợi ý câu hỏi",

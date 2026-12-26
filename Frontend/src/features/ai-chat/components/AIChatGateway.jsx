@@ -5,7 +5,8 @@ import { getMeContext, getMeContextPeople, setCurrentPerson } from "../../../api
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { useLauncherAway } from "../hooks/useLauncherAway.js";
-import ChatWindow from "./ChatWindow";
+import { preloadChatWindow } from "./chatWindowLoader.js";
+import LazyChatWindow from "./LazyChatWindow";
 import "./AIChat.css";
 
 const AIChatGateway = () => {
@@ -42,7 +43,6 @@ const AIChatGateway = () => {
     if (wasOpenRef.current && !open) launcherRef.current?.focus();
     wasOpenRef.current = open;
   }, [open]);
-
   const handleBindPerson = async (person) => {
     if (!person?.id || !context?.clanId) return;
     const bound = await setCurrentPerson({ personId: person.id, clanId: context.clanId });
@@ -65,7 +65,7 @@ const AIChatGateway = () => {
   return (
     <div className={`ai-chat-widget${open ? " is-open" : launcherAway ? " is-away" : ""}`}>
       {open ? (
-        <ChatWindow
+        <LazyChatWindow
           context={context}
           contextLoading={contextLoading}
           contextError={contextError}
@@ -77,9 +77,9 @@ const AIChatGateway = () => {
         />
       ) : null}
       <button
-        type="button"
-        className="ai-chat-btn"
+        type="button" className="ai-chat-btn"
         ref={launcherRef}
+        onPointerEnter={preloadChatWindow}
         onClick={() => setOpen((value) => !value)}
         aria-label={open ? t("aiChat.launcherClose") : t("aiChat.launcherOpen")}
         aria-expanded={open}
