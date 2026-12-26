@@ -9,7 +9,7 @@ Số dòng dưới đây tính theo mã sau khi gộp; mục đã sửa thì ch�
 
 | Mục | Kết luận |
 |---|---|
-| 1. Xác thực và phiên | Có vấn đề: B, Q, P4, P5, P6 đã sửa; P1, P2 cần quyết; P3 còn mở |
+| 1. Xác thực và phiên | Có vấn đề: B, Q, P4, P5, P6 đã sửa; P1, P2 đã chốt sửa nhưng chưa làm; P3 còn mở |
 | 2. Phân quyền | Ổn, xem bảng theo router bên dưới; P9 cần quyết |
 | 3. Dữ liệu vào | SQL ổn; O đã sửa; L là ghi chú |
 | 4. Đầu ra, header, log | D, E, H, I, P7, P8 đã sửa |
@@ -82,13 +82,13 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
 - Chỗ: `Backend/src/modules/member/memberProfile.controller.js:74`.
 - Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu, chủ tài khoản mất quyền vào. Email mới cũng không được kiểm định dạng.
 - Cách sửa: hỏi mật khẩu hiện tại khi email thay đổi, kiểm định dạng (dùng lại quy tắc của `plainEmail.js`), báo về email cũ.
-- Trạng thái: cần chủ dự án quyết, xem "Cần người quyết" trong `VIEC_CHUA_LAM.md`.
+- Trạng thái: đã chốt là sửa, chưa làm; các cách sửa ghi trong `VIEC_CHUA_LAM.md`.
 
 ### P2. Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh
 - Chỗ: `Backend/src/modules/auth/socialAuth.accounts.js:130`, `auth.controller.js` (`register`), `clan.controller.js` (`registerClanWithManager`).
 - Đăng ký không xác minh email. Người khác đăng ký trước bằng email của bạn thì vẫn giữ mật khẩu sau khi bạn đăng nhập Google vào đúng tài khoản đó.
 - Cách sửa: khi gắn lần đầu thì đặt mật khẩu ngẫu nhiên và thu hồi token cũ, hoặc xác minh email lúc đăng ký.
-- Trạng thái: cần chủ dự án quyết.
+- Trạng thái: đã chốt là sửa, chưa làm.
 
 ## Mức Thấp
 
