@@ -1,9 +1,13 @@
+import { rowLikeProps } from "../../../shared/utils/a11yClick";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
 import { formatCurrency } from "../model/fundLogic.js";
-import { approvalForTransaction, canReviewTransaction } from "../model/clanFund.js";
+import { canReviewTransaction } from "../model/clanFund.js";
 import FundModalClose from "./FundModalClose";
+import FundReviewButtons from "./FundReviewButtons";
 
-export default function PendingTransactionsModal({ t, pendingTransactions, setShowPendingModal, setApprovalData, setShowApprovalModal }) {
+export default function PendingTransactionsModal({
+  t, pendingTransactions, setShowPendingModal, setSelectedTransaction, setApprovalData, setShowApprovalModal
+}) {
   return (
     <div className="fund-modal-v2" onClick={() => setShowPendingModal(false)}>
       <div className="modal-glass ledger-modal" style={{ maxWidth: '800px' }} onClick={e => e.stopPropagation()}>
@@ -27,7 +31,7 @@ export default function PendingTransactionsModal({ t, pendingTransactions, setSh
               </thead>
               <tbody>
                 {pendingTransactions.map(tx => (
-                  <tr key={`${tx.type}-${tx.id}`}>
+                  <tr {...rowLikeProps} key={`${tx.type}-${tx.id}`} onClick={() => setSelectedTransaction(tx)} style={{ cursor: 'pointer' }}>
                     <td>
                       <div className="tx-name">{tx.note || (tx.type === 'income' ? t("fund.modal.pending.income") : t("fund.modal.pending.expense"))}</div>
                       <div className="tx-date">{formatDateVN(tx.date)}</div>
@@ -38,15 +42,13 @@ export default function PendingTransactionsModal({ t, pendingTransactions, setSh
                     </td>
                     <td>
                       {canReviewTransaction(tx) ? (
-                        <button
-                          className="btn-approve-v3-active"
-                          onClick={() => {
-                            setApprovalData(approvalForTransaction(tx, 'approved'));
-                            setShowApprovalModal(true);
-                          }}
-                        >
-                          {t("fund.modal.pending.approve")}
-                        </button>
+                        <FundReviewButtons
+                          t={t}
+                          tx={tx}
+                          approveLabel={t("fund.modal.pending.approve")}
+                          setApprovalData={setApprovalData}
+                          setShowApprovalModal={setShowApprovalModal}
+                        />
                       ) : t("fund.modal.pending.expenseNotReviewable")}
                     </td>
                   </tr>

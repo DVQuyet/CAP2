@@ -1387,7 +1387,8 @@
         "statuses": {
           "open": "Đang mở (Nhận đóng góp)",
           "closed": "Đã đóng (Khóa chiến dịch)"
-        }
+        },
+        "rejected": "Đã từ chối"
       },
       "approval": {
         "title": "Phê duyệt giao dịch",
@@ -1398,7 +1399,9 @@
         "note": "Ghi chú của quản lý",
         "notePlaceholder": "Nhập ghi chú (nếu có)...",
         "waitLater": "Để sau",
-        "confirm": "Xác nhận duyệt"
+        "confirm": "Xác nhận duyệt",
+        "rejectTitle": "Từ chối giao dịch",
+        "confirmReject": "Xác nhận từ chối"
       },
       "cashExpense": {
         "title": "Ghi nhận khoản chi",

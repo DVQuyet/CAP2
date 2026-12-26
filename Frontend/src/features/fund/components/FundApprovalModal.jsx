@@ -3,12 +3,13 @@ import { formatCurrency } from "../model/fundLogic.js";
 import FundModalClose from "./FundModalClose";
 
 export default function FundApprovalModal({ t, setShowApprovalModal, approvalData, setApprovalData, handleApprove, submitting }) {
+  const rejecting = approvalData.status === "rejected";
   return (
     <div className="fund-modal-v2" onClick={() => setShowApprovalModal(false)}>
       <div className="modal-glass approval-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header-v2">
           <div>
-            <h3>{t("fund.modal.approval.title")}</h3>
+            <h3>{t(rejecting ? "fund.modal.approval.rejectTitle" : "fund.modal.approval.title")}</h3>
             <p className="modal-subtitle">{t("fund.modal.approval.subtitle")}</p>
           </div>
 
@@ -69,7 +70,7 @@ export default function FundApprovalModal({ t, setShowApprovalModal, approvalDat
               </button>
 
               <button type="submit" className="btn-premium btn-green" disabled={submitting}>
-                {t("fund.modal.approval.confirm")}
+                {t(rejecting ? "fund.modal.approval.confirmReject" : "fund.modal.approval.confirm")}
               </button>
             </div>
           </form>

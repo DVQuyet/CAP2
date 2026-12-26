@@ -1387,7 +1387,8 @@
         "statuses": {
           "open": "Open (Accepting contributions)",
           "closed": "Closed (Locked)"
-        }
+        },
+        "rejected": "Rejected"
       },
       "approval": {
         "title": "Approve Transaction",
@@ -1398,7 +1399,9 @@
         "note": "Manager note",
         "notePlaceholder": "Enter note (optional)...",
         "waitLater": "Wait later",
-        "confirm": "Confirm Approval"
+        "confirm": "Confirm Approval",
+        "rejectTitle": "Reject transaction",
+        "confirmReject": "Confirm rejection"
       },
       "cashExpense": {
         "title": "Record Expense",

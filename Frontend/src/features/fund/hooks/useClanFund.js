@@ -201,7 +201,7 @@ function createTransactionHandlers({
 
       loadData();
     } catch (error) {
-      notify(t("fund.messages.approveError"));
+      notify(friendlyErrorMessage(error, t));
     } finally {
       setSubmitting(false);
     }
@@ -307,6 +307,8 @@ export default function useClanFund() {
       t, selectedTransaction, setSelectedTransaction, translateMethod,
       translateCategory, setApprovalData, setShowApprovalModal
     },
-    pendingProps: { t, pendingTransactions, setShowPendingModal, setApprovalData, setShowApprovalModal }
+    pendingProps: {
+      t, pendingTransactions, setShowPendingModal, setSelectedTransaction, setApprovalData, setShowApprovalModal
+    }
   };
 }

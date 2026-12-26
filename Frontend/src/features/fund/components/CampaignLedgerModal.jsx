@@ -1,8 +1,8 @@
 import { resolveImageUrl } from "../../../shared/utils/media";
 import { formatDateVN } from "../../../shared/utils/dateFormat";
 import { amountInputValue, formatCurrency, formatMoneyInput, moneyToNumber } from "../model/fundLogic.js";
-import { approvalForTransaction } from "../model/clanFund.js";
 import FundModalClose from "./FundModalClose";
+import FundReviewButtons from "./FundReviewButtons";
 
 function CampaignToolbar({ t, selectedCampaign, handleUpdateCampaign }) {
   return (
@@ -96,18 +96,15 @@ function CampaignTransactions({ t, selectedCampaign, setApprovalData, setShowApp
 
               <td>
                 {tx.status === "pending" ? (
-                  <button
-                    onClick={() => {
-                      setApprovalData(approvalForTransaction(tx, "approved"));
-
-                      setShowApprovalModal(true);
-                    }}
-                    className="btn-approve-v3-active"
-                  >
-                    {t("fund.modal.form.approveNow")}
-                  </button>
+                  <FundReviewButtons
+                    t={t}
+                    tx={tx}
+                    approveLabel={t("fund.modal.form.approveNow")}
+                    setApprovalData={setApprovalData}
+                    setShowApprovalModal={setShowApprovalModal}
+                  />
                 ) : (
-                  <span className="done-pill">{t("fund.modal.form.completed")}</span>
+                  <span className="done-pill">{t(tx.status === "rejected" ? "fund.modal.form.rejected" : "fund.modal.form.completed")}</span>
                 )}
               </td>
             </tr>
