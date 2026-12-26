@@ -67,6 +67,7 @@ const translate = (sql) => sql
     .replace(/\bFOR UPDATE\b/g, '')
     .replace(/\bSTRAIGHT_JOIN\b/g, 'JOIN')
     .replace(/\bINSERT IGNORE\b/g, 'INSERT OR IGNORE')
+    .replace(/^\((SELECT .+?)\) UNION ALL \((SELECT .+?)\)$/, 'SELECT * FROM ($1) UNION ALL SELECT * FROM ($2)')
     .replace(/DATE_ADD\((.+?), INTERVAL (\d+) HOUR\)/g, 'ADD_HOURS($1, $2)')
     .replace(/ON DUPLICATE KEY UPDATE (.+)$/, (_, sets) => `ON CONFLICT DO UPDATE SET ${sets.replace(/VALUES\((\w+)\)/g, 'excluded.$1')}`);
 

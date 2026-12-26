@@ -288,6 +288,7 @@ async function update(personId, body, user, scope, mediaUrl) {
         applyProfile(draft, personId, person, body, reorder);
         checkLimit(checkMoveWithoutLinks(draft, current.clan_id, person.clan_id));
         await repo.update(conn, personId, person);
+        await repo.moveAccountClan(conn, personId, current.clan_id, person.clan_id);
         const relationResult = await evaluateAndCommit(draft, readOverrideOptions(body, user, scope), 'update_person');
         await saveAccount(conn, personId, person.clan_id, account, true);
         if (account?.email && !String(body.email || current.email || '').trim()) {

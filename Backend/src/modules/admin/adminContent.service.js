@@ -2,6 +2,7 @@ const repo = require('./adminContent.repository');
 const { archivePersonOrAccountForAdmin, buildDisplayNameFromParts } = require('./adminAccount.service');
 const { clanExists } = require('./adminAccount.repository');
 const { checkClanMove } = require('../genealogy/clanMove.service');
+const { moveAccountClan } = require('../genealogy/treePerson.repository');
 const { assertAllowed, reject, transaction } = require('./adminTransaction');
 
 const NAME_PARTS = ['surname', 'middle_name', 'first_name'];
@@ -26,6 +27,7 @@ const updateMember = (personId, data) => transaction(async (connection) => {
   }
   if ('clan_id' in changes) assertAllowed(await checkClanMove(connection, personId, current.clan_id, changes.clan_id));
   await repo.updateMember(personId, changes, connection);
+  if ('clan_id' in changes) await moveAccountClan(connection, personId, current.clan_id, changes.clan_id);
   return [...new Set([current.clan_id, changes.clan_id].filter(Boolean).map(Number))];
 });
 

@@ -68,6 +68,22 @@ async function hasRelations(personId, connection = db) {
     return rows.length > 0;
 }
 
+// Người chuyển dòng họ thì liên kết tài khoản - dòng họ đi theo: liên kết cũ còn lại sẽ cho xem ảnh, nhận thông báo của họ cũ.
+// Mỗi người chỉ có một dòng (uk_person_once); liên kết của cùng tài khoản qua hồ sơ khác ở hai họ này thì bỏ (uk_account_clan).
+async function moveAccountClan(connection, personId, fromClanId, toClanId) {
+    if (Number(fromClanId ?? 0) === Number(toClanId ?? 0)) return;
+    if (toClanId == null) {
+        await connection.query('DELETE FROM account_clans WHERE person_id = ?', [personId]);
+        return;
+    }
+    await connection.query(
+        `DELETE FROM account_clans WHERE account_id IN (SELECT id FROM accounts WHERE person_id = ?)
+         AND clan_id IN (?, ?) AND person_id <> ?`,
+        [personId, fromClanId ?? toClanId, toClanId, personId]
+    );
+    await connection.query('UPDATE account_clans SET clan_id = ? WHERE person_id = ?', [toClanId, personId]);
+}
+
 async function hasActiveAccount(personId, connection = db) {
     const [rows] = await connection.query(
         "SELECT id FROM accounts WHERE person_id = ? AND status = 'active' LIMIT 1", [personId]
@@ -140,6 +156,6 @@ async function saveArchive(connection, person, personId, account, archivedBy) {
 }
 
 module.exports = {
-    clanOf, forEdit, insert, update, updatedPerson, accountForPerson, hasRelations, hasActiveAccount, emailTaken,
+    clanOf, forEdit, insert, update, updatedPerson, accountForPerson, moveAccountClan, hasRelations, hasActiveAccount, emailTaken,
     insertAccount, updateRole, updateEmail, archivePerson, saveArchive,
 };
