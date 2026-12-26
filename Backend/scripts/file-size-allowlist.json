@@ -5,7 +5,6 @@
         "src/modules/auth/auth.controller.js": 425,
         "src/modules/chatbot/dataIntentHandlers.js": 585,
         "src/modules/chatbot/relationshipEngine.js": 749,
-        "src/modules/genealogy/core/kinshipGraph.js": 434,
         "src/modules/genealogy/core/kinshipNaming.js": 451,
         "src/modules/genealogy/core/relationRules.js": 594,
         "src/modules/genealogy/familyRelation.service.js": 540,
