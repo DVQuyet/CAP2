@@ -31,7 +31,7 @@ export function useTreeRealtime({ clanId, enabled = true } = {}) {
       setEditingUsers(asArray(payload?.users));
     });
     return () => {
-      emitSocketEvent("family_tree_leave", { clan_id: clanId });
+      // Không rời phòng: sự kiện cây dùng chung phòng dòng họ với bảng tin và lịch.
       offOnline();
       offEditing();
     };

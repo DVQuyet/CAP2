@@ -212,11 +212,7 @@ io.on('connection', (socket) => {
         emitTreePresence(clanId);
     });
 
-    socket.on('family_tree_leave', () => {
-        if (!Number.isFinite(clanId) || clanId <= 0) return;
-        socket.leave(`clan_${clanId}`);
-    });
-
+    // Không xử lý 'family_tree_leave' (bản giao diện cũ còn gửi): clan_<id> là phòng chung của bảng tin, lịch và cây.
     socket.on('person_editing_start', async (data = {}) => {
         try {
             if (!Number.isFinite(clanId) || clanId <= 0) return;

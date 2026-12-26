@@ -1,9 +1,14 @@
 import { useTranslation, Trans } from "react-i18next";
+import AOS from "aos";
+import "aos/dist/aos.css";
 import LandingFamilyTree from "./LandingFamilyTree";
 import LandingLink from "../landing/LandingLink";
 import { withLinks } from "../landing/landingLinks";
 import useLandingContent from "../landing/useLandingContent";
 import { sectionOf, mergeItems, pickText, linesOf, isSafeLink } from "../landing/landingContent";
+
+// Trang chủ là chunk tải lười nên AOS chỉ về khi vào trang này; CSS về cùng lúc nên chữ không nháy trước hiệu ứng.
+AOS.init({ duration: 850, easing: "ease-out-cubic", once: false, mirror: true, offset: 80 });
 
 export default function HeroBanner() {
   const { t } = useTranslation();
