@@ -1,4 +1,5 @@
 import { CANVAS_PADDING, CARD_WIDTH, LEVEL_HEIGHT, SIBLING_GAP } from "../../model/config.js";
+import { isKnownDeceased } from "../../model/livingStatus.js";
 import { asArray, personSort, toInt } from "./treePersonUtils";
 
 export function findParentFamilyForChild(personId, families, childRows) {
@@ -37,7 +38,7 @@ export function findSpouseFamily(personId, spouseId, families) {
 export function isPersonLiving(personId, people = []) {
   const person = asArray(people).find((item) => Number(item.id) === Number(personId));
   if (!person) return true;
-  return Number(person.is_living) !== 0 && !person.death_date;
+  return !isKnownDeceased(person); // chưa rõ thì vẫn coi cuộc hôn nhân đang có là còn hiệu lực
 }
 
 export function isActiveFamilyForPerson(family, personId, people = []) {

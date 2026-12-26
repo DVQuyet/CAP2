@@ -94,6 +94,10 @@ function generateTree(total) {
   return { people: bigPeople, families: bigFamilies, children: bigChildren };
 }
 
+// ?unknown=5,9: những người chưa rõ còn sống hay đã mất (is_living bỏ trống).
+const unknownIds = new Set(String(params.get("unknown") || "").split(",").map(Number));
+people.forEach((item) => { if (unknownIds.has(item.id)) item.is_living = null; });
+
 const previewState = params.get("state");
 const bigCount = Number(params.get("n")) || 0;
 const data = previewState === "empty" || previewState === "loading" ? { people: [], families: [], children: [] } : bigCount > 0 ? generateTree(bigCount) : { people, families, children };

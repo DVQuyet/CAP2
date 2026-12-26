@@ -2721,6 +2721,7 @@
         "collapse": "Thu gọn nhánh con"
       },
       "deceased": "Đã mất",
+      "livingUnknown": "Chưa rõ còn sống hay đã mất",
       "male": "Nam",
       "female": "Nữ",
       "spouses": "Vợ chồng",
@@ -3163,7 +3164,7 @@
       "leapMonth": "Tháng nhuận",
       "yearPlaceholder": "Năm",
       "approximateHint": "Ước lượng ±5 năm; mâu thuẫn ngày tháng chỉ yêu cầu xác nhận.",
-      "livingUnknown": "Không rõ",
+      "livingUnknown": "Chưa rõ",
       "deathAnniversary": "Ngày giỗ (âm lịch, dd/mm)",
       "useSuggestedAnniversary": "Dùng {{value}} theo ngày mất",
       "source": "Nguồn dữ liệu",

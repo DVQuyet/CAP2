@@ -2721,6 +2721,7 @@
         "collapse": "Collapse branch"
       },
       "deceased": "Deceased",
+      "livingUnknown": "Not known whether living or deceased",
       "male": "Male",
       "female": "Female",
       "spouses": "Spouses",

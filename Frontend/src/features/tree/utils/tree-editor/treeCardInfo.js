@@ -1,4 +1,6 @@
 // Thông tin hiển thị trên thẻ của cây gia phả (hàm thuần, dùng chung cho thẻ một người và thẻ vợ chồng).
+import { LIVING_STATUS, livingStatus } from "../../model/livingStatus.js";
+
 export function yearOf(value) {
   const match = String(value || "").match(/\d{4}/);
   return match ? match[0] : "";
@@ -6,7 +8,7 @@ export function yearOf(value) {
 
 export function lifeYears(person) {
   const birth = yearOf(person?.birth_date);
-  const death = Number(person?.is_living) === 0 ? yearOf(person?.death_date) : "";
+  const death = yearOf(person?.death_date);
   if (birth && death) return `${birth} – ${death}`;
   if (death) return `? – ${death}`;
   return birth;
@@ -38,10 +40,12 @@ export function cardMeta(person, t) {
 
 // Thông tin không hiện trên thẻ nhưng vẫn cần cho tooltip và trình đọc màn hình.
 export function cardExtraInfo(person, t) {
+  const status = livingStatus(person);
   const childOrder = Number(person?.child_order || person?.child_sort_order);
   return [
     Number.isFinite(childOrder) && childOrder > 0 ? t("tree.card.childOrder", { count: childOrder }) : "",
     person?.branch ? t("tree.card.branch", { name: person.branch }) : "",
-    Number(person?.is_living) === 0 ? t("tree.card.deceased") : "",
+    status === LIVING_STATUS.DECEASED ? t("tree.card.deceased") : "",
+    status === LIVING_STATUS.UNKNOWN ? t("tree.card.livingUnknown") : "",
   ].filter(Boolean);
 }

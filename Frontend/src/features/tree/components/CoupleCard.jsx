@@ -4,6 +4,7 @@ import { fullName } from "../utils/tree-editor/treePersonUtils";
 import { WEB_CARD_HEIGHT, WEB_CARD_WIDTH } from "../utils/tree-editor/treeDisplayConfig";
 import { useCardActive } from "../hooks/useCardActive";
 import { nodeTransform } from "../hooks/useNodeDrag";
+import { isKnownDeceased } from "../model/livingStatus.js";
 import { cardExtraInfo, cardMeta, genderKey } from "../utils/tree-editor/treeCardInfo";
 import { CardPersonBody } from "./TreeCardParts";
 import TreeCardToolbar from "./TreeCardToolbar";
@@ -26,7 +27,7 @@ function PersonHalf({
   const { t } = useLanguage();
   const [active, activeHandlers] = useCardActive();
   const name = person ? fullName(person, t("tree.card.fallbackName")) : t("tree.card.unknownName");
-  const deceased = Number(person?.is_living) === 0;
+  const deceased = isKnownDeceased(person);
   const tooltipLines = person ? [
     name,
     cardMeta(person, t),

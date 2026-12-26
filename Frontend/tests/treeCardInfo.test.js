@@ -6,12 +6,13 @@ import { cardExtraInfo, cardMeta, genderKey, initialsOf, lifeYears } from "../sr
 // Bộ dịch giả: trả về khóa kèm tham số để kiểm tra đúng chuỗi được chọn.
 const t = (key, params) => (params ? `${key}:${Object.values(params).join(",")}` : key);
 
-test("lifeYears: năm sinh – năm mất, chỉ lấy năm mất khi người đó đã mất", () => {
+test("lifeYears: năm sinh – năm mất", () => {
   assert.equal(lifeYears({ birth_date: "1920-03-12", death_date: "1990-08-01", is_living: 0 }), "1920 – 1990");
   assert.equal(lifeYears({ birth_date: "1948-01-02", death_date: null, is_living: 1 }), "1948");
   assert.equal(lifeYears({ birth_date: null, death_date: "1990-08-01", is_living: 0 }), "? – 1990");
-  // Còn sống mà lỡ có ngày mất thì không hiện năm mất.
-  assert.equal(lifeYears({ birth_date: "1950-01-01", death_date: "2000-01-01", is_living: 1 }), "1950");
+  // Có ngày mất là đã mất (cùng quy tắc với máy chủ), kể cả khi quên đổi trạng thái hoặc bỏ trống trạng thái.
+  assert.equal(lifeYears({ birth_date: "1950-01-01", death_date: "2000-01-01", is_living: 1 }), "1950 – 2000");
+  assert.equal(lifeYears({ birth_date: "1950-01-01", death_date: "2000-01-01", is_living: null }), "1950 – 2000");
   assert.equal(lifeYears({}), "");
 });
 

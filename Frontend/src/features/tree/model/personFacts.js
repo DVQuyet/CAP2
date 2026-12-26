@@ -1,4 +1,5 @@
 // Số liệu tóm tắt của một người trên cây: tuổi hiện tại hoặc tuổi lúc mất, số con, số con cháu. Hàm thuần.
+import { LIVING_STATUS, livingStatus } from "./livingStatus.js";
 import { buildFamilyIndexes, getDescendantIds } from "../utils/treeFilter.js";
 
 const MAX_AGE = 150; // cùng ngưỡng với trợ lý (chatbotFormat.ageOf): quá mức này là dữ liệu thiếu hoặc sai
@@ -13,8 +14,9 @@ export function personAge(person, todayIso) {
   const birthPrecision = person?.birth_date_precision || "exact";
   const birth = birthPrecision === "unknown" ? null : dateParts(person?.birth_date);
   if (!birth) return null;
-  const deceased = Boolean(person.death_date) || (person.is_living != null && Number(person.is_living) === 0);
-  if (!deceased && Number(person.is_living) !== 1) return null; // không rõ còn sống hay đã mất
+  const status = livingStatus(person);
+  if (status === LIVING_STATUS.UNKNOWN) return null;
+  const deceased = status === LIVING_STATUS.DECEASED;
   const deathPrecision = person.death_date_precision || "exact";
   const end = deceased ? (deathPrecision === "unknown" ? null : dateParts(person.death_date)) : dateParts(todayIso);
   if (!end) return null;
