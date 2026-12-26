@@ -53,6 +53,24 @@ test('gửi thẳng id của người bị ẩn hoặc đã lưu trữ: thành v
     assert.equal((await call(state, me.setCurrentPerson, 20, { body: { personId: 115 } })).statusCode, 200);
 });
 
+test('người đã chọn sau đó bị ẩn hoặc lưu trữ: ngữ cảnh quay về hồ sơ chính, không còn tên; quản lý vẫn thấy người bị ẩn', async () => {
+    const state = seedTwoClans(createSqliteDb());
+    state.insert('people', { id: 115, clan_id: 3, display_name: 'Người Ẩn' }, { id: 116, clan_id: 3, display_name: 'Người Lưu Trữ' }, { id: 117, clan_id: 3, display_name: 'Ẩn Hai' });
+    for (const [accountId, personId] of [[12, 115], [13, 116], [20, 117]]) {
+        assert.equal((await call(state, me.setCurrentPerson, accountId, { body: { personId } })).statusCode, 200);
+        assert.equal((await call(state, me.getMyContext, accountId)).body.currentMemberId, personId);
+    }
+    state.insert('families', { id: 1, clan_id: 3, father_id: 113, mother_id: 115, visibility: 'managers' },
+        { id: 2, clan_id: 3, father_id: 112, mother_id: 117, visibility: 'managers' });
+    state.insert('archived_members', { person_json: '{"id":116}' });
+    for (const [accountId, ownId] of [[12, 112], [13, 113]]) {
+        const { body } = await call(state, me.getMyContext, accountId);
+        assert.equal(body.currentMemberId, ownId);
+        assert.doesNotMatch(JSON.stringify(body), /Người (Ẩn|Lưu)/);
+    }
+    assert.equal((await call(state, me.getMyContext, 20)).body.currentMemberId, 117);
+});
+
 test('chọn hồ sơ: đặt READ COMMITTED trước khi mở transaction, để sau khi chờ khóa thấy người vừa nhận hồ sơ', async () => {
     const mock = createMockDb(() => [[]]);
     await me.setCurrentPerson({ user: { id: 12, role_id: 3 }, body: { personId: 114 } }, mockRes());

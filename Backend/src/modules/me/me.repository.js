@@ -83,6 +83,20 @@ async function getAccountBaseContext(connection, accountId) {
   return accountRows[0] || null;
 }
 
+// Người của "góc nhìn" đã lưu; bị chuyển vào kho lưu trữ sau khi chọn thì coi như không còn.
+async function findSavedViewPerson(connection, personId) {
+  const [rows] = await connection.query(
+    `
+    SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name, p.gender, p.generation, p.birth_date
+    FROM people p
+    WHERE p.id = ? AND ${NOT_ARCHIVED_SQL}
+    LIMIT 1
+    `,
+    [personId]
+  );
+  return rows[0] || null;
+}
+
 async function findContextPerson(connection, preferredPersonId) {
   const [personRows] = await connection.query(
     `
@@ -284,7 +298,7 @@ async function completeProfile(connection, accountId, clanId, personId, alreadyM
 }
 
 module.exports = {
-  ensureAccountPeopleTable, getAccountBaseContext, findContextPerson, findClan, listContextPeople,
+  ensureAccountPeopleTable, getAccountBaseContext, findSavedViewPerson, findContextPerson, findClan, listContextPeople,
   findPersonForUpdate, hasOtherOwner, setDefaultPerson, findAccountForUpdate, findMembershipClan,
   findInviteClan, findInviteGeneration, updateProfilePerson, createProfilePerson, completeProfile,
 };

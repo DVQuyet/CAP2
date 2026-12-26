@@ -68,15 +68,23 @@ function buildPersonName(person) {
     .join(" ") || `Thành viên #${person.id || person.person_id}`;
 }
 
+// Người được chọn có thể bị ẩn khỏi thành viên thường sau lúc chọn: xét lại như khi chọn mới.
+async function canStillView(account, person, clanId) {
+  if (isAdminRole(account)) return true;
+  if (Number(person.clan_id) !== clanId) return false;
+  return (await withoutHiddenPeople(clanId, { role_id: account.role_id }, [person], row => row.id)).length > 0;
+}
+
 // Người mà tài khoản đang đại diện. "Góc nhìn" đã lưu (account_people) chỉ dùng khi người đó còn trong dòng họ hiện tại
 // của tài khoản: chuyển họ rồi mà dòng cũ còn đó thì không được mở lại dữ liệu họ cũ. Admin không gắn với họ nào nên không xét.
 async function findCurrentPerson(connection, account, clanId) {
   const mappedId = toPositiveId(account.mapped_person_id);
-  if (mappedId && (clanId || isAdminRole(account))) {
-    const mapped = await repository.findContextPerson(connection, mappedId);
-    if (mapped && (isAdminRole(account) || Number(mapped.clan_id) === clanId)) return mapped;
-  }
   const ownId = toPositiveId(account.account_person_id) || toPositiveId(account.membership_person_id);
+  if (mappedId && mappedId !== ownId && (clanId || isAdminRole(account))) {
+    await ensureArchivedMembersTable();
+    const mapped = await repository.findSavedViewPerson(connection, mappedId);
+    if (mapped && await canStillView(account, mapped, clanId)) return mapped;
+  }
   return ownId ? repository.findContextPerson(connection, ownId) : null;
 }
 
