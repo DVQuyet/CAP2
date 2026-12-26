@@ -1,0 +1,101 @@
+// Hằng số và chuẩn hóa các dòng people / families / children trước khi dựng đồ thị gia phả (kinshipGraph.js).
+const MALE = 1;
+const FEMALE = 2;
+
+const CHILD_TYPES = ['biological', 'adopted', 'heir', 'step', 'foster', 'unknown'];
+// Con ruột (và "không rõ" - mặc định coi như ruột) tạo quan hệ huyết thống.
+const BLOOD_CHILD_TYPES = new Set(['biological', 'unknown']);
+// Con nuôi, con thừa tự: quan hệ pháp lý/nghi lễ như cha mẹ - con.
+const ADOPTIVE_CHILD_TYPES = new Set(['adopted', 'heir']);
+
+const UNION_TYPES = ['marriage', 'concubine', 'cohabitation', 'unknown'];
+const RELATIONSHIP_STATUSES = ['active', 'divorced', 'widowed', 'separated', 'annulled', 'unknown'];
+
+const toId = (value) => {
+    const id = Number(value);
+    return Number.isFinite(id) && id > 0 ? id : null;
+};
+
+// Gia đình mới trong bản nháp có id tạm âm; chỉ loại bỏ id rỗng/0.
+const toFamilyId = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    const id = Number(value);
+    return Number.isFinite(id) && id !== 0 ? id : null;
+};
+
+const normalizeGender = (value) => {
+    const gender = Number(value);
+    return gender === MALE || gender === FEMALE ? gender : null;
+};
+
+const normalizeChildType = (value) => {
+    const text = String(value || '').trim().toLowerCase();
+    return CHILD_TYPES.includes(text) ? text : 'biological';
+};
+
+const normalizeUnionType = (value) => {
+    const text = String(value || '').trim().toLowerCase();
+    return UNION_TYPES.includes(text) ? text : 'marriage';
+};
+
+const normalizeRelationshipStatus = (value) => {
+    const text = String(value || '').trim().toLowerCase();
+    return RELATIONSHIP_STATUSES.includes(text) ? text : 'active';
+};
+
+const positiveIntOrNull = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? Math.round(number) : null;
+};
+
+const normalizePersonRow = (row) => ({
+    ...row,
+    id: toId(row.id),
+    gender: normalizeGender(row.gender),
+    generation: positiveIntOrNull(row.generation),
+});
+
+const normalizeFamilyRow = (row) => ({
+    ...row,
+    id: toFamilyId(row.id ?? row.family_id),
+    father_id: toId(row.father_id),
+    mother_id: toId(row.mother_id),
+    relationship_status: normalizeRelationshipStatus(row.relationship_status),
+    union_type: normalizeUnionType(row.union_type),
+    wife_rank: positiveIntOrNull(row.wife_rank),
+    husband_rank: positiveIntOrNull(row.husband_rank),
+});
+
+const normalizeChildRow = (row) => ({
+    familyId: toFamilyId(row.family_id ?? row.familyId),
+    personId: toId(row.person_id ?? row.personId),
+    childType: normalizeChildType(row.child_type ?? row.childType),
+    isPrimary: row.is_primary_lineage === undefined && row.isPrimary === undefined
+        ? null
+        : Number(row.is_primary_lineage ?? row.isPrimary) === 1 || row.isPrimary === true,
+    sortOrder: Math.max(0, Math.round(Number(row.sort_order ?? row.sortOrder) || 0)),
+});
+
+const isBloodLink = (link) => BLOOD_CHILD_TYPES.has(link.childType);
+const isAdoptiveLink = (link) => ADOPTIVE_CHILD_TYPES.has(link.childType);
+
+module.exports = {
+    MALE,
+    FEMALE,
+    CHILD_TYPES,
+    UNION_TYPES,
+    RELATIONSHIP_STATUSES,
+    BLOOD_CHILD_TYPES,
+    ADOPTIVE_CHILD_TYPES,
+    toId,
+    toFamilyId,
+    normalizeGender,
+    normalizeChildType,
+    normalizeUnionType,
+    normalizeRelationshipStatus,
+    normalizePersonRow,
+    normalizeFamilyRow,
+    normalizeChildRow,
+    isBloodLink,
+    isAdoptiveLink,
+};
