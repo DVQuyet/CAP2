@@ -70,4 +70,4 @@ async function isReferencedFor(resource, who) {
     return false;
 }
 
-module.exports = { resourceOf, isReferencedFor };
+module.exports = { SOURCES, resourceOf, isReferencedFor };
