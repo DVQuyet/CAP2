@@ -38,5 +38,6 @@ const KEEP_PLAIN_PHRASES = ['thanh minh', 'thông minh', 'minh bạch', 'là chi
 
 // Từ đứng trước tên người ("chú Nam", "bà Hoa"): khi chữ đứng trước một tên viết hoa bị sót dấu thì chỉ xét các từ này.
 const NAME_TITLES = ['ông', 'bà', 'cụ', 'bác', 'chú', 'cô', 'cậu', 'dì', 'mợ', 'thím', 'dượng', 'anh', 'chị', 'em', 'cháu'];
+const GRANDCHILD_IN_LAWS = ['cháu dâu', 'cháu rể'];
 
-module.exports = { QUESTION_WORDS, KEEP_WORDS, KEEP_PLAIN_WORDS, KEEP_PLAIN_PHRASES, NAME_TITLES };
+module.exports = { QUESTION_WORDS, KEEP_WORDS, KEEP_PLAIN_WORDS, KEEP_PLAIN_PHRASES, NAME_TITLES, GRANDCHILD_IN_LAWS };

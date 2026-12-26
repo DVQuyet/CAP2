@@ -138,10 +138,11 @@ function spouseWithoutOf(text) {
 }
 // "Vợ của cháu trai tôi", "chồng của cháu nội tôi": đích là một nhóm cháu của người hỏi, không phải tên người
 // ("gái tôi", "nội tôi"). Người cháu lọc theo giới: chữ "trai/gái" nếu có, không thì theo "vợ của" (nam) / "chồng của" (nữ).
-const GRANDCHILD_SELF = words('^(?:các |những |đứa |thằng )?(?<kin>cháu(?: nội| ngoại)?)(?: (?<sex>trai|gái))?(?: của)? {self}$');
-const [PATERNAL, MATERNAL, GIRL] = [words(' nội$'), words(' ngoại$'), words('^gái$')];
-function grandchildKin({ kin, sex }, type) {
-    const key = PATERNAL.test(kin) ? 'cháu nội' : MATERNAL.test(kin) ? 'cháu ngoại' : 'cháu'; // khóa luôn có dấu
+const SPOUSE_KIN_SELF = words('^(?:các |những |đứa |thằng )?(?<kin>cháu(?: nội| ngoại)?|con|em|anh|chị)(?: (?<sex>trai|gái))?(?: của)? {self}$');
+const SPOUSE_KIN_KEYS = ['cháu nội', 'cháu ngoại', 'con', 'em', 'anh', 'chị'].map((key) => [words(`^${key}$`), key]);
+const [GIRL, GRANDCHILD] = [words('^gái$'), words('^cháu')];
+function spouseKin({ kin, sex }, type) {
+    const key = SPOUSE_KIN_KEYS.find(([pattern]) => pattern.test(kin))?.[1] || 'cháu';
     const gender = sex ? (GIRL.test(sex) ? 2 : 1) : (type === 'husband' ? 2 : 1);
     return { key, gender, label: `${key}${sex ? (gender === 2 ? ' gái' : ' trai') : ''}` };
 }
@@ -188,10 +189,10 @@ function parseSpouse(message) {
     }
     const spouse = SPOUSE_OF.match(withoutAsk(text)) || spouseWithoutOf(withoutAsk(text));
     if (!spouse) return null;
-    const grandchild = GRANDCHILD_SELF.match(spouse.groups.name.trim());
-    if (grandchild) {
+    const relative = SPOUSE_KIN_SELF.match(spouse.groups.name.trim());
+    if (relative && (!relative.groups.sex || GRANDCHILD.test(relative.groups.kin))) {
         const type = spouseType(spouse.groups.who);
-        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: type, targetName: ['tôi'], ofKin: grandchildKin(grandchild.groups, type) } };
+        return { intent: 'find_spouse', confidence: 0.86, entities: { spouseType: type, targetName: ['tôi'], ofKin: spouseKin(relative.groups, type) } };
     }
     return {
         intent: 'find_spouse',

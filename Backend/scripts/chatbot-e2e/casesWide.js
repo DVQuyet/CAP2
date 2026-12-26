@@ -13,6 +13,10 @@ const DAY = 'Đợt 2: giỗ và sinh nhật';
 const OUTSIDE = 'Đợt 2: ngoài phạm vi, riêng tư';
 
 module.exports = [
+    [KIN, 'Vợ của con tôi là ai?', /Phan Văn Thắng[\s\S]*Phan Văn Bách/, '', /Phan Thị Ngà/, WIDE],
+    [KIN, 'Chồng của em tôi là ai?', /chồng của Phan Thị Yến là: Nhâm Văn Thịnh/, '', null, WIDE],
+    [KIN, 'Cháu dâu của Phan Văn Khải là ai?', /cháu dâu của Phan Văn Khải là: Tiết Thị Quyên/, '', null, WIDE],
+    [COUNT, 'Tôi có mấy cháu dâu?', /bạn có 1 cháu dâu/, '', null, WIDE],
     [DIALECT, 'Con Yến là ai?', /Phan Thị Yến/, '', null, WIDE],
     [DIALECT, 'Thằng Bách là con ai?', /Phan Văn Khải[\s\S]*Châu Thị Phượng/, '', null, WIDE],
     [TALK, 'Phan Văn Quang là ai?', /Phan Văn Quang/, '', null, WIDE, 'wide-dd1'],

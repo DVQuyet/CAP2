@@ -7,6 +7,22 @@ const { ask } = require('../scripts/chatbot-e2e/ask');
 
 const answerOf = async (question, session) => (await ask(question, session, 'wide')).body;
 
+test('vợ của con và chồng của em lọc theo giới trước khi hỏi lại', async () => {
+    const wife = await answerOf('Vợ của con tôi là ai?', 'spouse-of-child');
+    assert.equal(wife.needsClarification, true);
+    assert.deepEqual(wife.candidates.map(({ name }) => name).sort(), ['Phan Văn Bách', 'Phan Văn Thắng']);
+    const husband = await answerOf('Chồng của em tôi là ai?', 'spouse-of-sibling');
+    assert.match(husband.answer, /chồng của Phan Thị Yến là: Nhâm Văn Thịnh/);
+    assert.ok(!husband.needsClarification);
+});
+
+test('liệt kê cháu dâu theo tên và đếm cháu dâu theo người hỏi', async () => {
+    const { body } = await ask('Cháu dâu của ông Hòa là ai?', 'in-law-named', 'dinh');
+    assert.match(body.answer, /cháu dâu của Đinh Văn Hòa gồm:.*Ngô Thị Hoa.*Bùi Thị Mai/s);
+    const count = await answerOf('Tôi có mấy cháu dâu?', 'in-law-count');
+    assert.match(count.answer, /bạn có 1 cháu dâu/);
+});
+
 test('parser: cháu dâu, cháu rể và vợ/chồng của cháu là find_spouse kèm ofKin', () => {
     const inLaw = intentParser.parse('Cháu dâu của tôi là ai?');
     assert.equal(inLaw.intent, 'find_spouse');
