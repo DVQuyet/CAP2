@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { onSocketEvent } from "../../../services/socket";
 import { getTreeRevisionAPI } from "../treeRevisionApi.js";
 import {
@@ -15,15 +15,24 @@ export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAc
   const knownRef = useRef(known); // số mới nhất đã ghi nhận (gồm cả lần đổi bố cục nhận qua socket)
   const loadedRef = useRef(known); // số của bản cây đang hiện
   const requestedRef = useRef({ revision: null, at: 0 });
-  const lastAskedRef = useRef(0);
+  const pollRef = useRef(null);
   const deferredRef = useRef(null);
   // Dòng báo gắn với bản cây đang hiện: tải được bản mới (số đổi) là tự hết.
   const [staleFor, setStaleFor] = useState(undefined);
-  const stale = staleFor !== undefined && staleFor === known;
+  const scope = useMemo(() => ({ clanId, enabled }), [clanId, enabled]);
+  const stale = staleFor?.scope === scope && staleFor.revision === known;
   const busy = useStableCallback(() => Boolean(isBusy?.()));
   const reload = useStableCallback(() => onReload?.());
 
-  useEffect(() => {
+  // Hai họ chưa có lần ghi nào có thể cùng số phiên bản. Mỗi lần mở cây cần một phiên hỏi riêng.
+  useLayoutEffect(() => {
+    pollRef.current = scope.enabled && scope.clanId ? { scope, lastAskedAt: 0 } : null;
+    requestedRef.current = { revision: null, at: 0 };
+    deferredRef.current = null;
+    return () => { pollRef.current = null; };
+  }, [scope]);
+
+  useLayoutEffect(() => {
     knownRef.current = known;
     loadedRef.current = known;
   }, [clanId, known]);
@@ -42,19 +51,20 @@ export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAc
     // Chính mình vừa lưu (form còn mở trong lúc lưu): luồng lưu tự tải lại, không báo "người khác sửa".
     else if (action === "defer" && !self) {
       deferredRef.current = normalizeRevision(incoming);
-      setStaleFor(loadedRef.current);
+      setStaleFor({ scope, revision: loadedRef.current });
     }
-  }, [busy, requestReload]);
+  }, [busy, scope, requestReload]);
 
   const ask = useCallback(async () => {
     const now = Date.now();
     const visible = typeof document === "undefined" || document.visibilityState === "visible";
-    if (!shouldAskRevision({ visible, now, lastAskedAt: lastAskedRef.current })) return;
-    lastAskedRef.current = now;
+    const poll = pollRef.current;
+    if (poll?.scope !== scope || !shouldAskRevision({ visible, now, lastAskedAt: poll.lastAskedAt })) return;
+    poll.lastAskedAt = now;
     const knownAtRequest = knownRef.current;
-    const incoming = await getTreeRevisionAPI();
-    if (knownRef.current === knownAtRequest) evaluate(incoming);
-  }, [evaluate]);
+    const incoming = await getTreeRevisionAPI(clanId);
+    if (pollRef.current === poll && knownRef.current === knownAtRequest) evaluate(incoming);
+  }, [clanId, evaluate, scope]);
 
   useEffect(() => {
     if (!enabled || !clanId) return undefined;
