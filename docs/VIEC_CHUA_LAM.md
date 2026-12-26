@@ -26,7 +26,6 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 | Sinh nhật 29/02 ở năm thường | Lịch tính 28/02, trợ lý tính 01/03. Đề xuất theo lịch |
 | Nhật ký LLM có lưu nguyên câu hỏi không | Đang lưu (đã che số điện thoại, email); địa chỉ gõ tự do không che được |
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
-| Duyệt tài khoản luôn đặt vai trò thành viên | Admin duyệt một quản lý đang chờ sẽ hạ người đó xuống thành viên |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
 
@@ -39,6 +38,38 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
 - Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
 - Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
+
+## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
+
+Đã sửa, xem `git log 525e5c0..d2612c-be-f`: duyệt giữ vai trò; giới hạn gói đếm trong khóa (duyệt, thêm người, chuyển họ, lời mời, GEDCOM); admin thiếu `clan_id` trả 400; cấp khóa sửa cây trong một transaction; quản lý hoàn thành được mọi việc trong họ; gia đình ẩn không lộ loại quan hệ; phản hồi sửa người không trả email đăng nhập; lưu thông báo kết quả duyệt; dò mã đặt lại mật khẩu bằng nhiều yêu cầu cùng lúc. Không có migration. Test SQL thật: `tests-integration/capacity-approval.test.js`.
+
+**Cần người quyết**
+
+| Việc | Hiện trạng |
+| --- | --- |
+| Member có khóa sửa ghi đè bố cục, kiểu cây của cả họ | Chưa đổi, test `genealogy.editKeyScope.test.js` đang khóa hành vi này |
+| Đăng ký công khai; admin tạo hoặc kích hoạt tài khoản ở màn Tài khoản | Không kiểm giới hạn gói. Người chờ duyệt, bị từ chối vẫn tính vào số người |
+| `POST /api/member/reminders` | Member nào cũng thêm được dòng `events` cho cả họ |
+| Đổi email không cần xác minh, trong khi đăng nhập Google/Facebook ghép tài khoản theo email | Có thể chiếm trước email của người khác |
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| `shared/utils/mediaAccess.js`: ảnh của bài đang chờ duyệt hoặc bị từ chối vẫn xem được trong họ nếu đoán đúng id. Đề xuất: ảnh chỉ gắn với bài chưa duyệt thì chỉ người tải lên, tác giả và quản lý/admin xem được; đã gắn với một bài đã duyệt thì như hiện nay | S |
+| `treePerson.update` đọc hồ sơ trước transaction: hai người sửa hai trường khác nhau cùng lúc thì người sau ghi đè người trước. `archive` cũng đọc ngoài transaction | S |
+| Sửa hồ sơ chờ duyệt đúng lúc quản lý duyệt: có thể duyệt nội dung khác với nội dung đã xem | S |
+| Chuyển họ từ form cây hoặc màn nội dung admin không cập nhật `account_clans` | S |
+| `createInvitation`: thu hồi lời mời cũ và tạo mới không chung transaction; gửi thư lỗi thì trả 500 nhưng lời mời vẫn còn; chưa cấu hình SMTP thì trả link cho người mời, người đó đặt được mật khẩu của tài khoản | S |
+| `acceptInvitation` không xóa cache tài khoản và không đặt `password_changed_at` | S |
+| Chọn hồ sơ (`setCurrentPerson`): kiểm chủ hồ sơ ngoài khóa; gửi thẳng id thì chọn được người bị ẩn hoặc đã lưu trữ | S |
+| `admin` đổi trạng thái bài viết không gửi thông báo cho tác giả | S |
+| `registerClanWithManager` không đưa email về chữ thường | S |
+| Danh sách khóa sửa cây so `expires_at > NOW()` nên lệch khi Node và DB khác múi giờ | S |
+| Admin bấm "không trùng" ở dòng họ không phải họ đầu tiên thì 404 vì Frontend không gửi `clan_id` | S |
+| Frontend chưa có câu riêng cho `PERSON_LIMIT_REACHED` ở bước ghi GEDCOM (bước xem trước đã có cảnh báo) | S |
+| Tài khoản bị từ chối không đăng nhập được nên không đọc được thông báo từ chối đã lưu | S |
+| `wife_rank` của các bà còn lại bị hụt số có thể gợi ra một người bị ẩn | S |
 
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
@@ -149,8 +180,6 @@ Mã không còn tự thêm cột: DB thiếu `calendar_events.visibility` hoặc
 | --- | --- |
 | Lưu toàn bộ bố cục gửi cả `people` lẫn `positions` trong một yêu cầu, `BODY_LIMIT` là 2 MB: cây khoảng hơn 1.400 người (ước tính, chưa đo) sẽ bị 413. Nên cho giao diện chỉ gửi `positions` | S |
 | Member có mã sửa giới hạn vẫn ghi đè được thiết lập bố cục và kiểu cây của cả họ (`genealogy.editKeyScope.test.js` đang khóa hành vi này) – cần chốt có cho phép không | S |
-| `applyFamilyVisibility` ẩn quan hệ nhưng vẫn trả `union_type`, `wife_rank`, `status` của gia đình cho member | S |
-| Nhập GEDCOM không kiểm giới hạn số người của gói dịch vụ | S |
 | `manager/event.service.js` (`ensureManagerEventScheduleColumns`) còn ALTER TABLE và cập nhật `events` của mọi dòng họ khi chạy (phần của lịch đã bỏ 26/12; migration `2026_12_26_calendar_runtime_schema.sql` đã phủ đúng các cột đó nên xóa được); hai tiến trình chung DB thử có thể làm `admin-queries.test.js` lúc đỏ lúc xanh | M |
 
 | Cây: ở 1280px khung chat che một phần thẻ người vừa mở; cần cho cây canh lệch khi khung chat đang mở | S |
@@ -1091,11 +1120,6 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 
 Đã sửa: thông báo gửi sau commit, tạo thành viên trong một transaction, phạm vi dòng họ khi giao/hoàn thành việc và ở kho lưu trữ, ngày Việt Nam cho sự kiện, `READ COMMITTED` cho transaction quan hệ (TiDB đọc theo ảnh chụp lúc BEGIN nên khóa dòng họ trước đây không có tác dụng). Test SQL thật: `tests-integration/manager-safety.test.js`.
 
-- **Duyệt tài khoản (`moderation.approveUser`) kiểm giới hạn gói ngoài khóa:** hai quản lý duyệt cùng lúc khi còn một chỗ thì cả hai đều lọt. Làm như `lockClanCapacity` ở `member.service.js`. **S**
-- **`treePerson.service.js` `create`/`newAccount` cũng kiểm giới hạn trước khi mở transaction:** cùng lỗi vượt gói khi thêm người từ cây. **S**
-- **Admin sửa thông tin dòng họ (`PUT /api/manager/clan-info`) không gửi `clan_id` trên query thì sửa dòng họ có id nhỏ nhất** (`resolveManagedClanId`). Giao diện hiện chỉ quản lý dùng. **S**
-- **Admin chuyển thành viên sang dòng họ khác** (`updateMemberByManager`, `treePerson.update`) không kiểm giới hạn gói của họ đích. **S**
-- **Khóa sửa cây tạm thời:** cấp cho nhiều người không chung transaction (lỗi giữa chừng thì người đứng trước mất khóa cũ mà client không nhận khóa mới); danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
-- **Quản lý chỉ xác nhận hoàn thành được việc do chính mình giao**, nhưng sửa/xóa được mọi việc trong họ. Giữ nguyên hành vi cũ, cần chốt. **S**
+- **Khóa sửa cây tạm thời:** danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
 - **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
 - **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**
