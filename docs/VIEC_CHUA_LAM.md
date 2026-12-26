@@ -28,8 +28,10 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
-| Đổi email đăng nhập không hỏi mật khẩu (`member/memberProfile.controller.js:74`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu. Chọn: (a) hỏi mật khẩu hiện tại khi email đổi và báo về email cũ; (b) gửi mã tới email mới trước khi đổi; (c) chỉ quản lý hoặc admin đổi được. Tài khoản chỉ đăng nhập bằng Google/Facebook chưa có mật khẩu nên (a) cần lối riêng |
-| Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh (`auth/socialAuth.accounts.js:130`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Người khác đăng ký trước bằng email của bạn thì vẫn giữ mật khẩu sau khi bạn đăng nhập Google. Chọn: (a) lần gắn đầu tiên đặt mật khẩu ngẫu nhiên và thu hồi token cũ; (b) xác minh email lúc đăng ký; (c) hỏi mật khẩu của tài khoản trước khi gắn |
+| Đổi email đăng nhập không hỏi mật khẩu | **Đã sửa 26/12** (nhánh `d2612c-qd-taikhoan`, cách (a): hỏi mật khẩu hiện tại, thu hồi phiên khác, thông báo trong ứng dụng). Còn: gửi thư báo về email cũ; xác minh email mới (chưa có cờ xác minh ở `accounts`, cần migration) |
+| Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh | **Đã sửa 26/12** (nhánh `d2612c-qd-taikhoan`): lần đầu gắn thì vô hiệu mật khẩu cũ và thu hồi token; chỉ tin email Google đã xác minh; Facebook không tự gắn vào tài khoản có sẵn. Xem `SOAT_BAO_MAT_2026_12_26.md` mục P2 |
+| Facebook không còn tự gắn vào tài khoản có sẵn theo email (`auth/socialLinkSafety.js`) | **Cần chốt**: giữ như vậy (an toàn nhất), hay làm lối "liên kết Facebook" từ trang hồ sơ sau khi đã đăng nhập. Người đã đăng ký bằng mật khẩu nay bấm Facebook lần đầu sẽ thấy lỗi `SOCIAL_EMAIL_UNVERIFIED` |
+| Google gắn lần đầu không gỡ liên kết Facebook đã có trên tài khoản | Nếu Facebook từng trả email chưa xác minh thì liên kết cũ đó vẫn vào được. Chọn: gỡ mọi liên kết khác khi gắn lần đầu (người dùng thật mất lối Facebook), hoặc giữ |
 | Chưa cấu hình gửi thư thì link mời trả thẳng cho người mời | Người mời đặt được mật khẩu cho tài khoản đang chờ có email đó. Chọn: (a) chỉ trả link khi email chưa có tài khoản, hoặc khi không phải bản thật; (b) bắt cấu hình gửi thư; (c) tài khoản đã có phải xác nhận bằng mật khẩu hoặc mã |
 
 Đã chốt 26/12/2026:
@@ -156,7 +158,7 @@ Người triển khai: `scripts/media-orphans.js --confirm` nay nhận **mã** i
 | Member có khóa sửa ghi đè bố cục, kiểu cây của cả họ | Chưa đổi, test `genealogy.editKeyScope.test.js` đang khóa hành vi này |
 | Đăng ký công khai; admin tạo hoặc kích hoạt tài khoản ở màn Tài khoản | Không kiểm giới hạn gói. Người chờ duyệt, bị từ chối vẫn tính vào số người |
 | `POST /api/member/reminders` | Member nào cũng thêm được dòng `events` cho cả họ |
-| Đổi email không cần xác minh, trong khi đăng nhập Google/Facebook ghép tài khoản theo email | Có thể chiếm trước email của người khác |
+| Đăng ký không xác minh email (đổi email và ghép Google/Facebook đã sửa 26/12, xem `SOAT_BAO_MAT_2026_12_26.md` P1, P2) | Vẫn đăng ký trước được bằng email của người khác; chủ email lấy lại bằng "Quên mật khẩu" hoặc đăng nhập Google |
 
 **Còn mở**
 
@@ -1417,18 +1419,23 @@ Nhánh `d2612c-cay-3`, chưa push.
 
 Đã sửa ở lõi (`genealogy/core`): con nuôi dưỡng, liên kết con riêng, hồ sơ thiếu giới tính, anh chị của cha mẹ chưa rõ giới, anh em họ qua hai nhánh trái vai, họ hàng của dâu rể và của cha mẹ kế. Test: `tests/kinship.*.test.js`, `genealogy.kinshipInLaw.test.js`.
 
-**Lỗi thật còn ở `modules/chatbot`** (13 ca `todo` trong `kinship.review*.test.js`; làm sau khi tách `relationshipEngine.js`):
+**Lỗi ở `modules/chatbot` đã sửa** (nhánh `d2612c-xungho-chat`, 13 ca `todo` trong `kinship.review*.test.js` đã bỏ `todo`):
 
-| Lỗi | Chỗ sửa |
+| Lỗi | Đã sửa ở |
 | --- | --- |
-| "Con ruột/Em ruột của tôi là ai?" trả không tìm thấy | `handlers/kinshipHandlers.js` `formatKinshipMatches`: nhánh `strict` so nguyên nhãn với `con`/`em`. Thay bằng `item.kind === 'blood'`, nhãn không kết thúc bằng " họ", và `siblingKind === 'full'` nếu là anh chị em. **S** |
-| Con của hai anh em nuôi bị nói "cùng huyết thống" | `relationshipEngine.js` `buildRelationshipResult` trả thêm `kinshipKind: structural?.kind`; `kinshipCheckHandler.js` `viaAdoption` xét `kinshipKind === 'adoptive'` trước. **S** |
-| Con nuôi, con riêng: nhãn đúng nhưng đường giải thích ghi "cha" | `relationshipEngine.js` `reverseEdgeType`: cạnh `adopted_*` đảo thành `adopted_parent`, `step_*` thành `step_father`/`step_mother`. Khi hồ sơ thiếu giới tính cần vai cha/mẹ từ `familyId` của cạnh. **S** |
-| Chưa rõ thứ bậc nhưng giải thích chốt "em gái"/"chị gái" | `relationshipEngine.js` `compareSiblingOrder` lùi về `display_order` rồi `id`. Dùng `graph.kinship.compareSiblingSeniority`; null thì cạnh `sibling` (nhãn đã có ở `edgeToVietnamese`). Phải thêm `sibling` vào các tập cạnh anh em. **M** |
-| "Cô/mợ/cha vợ" không ra người khi vùng gọi "o/mự/ba vợ" | `text/lexicon/kinship.js`: thêm `labels` `['cô','o']`, `['mợ','mự']`, `['cha vợ','bố vợ','ba vợ']`, tương tự cha chồng, cô họ. "Mự tôi là ai?" cũng chưa được nhận. **S** |
-| "Anh trai/Chị gái tôi" bỏ sót người có nhãn "anh/em trai", "chị/em gái" | `kinshipTermService.js` `labelAlternatives`: hậu tố ` trai`/` gái` của phần cuối phải áp cho mọi phần như ` họ`. **S** |
-| Đường dự phòng: 4 đời gọi "cụ ông"; họ xa cùng đời gọi "chú họ xa" | `vietnameseKinshipRules.js` `describeAncestor` (4 bậc là kỵ, miền Nam là sơ); `kinshipPathInterpreter.js` `buildAddressLabel` bỏ nhánh đổi độ lệch 0 thành -1 (test `chatbot.kinshipPathInterpreter` cần xem lại). **S** |
+| "Con ruột/Em ruột của tôi là ai?" trả không tìm thấy | `handlers/kinshipHandlers.js` `formatKinshipMatches`: nhánh `strict` lọc theo `kind === 'blood'`, nhãn không kết thúc bằng " họ", anh chị em phải `siblingKind === 'full'` |
+| Con của hai anh em nuôi bị nói "cùng huyết thống" | `engine/relationshipPaths.js` trả thêm `kinshipKind`; `kinshipCheckHandler.js` `viaAdoption` xét trường này |
+| Con nuôi, con riêng: nhãn đúng nhưng đường giải thích ghi "cha" | `engine/edgeLabels.js` `reverseEdgeType`: cạnh `adopted_*` đảo thành `adopted_parent`, `step_*` thành `step_father`/`step_mother`; thiếu giới tính thì lấy vai từ gia đình của cạnh |
+| Chưa rõ thứ bậc nhưng giải thích chốt "em gái"/"chị gái" | `engine/clanGraph.js` `addSiblingEdges` dùng `graph.kinship.compareSiblingSeniority`; chưa đủ dữ liệu thì cạnh `sibling` (giải thích ghi "anh/chị/em"). Đã bỏ `compareSiblingOrder` (lùi về `display_order`, `id`) |
+| "Cô/mợ/cha vợ" không ra người khi vùng gọi "o/mự/ba vợ" | `text/lexicon/kinship.js`: thêm `labels` cho cô, mợ, cô họ, cha vợ, cha chồng |
+| "Anh trai/Chị gái tôi" bỏ sót người có nhãn "anh/em trai", "chị/em gái" | `kinshipTermService.js` `labelAlternatives`: hậu tố " trai"/" gái" áp cho mọi phần như " họ" |
+| Đường dự phòng: 4 đời gọi "cụ ông"; họ xa cùng đời gọi "chú họ xa" | `vietnameseKinshipRules.js` `describeAncestor` (kỵ ông/kỵ bà, miền Nam ông sơ/bà sơ); `kinshipPathInterpreter.js` bỏ nhánh đổi độ lệch 0 thành -1 (test `chatbot.kinshipPathInterpreter` sửa theo: "em họ") |
 
+Còn mở sau lượt này:
+
+- **"Mự tôi là ai?" chưa được nhận** (mới thêm nhãn, chưa thêm cách viết "mự" vào `forms`). "Anh của X" khi thứ bậc chưa rõ (cạnh `sibling`) chưa được `relationshipExpressionResolver.js` chấp nhận: giữ vậy để không đoán. **S**
+- **"Cha ruột/Mẹ ruột của tôi là ai?"** đi vào `find_parents` và trả 'chưa tìm thấy thành viên khớp với "ruột của tôi"'. **S**
+- **Test `member.privateMemory.test.js` đỏ từ trước** (ca "AI viết tiểu sử và ngữ cảnh trợ lý không đọc kỷ niệm riêng tư"): bài test tìm câu SQL trong `chatbotContext.js`, nhưng câu đó đã chuyển sang `chatbot/openMemories.js` (vẫn lọc `visibility = 'clan'`). Cần sửa bài test trỏ đúng file. **S**
 - **Đường dự phòng theo chuỗi cạnh vẫn gọi người ngoài huyết thống bằng nhãn ruột** khi lõi trả null (nhiều liên kết kế/nuôi nối tiếp: "ông nội" cho cha dượng của cha dượng). Nên thay bằng mô tả đường đi. **M**
 - **Trợ lý chưa hiểu** "Con riêng của tôi", "Con nuôi của tôi", "Cha nuôi của tôi là ai". **S**
 - **Một chiều có nhãn, chiều ngược trống:** người thân của vợ khác của chồng ("bố vợ của chồng") và vài quan hệ dâu rể qua ba cuộc hôn nhân. **M**
@@ -1463,3 +1470,35 @@ Nhánh `d2612c-cay-3`, chưa push.
 | Tài khoản không có hồ sơ chính mà nối với hai họ thì chỉ hỏi được họ của liên kết đầu tiên, giống các trang thành viên khác | M |
 
 **Chưa kiểm:** hỏi trên trình duyệt và trên DB thật; câu đi qua Groq (bộ đo tắt Groq).
+
+## Duyệt sự kiện chung của dòng họ (nhánh `d2612c-qd-sukien`, 26/12)
+
+Đã làm: thành viên thường tạo/sửa lịch chung thì chờ trưởng họ duyệt (`calendar/calendarApproval*.js`, khung "Sự kiện chung chờ duyệt" trên trang lịch của quản lý). Phải chạy `2026_12_26_calendar_events_approval.sql` trước khi đưa mã lên.
+
+Còn mở:
+
+- Chưa thử trên trình duyệt và chưa có test tích hợp với MySQL thật cho luồng gửi – duyệt – từ chối. **S**
+- Thành viên sửa sự kiện chung đã duyệt thì bản cũ ẩn với cả họ cho tới khi duyệt lại; bị từ chối thì sự kiện thành lịch riêng của người tạo (không tự trở về bản đã duyệt trước đó). Muốn giữ bản cũ hiện trong lúc chờ thì cần bảng lưu bản nháp. **M**
+- Trợ lý tạo lịch qua chat vẫn luôn là lịch cá nhân; chưa có câu lệnh "tạo sự kiện cho cả họ". **S**
+- Sự kiện ở bảng `events` (khu Sự kiện & công việc) chỉ quản lý tạo nên không qua duyệt.
+
+## Cây nhiều người cùng sửa – việc tiếp theo (nhánh `d2612c-dong-bo-cay`, 26/12)
+
+**Đã có:** số phiên bản cây giữ trong bộ nhớ (`Backend/src/modules/genealogy/treeRevision.js`), tăng trong `emitTreeUpdated`;
+`GET /api/tree-revision`; đáp ứng tải cây (`/api/manager/tree`, `/api/member/dashboard`) trả kèm `revision`; sự kiện socket
+`tree_updated` kèm `revision` và `previous_revision`. Trình duyệt hỏi số khi tab được mở lại/được focus và mỗi 50 giây khi tab
+đang hiện (`useTreeRevisionWatch`); đang mở form, đang lưu, đang kéo hoặc còn bố cục chưa gửi thì hoãn tải lại và hiện dòng báo.
+
+| Việc | Cỡ |
+|---|---|
+| Chống ghi đè khi sửa người (409 `PERSON_CHANGED`): bảng `people` chưa có `updated_at`. Cần migration thêm cột `updated_at TIMESTAMP ... ON UPDATE CURRENT_TIMESTAMP`, trả cột này khi tải cây, form sửa gửi kèm, `treePerson.service.update` từ chối khi không khớp, giao diện báo "người khác vừa sửa, đã tải bản mới" | M |
+| Đường ghi chưa làm số tăng vì không gọi `emitTreeUpdated`: quản lý duyệt/sửa/lưu trữ/khôi phục thành viên (`manager/member.controller`), thành viên tự sửa hồ sơ, gộp người trùng, chuyển dòng họ, lệnh ghi của trợ lý. Trước đây các đường này cũng không báo socket. Thêm `emitTreeUpdated` (hoặc `bumpTreeRevision`) ở từng controller | M |
+| Số phiên bản mất khi tiến trình khởi động lại (Render ngủ rồi dậy): mỗi trình duyệt đang mở tải lại cây đúng một lần. Muốn bỏ lần tải thừa này thì lưu số vào DB (cần migration) | S |
+| Lưu bố cục khi socket rớt: phản hồi lưu chưa trả `revision`, nên lần hỏi kế tiếp thấy số đổi và tải lại cây một lần dù chỉ có mình sửa. Trả `revision` + `previous_revision` trong phản hồi lưu bố cục để trình duyệt ghi nhận luôn | S |
+| Góc nhìn riêng của từng người (vị trí khung nhìn, mức thu phóng, nhánh đang gập, chế độ hiển thị) lưu ở trình duyệt theo tài khoản + dòng họ, không gửi lên máy chủ và không phát cho người khác | M |
+| Bố cục chung chỉ quản lý lưu, và chỉ khi bấm "Lưu bố cục": bỏ tự lưu sau 10 giây cho bố cục chung; người khác kéo thẻ chỉ đổi trên máy mình (bố cục nháp cục bộ), có nút "Về bố cục chung" | L |
+| Sửa theo từng ô: form sửa người chỉ gửi các ô đã đổi (PATCH từng trường), máy chủ so từng ô với bản gốc; hai người sửa hai ô khác nhau của cùng một người thì cả hai đều được giữ, cùng một ô thì mới báo 409 | L |
+| Trang quản trị (`GenealogyManagement.jsx`) chưa dùng `useTreeRevisionWatch`: vẫn tải lại ngay khi có socket, không hỏi định kỳ | S |
+| Người đang mở form mà chọn "Tải lại" trên dòng báo: chưa giữ lại chữ đang gõ để so với bản mới | M |
+
+**Chưa kiểm:** chưa chạy trên trình duyệt với hai tài khoản thật và chưa chụp ảnh dòng báo ở 390x844 / 1280x800; mới có unit test.

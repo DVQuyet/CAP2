@@ -9,7 +9,6 @@ const { currentTier } = require('./viewerTier');
 const {
     BLOOD_TYPES,
     toPositiveId,
-    compareSiblingOrder,
     siblingEdgeLabel,
     typedChildEdgeLabel,
     parentEdgeLabel,
@@ -101,17 +100,17 @@ function addParentEdges(adjacency, people, family, children) {
 }
 
 // Anh chị em trong cùng một gia đình. Gia đình quá đông con thì bỏ qua để không sinh quá nhiều cặp.
-function addSiblingEdges(adjacency, familyId, children) {
+// Thứ bậc lấy từ lõi (compareSiblingSeniority: ngày sinh, rồi "con thứ"); chưa đủ dữ liệu thì cạnh "sibling", không đoán theo id.
+function addSiblingEdges(adjacency, familyId, children, kinship) {
     if (children.length > MAX_SIBLING_PAIR_MATERIALIZATION) return;
-    const sortedChildren = [...children].sort(compareSiblingOrder);
-    for (let i = 0; i < sortedChildren.length; i += 1) {
-        for (let j = i + 1; j < sortedChildren.length; j += 1) {
-            const older = sortedChildren[i].person;
-            const younger = sortedChildren[j].person;
-            const olderId = Number(older.id);
-            const youngerId = Number(younger.id);
-            addEdge(adjacency, youngerId, { to: olderId, type: siblingEdgeLabel(younger, older, 1), familyId });
-            addEdge(adjacency, olderId, { to: youngerId, type: siblingEdgeLabel(older, younger, -1), familyId });
+    for (let i = 0; i < children.length; i += 1) {
+        for (let j = i + 1; j < children.length; j += 1) {
+            const a = children[i].person;
+            const b = children[j].person;
+            // rank < 0: a lớn hơn b.
+            const rank = kinship.compareSiblingSeniority(a.id, b.id);
+            addEdge(adjacency, Number(b.id), { to: Number(a.id), type: siblingEdgeLabel(b, a, rank === null ? null : -rank), familyId });
+            addEdge(adjacency, Number(a.id), { to: Number(b.id), type: siblingEdgeLabel(a, b, rank), familyId });
         }
     }
 }
@@ -160,14 +159,14 @@ function addHalfSiblingEdges(adjacency, childParentKeys, side) {
     }
 }
 
-function buildAdjacency({ people, families, familyRows, childRows, childrenByFamily }) {
+function buildAdjacency({ people, families, familyRows, childRows, childrenByFamily, kinship }) {
     const adjacency = new Map();
     for (const family of familyRows) {
         const children = (childrenByFamily.get(Number(family.id)) || [])
             .map((child) => ({ child, person: people.get(Number(child.person_id)) }))
             .filter((item) => item.person);
         addParentEdges(adjacency, people, family, children);
-        addSiblingEdges(adjacency, Number(family.id), children);
+        addSiblingEdges(adjacency, Number(family.id), children, kinship);
     }
     const childParentKeys = bloodParentsByChild(childRows, people, families);
     addHalfSiblingEdges(adjacency, childParentKeys, 'fatherId');
@@ -202,17 +201,18 @@ async function loadClanGraph(clanId, options = {}) {
     const families = new Map(familyRows.map((family) => [Number(family.id), family]));
     const { childrenByFamily, parentFamiliesByChild } = indexChildren(childRows);
 
+    // Đồ thị cấu trúc để xưng hô theo tổ tiên chung, vai vế, nội/ngoại, thông gia.
+    const kinship = buildKinshipGraph({ people: peopleRows, families: familyRows, children: childRows });
     const graph = {
         clanId: normalizedClanId,
         people,
         families,
         childrenByFamily,
         parentFamiliesByChild,
-        adjacency: buildAdjacency({ people, families, familyRows, childRows, childrenByFamily }),
+        adjacency: buildAdjacency({ people, families, familyRows, childRows, childrenByFamily, kinship }),
         graphVersion,
         tier,
-        // Đồ thị cấu trúc để xưng hô theo tổ tiên chung, vai vế, nội/ngoại, thông gia.
-        kinship: buildKinshipGraph({ people: peopleRows, families: familyRows, children: childRows }),
+        kinship,
         region: shared ? shared.region : await loadClanKinshipRegion(normalizedClanId),
         source,
         loadedAt: new Date(),

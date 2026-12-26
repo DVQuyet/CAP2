@@ -22,7 +22,8 @@ test('Đổi vai trò đồng bộ dòng họ, chỉ ngắt socket sau commit', 
 });
 
 test('Tự đổi quyền bị từ chối và hoàn tác cả thay đổi email', async () => {
-    const mock = createMockDb(() => [[{ id: 1, role_id: 1 }]]);
+    // Gửi lại đúng email đang dùng: admin tự đổi sang email khác bị chặn từ trước (xem member.emailChange.test.js).
+    const mock = createMockDb(() => [[{ id: 1, role_id: 1, email: 'new@example.test' }]]);
     const res = mockRes();
     await admin.updateAccountAccess({
         params: { id: '1' }, user: { id: 1 }, body: { role_id: 2, email: 'new@example.test' },

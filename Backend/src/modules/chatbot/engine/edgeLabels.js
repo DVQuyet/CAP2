@@ -32,23 +32,9 @@ function dateTime(value) {
     return Number.isFinite(time) ? time : null;
 }
 
-function compareSiblingOrder(a, b) {
-    const birthA = dateTime(a.person?.birth_date);
-    const birthB = dateTime(b.person?.birth_date);
-    if (birthA !== null && birthB !== null && birthA !== birthB) return birthA - birthB;
-
-    const sortA = Number(a.child?.sort_order);
-    const sortB = Number(b.child?.sort_order);
-    if (Number.isFinite(sortA) && Number.isFinite(sortB) && sortA !== sortB) return sortA - sortB;
-
-    const displayA = Number(a.person?.display_order);
-    const displayB = Number(b.person?.display_order);
-    if (Number.isFinite(displayA) && Number.isFinite(displayB) && displayA !== displayB) return displayA - displayB;
-
-    return Number(a.person?.id || 0) - Number(b.person?.id || 0);
-}
-
+// orderComparison: > 0 khi người được gọi lớn hơn, < 0 khi nhỏ hơn, null khi gia phả chưa đủ dữ liệu thứ bậc.
 function siblingEdgeLabel(fromPerson, toPerson, orderComparison) {
+    if (orderComparison === null) return 'sibling';
     const older = orderComparison > 0;
     const gender = Number(toPerson?.gender);
     if (gender === MALE) return older ? 'older_brother' : 'younger_brother';
@@ -86,27 +72,30 @@ function parentEdgeLabel(parentRole, childType) {
     return parentRole;
 }
 
-function reverseEdgeType(edgeType, fromPerson, toPerson) {
+// Vai của người đứng đầu cạnh con: theo giới tính; hồ sơ thiếu giới tính thì theo father_id/mother_id của gia đình trên cạnh.
+function parentRole(person, family) {
+    const gender = Number(person?.gender);
+    if (gender === MALE) return 'father';
+    if (gender === FEMALE) return 'mother';
+    if (family && Number(family.father_id) === Number(person?.id)) return 'father';
+    if (family && Number(family.mother_id) === Number(person?.id)) return 'mother';
+    return 'parent';
+}
+
+function reverseEdgeType(edgeType, fromPerson, toPerson, family) {
     if (edgeType === 'father' || edgeType === 'mother' || edgeType === 'adopted_parent') {
         return typedChildEdgeLabel(fromPerson, edgeType === 'adopted_parent' ? 'adopted' : 'biological');
     }
     if (edgeType === 'step_father' || edgeType === 'step_mother') {
         return typedChildEdgeLabel(fromPerson, 'step');
     }
-    if (
-        edgeType === 'son' ||
-        edgeType === 'daughter' ||
-        edgeType === 'child' ||
-        edgeType === 'adopted_son' ||
-        edgeType === 'adopted_daughter' ||
-        edgeType === 'adopted_child' ||
-        edgeType === 'step_son' ||
-        edgeType === 'step_daughter' ||
-        edgeType === 'step_child'
-    ) {
-        if (Number(fromPerson?.gender) === MALE) return 'father';
-        if (Number(fromPerson?.gender) === FEMALE) return 'mother';
-        return 'parent';
+    // Cạnh con đảo lại phải giữ loại liên kết: con nuôi -> cha/mẹ nuôi, con riêng -> cha dượng/mẹ kế.
+    const childEdge = /^(adopted_|step_)?(son|daughter|child)$/.exec(edgeType);
+    if (childEdge) {
+        const role = parentRole(fromPerson, family);
+        if (childEdge[1] === 'adopted_') return 'adopted_parent';
+        if (childEdge[1] === 'step_') return role === 'mother' ? 'step_mother' : 'step_father';
+        return role;
     }
     if (edgeType === 'older_brother' || edgeType === 'older_sister') {
         if (Number(fromPerson?.gender) === MALE) return 'younger_brother';
@@ -130,7 +119,7 @@ function reversePath(path, graph, sourceId, targetId, edges = []) {
         const edge = edges[i];
         const fromPerson = edge ? graph.people.get(Number(edge.from)) : graph.people.get(Number(targetId));
         const toPerson = edge ? graph.people.get(Number(edge.to)) : graph.people.get(Number(sourceId));
-        reversed.push(reverseEdgeType(path[i], fromPerson, toPerson));
+        reversed.push(reverseEdgeType(path[i], fromPerson, toPerson, edge?.familyId ? graph.families.get(Number(edge.familyId)) : null));
     }
     return reversed;
 }
@@ -140,7 +129,6 @@ module.exports = {
     toPositiveId,
     personName,
     dateTime,
-    compareSiblingOrder,
     siblingEdgeLabel,
     typedChildEdgeLabel,
     parentEdgeLabel,

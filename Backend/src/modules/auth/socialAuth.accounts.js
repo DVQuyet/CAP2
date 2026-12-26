@@ -3,6 +3,7 @@ const { signSocialToken, buildSocialUser, socialRegistration } = require("./soci
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { checkInvitedAccount } = require("../invitations/invitationGate.service");
+const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
 function roleToId(role) {
   const normalized = String(role || "member").trim().toLowerCase();
@@ -93,16 +94,8 @@ async function acceptInvitationForAccount(connection, { account, invitation }) {
 
 async function getFreshAccount(connection, accountId, extra = {}) {
   const [rows] = await connection.query(
-    `SELECT
-       a.id,
-       a.email,
-       a.person_id,
-       a.role_id,
-       a.status,
-       a.profile_completed,
-       p.display_name,
-       p.avatar_url,
-       ac.clan_id
+    `SELECT a.id, a.email, a.person_id, a.role_id, a.status, a.profile_completed,
+       p.display_name, p.avatar_url, ac.clan_id
      FROM accounts a
      LEFT JOIN people p ON p.id = a.person_id
      LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
@@ -132,6 +125,8 @@ async function resolveSocialLogin(connection, profile) {
   if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
   const invitation = linked ? null : await findPendingInvitation(connection, email);
   if (!account) return socialRegistration(profile, invitation);
+  // Chưa liên kết thì tài khoản được tìm theo email: chỉ nhận khi nhà cung cấp báo email đã xác minh.
+  if (!linked && profile.emailVerified !== true) return unverifiedEmailResult();
 
   if (await isArchivedAccount(connection, account.id)) {
     return {
@@ -159,8 +154,10 @@ async function resolveSocialLogin(connection, profile) {
         : "Tài khoản của bạn đã bị khóa hoặc bị từ chối.",
     };
   }
+  // Lần đầu gắn: vô hiệu mật khẩu cũ và thu hồi token cũ trước, token mới ký sau mốc thu hồi.
+  if (!linked) await voidPassword(connection, account.id);
   await linkProvider(connection, { ...profile, accountId: account.id });
-  return { token: signSocialToken(fresh), user: buildSocialUser(fresh) };
+  return { token: signSocialToken(fresh), user: buildSocialUser(fresh), ...(!linked && { passwordVoided: true }) };
 }
 
 module.exports = {

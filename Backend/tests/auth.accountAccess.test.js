@@ -78,7 +78,7 @@ test('pending không xem media hay mở socket, sau khi nhận lời mời dùng
 for (const provider of ['google', 'facebook']) {
     test(provider + ' không cấp JWT cho pending, chuyển về trang chờ duyệt', async () => {
         const mock = mockAccount({ ...account }, { linked: provider === 'google' });
-        const result = await handleSocialLogin({ provider, providerId: '123', email: account.email });
+        const result = await handleSocialLogin({ provider, providerId: '123', email: account.email, emailVerified: true });
         assert.equal(result.token, undefined);
         assert.equal(result.accountPending, true);
         assert.equal(new URL(buildOAuthRedirectUrl(result)).pathname, '/waiting');
@@ -89,7 +89,7 @@ for (const provider of ['google', 'facebook']) {
 test('OAuth giữ đăng nhập bình thường và không mở khóa tài khoản bị từ chối', async () => {
     for (const status of ['active', 'rejected']) {
         mockAccount({ ...account, status }, { linked: true });
-        const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email });
+        const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email, emailVerified: true });
         if (status === 'active') assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).id, account.id);
         else assert.equal(result.code, 'ACCOUNT_BLOCKED');
     }
@@ -97,7 +97,7 @@ test('OAuth giữ đăng nhập bình thường và không mở khóa tài kho�
 
 test('OAuth vẫn cấp JWT sau khi lời mời hợp lệ đã kích hoạt tài khoản', async () => {
     const mock = mockAccount({ ...account }, { invited: true });
-    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email });
+    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email, emailVerified: true });
     assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).status, 'active');
     assert.equal(result.user.invite_generation, 4);
     assert.equal(mock.find(/UPDATE invitations SET status = 'accepted'/).length, 1);

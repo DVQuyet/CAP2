@@ -40,7 +40,7 @@ test('đăng nhập Google nhận lời mời: token mới dùng được ngay',
     const state = await rejectedThenInvited();
     state.sqlite.exec(`CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT,
         avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id))`);
-    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: 'tk12@example.test' });
+    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: 'tk12@example.test', emailVerified: true });
     assert.ok(result.token);
     assert.equal((await getAccountAccess(12)).disabled, false);
 });
@@ -50,7 +50,7 @@ test('đăng nhập Google khi tài khoản đã là quản lý mà còn lời m
     state.sqlite.exec(`CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT,
         avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id));
         UPDATE accounts SET status = 'active', role_id = 2, profile_completed = 1 WHERE id = 12`);
-    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: 'tk12@example.test' });
+    const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: 'tk12@example.test', emailVerified: true });
     assert.ok(result.token);
     assert.equal(jwt.decode(result.token).role_id, 2);
     assert.deepEqual(state.all('SELECT role_id FROM accounts WHERE id = 12'), [{ role_id: 2 }]);

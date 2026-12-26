@@ -11,7 +11,7 @@ const gendered = (male, female, unknown) => ({ male, female, unknown });
 
 const OLDER_SIBLING_EDGES = ['older_brother', 'older_sister', 'older_sibling'];
 const YOUNGER_SIBLING_EDGES = ['younger_brother', 'younger_sister', 'younger_sibling'];
-const SIBLING_EDGES = [...OLDER_SIBLING_EDGES, ...YOUNGER_SIBLING_EDGES];
+const SIBLING_EDGES = [...OLDER_SIBLING_EDGES, ...YOUNGER_SIBLING_EDGES, 'sibling'];
 
 // Phía nhà chồng hay nhà vợ: suy từ giới tính người hỏi (nữ -> nhà chồng, nam -> nhà vợ).
 const spouseSide = (context) => {

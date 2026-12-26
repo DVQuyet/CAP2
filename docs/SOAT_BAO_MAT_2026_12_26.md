@@ -9,7 +9,7 @@ Số dòng dưới đây tính theo mã sau khi gộp; mục đã sửa thì ch�
 
 | Mục | Kết luận |
 |---|---|
-| 1. Xác thực và phiên | Có vấn đề: B, Q, P4, P5, P6 đã sửa; P1, P2 đã chốt sửa nhưng chưa làm; P3 còn mở |
+| 1. Xác thực và phiên | Có vấn đề: B, Q, P1, P2, P4, P5, P6 đã sửa; P3 còn mở |
 | 2. Phân quyền | Ổn, xem bảng theo router bên dưới; P9 cần quyết |
 | 3. Dữ liệu vào | SQL ổn; O đã sửa; L là ghi chú |
 | 4. Đầu ra, header, log | D, E, H, I, P7, P8 đã sửa |
@@ -82,13 +82,25 @@ Số phát hiện: 2 Cao, 9 Vừa, 11 Thấp.
 - Chỗ: `Backend/src/modules/member/memberProfile.controller.js:74`.
 - Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu, chủ tài khoản mất quyền vào. Email mới cũng không được kiểm định dạng.
 - Cách sửa: hỏi mật khẩu hiện tại khi email thay đổi, kiểm định dạng (dùng lại quy tắc của `plainEmail.js`), báo về email cũ.
-- Trạng thái: đã chốt là sửa, chưa làm; các cách sửa ghi trong `VIEC_CHUA_LAM.md`.
+- Trạng thái: đã sửa ở nhánh `d2612c-qd-taikhoan` (`member/memberEmailChange.service.js`, test `member.emailChange.test.js`).
+  - `PUT /api/member/profile`: email khác email đang dùng thì phải kèm `current_password` đúng; thiếu/sai trả 400 `CURRENT_PASSWORD_REQUIRED` / `CURRENT_PASSWORD_INCORRECT`;
+    email mới sai định dạng hoặc có ký tự ngoài ASCII trả 400 `EMAIL_INVALID`. Lượt thử tính chung hạn mức với đổi mật khẩu (10 lượt / 15 phút / tài khoản).
+  - Đổi xong ghi mốc `password_changed_at` nên token của các phiên khác hết hiệu lực; phiên đang đổi nhận token mới. Chủ tài khoản nhận thông báo trong ứng dụng.
+  - Tài khoản chỉ đăng nhập bằng Google/Facebook (mật khẩu đã vô hiệu, xem P2): không mật khẩu nào khớp, phải đặt mật khẩu qua "Quên mật khẩu" rồi mới đổi được email.
+  - Admin tự đổi email của mình qua `/api/admin/accounts/:id` hoặc `/api/manager/members/:id` bị từ chối (phải qua trang hồ sơ). Quản lý/admin sửa email người khác: giữ nguyên như cũ.
+  - Còn lại: chưa gửi thư báo về email cũ; bảng `accounts` không có cờ "email đã xác minh" nên email mới chưa được xác minh (`VIEC_CHUA_LAM.md`).
 
 ### P2. Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh
 - Chỗ: `Backend/src/modules/auth/socialAuth.accounts.js:130`, `auth.controller.js` (`register`), `clan.controller.js` (`registerClanWithManager`).
 - Đăng ký không xác minh email. Người khác đăng ký trước bằng email của bạn thì vẫn giữ mật khẩu sau khi bạn đăng nhập Google vào đúng tài khoản đó.
 - Cách sửa: khi gắn lần đầu thì đặt mật khẩu ngẫu nhiên và thu hồi token cũ, hoặc xác minh email lúc đăng ký.
-- Trạng thái: đã chốt là sửa, chưa làm.
+- Trạng thái: đã sửa ở nhánh `d2612c-qd-taikhoan` (`auth/socialLinkSafety.js`, test `auth.socialLinkSafety.test.js`).
+  - Bảng `accounts` không có cờ "email đã xác minh" và không thêm cột, nên quy tắc áp cho **mọi** lần đầu gắn nhà cung cấp vào tài khoản tìm theo email:
+    mật khẩu cũ bị thay bằng mã băm của chuỗi ngẫu nhiên, ghi mốc `password_changed_at` (mọi token cũ hết hiệu lực), rồi mới gắn. Chủ tài khoản nhận thông báo trong ứng dụng.
+    Đánh đổi: người tự đăng ký bằng mật khẩu rồi lần đầu bấm "Đăng nhập Google" cũng mất mật khẩu cũ, phải đặt lại qua "Quên mật khẩu".
+  - Chỉ tìm tài khoản theo email khi nhà cung cấp báo email đã xác minh: Google dùng `email_verified`. Facebook không có cờ tương đương nên
+    **không tự gắn Facebook vào tài khoản có sẵn** (callback trả lỗi `SOCIAL_EMAIL_UNVERIFIED`); liên kết Facebook có từ trước và đăng ký mới bằng Facebook vẫn như cũ.
+  - Còn lại (`VIEC_CHUA_LAM.md`): liên kết Facebook có sẵn trên tài khoản không bị gỡ khi Google gắn lần đầu; đăng ký vẫn chưa xác minh email.
 
 ## Mức Thấp
 

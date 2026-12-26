@@ -47,6 +47,7 @@ function edgeToEvidenceText(edge, fromPerson, toPerson, context = {}) {
         younger_sister: 'em gái',
         older_sibling: 'anh/chị',
         younger_sibling: 'em',
+        sibling: 'anh/chị/em',
         spouse: 'vợ/chồng',
         adopted_parent: 'cha/mẹ nuôi',
         adopted_son: 'con nuôi',

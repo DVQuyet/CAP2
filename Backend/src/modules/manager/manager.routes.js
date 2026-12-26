@@ -68,6 +68,7 @@
     router.patch('/tasks/:id/complete', verifyToken, checkRole(['admin', 'manager']), schemas.taskIdParam, managerController.completeTask);
     // 2. Quản lý Gia phả (Lineage)
     router.get('/clans/:clanId/family-tree', treeChains.getFamilyTree);
+    router.get('/tree-revision', treeChains.getTreeRevision);
     router.patch('/clans/:clanId/family-tree/layout', treeChains.saveClanTreeLayout);
     router.post('/tree/layout/batch', verifyToken, checkRole(['admin', 'manager', 'member']), schemas.saveTreeLayoutBatch, managerController.saveTreeLayoutBatch);
     router.post('/people', treeChains.createPerson);

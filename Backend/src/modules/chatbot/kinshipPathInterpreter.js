@@ -201,9 +201,6 @@ function buildAddressLabel(analysis, context = {}) {
     if (analysis.relativeGeneration <= -3) return targetGender === FEMALE ? 'cụ/bà cố họ' : targetGender === MALE ? 'cụ/ông cố họ' : 'cụ/ông bà cố họ';
     if (analysis.relativeGeneration === -2) return targetGender === FEMALE ? 'bà họ' : targetGender === MALE ? 'ông họ' : 'ông/bà họ';
     if (analysis.relativeGeneration === -1) return upperGenerationAddress(analysis, targetGender);
-    if (analysis.relativeGeneration === 0 && analysis.isDistant && analysis.upDepth >= 3) {
-        return upperGenerationAddress({ ...analysis, relativeGeneration: -1 }, targetGender);
-    }
     if (analysis.relativeGeneration === 0) {
         // Vai vế: nhánh trên (anh/chị của cha mẹ) là anh/chị họ, nhánh dưới là em họ.
         const seniority = seniorityOfSiblingEdge(analysis.siblingEdge);

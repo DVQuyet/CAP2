@@ -15,7 +15,7 @@ const {
     registerClanWithManager, adminCreateAccount, adminCreateManager, adminDeleteAccount,
     archiveMember, restoreArchivedMember,
 } = require('./schemas/accounts');
-const { createCalendarEvent, updateCalendarEvent, deleteCalendarEvent } = require('./schemas/calendar');
+const { createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, reviewCalendarEvent, rejectCalendarEvent } = require('./schemas/calendar');
 const { biographyDraft, generatePostDraft, generateFundSummary } = require('./schemas/aiDrafts');
 const {
     landingSectionKey, landingSection, landingReorderSections, landingItemCreate,
@@ -25,7 +25,7 @@ const {
 module.exports = { gedcomCommit: require('./gedcomCommit'), ...require('./managerSchemas'), ...require('./accountSchemas'), ...require('./aiSchemas'), ...require('./treeSchemas'), ...require('./adminSchemas'),
     landingSectionKey, landingSection, landingReorderSections, landingItemCreate, landingItemUpdate, landingItemId, landingReorderItems, landingSeed,
     generatePostDraft, generateFundSummary, dismissDuplicate,
-    createCalendarEvent, updateCalendarEvent, deleteCalendarEvent,
+    createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, reviewCalendarEvent, rejectCalendarEvent,
     assignTask, createEventTask, bulkAssignTasks, updateAssignedTask, taskIdParam, updateTaskStatus,
     createFamilyMemory, updateFamilyMemory, updateMemberProfile, updateMyProfile, setCurrentPerson,
     updateClanInfo, registerClan, registerClanWithManager,

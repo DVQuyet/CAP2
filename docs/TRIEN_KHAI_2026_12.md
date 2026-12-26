@@ -43,6 +43,7 @@ Thư mục `database/migrations/`. Cột "khóa bảng" là ước lượng, **c
 | 4 | `2026_12_26_archived_members_unique_account.sql` | Mỗi tài khoản chỉ giữ dòng lưu trữ mới nhất, rồi tạo khóa duy nhất | **Có, xóa dòng trùng** | Được | Đọc cả bảng và tạo chỉ mục trên `archived_members` | Xóa người hai lần sinh hai dòng; phục hồi một dòng thì người đó vẫn bị ẩn |
 | 5 | `2026_12_26_calendar_runtime_schema.sql` | Thêm cột và chỉ mục cho lịch, điền ngày bắt đầu/kết thúc còn trống | Có, chỉ điền chỗ trống trong `events` | Được | Tạo chỉ mục trên `calendar_events` và `events` | Thiếu cột thì mở lịch lỗi 500 |
 | 6 | `2026_12_26_bo_sung_cot_va_chi_muc.sql` | Thêm 2 cột nếu thiếu và 9 chỉ mục | Không | Được | Tạo chỉ mục đọc hết bảng | Chạy được nhưng chậm hơn khi dữ liệu lớn |
+| 8 | `2026_12_26_calendar_events_approval.sql` | Thêm `approval_status` (mặc định `approved`), `rejection_reason` và một chỉ mục cho `calendar_events` | Không; lịch đang có thành "đã duyệt" nhờ giá trị mặc định | Được | Thêm cột và tạo chỉ mục trên `calendar_events` | Thành viên gửi sự kiện chung và màn chờ duyệt của quản lý lỗi 500; xem lịch, lịch cá nhân, lịch chung của quản lý vẫn chạy |
 | 7 | `2026_12_26_password_reset_failed_attempts.sql` | Thêm cột đếm sai mã đặt lại mật khẩu nếu thiếu | Không | Được | Không đáng kể | DB cũ thiếu cột mà bật `DISABLE_RUNTIME_DDL` thì quên mật khẩu lỗi |
 
 Phục hồi thành viên không cần dữ liệu mà migration 3 bỏ: lưu trữ không xóa dòng trong bảng `accounts`.

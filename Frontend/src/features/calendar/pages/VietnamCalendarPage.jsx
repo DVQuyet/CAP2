@@ -13,6 +13,8 @@ import useAsyncData from "../../../shared/hooks/useAsyncData.js";
 import { fetchCalendarRange } from "../api";
 import CalendarEventForm from "../components/CalendarEventForm";
 import CalendarExportButton from "../components/CalendarExportButton";
+import CalendarPendingPanel from "../components/CalendarPendingPanel";
+import CalendarScopeBadge from "../components/CalendarScopeBadge";
 import useClanPeople from "../hooks/useClanPeople.js";
 import useCalendarEventForm from "../hooks/useCalendarEventForm.js";
 import { pad2, toDateKey } from "../model/dateKey.js";
@@ -411,11 +413,12 @@ export default function VietnamCalendarPage() {
           ))}
         </div>
 
+        {canCreateGlobal ? <CalendarPendingPanel onReviewed={loadCalendarEvents} /> : null}
         <div className="vn-agenda-header">
           <h3>{t("vnCalendar.agendaTitle")}</h3>
           <button type="button" onClick={() => (showEventForm ? closeEventForm() : openCreateForm())}>
             <span className="material-symbols-outlined">add</span>
-            {canCreateGlobal ? t("vnCalendar.addEvent") : t("vnCalendar.addPersonalEvent")}
+            {t("vnCalendar.addEvent")}
           </button>
         </div>
 
@@ -440,11 +443,7 @@ export default function VietnamCalendarPage() {
                 <div>
                   <span>{getTypeLabel(event.type, t)}{event.time ? ` • ${event.time}` : ""}</span>
                   <strong>{event.title}</strong>
-                  {event.source !== "system" ? (
-                    <span className={`vn-scope-badge ${event.visibility === "global" ? "is-global" : "is-personal"}`}>
-                      {event.visibility === "global" ? t("vnCalendar.messages.scopeGlobal") : t("vnCalendar.messages.scopePersonal")}
-                    </span>
-                  ) : null}
+                  {event.source !== "system" ? <CalendarScopeBadge event={event} /> : null}
                   {event.type === "death_anniversary" && event.original_lunar_date ? (
                     <small>{t("vnCalendar.originalLunarDeath")}: {event.original_lunar_date}</small>
                   ) : null}

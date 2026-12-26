@@ -518,7 +518,6 @@
     "selectedDate": "Selected Date",
     "lunarPrefix": "lunar",
     "addEvent": "Add Event",
-    "addPersonalEvent": "Add Personal Event",
     "createTitle": "Create New Event",
     "editTitle": "Edit Event",
     "agendaTitle": "Agenda for today",
@@ -528,15 +527,31 @@
     "anniversaryLunarYear": "Lunar death anniversary this year",
     "birthdayLunarYear": "Lunar birthday this year",
     "creator": "Created by",
+    "approval": {
+      "pending": "Pending approval",
+      "pendingHint": "Only you and the clan head can see this until it is approved.",
+      "rejected": "Rejected",
+      "rejectedHint": "This event is not shown to the clan; only you can see it.",
+      "reason": "Reason: {{reason}}",
+      "pendingTitle": "Clan-wide events awaiting approval ({{total}})",
+      "pendingListHint": "Submitted by members. Once approved, the event is shown and reminders go to the whole clan.",
+      "sender": "Submitted by: {{name}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "reasonPlaceholder": "Reason for rejection (optional)",
+      "confirmReject": "Confirm rejection",
+      "approvedDone": "Approved. The event is now visible to the whole clan.",
+      "rejectedDone": "Event rejected."
+    },
     "form": {
       "managerHint": "Managers can choose personal or clan-wide visibility",
-      "memberHint": "Members can only create personal events",
+      "memberHint": "Personal events save right away; clan-wide events need the clan head's approval",
       "titlePlaceholder": "Event title (e.g., Anniversary, Holiday)",
       "visibility": "Visibility",
       "visibilityPersonal": "Personal - only you can see",
       "visibilityGlobal": "Clan-wide - entire clan can see",
       "visibilityHintManager": "Clan-wide events will be visible to all clan members.",
-      "visibilityHintMember": "Member accounts can only create personal events.",
+      "visibilityHintMember": "Clan-wide events created by members must be approved by the clan head before everyone can see them.",
       "reminder": "Reminder",
       "reminderOption": {
         "0": "On the day",
@@ -603,6 +618,7 @@
       "deleteError": "Could not delete event.",
       "saveSuccessGlobal": "Clan-wide event saved. Visible to all clan members.",
       "saveSuccessPersonal": "Personal event saved. Visible only to you.",
+      "saveSuccessPending": "Clan-wide event submitted. The clan will see it once the clan head approves it.",
       "titleRequired": "Please enter an event name before saving.",
       "saveError": "Could not save event.",
       "loadError": "Could not load calendar data.",
@@ -836,6 +852,13 @@
       "changePassword": "Change password",
       "changePasswordHelp": "The new password will be encrypted and saved in the database.",
       "currentPassword": "Current password",
+      "emailChange": {
+        "passwordLabel": "Current password (required to change email)",
+        "passwordRequired": "Enter your current password to change the email.",
+        "passwordIncorrect": "Current password is incorrect. If you only sign in with Google/Facebook, use “Forgot password” to set a password first.",
+        "emailInvalid": "Invalid email. Use only unaccented letters, digits and characters such as . _ - @",
+        "saved": "Sign-in email changed. Other devices have been signed out."
+      },
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
       "changingPassword": "Changing...",
@@ -2505,6 +2528,9 @@
       }
     },
     "title": "Family Tree",
+    "revision": {
+      "changedByOthers": "Someone else just changed the tree"
+    },
     "pathHighlight": {
       "banner": "Highlighting relationship path ({{count}} people)",
       "step": "{{index}}/{{total}}",

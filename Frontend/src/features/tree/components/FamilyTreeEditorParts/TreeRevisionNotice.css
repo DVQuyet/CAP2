@@ -1,0 +1,11 @@
+/* Dòng báo "cây vừa có thay đổi": dùng khung của dải tô sáng đường quan hệ (.fte-pathBanner),
+   đặt thấp hơn một hàng để hai dải không chồng lên nhau khi cùng hiện. */
+.fte-pathBanner.fte-revisionNotice {
+    top: 64px;
+}
+
+@media (max-width: 520px) {
+    .fte-pathBanner.fte-revisionNotice {
+        top: 108px;
+    }
+}

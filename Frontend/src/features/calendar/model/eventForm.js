@@ -18,21 +18,23 @@ export function eventToForm(event, canCreateGlobal) {
     type: event.type || "holiday",
     time: event.time || event.event_time || "",
     note: event.note || "",
-    visibility: canCreateGlobal ? event.visibility || "global" : "personal",
+    // Sự kiện chờ duyệt lưu ở máy chủ như lịch riêng nhưng thực chất đang xin hiện cho cả họ: mở sửa vẫn là "cả dòng họ".
+    visibility: event.approval_status === "pending" ? "global" : event.visibility || (canCreateGlobal ? "global" : "personal"),
     reminder_days: String(event.reminder_days ?? 1),
     person_id: event.person_id ? String(event.person_id) : "",
     repeat_yearly: Boolean(event.repeat_yearly),
   };
 }
 
-export function buildEventPayload(form, { date, canCreateGlobal }) {
+// Thành viên thường cũng gửi được "global": máy chủ giữ ở trạng thái chờ trưởng họ duyệt.
+export function buildEventPayload(form, { date }) {
   return {
     date,
     title: form.title.trim(),
     type: form.type,
     time: form.time,
     note: form.note.trim(),
-    visibility: canCreateGlobal ? form.visibility : "personal",
+    visibility: form.visibility === "global" ? "global" : "personal",
     reminder_days: Number(form.reminder_days || 0),
     person_id: form.person_id ? Number(form.person_id) : null,
     repeat_yearly: Boolean(form.repeat_yearly),
