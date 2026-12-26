@@ -6,17 +6,17 @@ const assert = require('assert');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const calendar = require('../src/modules/calendar/calendar.controller');
 
-const eventRow = (id, clan_id) => ({
-    id, clan_id, title: `Sự kiện ${id}`, event_date: '2099-01-01', visibility: 'personal',
+const rows = [1, 2].map((id) => ({
+    id, clan_id: id, title: `Sự kiện ${id}`, event_date: '2099-01-01', visibility: 'personal',
     creator_account_id: 9, reminder_days: 3,
-});
+}));
 
 // Giả lập DB có 2 dòng họ; truy vấn chỉ trả sự kiện khớp điều kiện clan_id nếu câu SQL có lọc.
 const setup = () => createMockDb((sql, params) => {
     if (/FROM calendar_events WHERE reminder_sent_at IS NULL/.test(sql)) {
-        const rows = [eventRow(1, 1), eventRow(2, 2)];
         return [/AND clan_id = \?/.test(sql) ? rows.filter((r) => r.clan_id === params[0]) : rows];
     }
+    if (/^SELECT \* FROM calendar_events WHERE id/.test(sql)) return [rows.filter((r) => r.id === params[0])];
     if (/SELECT p\.clan_id FROM accounts a LEFT JOIN people p/.test(sql)) return [[{ clan_id: params[0] === 100 ? 1 : null }]];
     if (/^UPDATE calendar_events SET reminder_sent_at = NOW\(\)/.test(sql)) return [{ affectedRows: 1 }];
     return [[]];

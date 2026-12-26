@@ -26,7 +26,7 @@ const setup = ({ rows = [], hasColumns = true, people = [], claimOk = true, exis
     if (/FROM people WHERE clan_id = \?/.test(sql)) return [people];
     if (/^SELECT id FROM people WHERE id = \? AND clan_id = \?/.test(sql)) return [[{ id: 3 }]];
     if (/^INSERT INTO calendar_events/.test(sql)) return [{ insertId: 7 }];
-    if (/^SELECT \* FROM calendar_events WHERE id/.test(sql)) return [existing ? [existing] : []];
+    if (/^SELECT \* FROM calendar_events WHERE id/.test(sql)) return [existing ? [existing] : rows];
     if (/FROM accounts a/.test(sql)) return [[{ account_id: 9, clan_id: 1, email: 'a@b.c', person_id: 90, display_name: 'A' }]];
     if (/^INSERT INTO notifications/.test(sql)) return [{ insertId: 1 }];
     return [[]];

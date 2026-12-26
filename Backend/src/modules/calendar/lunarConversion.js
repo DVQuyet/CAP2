@@ -167,7 +167,7 @@ const convertLunar2SolarDate = (lunarDay, lunarMonth, lunarYear, lunarLeap = 0, 
     if (leapMonth < 0) leapMonth += 12;
     if (lunarLeap !== 0 && lunarMonth !== leapMonth) return null;
     if (lunarLeap !== 0 || off >= leapOff) off += 1;
-  }
+  } else if (lunarLeap !== 0) return null;
   const monthStart = getNewMoonDay(k + off, timeZone);
   const [day, month, year] = jdToDate(monthStart + lunarDay - 1);
   return `${year}-${pad2(month)}-${pad2(day)}`;
