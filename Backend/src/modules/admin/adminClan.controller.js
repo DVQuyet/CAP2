@@ -1,5 +1,6 @@
 const service = require('./adminClan.service');
 const { AdminInputError } = require('./adminTransaction');
+const { errorResponseBody } = require('../../shared/validation/passwordPolicy');
 
 /** Danh sách dòng họ + số thành viên + số manager + số bài viết + chủ quản */
 exports.listClans = async (req, res) => {
@@ -53,7 +54,7 @@ exports.createClan = async (req, res) => {
     if (e.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ success: false, message: "Email Manager đã tồn tại trong hệ thống" });
     }
-    return res.status(e.status || 500).json({ success: false, message: "Lỗi tạo dòng họ" });
+    return res.status(e.status || 500).json(errorResponseBody(e, "Lỗi tạo dòng họ"));
   }
 };
 

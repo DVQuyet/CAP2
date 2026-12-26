@@ -83,3 +83,11 @@ test('Mở danh sách và công việc dòng họ chỉ đọc: không UPDATE ha
     assert.equal(res.statusCode, 200);
     assert.deepEqual(fake.find(/^UPDATE|(ALTER TABLE|SHOW COLUMNS FROM|ON) events/).map(call => call.sql), []);
 });
+
+test('Tạo dòng họ khi chưa có gói Free: vẫn báo rõ lý do như trước', async () => {
+    createMockDb(sql => (sql.startsWith('INSERT INTO clans') ? [{ insertId: 9 }] : [[]]));
+    const res = mockRes();
+    await admin.createClan({ body: { clan_name: 'Họ Mới' } }, res);
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { success: false, message: 'Khong tim thay goi Free dang hoat dong' });
+});
