@@ -13,6 +13,11 @@ const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInput
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
 
 const asIs = (payload) => payload;
+const PERSON_CREATED_MESSAGES = {
+    1: 'Đã tạo người còn sống trong gia phả',
+    0: 'Đã tạo người đã mất trong gia phả',
+    null: 'Đã tạo người trong gia phả. Chưa rõ tình trạng sống.',
+};
 
 async function inputError(res, error, view = asIs) {
     if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
@@ -46,7 +51,7 @@ const createPerson = async (req, res) => {
             });
         }
 
-        const { personId, accountId, shouldCreateAccount, relationResult } = await people.create(
+        const { personId, accountId, shouldCreateAccount, livingStatus, relationResult } = await people.create(
             clanId, body, req.user, permission.scope, id => getMediaUrlById(req, id)
         );
         emitTreeUpdated(req, clanId, {
@@ -58,7 +63,7 @@ const createPerson = async (req, res) => {
             success: true,
             message: shouldCreateAccount
                 ? 'Đã tạo người trong gia phả và tài khoản đăng nhập'
-                : 'Đã tạo người đã mất trong gia phả',
+                : PERSON_CREATED_MESSAGES[livingStatus],
             person_id: personId,
             account_id: accountId,
             ...successExtras(relationResult),

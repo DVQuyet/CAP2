@@ -121,7 +121,7 @@ async function create(clanId, body, user, scope, mediaUrl) {
                 'create_person'
             );
         }
-        return { personId, accountId, shouldCreateAccount: Boolean(account), relationResult };
+        return { personId, accountId, shouldCreateAccount: Boolean(account), livingStatus: person.is_living, relationResult };
     });
 }
 

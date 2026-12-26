@@ -163,7 +163,7 @@ test('Thao tác tạo người giữ mặc định cũ, ngày âm và phản h�
     }, res);
     assert.equal(res.statusCode, 201);
     assert.deepEqual(res.body, {
-        success: true, message: 'Đã tạo người đã mất trong gia phả',
+        success: true, message: 'Đã tạo người còn sống trong gia phả',
         person_id: 88, account_id: null, notices: [], generation_changes: [],
     });
     const [write] = mock.find(/^INSERT INTO people/);
@@ -175,6 +175,30 @@ test('Thao tác tạo người giữ mặc định cũ, ngày âm và phản h�
     assert.equal(profile.clan_id, 8);
     assert.equal(mock.calls.at(-1).sql, 'COMMIT');
     assert.equal(events[0].person_id, 88);
+});
+
+test('Tạo người từ bản nháp AI báo đúng tình trạng chưa rõ hoặc đã mất', async () => {
+    const io = { to: () => ({ emit() {} }) };
+    for (const [status, stored, message] of [
+        ['unknown', null, 'Đã tạo người trong gia phả. Chưa rõ tình trạng sống.'],
+        [0, 0, 'Đã tạo người đã mất trong gia phả'],
+    ]) {
+        const mock = createMockDb(sql => {
+            if (sql.startsWith('INSERT INTO people')) return [{ insertId: 88 }];
+            return [[{ id: 8, clan_id: 8, status: 'free', person_limit: 200, current_people: 1 }]];
+        });
+        const res = mockRes();
+        await tree.createPerson({
+            user: { id: 10, role_id: 2 },
+            app: { locals: { io } },
+            body: { first_name: 'An', surname: 'Lê', is_living: status },
+        }, res);
+        assert.equal(res.statusCode, 201);
+        const [write] = mock.find(/^INSERT INTO people/);
+        const fields = write.sql.match(/people \(([^)]+)\)/)[1].split(', ');
+        assert.equal(write.params[fields.indexOf('is_living')], stored);
+        assert.equal(res.body.message, message);
+    }
 });
 
 test('Cập nhật chỉ đổi trường yêu cầu, giữ trường hồ sơ mở rộng trong JSON', async () => {
