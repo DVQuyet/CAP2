@@ -6,6 +6,7 @@ import {
   getLatestAssistantAnnouncement,
   isNearBottom,
   isNetworkError,
+  mergeLoadedHistory,
   normalizeSuggestions,
   prepareMessagesForRetry,
 } from "../src/features/ai-chat/model/chatUx.js";
@@ -15,6 +16,17 @@ test("isNearBottom phân biệt đang ở cuối hay đang cuộn đọc tin cũ
   assert.equal(isNearBottom({ scrollTop: 300, scrollHeight: 1000, clientHeight: 450 }), false);
   assert.equal(isNearBottom({ scrollTop: 478, scrollHeight: 1000, clientHeight: 450 }, 72), true);
   assert.equal(isNearBottom({ scrollTop: 477, scrollHeight: 1000, clientHeight: 450 }, 72), false);
+});
+
+test("lịch sử tải xong sau khi đã gửi câu mới thì không xóa câu đó, không lặp tin máy chủ đã trả kèm", () => {
+  const since = "2026-12-26T03:00:00.000Z";
+  const history = [{ id: 1, role: "user", content: "câu cũ" }, { id: 2, role: "assistant", content: "trả lời cũ" }];
+  const asked = { id: "user-1", role: "user", content: "Bố tôi là ai", created_at: "2026-12-26T03:00:01.000Z" };
+  const stale = { id: "user-0", role: "user", content: "hỏi ở dòng họ trước", created_at: "2026-12-26T02:59:00.000Z" };
+  assert.deepEqual(mergeLoadedHistory(history, [stale, asked], since), [...history, asked]);
+  const saved = [...history, { id: 3, role: "user", content: "Bố tôi là ai" }];
+  assert.deepEqual(mergeLoadedHistory(saved, [asked], since), saved);
+  assert.deepEqual(mergeLoadedHistory(history, [], since), history);
 });
 
 test("isNetworkError nhận diện mất mạng và lỗi fetch", () => {
