@@ -90,7 +90,11 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  const [pendingPayments] = await ordersRepo.findPendingPayments(clanId);
+  return ordersRepo.withClanLock(clanId, (connection) => createPendingOrder(connection, { user, body, clanId, planCode }));
+}
+
+async function createPendingOrder(connection, { user, body, clanId, planCode }) {
+  const [pendingPayments] = await ordersRepo.findPendingPayments(connection, clanId);
 
   if (pendingPayments.length) {
     return {
@@ -104,7 +108,7 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  const [plans] = await ordersRepo.findPaymentPlans(planCode);
+  const [plans] = await ordersRepo.findPaymentPlans(connection, planCode);
 
   if (!plans.length) {
     return {
@@ -120,7 +124,7 @@ async function createSepayPayment(user, input) {
   const purchase = buildPurchaseSummary(plan, normalizePurchaseQuantity(body, plan));
   const orderCode = buildOrderCode(clanId);
 
-  await ordersRepo.insertPayment(clanId, plan, user.id, orderCode, purchase);
+  await ordersRepo.insertPayment(connection, clanId, plan, user.id, orderCode, purchase);
 
   return createdPaymentResult(purchase, orderCode);
 }
