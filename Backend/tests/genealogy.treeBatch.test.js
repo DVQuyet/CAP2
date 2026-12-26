@@ -173,3 +173,20 @@ test('Gộp GEDCOM gom theo cột, giới hạn cùng dòng họ và không ghi 
     assert.deepEqual(calls[0].params, [4, 12, 'A', 4, 13, 'B', 4, 12, 4, 13]);
     assert.deepEqual(calls[1].params, [{ surname: 'Lê' }, 4, 14]);
 });
+
+// Bất biến do khóa duy nhất uk_families_clan_spouse_pair; bản chạy trên DB thật ở tests-integration/genealogy-relations.test.js.
+test('Ghi gia đình đúng thứ tự bản nháp: cặp cha mẹ cũ được nhả trước khi gia đình khác nhận', async () => {
+    const calls = [];
+    const connection = { query: async (sql, params) => { calls.push([sql.split(' ')[0], params.at(-2)]); return [{ insertId: 99 }]; } };
+    const family = (id, mother_id) => ({ id, father_id: 1, mother_id, wife_rank: null });
+    const families = [family(10, 2), family(11, 3), family(12, 4)];
+    const draft = new RelationDraft({ connection, clanId: 8, policy: {}, rows: { people: [], families, children: [] } });
+    const [a, b, c] = draft.rows.families;
+    Object.assign(a, { mother_id: 5, wife_rank: 1 });
+    b.mother_id = 2;
+    Object.assign(c, { mother_id: 3, wife_rank: 2 });
+    draft.createFamilyRow(1, 4);
+    await draft.commit();
+    assert.deepEqual(calls.map(([verb]) => verb), ['UPDATE', 'UPDATE', 'UPDATE', 'INSERT']);
+    assert.deepEqual(calls.slice(0, 3).map(([, id]) => id), [10, 11, 12]);
+});

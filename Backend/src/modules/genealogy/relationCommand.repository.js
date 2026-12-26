@@ -64,11 +64,11 @@ async function removeFamilies(connection, clanId, ids) {
     }
 }
 
+// Ghi từng gia đình theo đúng thứ tự trong bản nháp, không gom lô: cặp cha mẹ là khóa duy nhất trong dòng họ
+// (uk_families_clan_spouse_pair), nên gia đình cũ phải nhả cặp trước khi gia đình khác nhận cặp đó.
 async function saveFamilies(connection, clanId, original, families) {
     const idMap = new Map();
-    const groups = new Map();
     for (const family of families) {
-        // MySQL chỉ trả insertId đầu tiên của lô. Mỗi gia đình mới cần ID thật để nối con.
         if (family.id < 0) {
             const [result] = await connection.query(
                 `INSERT INTO families (clan_id, ${FAMILY_FIELDS.join(', ')}) VALUES (?, ${FAMILY_FIELDS.map(() => '?').join(', ')})`,
@@ -78,16 +78,12 @@ async function saveFamilies(connection, clanId, original, families) {
             continue;
         }
         const before = original.get(family.id);
-        const fields = FAMILY_FIELDS.filter(key => String(before?.[key] ?? '') !== String(family[key] ?? ''));
-        if (!fields.length) continue;
-        const signature = fields.join(',');
-        if (!groups.has(signature)) groups.set(signature, { fields, rows: [] });
-        const row = { id: family.id, clan_id: clanId };
-        for (const field of fields) row[field] = family[field] ?? defaultFamilyValue(field);
-        groups.get(signature).rows.push(row);
-    }
-    for (const { fields, rows } of groups.values()) {
-        await updateRows(connection, 'families', ['id', 'clan_id'], fields, rows);
+        const changed = FAMILY_FIELDS.filter((key) => String(before?.[key] ?? '') !== String(family[key] ?? ''));
+        if (!changed.length) continue;
+        await connection.query(
+            `UPDATE families SET ${changed.map((key) => `${key} = ?`).join(', ')} WHERE id = ? AND clan_id = ?`,
+            [...changed.map((key) => family[key] ?? defaultFamilyValue(key)), family.id, clanId]
+        );
     }
     return idMap;
 }
