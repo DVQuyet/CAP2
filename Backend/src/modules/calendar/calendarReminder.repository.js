@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const { insertRows } = require('../genealogy/relationBatch.repository');
 
 // Truy vấn cho nhắc lịch: sự kiện tới hạn, giành quyền gửi, người nhận.
 
@@ -60,6 +61,13 @@ async function markEmailSent(eventId) {
   await db.query('UPDATE calendar_events SET email_sent_at = NOW() WHERE id = ?', [eventId]);
 }
 
+// Một câu INSERT cho cả nhóm: lỗi thì không dòng nào được ghi.
+async function insertReminderNotifications(notices) {
+  await insertRows(db,
+    'INSERT INTO notifications (receiver_account_id, receiver_person_id, type, title, message, link_url)',
+    notices.map((notice) => [notice.receiverAccountId, notice.receiverPersonId || null, notice.type, notice.title, notice.message, notice.linkUrl]));
+}
+
 // clanId = null: mọi dòng họ.
 async function listDueEvents({ clanId, today, earliest }) {
   const [events] = await db.query(
@@ -88,6 +96,6 @@ async function listRecurringEvents({ before, clanId, eventId }) {
 }
 
 module.exports = {
-  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent,
+  listClanRecipients, listCreatorRecipient, claimReminder, releaseReminder, markEmailSent, insertReminderNotifications,
   listDueEvents, listRecurringEvents,
 };

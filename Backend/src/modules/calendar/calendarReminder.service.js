@@ -1,5 +1,6 @@
 const { vietnamToday, vietnamMidnight } = require('../../shared/utils/vietnamDate');
-const { createNotification } = require('../../shared/utils/notifications');
+const { createNotification, ensureNotificationSchema } = require('../../shared/utils/notifications');
+const { batches } = require('../genealogy/relationBatch.repository');
 const { sendMail, isSmtpConfigured } = require('../../shared/utils/email');
 const { PERSON_EVENT_TYPES } = require('./calendarRecurrence');
 const { addDays, nextOccurrence, dueWindowStart } = require('./reminderOccurrence');
@@ -13,6 +14,7 @@ const { getEventRecipients } = require('./reminderRecipients');
 const { readClaimedEvent } = require('./readClaimedEvent');
 
 const MAX_REMINDERS_PER_RUN = 50;
+const NOTIFICATION_BATCH = 250;
 let schedulerStarted = false;
 
 const sendReminderEmail = async ({ recipient, event }) => {
@@ -23,31 +25,49 @@ const sendReminderEmail = async ({ recipient, event }) => {
   return { sent: true, skipped: false };
 };
 
+// Ghi theo nhóm để dòng họ 1.000 người không thành 1.000 câu INSERT. Cả nhóm hỏng thì ghi lại từng người như trước,
+// một người lỗi không làm người khác mất thông báo. Trả số thông báo đã ghi.
+const saveNotifications = async (notices) => {
+  let saved = 0;
+  for (const batch of batches(notices, NOTIFICATION_BATCH)) {
+    try {
+      await ensureNotificationSchema();
+      await repository.insertReminderNotifications(batch);
+      saved += batch.length;
+    } catch (batchError) {
+      // Chỉ ghi câu báo lỗi: đối tượng lỗi của mysql2 kèm cả câu INSERT của mọi người nhận.
+      console.error('calendar notification batch error:', { size: batch.length, error: batchError.message });
+      for (const notice of batch) {
+        try {
+          await createNotification(notice);
+          saved += 1;
+        } catch (error) {
+          console.error('calendar notification error:', error);
+        }
+      }
+    }
+  }
+  return saved;
+};
+
 const notifyEventRecipients = async (eventRow) => {
   const event = mapEventRow(eventRow);
   const recipients = await getEventRecipients(event);
   const eventDate = toDisplayDate(event.event_date);
   const linkUrl = '/user/calendar';
-  let notificationCount = 0;
+  const notificationCount = await saveNotifications(recipients.map((recipient) => ({
+    receiverAccountId: recipient.account_id,
+    receiverPersonId: recipient.person_id,
+    type: 'calendar_reminder',
+    title: `Nhắc lịch: ${event.title}`,
+    message: `${event.title} vào ngày ${eventDate}${event.time ? ` lúc ${event.time}` : ''}.`,
+    linkUrl,
+  })));
   let emailSent = 0;
   let emailSkipped = 0;
   let emailFailed = 0;
 
   for (const recipient of recipients) {
-    try {
-      await createNotification({
-        receiverAccountId: recipient.account_id,
-        receiverPersonId: recipient.person_id,
-        type: 'calendar_reminder',
-        title: `Nhắc lịch: ${event.title}`,
-        message: `${event.title} vào ngày ${eventDate}${event.time ? ` lúc ${event.time}` : ''}.`,
-        linkUrl,
-      });
-      notificationCount += 1;
-    } catch (error) {
-      console.error('calendar notification error:', error);
-    }
-
     try {
       const emailResult = await sendReminderEmail({ recipient, event });
       if (emailResult.sent) emailSent += 1;
