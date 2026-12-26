@@ -9,7 +9,8 @@ const { needsCurrentPersonAnswer } = require('../dataIntentHandlers');
 const relationshipEngine = require('../relationshipEngine');
 
 const nameOf = (person) => relationshipEngine.personName(person);
-const notGender = (person, gender) => ![1, 2].includes(Number(person?.gender)) || Number(person.gender) !== gender;
+// Không phải giới `gender` (1 nam, 2 nữ); người chưa ghi giới tính cũng tính là "không phải" nên được giữ lại.
+const notGender = (person, gender) => (Number(person?.gender) || 0) !== gender;
 
 function spousesOf(graph, personId) {
     const seen = new Set();
