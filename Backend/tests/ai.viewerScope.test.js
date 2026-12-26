@@ -55,7 +55,11 @@ test('người không bị ẩn, quản lý, hoặc lịch do chính mình tạo
 test('tiểu sử không lấy kỷ niệm chưa tới giờ công khai, chờ duyệt hoặc không chia sẻ cả họ', async (t) => {
     const sqlite = new DatabaseSync(':memory:');
     t.after(() => sqlite.close());
-    sqlite.function('NOW', () => '2026-12-26 06:30:00');
+    // DB chạy UTC: 23:30 ngày 25/12 là 06:30 ngày 26/12 giờ Việt Nam. Không khai NOW(): câu nào còn so với NOW() sẽ lỗi ngay.
+    sqlite.function('UTC_TIMESTAMP', () => '2026-12-25 23:30:00');
+    sqlite.function('ADD_HOURS', (time, hours) => new Date(Date.parse(`${time.replace(' ', 'T')}Z`) + hours * 3600000)
+        .toISOString().slice(0, 19).replace('T', ' '));
+    const toSqlite = (sql) => sql.replace(/DATE_ADD\((.+?), INTERVAL (\d+) HOUR\)/g, 'ADD_HOURS($1, $2)');
     sqlite.exec(`CREATE TABLE family_memories (id INTEGER PRIMARY KEY, clan_id, author_person_id, title, content, status, visibility, scheduled_publish_at, approved_at);
         INSERT INTO family_memories (clan_id, author_person_id, title, status, visibility, scheduled_publish_at, approved_at) VALUES
         (3, 5, 'Đăng ngay', 'approved', 'clan', NULL, '2026-12-01'),
@@ -65,7 +69,7 @@ test('tiểu sử không lấy kỷ niệm chưa tới giờ công khai, chờ d
         (3, 5, 'Riêng tư', 'approved', 'private', NULL, '2026-12-04'),
         (3, 5, 'Chọn người đọc', 'approved', 'selected', NULL, '2026-12-05'),
         (7, 5, 'Họ khác', 'approved', 'clan', NULL, '2026-12-06')`);
-    createMockDb((sql, params) => (/FROM family_memories/.test(sql) ? [sqlite.prepare(sql).all(...params)] : [[]]));
+    createMockDb((sql, params) => (/FROM family_memories/.test(sql) ? [sqlite.prepare(toSqlite(sql)).all(...params)] : [[]]));
     const { memoryRows } = await loadMemoriesAndEvents(5, 3);
     assert.deepEqual(memoryRows.map((row) => row.title), ['Đã tới giờ', 'Đăng ngay']);
 });
