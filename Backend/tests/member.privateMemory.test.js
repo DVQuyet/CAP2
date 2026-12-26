@@ -175,3 +175,16 @@ test('quản lý chỉ xem được mức dùng của từng thành viên trong 
     assert.equal((await getPrivateMemoryUsage(ADMIN, {})).status, 400);
     assert.equal((await getPrivateMemoryUsage(ADMIN, { clan_id: '7' })).body.members[0].account_id, 70);
 });
+
+test('AI viết tiểu sử và ngữ cảnh trợ lý không đọc kỷ niệm riêng tư, kể cả của chính người được viết', async () => {
+    const state = setup();
+    memory(state, { id: 1, visibility: 'private', status: 'approved', title: 'Bí mật', approved_at: '2026-12-01 00:00:00' });
+    memory(state, { id: 2, visibility: 'clan', status: 'approved', title: 'Chung', approved_at: '2026-12-01 00:00:00' });
+    const { loadMemoriesAndEvents } = require('../src/modules/ai/ai.repository');
+    const { memoryRows } = await loadMemoriesAndEvents(112, 3);
+    assert.deepEqual(memoryRows.map((row) => row.title), ['Chung']);
+
+    const source = require('node:fs').readFileSync(require.resolve('../src/modules/chatbot/chatbotContext.js'), 'utf8');
+    const [recentMemories] = source.match(/FROM family_memories[\s\S]*?LIMIT 5/) || [];
+    assert.match(recentMemories || '', /visibility = 'clan'/, 'trợ lý chỉ lấy kỷ niệm cả họ');
+});
