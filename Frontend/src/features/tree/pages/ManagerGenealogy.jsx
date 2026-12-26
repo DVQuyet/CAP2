@@ -118,12 +118,12 @@ export default function GenealogySection() {
           <p>{t("tree.page.managerDescription")}</p>
         </div>
         <div className="tree-panel-actions">
-          <button className="mgr-btnGhost" type="button" onClick={clanInfo.openClanInfo}>
+          <button className="mgr-btnGhost tree-headAction" type="button" onClick={clanInfo.openClanInfo}>
             {t("tree.page.clanInfo")}
           </button>
           <div className="tree-action-popover" ref={keyPopoverRef}>
             <button
-              className={`mgr-btnGhost ${isKeyPanelOpen ? "is-active" : ""}`}
+              className={`mgr-btnGhost tree-headAction ${isKeyPanelOpen ? "is-active" : ""}`}
               type="button"
               aria-expanded={isKeyPanelOpen}
               onClick={() => setIsKeyPanelOpen((value) => !value)}
@@ -132,13 +132,13 @@ export default function GenealogySection() {
             </button>
             {isKeyPanelOpen ? <TemporaryKeyPanel treeKeys={treeKeys} onClose={closeKeyPanel} /> : null}
           </div>
-          <button className="mgr-btnGhost" type="button" onClick={loadTree} disabled={loading}>
+          <button className="mgr-btnGhost tree-headAction" type="button" onClick={loadTree} disabled={loading}>
             {t("common.reload")}
           </button>
-          <Link className="mgr-btnGhost" to="/manager/genealogy-book">
+          <Link className="mgr-btnGhost tree-headAction" to="/manager/genealogy-book">
             {t("genealogyBook.entryLink")}
           </Link>
-          <Link className="mgr-btnGhost" to="/manager/duplicates">
+          <Link className="mgr-btnGhost tree-headAction" to="/manager/duplicates">
             {t("duplicates.entryLink")}
           </Link>
           <TreeGedcomActions clan={clan} people={people} loading={loading} onImported={loadTree} />

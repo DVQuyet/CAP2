@@ -43,11 +43,11 @@ export default function TreeGedcomActions({ clan, people, loading, onImported })
   return (
     <>
       {canImport && (
-        <button className="mgr-btnGhost" type="button" aria-disabled={loading || !clanId} onClick={openImport}>
+        <button className="mgr-btnGhost tree-headAction" type="button" aria-disabled={loading || !clanId} onClick={openImport}>
           {t("tree.gedcomImport.title")}
         </button>
       )}
-      <button className="mgr-btnGhost" type="button" onClick={exportGedcom} disabled={exporting || loading} title={t("tree.page.gedcomHint")}>
+      <button className="mgr-btnGhost tree-headAction" type="button" onClick={exportGedcom} disabled={exporting || loading} title={t("tree.page.gedcomHint")}>
         {exporting ? t("common.loading") : t("tree.page.exportGedcom")}
       </button>
       {destination && <GedcomImportDialog {...destination} people={people} onClose={() => setDestination(null)} onImported={onImported} />}

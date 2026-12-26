@@ -14,7 +14,7 @@
   justify-content: flex-start;
 }
 
-.manager-genealogy-page .tree-panel-actions .mgr-btnGhost {
+.manager-genealogy-page .tree-panel-actions .tree-headAction {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -23,7 +23,7 @@
 }
 
 /* Nền đặc: nút nằm trên nền đỏ, kiểu .is-active chung chỉ có nền trong suốt nên không đọc được chữ. */
-.manager-genealogy-page .tree-panel-actions .mgr-btnGhost.is-active {
+.manager-genealogy-page .tree-panel-actions .tree-headAction.is-active {
   border-color: var(--color-gold);
   background: var(--color-gold);
   color: var(--color-ink-brown-2);
@@ -75,7 +75,7 @@
     align-items: stretch;
   }
 
-  .manager-genealogy-page .tree-panel-actions .mgr-btnGhost {
+  .manager-genealogy-page .tree-panel-actions .tree-headAction {
     display: grid;
     place-items: center;
     width: 100%;
