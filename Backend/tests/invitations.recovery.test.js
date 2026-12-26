@@ -65,3 +65,49 @@ test('ký phiên thất bại giữ nguyên tài khoản và hai link để có 
     for (const token of [first, duplicate]) assert.equal((await accept(token)).statusCode, 409);
     assert.deepEqual(snapshot(), saved);
 });
+
+test('lỗi commit giữa ba lượt kích hoạt: thử lại nối đúng phiên bản từng họ', async t => {
+    t.mock.method(console, 'error', () => {});
+    const { invite, accept, events, snapshot } = fixture(t);
+    const second = 'c'.repeat(40);
+    const third = 'd'.repeat(40);
+    invite(second, 13, 3);
+    invite(third, 70, 7);
+    const before = revisions();
+    const initial = await accept(first);
+    assert.equal(initial.statusCode, 200);
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'revoked', 'pending', 'pending']);
+
+    const db = require('../src/config/db');
+    const connection = await db.getConnection();
+    const get = t.mock.method(db, 'getConnection', async () => connection);
+    const commit = t.mock.method(connection, 'commit', async () => { throw new Error('fixture'); });
+    const failed = await accept(second);
+    get.mock.restore();
+    assert.equal(commit.mock.callCount(), 1);
+    assert.equal(failed.statusCode, 500);
+    assert.equal(failed.body.token, undefined);
+    assert.deepEqual(snapshot(), saved);
+
+    const other = await accept(third);
+    assert.equal(other.statusCode, 200);
+    assert.equal(getTreeRevision(3), saved.revisions[0]);
+    const retry = await accept(second);
+    assert.equal(retry.statusCode, 200);
+    const results = [initial, other, retry].map(res => jwt.verify(res.body.token, process.env.JWT_SECRET));
+    assert.deepEqual(results.map(row => [row.id, row.person_id, row.invite_clan_id]),
+        [[12, 112, 3], [70, 170, 7], [13, 113, 3]]);
+
+    const after = snapshot();
+    assert.deepEqual(after.invitations.map(i => i.status), ['accepted', 'revoked', 'accepted', 'accepted']);
+    assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]), [
+        ['clan_3', before[0], saved.revisions[0]],
+        ['clan_7', before[1], after.revisions[1]],
+        ['clan_3', saved.revisions[0], after.revisions[0]],
+    ]);
+    assert.notEqual(after.revisions[0], saved.revisions[0]);
+    assert.notEqual(after.revisions[1], before[1]);
+    for (const token of [third, second, first, duplicate]) assert.equal((await accept(token)).statusCode, 409);
+    assert.deepEqual(snapshot(), after);
+});
