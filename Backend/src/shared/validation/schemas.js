@@ -22,7 +22,7 @@ const {
     landingItemUpdate, landingItemId, landingReorderItems, landingSeed,
 } = require('./schemas/landing');
 
-module.exports = { gedcomCommit: require('./gedcomCommit'), ...require('./managerSchemas'), ...require('./accountSchemas'), ...require('./aiSchemas'), ...require('./treeSchemas'), ...require('./adminSchemas'),
+module.exports = { gedcomCommit: require('./gedcomCommit'), ...require('./managerSchemas'), ...require('./accountSchemas'), ...require('./aiSchemas'), ...require('./treeSchemas'), ...require('./adminSchemas'), ...require('./schemas/chatbot'),
     landingSectionKey, landingSection, landingReorderSections, landingItemCreate, landingItemUpdate, landingItemId, landingReorderItems, landingSeed,
     generatePostDraft, generateFundSummary, dismissDuplicate,
     createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, reviewCalendarEvent, rejectCalendarEvent,

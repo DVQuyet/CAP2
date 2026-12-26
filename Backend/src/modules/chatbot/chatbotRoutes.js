@@ -3,6 +3,7 @@ const router = express.Router();
 
 const chatbotController = require('./chatbotController');
 const { verifyToken, checkRole } = require('../../middleware/authMiddleware');
+const schemas = require('../../shared/validation/schemas');
 const { chatbotRateLimit, relationshipRateLimit } = require('./chatbotSecurity');
 
 router.use(verifyToken, checkRole(['admin', 'manager', 'member']));
@@ -12,12 +13,12 @@ router.get('/relationship/:id', relationshipRateLimit, chatbotController.getRela
 
 router.use(chatbotRateLimit);
 
-router.post('/ask', chatbotController.ask);
-router.post('/message', chatbotController.ask);
-router.post('/voice', chatbotController.voice);
+router.post('/ask', schemas.chatbotAsk, chatbotController.ask);
+router.post('/message', schemas.chatbotAsk, chatbotController.ask);
+router.post('/voice', schemas.chatbotVoice, chatbotController.voice);
 router.get('/history', chatbotController.history);
-router.delete('/history', chatbotController.clearHistory);
-router.post('/messages/:id/feedback', chatbotController.feedback);
+router.delete('/history', schemas.chatbotClearHistory, chatbotController.clearHistory);
+router.post('/messages/:id/feedback', schemas.chatbotFeedback, chatbotController.feedback);
 router.get('/suggestions', chatbotController.suggestions);
 router.get('/path', chatbotController.getPath);
 

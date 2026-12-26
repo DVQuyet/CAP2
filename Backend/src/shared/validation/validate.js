@@ -133,7 +133,7 @@ function validateObject(source, schema) {
 
 // validate({ body, query, params, strict }): middleware Express.
 // strict: true => body chỉ giữ các trường đã khai báo.
-function validate({ body, query, params, strict = false } = {}) {
+function validate({ body, query, params, checkBody, strict = false } = {}) {
     return (req, res, next) => {
         const errors = [];
         const pending = [];
@@ -143,6 +143,8 @@ function validate({ body, query, params, strict = false } = {}) {
             errors.push(...result.errors);
             pending.push([key, result.values]);
         }
+        const checkedBody = !errors.length && checkBody?.(req.body);
+        if (checkedBody && !checkedBody.ok) return res.status(400).json({ success: false, message: checkedBody.message });
         if (errors.length) {
             return res.status(400).json({ success: false, message: errors[0].message, errors });
         }

@@ -21,8 +21,8 @@ const EXEMPT = [
     'DELETE /api/manager/members-archive', 'PATCH /api/member/notifications/read-all',
     'POST /api/manager/fund/import', // chỉ nhận file, không đọc trường chữ nào
 ];
-// Chưa có schema: trợ lý AI, ghi âm.
-const EXEMPT_PREFIX = /^\w+ \/api\/(chatbot\/|voice\/)/;
+// Chưa có schema: ghi âm.
+const EXEMPT_PREFIX = /^\w+ \/api\/voice\//;
 
 test('route ghi mới không có schema thì test này đỏ', () => {
     const missing = routes
