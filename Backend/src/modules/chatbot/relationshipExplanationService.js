@@ -22,6 +22,7 @@ function describeStep(edgeType, index) {
         younger_sister: `em gái của ${subject}`,
         older_sibling: `anh/chị của ${subject}`,
         younger_sibling: `em của ${subject}`,
+        sibling: `anh/chị/em của ${subject}`,
         step_father: `cha dượng của ${subject}`,
         step_mother: `mẹ kế của ${subject}`,
         adopted_parent: `cha/mẹ nuôi của ${subject}`,
