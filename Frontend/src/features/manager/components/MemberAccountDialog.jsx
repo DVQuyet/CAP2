@@ -1,6 +1,7 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import DateInput from "../../../shared/components/DateInput";
+import useDialogFocus from "../../../shared/hooks/useDialogFocus.js";
 import { formatLunarFullFromSolar } from "../../../shared/utils/lunarCalendar";
 
 function MemberField({ form, onChange, name, label, type = "text", children, wide, ...props }) {
@@ -101,12 +102,16 @@ export default function MemberAccountDialog({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const dialogRef = useRef(null);
+  const handleKeyDown = useDialogFocus(dialogRef, { initialSelector: "input, select" });
   const editing = Boolean(accountId);
   const fields = { form, onChange, editing };
 
   return (
     <div className="mgr-modalOverlay ui-account-overlay" role="presentation" onClick={() => !saving && onClose()}>
       <form
+        ref={dialogRef}
+        onKeyDown={handleKeyDown}
         className={`mgr-modal member-pro-modal ${editing ? "" : "member-pro-create-modal"}`}
         role="dialog"
         aria-modal="true"

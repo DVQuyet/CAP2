@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { generateBiographyDraftAPI } from "../../api/aiServerService";
 import { friendlyErrorMessage } from "../utils/friendlyError";
-import { FOCUSABLE_SELECTOR, nextFocusIndex } from "../utils/focusTrap";
+import useDialogFocus from "../hooks/useDialogFocus";
 import LoadingState from "./LoadingState";
 import "./BiographyDraftDialog.css";
 
@@ -12,24 +12,12 @@ import "./BiographyDraftDialog.css";
 export default function BiographyDraftDialog({ personId, isDeceased = false, onUse, onClose }) {
   const { t, i18n } = useTranslation();
   const dialogRef = useRef(null);
+  const handleKeyDown = useDialogFocus(dialogRef, { initialSelector: "select" });
   const [options, setOptions] = useState({ purpose: "biography", tone: "formal", length: "short" });
   const [status, setStatus] = useState("idle"); // idle | loading | done | error
   const [result, setResult] = useState(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    dialogRef.current?.querySelector("select")?.focus();
-  }, []);
-
-  const handleKeyDown = (event) => {
-    if (event.key !== "Tab") return;
-    const nodes = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE_SELECTOR) || []);
-    const next = nextFocusIndex(nodes.length, nodes.indexOf(document.activeElement), event.shiftKey);
-    if (next < 0) return;
-    event.preventDefault();
-    nodes[next].focus();
-  };
 
   const setOption = (key, value) => setOptions((current) => ({ ...current, [key]: value }));
 

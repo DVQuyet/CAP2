@@ -9,6 +9,7 @@ import { friendlyErrorMessage } from "../utils/friendlyError";
 import { passwordPolicyMessage } from "../utils/passwordPolicy";
 import { buildDrawerForms } from "../utils/profileDrawerForms.js";
 import useAsyncData from "../hooks/useAsyncData.js";
+import useDialogFocus from "../hooks/useDialogFocus.js";
 
 const buildName = (profile) =>
   profile?.display_name ||
@@ -58,7 +59,6 @@ export default function ProfileDrawer({
 
   const [profile, setProfile] = useState({});
   const [avatarFile, setAvatarFile] = useState(null);
-
   const [basicForm, setBasicForm] = useState(() => buildDrawerForms().basicForm);
   const [contentForm, setContentForm] = useState(() => buildDrawerForms().contentForm);
 
@@ -266,6 +266,8 @@ export default function ProfileDrawer({
     }
   };
 
+  const drawerRef = useRef(null);
+  const handleDrawerKeyDown = useDialogFocus(drawerRef, { open });
   const setCurrentUserRef = useRef(setCurrentUser);
   useEffect(() => {
     setCurrentUserRef.current = setCurrentUser;
@@ -316,11 +318,9 @@ export default function ProfileDrawer({
 
   useEffect(() => {
     if (!open) return undefined;
-
     const onKeyDown = (event) => {
       if (event.key === "Escape") onClose?.();
     };
-
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
@@ -558,7 +558,7 @@ export default function ProfileDrawer({
   return (
     <div className="profile-drawer-layer" role="presentation" onMouseDown={onClose} data-no-translate="true">
       <aside
-        className="profile-drawer-panel"
+        className="profile-drawer-panel" ref={drawerRef} onKeyDown={handleDrawerKeyDown}
         role="dialog"
         aria-modal="true"
         aria-label={drawerTitle}

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../../api/memberService";
+import useDialogFocus from "../hooks/useDialogFocus";
 import "./ImageUpload.css";
 import { friendlyErrorMessage } from "../utils/friendlyError";
 
@@ -33,6 +35,8 @@ const ImageUpload = ({
   const [urlInput, setUrlInput] = useState("");
   const [cropFile, setCropFile] = useState(null);
   const [cropSource, setCropSource] = useState("");
+  const cropDialogRef = useRef(null);
+  const handleCropKeyDown = useDialogFocus(cropDialogRef, { open: Boolean(cropSource), initialSelector: "input" });
   const [cropImageSize, setCropImageSize] = useState({ width: 0, height: 0 });
   const [cropScale, setCropScale] = useState(1);
   const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
@@ -315,15 +319,15 @@ const ImageUpload = ({
       </div>
       {error && <p className="upload-error">{error}</p>}
 
-      {cropSource ? (
-        <div className="avatar-crop-backdrop" role="dialog" aria-modal="true" aria-label={t("shared.upload.cropAvatar")}>
+      {cropSource ? createPortal(
+        <div ref={cropDialogRef} onKeyDown={handleCropKeyDown} className="avatar-crop-backdrop" data-modal-overlay role="dialog" aria-modal="true" aria-label={t("shared.upload.cropAvatar")}>
           <div className="avatar-crop-modal">
             <div className="avatar-crop-header">
               <div>
                 <strong>{t("shared.upload.cropAvatar")}</strong>
                 <span>{t("shared.upload.cropHelp")}</span>
               </div>
-              <button type="button" className="avatar-crop-close" onClick={resetCropState} disabled={loading || isCropping}>
+              <button type="button" className="avatar-crop-close" aria-label={t("common.close")} onClick={resetCropState} disabled={loading || isCropping}>
                 ×
               </button>
             </div>
@@ -375,7 +379,8 @@ const ImageUpload = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

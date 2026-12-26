@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import useDialogFocus from "../hooks/useDialogFocus";
 import "./HelpDialog.css";
 
 const SECTIONS = ["tree", "events", "ai", "shortcuts"];
@@ -6,11 +8,15 @@ const SECTIONS = ["tree", "events", "ai", "shortcuts"];
 // Hộp trợ giúp nhanh mở từ nút "?" trên thanh đầu trang. Esc đóng được nhờ thuộc tính data-modal-*.
 export default function HelpDialog({ open, onClose }) {
   const { t } = useTranslation();
+  const dialogRef = useRef(null);
+  const handleKeyDown = useDialogFocus(dialogRef, { open });
   if (!open) return null;
 
   return (
     <div className="help-dialog-overlay" data-modal-overlay role="presentation" onMouseDown={onClose}>
       <section
+        ref={dialogRef}
+        onKeyDown={handleKeyDown}
         className="help-dialog"
         role="dialog"
         aria-modal="true"
