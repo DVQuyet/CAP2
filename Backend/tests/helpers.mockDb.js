@@ -22,9 +22,10 @@ function createMockDb(handler) {
 }
 
 function mockRes() {
-    const res = { statusCode: 200, body: null, headers: {} };
+    const res = { statusCode: 200, body: null, headers: {}, headersSent: false };
     res.status = (code) => { res.statusCode = code; return res; };
-    res.json = (body) => { res.body = body; return res; };
+    // Như Express: gửi xong thì headersSent = true, để mã kiểm res.headersSent chạy giống thật.
+    res.json = (body) => { res.body = body; res.headersSent = true; return res; };
     res.set = (headers) => { Object.assign(res.headers, headers); return res; };
     return res;
 }

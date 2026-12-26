@@ -72,6 +72,19 @@ test('hỏi riêng ngày giỗ chỉ trả ngày giỗ, không lẫn sự kiện
     assert.strictEqual(mock.find(/FROM events/).length, 0, 'không truy vấn sự kiện khi chỉ hỏi ngày giỗ');
 });
 
+test('ngày giỗ của người mà người hỏi không được thấy trên cây thì không kể ra', async () => {
+    setup();
+    // Đồ thị của dòng họ giả không có ai, nên người #77 coi như bị ẩn với người hỏi.
+    personEvents = [
+        { type: 'death_anniversary', title: 'Ngày giỗ Đinh Viết Ẩn', date: '2026-10-25', person_id: 77 },
+        { type: 'death_anniversary', title: 'Ngày giỗ Đinh Viết Hòa', date: '2026-10-26' },
+    ];
+    const result = await run('Tháng này có giỗ ai không');
+
+    assert.doesNotMatch(result.answer, /Đinh Viết Ẩn/);
+    assert.match(result.answer, /Đinh Viết Hòa/);
+});
+
 test('không có dữ liệu thì trả lời rõ cần dữ liệu gì', async () => {
     setup();
     personEvents = [];

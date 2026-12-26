@@ -707,42 +707,16 @@ async function getParentsOf(personId, options = {}) {
     return parents;
 }
 
+// Cha/mẹ đúng như gia phả ghi. Khi chỉ hỏi một bên mà hồ sơ chưa ghi bên đó, trả thêm bên đã ghi và vợ/chồng
+// của họ làm dữ kiện tham khảo; KHÔNG gán người đó làm cha/mẹ (có thể là vợ/chồng khác hoặc quan hệ bị ẩn theo quyền).
 async function getParentWithSpouseFallback(personId, parentType, options = {}) {
     const parents = await getParentsOf(personId, options);
-    if (parentType === 'father' || parentType === 'both') {
-        if (parents.father || parentType === 'father') return { parents, inferred: false };
-    }
-    if (parentType === 'mother' || parentType === 'both') {
-        if (parents.mother || parentType === 'mother') {
-            if (parents.mother) return { parents, inferred: false };
-        }
-    }
-
-    if (parentType === 'mother' && !parents.mother && parents.father) {
-        const spouses = await getSpousesOf(parents.father.id, options);
-        const motherCandidate = spouses.find((person) => Number(person.gender) === FEMALE) || spouses[0] || null;
-        if (motherCandidate) {
-            return {
-                parents: { ...parents, mother: motherCandidate },
-                inferred: true,
-                inferredFrom: 'father_spouse',
-            };
-        }
-    }
-
-    if (parentType === 'father' && !parents.father && parents.mother) {
-        const spouses = await getSpousesOf(parents.mother.id, options);
-        const fatherCandidate = spouses.find((person) => Number(person.gender) === MALE) || spouses[0] || null;
-        if (fatherCandidate) {
-            return {
-                parents: { ...parents, father: fatherCandidate },
-                inferred: true,
-                inferredFrom: 'mother_spouse',
-            };
-        }
-    }
-
-    return { parents, inferred: false };
+    const missingRole = parentType === 'mother' || parentType === 'father' ? parentType : null;
+    const knownParentRole = missingRole === 'mother' ? 'father' : 'mother';
+    const knownParent = missingRole && !parents[missingRole] ? parents[knownParentRole] : null;
+    if (!knownParent) return { parents, inferred: false };
+    const knownParentSpouses = await getSpousesOf(knownParent.id, options);
+    return { parents, inferred: false, missingRole, knownParent, knownParentRole, knownParentSpouses };
 }
 
 async function getPerson(personId, options = {}) {

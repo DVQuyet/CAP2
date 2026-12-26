@@ -7,6 +7,7 @@ const chatbotAI = require('./chatbotAI');
 const { resolveInfoTarget } = require('./relatedInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
+const { loadVisiblePeople, visiblePersonIds, generationStats, branchCount: countBranches, extremeLiving } = require('./visiblePeople');
 const { loadClanContactPattern, redactContactText } = require('./contactText');
 const { formatDateWithPrecision, ageOf, relativesOf, describePersonBrief, formatDateVN, dateParts } = require('./chatbotFormat');
 
@@ -47,8 +48,10 @@ function displayQueryName(value) {
         .join(' ');
 }
 
+// Chỉ trả người mà người hỏi được thấy (bỏ hồ sơ lưu trữ và người bị ẩn theo quyền).
 async function loadClanPeopleForSearch(clanId) {
-    return queryOptional(
+    const visible = await visiblePersonIds(clanId).catch(() => new Set());
+    const rows = await queryOptional(
         `SELECT p.id, p.clan_id, p.display_name, p.first_name, p.middle_name, p.surname,
                 p.gender, p.generation, p.branch, p.birth_date, p.death_date,
                 r.role_name AS role_name
@@ -60,6 +63,7 @@ async function loadClanPeopleForSearch(clanId) {
          LIMIT 1000`,
         [clanId]
     );
+    return rows.filter((person) => visible.has(Number(person.id)));
 }
 
 function needsCurrentPersonAnswer() {
@@ -266,11 +270,7 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
 async function handlePersonExistsIntent({ clanId, parsed, planner }) {
     const rawName = parsed?.entities?.rawName || firstEntity(parsed);
     const queryName = Array.isArray(rawName) ? rawName[0] : rawName;
-    let people = await loadClanPeopleForSearch(clanId);
-    if (relationshipEngine.currentTier() === 'public') {
-        const graph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
-        people = graph ? people.filter((person) => graph.people.has(Number(person.id))) : [];
-    }
+    const people = await loadClanPeopleForSearch(clanId);
     const matches = memberSearch.findPersonByName(queryName, people);
     const best = matches[0] || null;
 
@@ -379,17 +379,9 @@ async function handleMemoriesIntent({ message, parsed, context, planner }) {
 }
 
 async function handleStatsIntent({ clanId, message, parsed, context, planner }) {
-    const stats = await queryOptional(
-        `SELECT generation, COUNT(*) AS count,
-                SUM(gender = 1) AS male_count,
-                SUM(gender = 2) AS female_count,
-                SUM(is_living = 1) AS living_count
-         FROM people
-         WHERE clan_id = ?
-         GROUP BY generation
-         ORDER BY generation`,
-        [clanId]
-    );
+    // Đếm trên những người mà người hỏi được thấy (không tính hồ sơ lưu trữ, không lộ người bị ẩn theo quyền).
+    const visiblePeople = await loadVisiblePeople(clanId);
+    const stats = generationStats(visiblePeople);
     const resolvedData = { type: 'statistics', data: stats };
     const total = stats.reduce((sum, row) => sum + Number(row.count || 0), 0);
     const metric = parsed?.entities?.metric || 'member_count';
@@ -414,13 +406,7 @@ async function handleStatsIntent({ clanId, message, parsed, context, planner }) 
             ? `Đời thứ ${top.map((row) => row.generation).join(', ')} đông nhất với ${max} thành viên.`
             : 'Gia phả hiện chưa có dữ liệu đời/thế hệ.';
     } else if (metric === 'branch_count') {
-        const [branchRow] = await queryOptional(
-            `SELECT COUNT(DISTINCT NULLIF(TRIM(branch), '')) AS count
-             FROM people
-             WHERE clan_id = ?`,
-            [clanId]
-        );
-        const branchCount = Number(branchRow?.count || 0);
+        const branchCount = countBranches(visiblePeople);
         answer = branchCount
             ? `Gia phả hiện có ${branchCount} chi/nhánh đã ghi nhận.`
             : 'Gia phả hiện chưa có dữ liệu chi/nhánh.';
@@ -436,15 +422,8 @@ async function handleStatsIntent({ clanId, message, parsed, context, planner }) 
             ? `Gia phả hiện ghi nhận ${living} thành viên còn sống.`
             : `Gia phả hiện ghi nhận ${total - living} thành viên đã mất.`;
     } else if (metric === 'oldest_living' || metric === 'youngest_living') {
-        const order = metric === 'oldest_living' ? 'ASC' : 'DESC';
-        const [person] = await queryOptional(
-            `SELECT id, display_name, birth_date, generation
-             FROM people
-             WHERE clan_id = ? AND is_living = 1 AND birth_date IS NOT NULL
-             ORDER BY birth_date ${order}, id ASC
-             LIMIT 1`,
-            [clanId]
-        );
+        const found = extremeLiving(visiblePeople, metric === 'oldest_living' ? 'oldest' : 'youngest');
+        const person = found ? { id: found.id, display_name: found.display_name, birth_date: found.birth_date, generation: found.generation } : null;
         const label = metric === 'oldest_living' ? 'lớn tuổi nhất' : 'nhỏ tuổi nhất';
         answer = person
             ? `Thành viên còn sống ${label} có ghi ngày sinh là ${person.display_name} (sinh ${formatDateVN(person.birth_date)}${person.generation ? `, đời thứ ${person.generation}` : ''}).`
@@ -497,8 +476,11 @@ async function loadPersonEvents(clanId, { from, to, types, limit = 8 }) {
     try {
         const { buildYearlyPersonEvents } = require('../calendar/calendar.controller');
         const items = await buildYearlyPersonEvents({ clanId, from: isoDay(from), to: isoDay(to) });
+        const visible = await visiblePersonIds(clanId);
+        // Mục gắn với một người trên cây chỉ hiện khi người hỏi được thấy người đó; mục không gắn người thì giữ.
+        const allowed = (item) => item.person_id == null || visible.has(Number(item.person_id));
         return items
-            .filter((item) => types.includes(item.type))
+            .filter((item) => types.includes(item.type) && allowed(item))
             .sort((a, b) => String(a.date).localeCompare(String(b.date)))
             .slice(0, limit);
     } catch (error) {
