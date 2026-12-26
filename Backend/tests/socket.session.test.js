@@ -36,8 +36,9 @@ test('phiên còn hợp lệ thì các lần kiểm lại không ngắt kết n�
     assert.equal(client.connected, true);
 });
 
-test('tài khoản bị khóa hoặc chuyển dòng họ sau khi kết nối thì bị ngắt ở lần kiểm lại', async (t) => {
-    const changes = [(state) => { state.account.status = 'rejected'; invalidateAccountCache(); }, (state) => { state.context.clan_id = 7; }];
+test('tài khoản bị khóa, chuyển dòng họ hoặc đổi vai trò sau khi kết nối thì bị ngắt ở lần kiểm lại', async (t) => {
+    const changes = [(state) => { state.account.status = 'rejected'; invalidateAccountCache(); }, (state) => { state.context.clan_id = 7; },
+        (state) => { state.account.role_id = 2; invalidateAccountCache(); }];
     for (const change of changes) {
         const { io, state, connect, close } = await startSocketServer();
         t.after(close);

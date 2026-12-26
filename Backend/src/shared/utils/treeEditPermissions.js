@@ -94,10 +94,9 @@ function readTreeEditKeyFromRequest(req) {
   return "";
 }
 
-async function findValidTreeEditGrant(accountId, rawKey) {
+// keyHash bỏ trống: khóa còn hạn của tài khoản, bất kể khóa nào (mỗi tài khoản chỉ có một).
+async function findValidTreeEditGrant(accountId, keyHash) {
   await ensureMemberTreeEditKeysTable();
-  const submittedKey = String(rawKey || "").trim();
-  if (!submittedKey) return null;
 
   const [rows] = await db.query(
     `
@@ -113,12 +112,12 @@ async function findValidTreeEditGrant(accountId, rawKey) {
         TIMESTAMPDIFF(MICROSECOND, NOW(6), DATE_ADD(created_at, INTERVAL 1 HOUR)) / 1000 AS created_remaining_ms
       FROM member_tree_edit_keys
       WHERE member_account_id = ?
-        AND key_hash = ?
+        ${keyHash ? "AND key_hash = ?" : ""}
         AND expires_at > NOW()
         AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)
       LIMIT 1
     `,
-    [accountId, hashTreeEditKey(submittedKey)],
+    keyHash ? [accountId, keyHash] : [accountId],
   );
 
   return rows[0] || null;
@@ -208,7 +207,16 @@ async function buildTreeEditSession(grant) {
 }
 
 async function getTreeEditSessionForAccount(accountId, rawKey) {
-  const grant = await findValidTreeEditGrant(accountId, rawKey);
+  const submittedKey = String(rawKey || "").trim();
+  return submittedKey ? sessionOf(accountId, await findValidTreeEditGrant(accountId, hashTreeEditKey(submittedKey))) : null;
+}
+
+// Chỉ để biết tài khoản đang được cấp quyền sửa ai (trạng thái "đang sửa" qua socket). Không dùng thay cho khóa khi ghi dữ liệu.
+async function getActiveTreeEditSession(accountId) {
+  return sessionOf(accountId, await findValidTreeEditGrant(accountId));
+}
+
+async function sessionOf(accountId, grant) {
   if (!grant) return null;
   // Khóa chỉ dùng trong dòng họ đã cấp: người giữ khóa chuyển họ thì khóa hết hiệu lực ngay, không đợi hết hạn.
   const context = await getAccountContext(accountId);
@@ -280,6 +288,7 @@ module.exports = {
   createTemporaryTreeEditKey,
   readTreeEditKeyFromRequest,
   getTreeEditSessionForAccount,
+  getActiveTreeEditSession,
   activateTreeEditSessionForAccount: getTreeEditSessionForAccount,
   assertTreeMutationPermission,
   buildGenerationEditScope,
