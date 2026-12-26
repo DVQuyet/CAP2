@@ -1,6 +1,6 @@
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
-const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
+const { checkInvitedAccount } = require("../invitations/invitationGate.service");
 
 function roleToId(role) {
   const normalized = String(role || "member").trim().toLowerCase();

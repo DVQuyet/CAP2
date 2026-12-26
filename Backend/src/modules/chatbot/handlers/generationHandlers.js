@@ -21,7 +21,7 @@ async function handleFindGeneration({ res, clanId, currentMemberId, parsed }) {
     } else {
         const search = await memberSearch.resolvePerson({ clanId, names: parsed.entities.targetName });
         const generations = [...new Set((search.candidates || []).map((item) => item.generation).filter(Boolean))];
-        if (search.status === 'ambiguous' && generations.length === 1 && search.candidates.every((item) => item.generation)) {
+        if (search.status === 'ambiguous' && !search.near && generations.length === 1 && search.candidates.every((item) => item.generation)) {
             const name = relationshipEngine.personName(search.candidates[0]);
             return {
                 success: true,

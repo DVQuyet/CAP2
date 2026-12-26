@@ -14,7 +14,7 @@ const WOMEN = words('\\b(?:(?:bao nhiêu|mấy) (?:người )?(?:nữ|phụ nữ
 const CLAN_WIDE = words('\\b(?:đàn ông|đàn bà|phụ nữ|nam giới|nữ giới)\\b');
 
 // "Ai sinh năm 1963?", "Trong họ những ai sinh tháng 9?"
-const BORN_IN = words('^(?:trong (?:họ|dòng họ|gia phả) )?(?:có )?(?:những )?ai (?:là người )?sinh (?:vào |trong )?(?<unit>năm|tháng) (?<value>\\d{1,4})(?: không)?$');
+const BORN_IN = words('^(?:trong (?:họ|dòng họ|gia phả) )?(?:có )?(?:những )?ai (?:trong (?:họ|dòng họ|gia phả) )?(?:là người )?sinh (?:vào |trong )?(?<unit>năm|tháng) (?<value>\\d{1,4})(?: (?:mà |và )?(?:(?<living>(?:vẫn )?(?:còn|đang) sống)|(?<dead>đã mất|đã qua đời)))?(?: không)?$');
 const YEAR_UNIT = words('^năm$');
 
 function parseBornIn(text) {
@@ -23,7 +23,7 @@ function parseBornIn(text) {
     const value = Number(found.groups.value);
     const year = YEAR_UNIT.test(found.groups.unit);
     if (year ? value < 1000 : value < 1 || value > 12) return null;
-    return { intent: 'scoped_stats', confidence: 0.88, entities: year ? { birthYear: value } : { birthMonth: value } };
+    return { intent: 'scoped_stats', confidence: 0.88, entities: { ...(year ? { birthYear: value } : { birthMonth: value }), ...(found.groups.living && { living: true }), ...(found.groups.dead && { living: false }) } };
 }
 
 // "Có bao nhiêu người họ Lê?" (đếm theo họ của từng người, không phải tổng số cả gia phả).

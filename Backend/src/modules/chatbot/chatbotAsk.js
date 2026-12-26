@@ -13,6 +13,7 @@ const { rewriteEllipsis, findPronoun, rewritePronoun } = require('./conversation
 const { buildConversationSessionId, getConversationMemory } = require('./conversationMemoryService');
 const { buildEventCommandPayload } = require('./handlers/eventCommands');
 const { handleNamedRelationshipExpression } = require('./handlers/relationshipExpressions');
+const { rephrase } = require('./intents/rephrase');
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { normalizePlannedEntities } = require('./plannedEntities');
 const { resolvePossibleOrder } = require('./possibleOrder');
@@ -188,13 +189,13 @@ async function answerShortcut(context, message) {
 async function planQuestion(context, { message, memory }) {
     const { req, res, body, turn, clanId, currentMemberId, accountId, conversationMemory,
         chatbotContext, timings, startedAt, conversationId, rawMessage } = context;
-    const namedRelationshipPayload = clarifyChild(message, memory?.lastSubject) || await handleNamedRelationshipExpression({ clanId, message, forced: turn.forced });
+    const namedRelationshipPayload = clarifyChild(message, memory?.lastSubject) || await handleNamedRelationshipExpression({ clanId, message: rephrase(message), forced: turn.forced });
     if (namedRelationshipPayload && res.locals.chatbotTurn.forced) res.locals.chatbotTurn.forced = null;
     if (namedRelationshipPayload?.needsClarification) await persistPendingFromPayload(turn, namedRelationshipPayload, message);
     // Yêu cầu tạo sự kiện/lời nhắc ("nhắc tôi giỗ ông nội 15/3 âm lịch"): dựng bản nháp để người dùng bấm lưu.
     // Giỗ/sinh nhật của một người và sửa/xóa lịch cần tra gia phả nên đây là hàm async; có thể đã hỏi lại chọn người (res đã gửi).
     const eventDraftPayload = namedRelationshipPayload ? null
-        : await buildEventCommandPayload(message, { res, clanId, currentMemberId, accountId });
+        : await buildEventCommandPayload(message, { res, clanId, currentMemberId, accountId, user: req.user });
     if (eventDraftPayload?.responded || res.headersSent) return;
     const ruleFastPath = namedRelationshipPayload || eventDraftPayload;
     const planning = ruleFastPath ? {

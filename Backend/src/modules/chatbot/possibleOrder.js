@@ -17,7 +17,7 @@ async function resolvePossibleOrder(turn, possible, message) {
     const ranked = filterByKinOrder(graph, order.kin, relatives, order, { interp });
     if (!ranked.length) return { message };
     const search = await resolvePerson({ clanId, names: [word] });
-    if (search.status === 'not_found') {
+    if (search.status === 'not_found' || search.near) {
         Object.assign(ctx, { order, interp });
         return { message: normalizeTyping(message, true) };
     }

@@ -91,3 +91,21 @@ test('một truy vấn thêm khi cần ảnh, quê quán; ngày sinh, ngày gi�
     assert.ok(!overview[0].params.slice(1).includes(20), 'không đọc hồ sơ người bị ẩn');
     assert.equal(extraReads((await askProfile('Những ai chưa có ngày sinh?')).db).length, 0);
 });
+
+test('"ai đã mất mà còn thiếu thông tin" chỉ xét người đã mất', () => {
+    const { parse } = require('../src/modules/chatbot/intentParserService');
+    const { describeOverview } = require('../src/modules/chatbot/missingInfoHandler');
+    assert.deepEqual(parse('Ai đã mất mà còn thiếu thông tin?').entities, { field: 'any', deceasedOnly: true });
+    assert.deepEqual(parse('Hồ sơ nào còn thiếu thông tin?').entities, { field: 'any' });
+    const people = [{ id: 1, display_name: 'Cụ An', is_living: 0 }, { id: 2, display_name: 'Anh Bình', is_living: 1 }];
+    assert.match(describeOverview(people, false, true).answer, /Có 1 trong 1 hồ sơ người đã mất.*Cụ An/);
+    assert.doesNotMatch(describeOverview(people, false, true).answer, /Bình/);
+    assert.match(describeOverview(people, false).answer, /Có 2 trong 2 hồ sơ trên cây/);
+});
+
+test('"có ai sinh năm N còn sống/đã mất không" lọc theo còn sống, không tìm người tên "Ai Sinh"', () => {
+    const { parse } = require('../src/modules/chatbot/intentParserService');
+    assert.deepEqual(parse('Có ai sinh năm 1984 còn sống không').entities, { birthYear: 1984, living: true });
+    assert.deepEqual(parse('Ai sinh năm 1984 đã mất?').entities, { birthYear: 1984, living: false });
+    assert.deepEqual(parse('Có ai trong họ sinh năm 1984?').entities, { birthYear: 1984 });
+});

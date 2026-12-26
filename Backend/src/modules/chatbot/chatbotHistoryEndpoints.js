@@ -41,7 +41,7 @@ exports.history = async (req, res) => {
         const result = await loadHistoryRows({ clanId, accountId, currentMemberId, limit, offset });
         if (result === null) return res.json({ success: true, messages: [], pagination: { limit, offset } });
 
-        const filtered = await filterHistoryRows(req.user, clanId, result.rows.reverse());
+        const filtered = await filterHistoryRows(req.user, clanId, result.rows.reverse(), currentMemberId);
         return res.json({
             success: true,
             messages: filtered.map(({ feedback_rating: feedbackRating, ...row }) => ({

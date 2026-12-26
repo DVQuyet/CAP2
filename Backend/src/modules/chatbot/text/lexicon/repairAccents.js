@@ -33,6 +33,9 @@ const matchCase = (replacement, original) => (
     /^\p{Lu}/u.test(original) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement
 );
 
+// "Dòng họ có mấy chi?", "Họ mình chia làm mấy chi?": đếm chi của dòng họ, không phải "chị". "Tôi có mấy chi" vẫn là "chị".
+const COUNTS_BRANCHES = /(?:^|\s)(?:họ|gia phả|họ tộc)\s+(?:\S+\s+){0,4}(?:mấy|bao nhiêu)\s+chi(?!\s+em(?:\s|$))(?=[\s?.!,]|$)/iu;
+
 // Trả { text, repairs: [{ from, to }] }. text đã qua toNFC kể cả khi không sửa gì.
 function repairAccents(value) {
     const text = toNFC(value);
@@ -46,6 +49,7 @@ function repairAccents(value) {
     // Câu chỉ có dấu ở tên riêng ("Đinh Ap toi co su kien gi") vẫn là câu không dấu.
     if (!tokens.some((token, index) => token.hasMark && !isName(token, index))) return { text, repairs: [] };
 
+    const keepsBranch = COUNTS_BRANCHES.test(text);
     const repairs = [];
     let result = '';
     let cursor = 0;
@@ -54,7 +58,7 @@ function repairAccents(value) {
         if (startsName(index)) {
             const titles = token.hasMark ? [] : lexicon.titlesWithSamePlain(token.lower);
             fixed = titles.length === 1 ? titles[0] : null;
-        } else if (!isName(token, index) && token.lower.length > 1 && !lexicon.isKnownWord(token.lower)) {
+        } else if (!isName(token, index) && token.lower.length > 1 && !lexicon.isKnownWord(token.lower) && !(keepsBranch && token.lower === 'chi')) {
             fixed = token.hasMark ? fixWrongTone(token) : fixMissingMarks(token, tokens[index + 1], tokens[index - 1]);
         }
         result += text.slice(cursor, token.start);

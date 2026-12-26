@@ -123,4 +123,4 @@ async function handleFamilySide(ctx) {
     };
 }
 
-module.exports = { handleFamilySide, collectSide, parentOf };
+module.exports = { handleFamilySide, collectSide, parentOf, sideOf, reachableFrom };

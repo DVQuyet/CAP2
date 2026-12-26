@@ -16,7 +16,7 @@ function parseSelfIdentity(message) {
 
 const HALL = words('\\b(?:nhà thờ|từ đường)\\b');
 const WHERE = words('\\b(?:ở đâu|địa chỉ|nằm ở|chỗ nào|tại đâu|nằm đâu)\\b');
-const HEAD = words('\\b(?:trưởng họ|tộc trưởng|trưởng tộc|trưởng chi)\\b');
+const HEAD = words('\\b(?:trưởng họ|tộc trưởng|trưởng tộc)\\b');
 const IN_CLAN = words('\\b(?:dòng họ|họ tộc|họ mình|họ nhà|nhà mình|nhà tôi|gia phả|dòng tộc)\\b');
 const NOTABLE = words('\\b(?:làm quan|quan to|chức vụ|chức sắc|thành đạt|nổi tiếng|làm to|giàu nhất)\\b');
 const ELDEST_DAUGHTER_IN_LAW = words('\\b(?:dâu trưởng|dâu cả|con dâu trưởng)\\b');

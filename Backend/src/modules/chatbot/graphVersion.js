@@ -3,6 +3,7 @@
 // đứng yên và trợ lý trả lời theo cây cũ tới hết TTL. Nay phiên bản là "dấu vân tay" tính từ chính dữ liệu cây:
 // mọi đường ghi (controller, lệnh trợ lý, nhập GEDCOM, SQL chạy tay) đều làm số đổi, không cần sửa từng chỗ ghi.
 // Bản mở rộng còn gồm clans.genealogy_policy (vùng miền xưng hô nằm trong đồ thị đệm); DB cũ thiếu cột thì dùng bản gốc.
+// Trạng thái tài khoản quyết định hồ sơ có trên cây hay không (chờ duyệt thì ẩn) nên cũng nằm trong dấu vân tay.
 // person_aliases không cần: tìm tên đọc thẳng DB, không qua đồ thị đệm.
 // Vẫn cộng family_graph_versions để bumpGraphVersion() và trigger trên MySQL (nếu có) còn tác dụng.
 const db = require('../../config/db');
@@ -47,6 +48,7 @@ SELECT CRC32(CONCAT_WS(':',
   ${tableHash('f', pick('families'), 'FROM families f WHERE f.clan_id = ?')},
   ${tableHash('c', pick('children'), 'FROM children c JOIN families cf ON cf.id = c.family_id WHERE cf.clan_id = ?')},
   (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(am.id), 0)) FROM archived_members am WHERE am.clan_id = ?),
+  (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT(ac.id, ':', ac.person_id, ':', COALESCE(ac.status, '~')))), 0)) FROM accounts ac JOIN people ap ON ap.id = ac.person_id WHERE ap.clan_id = ?),
   (SELECT COALESCE(MAX(v.graph_version), 1) FROM family_graph_versions v WHERE v.clan_id = ?)${extended ? `,
   (SELECT COALESCE(CRC32(CAST(cl.genealogy_policy AS CHAR)), 0) FROM clans cl WHERE cl.id = ?)` : ''}
 )) + 1 AS graph_version`;

@@ -33,6 +33,10 @@ const HANDLERS = {
     person_gaps: (ctx) => require('./profileGapsHandler').handlePersonGaps(ctx), // hồ sơ của tôi / của X còn thiếu gì
     person_extra: (ctx) => require('./personExtraHandler').handlePersonExtra(ctx), // sinh nhật, mất bao lâu, nghề, khác mẹ
     scoped_stats: (ctx) => require('./scopedStatsHandler').handleScopedStats(ctx), // lớn/nhỏ tuổi nhất một đời, một bên; nam/nữ theo đời
+    kin_facts: (ctx) => require('./kinFactsHandler').handleKinFacts(ctx), // cách nhau mấy đời, ai vai trên, bên nội hay ngoại
+    clan_branch: (ctx) => require('./branchHandler').handleBranch(ctx), // mấy chi, thuộc chi nào, trưởng chi
+    kin_group: (ctx) => require('./kinGroupHandler').handleKinGroup(ctx), // mấy cô mấy chú, thông gia, chị em dâu, đích tôn
+    assumed_kin: (ctx) => require('./assumedKinHandler').handleAssumedKin(ctx), // con/vợ/chồng tôi gọi X là gì
 };
 
 const hasExtraIntent = (intent) => Object.prototype.hasOwnProperty.call(HANDLERS, intent);

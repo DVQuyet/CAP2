@@ -6,7 +6,7 @@ async function listClanRecipients(clanId) {
   const [rows] = await db.query(
     `
     SELECT
-      a.id AS account_id,
+      a.id AS account_id, a.role_id,
       a.email,
       p.id AS person_id,
       COALESCE(NULLIF(p.display_name, ''), CONCAT_WS(' ', p.surname, p.middle_name, p.first_name), a.email) AS display_name

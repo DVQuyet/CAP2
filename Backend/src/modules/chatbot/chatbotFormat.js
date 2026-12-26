@@ -1,8 +1,10 @@
 const { vietnamParts } = require('../../shared/utils/vietnamDate');
+const { sameDayInYear } = require('../calendar/calendarRecurrence');
 // Định dạng dùng chung cho câu trả lời của trợ lý: ngày kiểu Việt theo độ chính xác, tuổi,
 // và mô tả ngắn một người (đời, năm sinh, cha mẹ) để phân biệt người trùng tên.
 
 const pad2 = (value) => String(value).padStart(2, '0');
+const isoOfParts = ({ year, month, day }) => `${year}-${pad2(month)}-${pad2(day)}`;
 
 // Trả { year, month, day } từ Date (mysql2 trả DATE là nửa đêm giờ địa phương) hoặc chuỗi 'YYYY-MM-DD...'.
 function dateParts(value) {
@@ -19,7 +21,7 @@ function dateParts(value) {
 // 'YYYY-MM-DD' để so và xếp thứ tự; '' khi không có. Không dùng String(date): với Date sẽ so theo tên thứ trong tuần.
 function isoDate(value) {
     const parts = dateParts(value);
-    return parts ? `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}` : '';
+    return parts ? isoOfParts(parts) : '';
 }
 
 // 25/10/1940
@@ -45,6 +47,7 @@ function birthYearOf(person) {
 }
 
 // Tuổi (theo năm dương lịch, trừ 1 nếu chưa tới sinh nhật khi biết đủ ngày). Null khi không đủ dữ liệu.
+// Người sinh 29/02 thêm tuổi vào 28/02 ở năm không nhuận, cùng cách tính với lịch (sameDayInYear).
 function ageOf(person, now = new Date()) {
     const birth = dateParts(person?.birth_date);
     const precision = person?.birth_date_precision || 'exact';
@@ -52,7 +55,7 @@ function ageOf(person, now = new Date()) {
     const end = Number(person?.is_living) === 0 || person?.death_date ? dateParts(person?.death_date) : vietnamParts(now);
     if (!end) return null;
     let age = end.year - birth.year;
-    if (precision === 'exact' && (end.month < birth.month || (end.month === birth.month && end.day < birth.day))) age -= 1;
+    if (precision === 'exact' && isoOfParts(end) < sameDayInYear(isoOfParts(birth), end.year)) age -= 1;
     return age >= 0 && age < 150 ? { age, approximate: precision !== 'exact' } : null;
 }
 

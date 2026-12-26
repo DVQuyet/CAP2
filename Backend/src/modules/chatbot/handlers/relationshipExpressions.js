@@ -3,6 +3,7 @@ const { normalizeName, formatPeopleList } = require('../chatbotReplies');
 const { toPositiveId } = require('../chatbotUtils');
 const { plainTermToKey, hasVietnameseDiacritics } = require('../kinshipTermService');
 const memberSearch = require('../memberSearchService');
+const { nearMatchAnswer } = require('../nearName');
 const confidenceService = require('../relationshipConfidenceService');
 const relationshipEngine = require('../relationshipEngine');
 const relationshipExplanationAI = require('../relationshipExplanationAI');
@@ -84,7 +85,8 @@ async function handleNamedRelationshipExpression({ clanId, message, forced = nul
         return {
             success: true,
             intent: 'relationship_expression',
-            answer: `Có ${search.candidates.length} người tên "${ast.personName}" trong gia phả: ${described.map((item, index) => `${index + 1}. ${item}`).join('; ')}. Bạn muốn hỏi ${label} của người nào? (bấm chọn hoặc trả lời số thứ tự)`,
+            answer: nearMatchAnswer({ subject: ast.personName, candidates: search.candidates, labels: described, ask: `${label} của` })
+                || `Có ${search.candidates.length} người tên "${ast.personName}" trong gia phả: ${described.map((item, index) => `${index + 1}. ${item}`).join('; ')}. Bạn muốn hỏi ${label} của người nào? (bấm chọn hoặc trả lời số thứ tự)`,
             subject: ast.personName,
             candidates: search.candidates.map((person, index) => ({ id: person.id, name: relationshipEngine.personName(person), generation: person.generation || null, description: described[index] })),
             confidence: 0.5,

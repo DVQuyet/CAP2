@@ -47,8 +47,8 @@ const buildManagerEventsForCalendar = async ({ clanId, from, to, today }) => {
     let current = start < from ? from : start;
     while (current <= end && current <= to) {
       events.push(toCalendarDay(row, current));
+      if (current === end || current === to) break;
       current = addDays(current, 1);
-      if (events.length > 2000) break;
     }
   }
 

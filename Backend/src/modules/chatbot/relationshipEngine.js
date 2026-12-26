@@ -1,7 +1,6 @@
 const db = require('../../config/db');
 const { createCache } = require('../../platform/cache');
-const { ARCHIVED_MEMBER_JOIN_SQL } = require('../manager/common.service');
-const { ensureArchivedMembersTable } = require('../manager/archive.service');
+const { readClanRows } = require('./clanGraphRows');
 const {
     describeRelationshipPath,
     relationshipKeyFromPath,
@@ -16,7 +15,6 @@ const { matchKinshipLabel } = require('./kinshipTermService');
 const { getKinOrderContext, filterByKinOrder } = require('./kinshipBirthOrder');
 const { AsyncLocalStorage } = require('async_hooks');
 const { applyFamilyVisibility } = require('../genealogy/treeVisibility');
-const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const graphVersion = require('./graphVersion');
 
 // Người hỏi có được thấy quan hệ nhạy cảm (families.visibility = 'managers') không. Đặt một lần cho cả yêu cầu
@@ -235,26 +233,11 @@ async function loadClanGraph(clanId, options = {}) {
         clearClanCache(normalizedClanId);
     }
 
-    // Thành viên đã bị xóa khỏi cây (chuyển vào kho lưu trữ) không tham gia suy luận quan hệ.
-    await ensureArchivedMembersTable();
-    const peopleSql = (historicalFields) => `
-        SELECT p.id, p.clan_id, p.display_name, p.surname, p.middle_name, p.first_name,
-               p.gender, p.generation, p.branch, p.birth_date, p.death_date, p.is_living, p.display_order${historicalFields}
-        FROM people p LEFT JOIN accounts a ON a.person_id = p.id
-        ${ARCHIVED_MEMBER_JOIN_SQL}
-        WHERE p.clan_id = ? AND am.id IS NULL
-        GROUP BY p.id`;
-    let [peopleRows] = await queryPeopleWithHistory(peopleSql, [normalizedClanId], 'p.');
-    let [familyRows] = await db.query('SELECT * FROM families WHERE clan_id = ?', [normalizedClanId]);
-    const familyIds = familyRows.map((family) => Number(family.id)).filter((id) => Number.isFinite(id));
-    let childRows = [];
-    if (familyIds.length) {
-        const [rows] = await db.query(
-            `SELECT * FROM children WHERE family_id IN (${familyIds.map(() => '?').join(',')})`,
-            familyIds
-        );
-        childRows = rows;
-    }
+    // Đồ thị tier kia vừa dựng cùng phiên bản thì dùng lại dữ liệu thô của nó, không đọc DB lần nữa.
+    const sibling = options.forceRefresh ? null : graphCache.get(`${normalizedClanId}:${tier === 'public' ? 'all' : 'public'}`);
+    const shared = sibling && Number(sibling.graphVersion || 1) === graphVersion ? sibling : null;
+    const source = shared ? shared.source : await readClanRows(normalizedClanId);
+    let { people: peopleRows, families: familyRows, children: childRows } = source;
     if (tier === 'public') {
         ({ people: peopleRows, families: familyRows, children: childRows } = applyFamilyVisibility(
             { people: peopleRows, families: familyRows, children: childRows },
@@ -387,7 +370,8 @@ async function loadClanGraph(clanId, options = {}) {
         tier,
         // Đồ thị cấu trúc để xưng hô theo tổ tiên chung, vai vế, nội/ngoại, thông gia.
         kinship: buildKinshipGraph({ people: peopleRows, families: familyRows, children: childRows }),
-        region: await loadClanKinshipRegion(normalizedClanId),
+        region: shared ? shared.region : await loadClanKinshipRegion(normalizedClanId),
+        source,
         loadedAt: new Date(),
     };
 

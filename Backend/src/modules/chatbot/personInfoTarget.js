@@ -5,6 +5,7 @@ const memberSearch = require('./memberSearchService');
 const { resolveInfoTarget } = require('./relatedInfoTarget');
 const { describePersonBrief, relativesOf, birthYearOf } = require('./chatbotFormat');
 const { normalizeAccented } = require('./text/vietnameseText');
+const { nearMatchAnswer, isNear } = require('./nearName');
 
 const MAX_CHOICES = 8;
 // Hỏi một mục cụ thể ("Hùng sinh năm nào?") mà chỉ có vài người khớp thì trả lời luôn cho từng người, khỏi hỏi lại.
@@ -48,9 +49,9 @@ async function askWhichPerson({ clanId, subject, matches, parsed, planner }) {
         success: true,
         code: 'AMBIGUOUS_PERSON',
         intent: parsed.intent,
-        answer: many
+        answer: nearMatchAnswer({ subject, candidates: shown, labels: briefs }) || (many
             ? `Có nhiều người khớp với "${subject}", ${shown.length} người gần nhất là: ${list}. Bạn muốn hỏi người nào? (bấm chọn, trả lời số thứ tự hoặc gõ đủ họ tên)`
-            : `Có ${shown.length} người khớp với "${subject}": ${list}. Bạn muốn hỏi người nào? (bấm chọn hoặc trả lời số thứ tự)`,
+            : `Có ${shown.length} người khớp với "${subject}": ${list}. Bạn muốn hỏi người nào? (bấm chọn hoặc trả lời số thứ tự)`),
         confidence: 0.5,
         source: 'database',
         planner,
@@ -84,10 +85,21 @@ async function resolvePersonInfo({ clanId, currentMemberId, names, parsed, plann
     const chosen = await takeChosen(turn, parsed.relationOf ? [subject] : names, { clanId, isOverview });
     if (chosen) return { people: [chosen] };
     const matches = await findMatches({ clanId, names, kinship });
-    if (matches.length > 1 && (isOverview || matches.length > MAX_ANSWERED)) {
+    if (isNear(matches) || (matches.length > 1 && (isOverview || matches.length > MAX_ANSWERED))) {
         return { reply: await askWhichPerson({ clanId, subject, matches, parsed, planner }) };
     }
     return { people: matches };
 }
 
-module.exports = { resolvePersonInfo, distinctBriefs, MAX_CHOICES };
+// "Có ai tên X trong họ không?": người khớp tên; chỉ có người gần giống thì hỏi lại, bấm chọn rồi thì trả lời theo người đó.
+async function resolveExisting({ clanId, queryName, people, parsed, planner, turn }) {
+    const chosen = await takeChosen(turn, [queryName], { clanId, isOverview: true });
+    let matches = chosen ? [{ ...chosen, score: 1 }] : memberSearch.findPersonByName(queryName, people);
+    if (!matches.length) {
+        const found = await memberSearch.resolvePerson({ clanId, names: [queryName] });
+        if (found.near) matches = found.candidates;
+    }
+    return isNear(matches) ? { matches, reply: await askWhichPerson({ clanId, subject: queryName, matches, parsed, planner }) } : { matches };
+}
+
+module.exports = { resolvePersonInfo, resolveExisting, distinctBriefs, MAX_CHOICES };

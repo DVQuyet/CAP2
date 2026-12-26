@@ -1,6 +1,7 @@
 // Phân loại ý định câu hỏi bằng luật. Các parser nằm ở intents/; file này chỉ giữ thứ tự gọi.
 // Mọi parser đọc chữ có dấu (bước L8; bản cũ bỏ dấu đã xóa ở L14).
 const { stripQuestionNoise } = require('./intents/shared');
+const { rephrase } = require('./intents/rephrase');
 
 const ACCENT_GROUPS = [
     require('./intents/identity'),
@@ -37,6 +38,10 @@ const ACCENT_GROUPS = [
     require('./intents/memberList'),
     require('./intents/personExtra'),
     require('./intents/siblingRank'),
+    require('./intents/kinFacts'),
+    require('./intents/branch'),
+    require('./intents/kinGroup'),
+    require('./intents/assumedKin'),
 ];
 
 // Thứ tự gọi; không đổi trong L8.
@@ -67,6 +72,10 @@ const ORDER = [
     'parseHousehold', // "nhà X có mấy người": trước câu hỏi con và câu đếm cả dòng họ
     'parseZodiac', // "X tuổi con gì": trước câu hỏi số tuổi của một người
     'parseAgeCompare', // so tuổi hai người, "là anh hay em của"
+    'parseBranch', // "dòng họ có mấy chi", "tôi thuộc chi nào": trước câu đếm cả họ
+    'parseKinFacts', // "cách nhau mấy đời", "ai vai trên", "bên nội hay bên ngoại"
+    'parseAssumedKin', // "con tôi gọi chú Nam là gì" khi gia phả chưa ghi con
+    'parseKinGroup', // "mấy cô mấy chú", thông gia, chị em dâu, cọc chèo, đích tôn, "ai gọi tôi bằng anh"
     'parseRelatedPersonInfo',
     'parseCalledByQuestion',
     'parseKinshipWhy', // "vì sao tôi gọi X là chú"
@@ -110,7 +119,7 @@ function inOrder(groups) {
 const ACCENT_PARSERS = inOrder(ACCENT_GROUPS);
 
 function parse(message) {
-    const normalizedMessage = stripQuestionNoise(message);
+    const normalizedMessage = rephrase(stripQuestionNoise(message));
     if (!normalizedMessage) {
         return { intent: 'unknown', confidence: 0, entities: {} };
     }

@@ -1,4 +1,4 @@
-const { toIsoDate } = require('./lunarConversion');
+const { pad2, toIsoDate } = require('./lunarConversion');
 const { can } = require('../../config/permissions');
 const { isoParts, isoFromParts } = require('../../shared/utils/isoCalendar');
 
@@ -17,9 +17,9 @@ const toDisplayDate = (dateValue) => {
 const readDate = (value) => {
   const iso = toIsoDate(value);
   if (!iso) return null;
-  const { year, month, day } = isoParts(iso);
-  const real = new Date(Date.UTC(year, month - 1, day));
-  return Number.isNaN(real.getTime()) || isoFromParts(year, month, day) !== iso ? null : iso;
+  const original = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.exec(String(value).trim())?.[0] || iso;
+  const { year, month, day } = isoParts(original.replaceAll('/', '-'));
+  return isoFromParts(year, month, day) === `${year}-${pad2(month)}-${pad2(day)}` ? iso : null;
 };
 
 const normalizeText = (value, max = 255) => String(value || '').trim().slice(0, max);

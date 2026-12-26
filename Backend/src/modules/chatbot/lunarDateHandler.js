@@ -69,4 +69,4 @@ async function handleLunarDate({ res, resolveNamedPerson, clanId, currentMemberI
     return reply(describeLunarBirth(found), [{ id: found.id, name: relationshipEngine.personName(found) }]);
 }
 
-module.exports = { handleLunarDate, describeCalendar, describeLunarBirth, vietnamToday };
+module.exports = { handleLunarDate, describeCalendar, describeLunarBirth, solarOf, vietnamToday };

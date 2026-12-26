@@ -29,6 +29,21 @@ test("lịch sử tải xong sau khi đã gửi câu mới thì không xóa câu
   assert.deepEqual(mergeLoadedHistory(history, [], since), history);
 });
 
+test("hỏi lại đúng câu cũ trong lúc tải lịch sử: câu trả lời mới khác câu cũ thì vẫn còn bong bóng câu hỏi mới", () => {
+  const since = "2026-12-26T03:00:00.000Z";
+  const history = [{ id: 1, role: "user", content: "Sắp tới có giỗ ai?" }, { id: 2, role: "assistant", content: "Giỗ cụ Cả" }];
+  const asked = { id: "user-1", role: "user", content: "Sắp tới có giỗ ai?", created_at: "2026-12-26T03:00:01.000Z" };
+  const answered = { id: "assistant-1", role: "assistant", content: "Giỗ bà Lan", created_at: "2026-12-26T03:00:02.000Z", metadata: { messageId: 4 } };
+  assert.deepEqual(mergeLoadedHistory(history, [asked, answered], since), [...history, asked, answered]);
+  // Câu trả lời giống hệt câu cũ vẫn là tin khác vì messageId khác.
+  const same = { ...answered, content: "Giỗ cụ Cả" };
+  assert.deepEqual(mergeLoadedHistory(history, [asked, same], since), [...history, asked, same]);
+  // Máy chủ đã trả kèm cả hai tin mới, hoặc mới chỉ có câu hỏi: không lặp.
+  const both = [...history, { id: 3, role: "user", content: asked.content }, { id: 4, role: "assistant", content: "Giỗ bà Lan" }];
+  assert.deepEqual(mergeLoadedHistory(both, [asked, answered], since), both);
+  assert.deepEqual(mergeLoadedHistory(both.slice(0, 3), [asked, answered], since), [...both.slice(0, 3), answered]);
+});
+
 test("isNetworkError nhận diện mất mạng và lỗi fetch", () => {
   assert.equal(isNetworkError(null, false), true);
   assert.equal(isNetworkError(new TypeError("Failed to fetch"), true), true);
