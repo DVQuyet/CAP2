@@ -42,10 +42,12 @@ const ACCENT_GROUPS = [
     require('./intents/branch'),
     require('./intents/kinGroup'),
     require('./intents/assumedKin'),
+    { parseOffTopic: require('./intents/offTopic').parseOffTopic },
 ];
 
 // Thứ tự gọi; không đổi trong L8.
 const ORDER = [
+    'parseOffTopic', // thời tiết, thể thao, mật khẩu, chuyện riêng tư: từ chối, không tra tên người
     'parsePlanEvent', // chỉ nhận câu mở đầu bằng "lên/lập kế hoạch", "chuẩn bị"
     'parseSelfIdentity',
     'parseCustomsKnowledge', // chỉ câu kiến thức chung khớp trọn chủ đề trong kho; đứng trước clan_info, stats

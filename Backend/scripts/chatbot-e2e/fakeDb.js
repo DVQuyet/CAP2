@@ -84,7 +84,7 @@ async function fakeQuery(rawSql, params = []) {
         });
         return [[...groups.values()].sort((a, b) => a.generation - b.generation)];
     }
-    if (has(/COUNT\(DISTINCT NULLIF\(TRIM\(branch\)/)) return [[{ count: 0 }]];
+    if (has(/COUNT\(DISTINCT NULLIF\(TRIM\(branch\)/)) return [[{ count: new Set(people.map((row) => row.branch).filter(Boolean)).size }]];
     if (has(/WHERE clan_id = \? AND is_living = 1 AND birth_date IS NOT NULL ORDER BY birth_date (ASC|DESC)/)) {
         const ascending = has(/ORDER BY birth_date ASC/);
         const rows = people

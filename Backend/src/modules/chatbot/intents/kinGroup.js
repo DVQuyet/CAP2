@@ -38,6 +38,8 @@ const COUSINS = [
 ].map(([kind, source]) => [kind, words(`^(?:ai là )?(?:các |những )?(?:anh chị em|anh em|chị em) (?:họ )?(?:${source})${OWNER}${WHO}?$`)]);
 const STEP = words(`^(?:ai là )?(?<step>mẹ kế|mẹ ghẻ|dì ghẻ|bố dượng|cha dượng|cha ghẻ|bố ghẻ)${OWNER}${WHO}?$`);
 const STEP_MOTHER = words('^(?:mẹ|dì) ');
+// "Em nuôi của tôi là ai?": con nuôi của cha mẹ người được hỏi.
+const ADOPTED = words(`^(?:ai là )?(?:các )?(?<kin>anh chị em|anh em|chị em|anh|chị|em)(?: (?<sex>trai|gái))? nuôi${OWNER}${WHO}?$`);
 const HEIR = [
     words(`^(?:ai là )?(?:cháu )?(?:đích tôn|trưởng tôn)${OWNER}(?: là (?:ai|người nào)| tên (?:là )?gì)?$`),
     words('^(?<owner>.+?) (?:đã )?có (?:cháu )?(?:đích tôn|trưởng tôn) (?:chưa|không)$'),
@@ -46,6 +48,15 @@ const HEIR = [
 
 const intent = (entities) => ({ intent: 'kin_group', confidence: 0.86, graphOnly: true, entities });
 const ownerOf = ({ self, owner }) => (self || isSelf(owner) ? { self: true, names: [] } : { self: false, names: makeNameAlternatives(owner.trim()) });
+
+const ELDER = words('^anh$|^chị$');
+const YOUNGER = words('^em$');
+const [BROTHER, SISTER] = [words('^anh$|^trai$'), words('^chị$|^gái$')];
+const siblingKind = ({ kin, sex }) => ({
+    title: `${kin}${sex ? ` ${sex}` : ''} nuôi`.toLocaleLowerCase('vi'),
+    age: ELDER.test(kin) ? 'elder' : YOUNGER.test(kin) ? 'younger' : null,
+    gender: BROTHER.test(sex || kin) ? 1 : SISTER.test(sex || kin) ? 2 : null,
+});
 
 function ownedGroup(text) {
     for (const [mode, forms] of [['in_laws', IN_LAWS], ['cousins', COUSINS]]) {
@@ -56,6 +67,8 @@ function ownedGroup(text) {
     }
     const step = STEP.match(text);
     if (step) return intent({ mode: 'step_parent', kind: STEP_MOTHER.test(step.groups.step) ? 'mother' : 'father', person: ownerOf(step.groups) });
+    const adopted = ADOPTED.match(text);
+    if (adopted) return intent({ mode: 'adopted_siblings', kind: siblingKind(adopted.groups), person: ownerOf(adopted.groups) });
     const heir = HEIR.map((form) => form.match(text)).find(Boolean);
     return heir ? intent({ mode: 'heir', person: ownerOf(heir.groups) }) : null;
 }

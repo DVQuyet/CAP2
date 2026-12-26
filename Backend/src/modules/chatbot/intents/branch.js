@@ -15,7 +15,8 @@ const LEADER = [
     words(`^(?:ai|người nào) (?:là |làm |đang làm )?trưởng (?:chi|chị|nhánh|phái)(?: .+)?$`),
     words(`^trưởng (?:chi|chị|nhánh|phái)(?: .+?)? là (?:ai|người nào)$`),
 ];
-const MEMBERS = words('^(?:chi|nhánh|phái) (?<branch>trưởng|cả|hai|ba|tư|năm|sáu|út|thứ \\S+|\\d{1,2}) (?:gồm|có|gồm có) (?:những ai|ai|những người nào|bao nhiêu người|mấy người)$');
+// "chị 2 có những ai": số đứng ngay sau thì "chị" là "chi" bị sửa dấu.
+const MEMBERS = words('^(?:(?:chi|nhánh|phái)(?: thứ)?|(?:chị|chi)(?= \\d)) (?<branch>trưởng|cả|hai|ba|tư|năm|sáu|út|thứ \\S+|\\d{1,2}) (?:gồm|có|gồm có)(?: tất cả)? (?:những ai|ai|những người nào|bao nhiêu người|mấy người)$');
 const NOT_PERSON = words('^(?:ai|người nào|những ai|đây|nhà thờ)\\b');
 
 const intent = (entities) => ({ intent: 'clan_branch', confidence: 0.86, graphOnly: true, entities });

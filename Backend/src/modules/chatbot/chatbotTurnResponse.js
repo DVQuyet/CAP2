@@ -1,5 +1,6 @@
 const { storeChatbotMessage, maybeGenerateConversationTitle } = require('./chatbotHistoryStore');
 const { buildUnknownAnswer, publicRelationPayload, followUpSuggestions } = require('./chatbotReplies');
+const { listToRemember } = require('./listFollowUp');
 const { withTreeFields, fallbackFlag } = require('./chatbotResponseMeta');
 const { settleTurnPayload } = require('./clarificationFlow');
 const { findFocusText } = require('./conversationFlowService');
@@ -156,6 +157,7 @@ async function rememberAnswer(context, message, parsed, responsePayload) {
         lastFocusText: focusText,
         lastSubject: subject,
         lastAnswerPeople: answerPeople,
+        ...listToRemember(responsePayload.intent, parsed.entities, answerPeople),
     });
     if (subjectPerson?.id && !(Array.isArray(responsePayload.suggestions) && responsePayload.suggestions.length) && !responsePayload.needsClarification) {
         const suggestionGraph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);

@@ -17,15 +17,27 @@ function matchesChildFilter(item, filter) {
     return true;
 }
 
+// Con của vợ/chồng với người khác: con ghi "con riêng" trong nhà này, hoặc con của vợ/chồng mà không phải con của người được hỏi.
+function spouseStepChildren(graph, personId) {
+    const isParent = (family) => [family?.father_id, family?.mother_id].some((id) => Number(id) === Number(personId));
+    const mine = new Set([...graph.childrenByFamily].filter(([familyId]) => isParent(graph.families.get(Number(familyId))))
+        .flatMap(([, rows]) => rows.filter((row) => row.child_type !== 'step').map((row) => Number(row.person_id))));
+    const spouses = (graph.adjacency.get(Number(personId)) || []).filter((edge) => edge.type === 'spouse' && graph.people.has(Number(edge.to)));
+    const seen = new Set();
+    return spouses.flatMap((edge) => orderedChildrenOf(graph, edge.to))
+        .filter((item) => !mine.has(Number(item.person.id)) && !seen.has(Number(item.person.id)) && seen.add(Number(item.person.id)));
+}
+
 async function handleListChildren({ res, clanId, currentMemberId, parsed }) {
     const { target, reply } = await require('../selfTarget').selfOrNamedPerson(resolveNamedPerson, { res, clanId, currentMemberId, parsed });
     if (!target) return reply;
     const graph = await relationshipEngine.loadClanGraph(clanId);
     const targetName = relationshipEngine.personName(target);
     const filter = parsed.entities.childFilter || null;
-    const all = orderedChildrenOf(graph, target.id);
+    const ofSpouse = filter === 'spouse_step';
+    const all = ofSpouse ? spouseStepChildren(graph, target.id) : orderedChildrenOf(graph, target.id);
     const children = all.filter((item) => matchesChildFilter(item, filter));
-    const word = { adopted: 'con nuôi', step: 'con riêng', biological: 'con ruột', son: 'con trai', daughter: 'con gái' }[filter] || 'con';
+    const word = { adopted: 'con nuôi', step: 'con riêng', biological: 'con ruột', son: 'con trai', daughter: 'con gái', spouse_step: `con riêng của ${Number(target.gender) === 2 ? 'chồng' : 'vợ'}` }[filter] || 'con';
     const nameWithNote = (item) => (CHILD_TYPE_NOTES[item.childType] && !filter
         ? `${relationshipEngine.personName(item.person)} (${CHILD_TYPE_NOTES[item.childType]})`
         : relationshipEngine.personName(item.person));
@@ -127,7 +139,9 @@ async function handleFindSpouse({ res, clanId, currentMemberId, parsed }) {
     } else if (parsed.entities.rank === 'first') {
         unions = unions.filter((item) => Number(item.family?.wife_rank) === 1 || (unions.length === 1));
     }
-    const label = parsed.entities.rank === 'secondary' ? 'vợ lẽ' : parsed.entities.rank === 'first' ? 'vợ cả' : spouseWord;
+    // Vợ cưới sau có hôn thú không gọi là "vợ lẽ".
+    const laterWife = unions.length && unions.every((item) => String(item.family?.union_type || '') !== 'concubine') ? 'vợ sau' : 'vợ lẽ';
+    const label = parsed.entities.rank === 'secondary' ? laterWife : parsed.entities.rank === 'first' ? 'vợ cả' : spouseWord;
     const list = unions.map((item) => (item.note && item.note !== label
         ? `${relationshipEngine.personName(item.person)} (${item.note})`
         : relationshipEngine.personName(item.person))).join(', ');

@@ -10,19 +10,33 @@ const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
 const MAX_OPTIONS = 5;
 
+// Cách nói gộp của miền Nam: "ổng" (ông ấy), "bả" (bà ấy). Khớp đúng chữ có dấu, và "bả" phải đứng ngay trước phần hỏi hay
+// ở cuối câu: "bả Lan", "bả nội" là gõ sai thanh của "bà".
+const PREDICATE = '(?=\\s+(?:sinh|mất|tên|là|còn|có|bao|mấy|quê|ở|năm|thọ|đã|làm|gọi|kêu|lấy|cưới|đời)(?![\\p{L}\\p{M}])|\\s*[?.!,]|\\s*$)';
+const exactWord = (source) => {
+    const form = new RegExp(`(?<![\\p{L}\\p{M}])${source}(?![\\p{L}\\p{M}])`, 'iu');
+    return { match: (text) => { const found = form.exec(text); return found && { start: found.index, end: found.index + found[0].length }; } };
+};
+const CONTRACTED = [
+    { gender: 'male', label: 'ông', matcher: exactWord('ổng') },
+    { gender: 'female', label: 'bà', matcher: exactWord(`bả${PREDICATE}`) },
+];
+
 // { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
 const PRONOUNS = [
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
-    { source: `(?:anh|chú|cậu|bác trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
+    { source: `(?:anh|chú|cậu|dượng|bác trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
     { source: `ba ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'ba (cha)' },
     { source: `bà ${DEMONSTRATIVE}`, gender: 'female', label: 'bà' },
     { source: `(?:chị|cô|dì|thím|mợ|bác gái) ${SHORT_DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
     { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
     { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
+    // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
+    { source: '(?:người|ông|bà|anh|chị) (?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)', gender: null, recent: true, label: 'người' },
     // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
     { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
-].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) }));
+].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED);
 
 // { text, start, end, gender, readings } hoặc null. readings: mọi cách đọc khớp cùng chỗ (câu không dấu có thể nhiều).
 function findPronoun(message) {
@@ -61,8 +75,9 @@ function fits(profile, readings, self) {
     return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
 }
 
-function rememberedPeople(memory) {
+function rememberedPeople(memory, recent = false) {
     const list = [];
+    if (recent && memory?.lastAnswerPeople?.length === 1 && memory.lastAnswerPeople[0]?.id) list.push(memory.lastAnswerPeople[0]);
     if (memory?.lastSubject?.id) list.push(memory.lastSubject);
     for (const person of memory?.lastAnswerPeople || []) if (person?.id) list.push(person);
     for (const person of memory?.earlierPeople || []) if (person?.id) list.push(person); // lượt cũ hơn: chỉ khi lượt gần nhất không ai hợp
@@ -73,7 +88,7 @@ function rememberedPeople(memory) {
 // gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
-    for (const candidate of rememberedPeople(memory)) {
+    for (const candidate of rememberedPeople(memory, readings.some((reading) => reading.recent))) {
         const profile = lookup(candidate.id) || candidate;
         if (fits(profile, readings, options.self)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };
     }

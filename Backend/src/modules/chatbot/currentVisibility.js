@@ -24,19 +24,20 @@ async function pendingAllowed(turn, pending) {
     return pending.kind === 'ambiguous_term' || (pending.options || pending.candidates || []).every((item) => graph.people.has(Number(item.id)));
 }
 
-const remembered = (memory) => [memory.lastSubject, ...(memory.lastAnswerPeople || []), ...(memory.earlierPeople || [])].filter((person) => person?.id);
+const remembered = (memory) => [memory.lastSubject, ...(memory.lastList?.people || []), ...(memory.lastAnswerPeople || []), ...(memory.earlierPeople || [])].filter((person) => person?.id);
 
 // Người đã nhắc ở lượt trước: bỏ người nay không thấy được. Câu trước hỏi về người đó thì quên luôn câu trước.
 async function visibleMemory(memory, { clanId, currentMemberId }) {
     if (!memory || !remembered(memory).length) return memory;
     const graph = await currentGraph(clanId);
-    if (!graph) return { ...memory, lastQuestion: null, lastFocusText: null, lastSubject: null, lastAnswerPeople: [], earlierPeople: [] };
+    if (!graph) return { ...memory, lastQuestion: null, lastFocusText: null, lastSubject: null, lastList: null, lastAnswerPeople: [], earlierPeople: [] };
     const seen = (person) => !person?.id || graph.people.has(Number(person.id)) || Number(person.id) === Number(currentMemberId);
     if (remembered(memory).every(seen)) return memory;
     const subjectHidden = !seen(memory.lastSubject);
     return {
         ...memory,
         ...(subjectHidden ? { lastSubject: null, lastQuestion: null, lastFocusText: null } : {}),
+        lastList: (memory.lastList?.people || []).every(seen) ? memory.lastList : null,
         lastAnswerPeople: (memory.lastAnswerPeople || []).filter(seen),
         earlierPeople: (memory.earlierPeople || []).filter(seen),
     };

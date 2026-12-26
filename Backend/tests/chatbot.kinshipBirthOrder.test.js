@@ -24,9 +24,16 @@ test('từ Nam Bộ (tía, má, dượng, mợ) chọn cách đếm Nam Bộ; "a
 });
 
 test('tên riêng viết hoa và cụm không phải thứ bậc không bị coi là thứ bậc', () => {
-    for (const text of ['chú Út là ai', 'Nguyễn Văn Út là ai', 'bác trưởng họ là ai', 'chú năm sinh năm nào', 'bác cả nhà tôi là ai']) {
+    for (const text of ['chú Út là ai', 'Nguyễn Văn Út là ai', 'bác trưởng họ là ai', 'chú năm sinh năm nào', 'bác cả nhà bên là ai']) {
         assert.equal(normalizeTypingDetailed(text).kinOrder, null, text);
     }
+});
+
+test('"bác cả nhà tôi" là bác cả của tôi; "ông nhà tôi" là chồng nên giữ nguyên', () => {
+    const own = normalizeTypingDetailed('bác cả nhà tôi là ai');
+    assert.equal(own.kinOrder.word, 'cả');
+    assert.equal(own.text, 'bác của tôi là ai');
+    assert.equal(normalizeTypingDetailed('ông nhà tôi là ai').text, 'ông nhà tôi là ai');
 });
 
 test('"ong co" không dấu là cụ khi theo sau là noi/ngoai/toi/minh/cua; "ba co toi" mơ hồ (bà cố/bà cô) nên giữ nguyên để hỏi lại', () => {

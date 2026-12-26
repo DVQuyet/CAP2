@@ -27,5 +27,6 @@ module.exports = function regionVariants(datasets, helpers) {
         leSouth: withRegion(datasets.le, 'south', 114),
         leNorth: withRegion(datasets.le, 'north', 214),
         leCentral: withRegion(datasets.le, 'central', 314),
+        wide: require('./datasetWide')(helpers), // 7 đời: chắt, chút, họ ba đời, vợ kế, con riêng, thông gia, hai chi
     };
 };

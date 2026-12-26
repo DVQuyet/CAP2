@@ -162,6 +162,14 @@ function isTitledName(value, mode) {
     return mode === 'accented' && words.length === 2 && /^\p{Lu}/u.test(words[1]) && !ORDER_OR_KIN.test(words[1]);
 }
 
+// "ông nội tôi", "bố của mẹ tôi": người thân của người hỏi, không phải tên người.
+function isKinOfSelf(value, mode = questionMode(value)) {
+    const words = canonical(value, mode).split(' ');
+    if (words.length < 2 || !BASE_WORDS[mode].has(words.pop())) return false;
+    const parsed = parseRelationshipTerms(words.join(' '), mode);
+    return parsed.ok && parsed.terms.length > 0;
+}
+
 // "<quan hệ> của <tên người>". Trả null nếu câu không có dạng này hoặc người cuối là "tôi".
 function parseNamedRelationshipExpression(text, { titledName = false } = {}) {
     const originalText = toNFC(text).trim();
@@ -175,6 +183,7 @@ function parseNamedRelationshipExpression(text, { titledName = false } = {}) {
     if (!split) return null;
 
     let personName = split.groups.name.trim();
+    if (isKinOfSelf(personName, mode)) return null;
     if (matchEither(KINSHIP_PREFIX, `${personName} `) && personName.split(' ').length <= 2) {
         if (!titledName || !isTitledName(personName, mode)) return null;
         personName = personName.split(' ')[1]; // "chú Nam" -> tìm người tên "Nam"
@@ -202,6 +211,7 @@ function parseNamedRelationshipExpression(text, { titledName = false } = {}) {
 }
 
 module.exports = {
+    isKinOfSelf,
     questionMode,
     parseRelationshipTerms,
     parseRelationshipExpression,

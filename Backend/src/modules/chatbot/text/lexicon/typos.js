@@ -50,7 +50,11 @@ const ABBREVIATIONS = [
     [re(`^(.+?) (?:và|với) (.+?),? ai (?:sinh|ra đời) trước(?: ai)?(?=\\s*[?.!]*$)`, 'iu'), 'ai lớn tuổi hơn, $1 hay $2', null, 'sentence'],
     // "Ông Hòa có bao nhiêu cháu?", "Bố tôi có mấy anh chị em?" -> hỏi danh sách theo cách gọi (người hỏi là "tôi" thì để
     // parser xưng hô sẵn có lo). Cả câu, chỉ câu có dấu.
-    [re(`^(?!(?:tôi|mình|tui)\\s)(.+?) có (?:bao nhiêu|mấy) (?:người )?(anh chị em|anh em|chị em|con dâu|con rể|cháu|chắt)((?: (?:ruột|họ|nội|ngoại|trai|gái))?)(?=\\s*[?.!]*$)`, 'iu'), '$2$3 của $1 gồm những ai', null, 'sentence'],
+    [re(`^(?!(?:tôi|mình|tui)\\s)(.+?) có (?:tất cả |tổng cộng |cả thảy )?(?:bao nhiêu|mấy) (?:người )?(anh chị em|anh em|chị em|con dâu|con rể|cháu|chắt)((?: (?:ruột|họ|nội|ngoại|trai|gái))?)(?=\\s*[?.!]*$)`, 'iu'), '$2$3 của $1 gồm những ai', null, 'sentence'],
+    // "bác cả nhà tôi" = "bác cả của tôi" ("ông nhà tôi", "bà nhà tôi" là chồng, vợ nên không nhận).
+    [re(`(?<=${B}(?:bác|chú|cô|cậu|dì|mợ|thím|dượng|(?:ông|bà|cụ) (?:nội|ngoại))(?: (?:cả|hai|ba|tư|năm|sáu|bảy|út|trưởng))? )nhà(?=\\s+(?:tôi|mình|tui)${E})`), 'của', null, 'lower'],
+    // Gõ thừa dấu ở chữ "ai" cuối câu ("là ái"); tên người viết hoa ("là Ái") giữ nguyên.
+    [re(`${B}là\\s+(?:ái|ải|aii+)(?=\\s*[?.!]*$)`), 'là ai', null, 'phrase'],
     // "ma" không dấu ngay trước "toi/tui/minh" ("ma toi la ai", "em re cua ma toi"): má/mạ đều là mẹ, không còn nghĩa khác.
     [re(`${B}ma(?=\\s+(?:toi|tui|minh)${E})`), 'mẹ', 'me', 'lower'],
     // "ông cố (nội/ngoại)", "bà cố" -> cụ ông/cụ bà. Chữ "cố" phải viết thường và có dấu (không dấu "co" lẫn với "cô").

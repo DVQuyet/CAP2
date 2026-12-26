@@ -36,6 +36,7 @@ const HANDLERS = {
     kin_facts: (ctx) => require('./kinFactsHandler').handleKinFacts(ctx), // cách nhau mấy đời, ai vai trên, bên nội hay ngoại
     clan_branch: (ctx) => require('./branchHandler').handleBranch(ctx), // mấy chi, thuộc chi nào, trưởng chi
     kin_group: (ctx) => require('./kinGroupHandler').handleKinGroup(ctx), // mấy cô mấy chú, thông gia, chị em dâu, đích tôn
+    out_of_scope: (ctx) => require('./intents/offTopic').handleOffTopic(ctx), // thời tiết, mật khẩu, chuyện riêng tư
     assumed_kin: (ctx) => require('./assumedKinHandler').handleAssumedKin(ctx), // con/vợ/chồng tôi gọi X là gì
 };
 

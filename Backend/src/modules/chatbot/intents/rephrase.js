@@ -5,6 +5,7 @@
 const { sentenceMode } = require('../text/vietnameseText');
 const { stripQuestionNoise } = require('./shared');
 const { words, isSelf } = require('./accentMatch');
+const { KIN_RULES } = require('./rephraseKin');
 
 const MUST = '(?: thì| nên| phải| cần| sẽ| có thể| hay)*';
 const ASK_WHO = '(?: là ai| tên gì| tên là gì| gồm ai| gồm những ai| gồm có ai| là những ai| có những ai)';
@@ -19,6 +20,7 @@ const CALL = '(?:gọi|kêu|xưng hô(?: với)?)';
 
 // [mẫu, câu thay thế từ các nhóm tên; trả null là không đổi]
 const RULES = [
+    ...KIN_RULES,
     [words(`^{self}${MUST} xưng hô(?: với)? (?<x>.+?)(?: là| bằng)? (?:gì|thế nào|như thế nào|ra sao|sao)(?: cho (?:đúng|phải(?: phép)?))?$`),
         ({ x }) => `tôi gọi ${x} là gì`],
     [words('^{self}(?: thì| nên| phải| cần| sẽ| có thể| hay)+ (?:gọi|kêu) (?<x>.+?)(?: là| bằng)? (?:gì|thế nào|như thế nào|ra sao|sao)(?: cho (?:đúng|phải(?: phép)?))?$'),
@@ -53,7 +55,8 @@ function rolePair({ x, left, right, y }) {
 // Câu không dấu giữ kiểu không dấu, để bước tra tên đọc như câu gốc.
 const PLAIN = [[/ông bà/g, 'ong ba'], [/ngoại/g, 'ngoai'], [/nội/g, 'noi'], [/tổ tiên/g, 'to tien'], [/tôi/g, 'toi'], [/gọi/g, 'goi'], [/là/g, 'la'],
     [/gì/g, 'gi'], [/của/g, 'cua'], [/và/g, 'va'], [/họ hàng/g, 'ho hang'], [/bên/g, 'ben'], [/gồm những/g, 'gom nhung'],
-    [/chị/g, 'chi'], [/thứ mấy/g, 'thu may'], [/mẹ/g, 'me'], [/bố/g, 'bo']];
+    [/chị/g, 'chi'], [/thứ mấy/g, 'thu may'], [/mẹ/g, 'me'], [/bố/g, 'bo'],
+    [/những/g, 'nhung'], [/ngày giỗ/g, 'ngay gio'], [/ngày nào/g, 'ngay nao'], [/số điện thoại/g, 'so dien thoai'], [/địa chỉ/g, 'dia chi'], [/có/g, 'co']];
 const toPlain = (text) => PLAIN.reduce((result, [accented, plain]) => result.replace(accented, plain), text);
 
 function rephrase(message) {

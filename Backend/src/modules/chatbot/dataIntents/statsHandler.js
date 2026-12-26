@@ -1,15 +1,23 @@
 // Đếm người, đời, chi, nam nữ, còn sống, người cao tuổi nhất của cả dòng họ.
 const { loadVisiblePeople, generationStats, branchCount: countBranches, extremeLiving } = require('../visiblePeople');
 const { formatDateVN } = require('../chatbotFormat');
+const relationshipEngine = require('../relationshipEngine');
 
-async function handleStatsIntent({ clanId, message, parsed, context, planner }) {
+// Đời cần đếm: số ghi trong câu, hoặc đời của người hỏi ("Đời của tôi có mấy người còn sống?").
+async function generationOf({ entities, currentMemberId, clanId }) {
+    if (!entities?.ownGeneration || !currentMemberId) return Number(entities?.generation);
+    const person = await relationshipEngine.getPerson(currentMemberId, { clanId });
+    return Number(person?.generation);
+}
+
+async function handleStatsIntent({ clanId, currentMemberId, parsed, planner }) {
     // Đếm trên những người mà người hỏi được thấy (không tính hồ sơ lưu trữ, không lộ người bị ẩn theo quyền).
     const visiblePeople = await loadVisiblePeople(clanId);
     const stats = generationStats(visiblePeople);
     const resolvedData = { type: 'statistics', data: stats };
     const total = stats.reduce((sum, row) => sum + Number(row.count || 0), 0);
     const metric = parsed?.entities?.metric || 'member_count';
-    const requestedGeneration = Number(parsed?.entities?.generation);
+    const requestedGeneration = await generationOf({ entities: parsed?.entities, currentMemberId, clanId });
     const generationRow = Number.isFinite(requestedGeneration) && requestedGeneration > 0
         ? stats.find((row) => Number(row.generation) === requestedGeneration)
         : null;
@@ -41,10 +49,13 @@ async function handleStatsIntent({ clanId, message, parsed, context, planner }) 
         const unknown = total - male - female;
         answer = `Gia phả hiện có ${male} nam và ${female} nữ${unknown > 0 ? `, ${unknown} người chưa ghi giới tính` : ''}.`;
     } else if (metric === 'living_count' || metric === 'deceased_count') {
-        const living = stats.reduce((sum, row) => sum + Number(row.living_count || 0), 0);
+        const rows = requestedGeneration > 0 ? [generationRow].filter(Boolean) : stats;
+        const scope = requestedGeneration > 0 ? `Đời thứ ${requestedGeneration}` : 'Gia phả';
+        const living = rows.reduce((sum, row) => sum + Number(row.living_count || 0), 0);
+        const all = rows.reduce((sum, row) => sum + Number(row.count || 0), 0);
         answer = metric === 'living_count'
-            ? `Gia phả hiện ghi nhận ${living} thành viên còn sống.`
-            : `Gia phả hiện ghi nhận ${total - living} thành viên đã mất.`;
+            ? `${scope} hiện ghi nhận ${living} thành viên còn sống.`
+            : `${scope} hiện ghi nhận ${all - living} thành viên đã mất.`;
     } else if (metric === 'oldest_living' || metric === 'youngest_living') {
         const found = extremeLiving(visiblePeople, metric === 'oldest_living' ? 'oldest' : 'youngest');
         const person = found ? { id: found.id, display_name: found.display_name, birth_date: found.birth_date, generation: found.generation } : null;

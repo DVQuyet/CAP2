@@ -17,6 +17,8 @@ function splitJoined(word) {
     return matches;
 }
 
+// Chữ gõ kiểu Telex chưa được bộ gõ đổi (aa, ee, oo, dd) không có trong chính tả tiếng Việt.
+const DOUBLED = /aa|ee|oo|dd/;
 // Giới hạn vào vị trí từ hỏi/xưng hô, giữ nguyên chữ viết hoa và phần tìm theo tên.
 function eligible(tokens, i) {
     const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1];
@@ -24,6 +26,7 @@ function eligible(tokens, i) {
     if (prev && (prev.capitalised || /^(?:văn|van|thị|thi|tên|tìm|tim)$/.test(prev.lower))) return false;
     if (words.has(token.lower) || lexicon.isKeepWord(token.lower) || lexicon.isKeepPlainWord(token.lower)) return false;
     if (!token.hasMark && !encoded.has(token.lower) && lexicon.knownWithSamePlain(token.lower).length) return false;
+    if (DOUBLED.test(token.lower) && encoded.has(token.lower)) return true; // "tooi", "ddaau": không thể là từ thường
     if (prev?.lower === 'người' && next?.lower === 'sống') return true;
     return (encoded.has(prev?.lower) && encoded.has(token.lower)) || (!prev && !next?.capitalised) || /^(?:tôi|toi|của|cua|mình|là|la)$/.test(next?.lower)
         || /^(?:ông|bà|họ|ngày|năm|mấy|bao|còn|có)$/.test(prev?.lower);

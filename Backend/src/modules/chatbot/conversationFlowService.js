@@ -13,11 +13,15 @@ const ELLIPSIS_PREFIX = pattern('^(?:thế còn|vậy còn|còn) (?<rest>.+?)(?:
 const ELLIPSIS_SUFFIX = pattern('^(?<rest>.+?) (?:thì sao|thì thế nào)\\s*[?.!]*$');
 // "Vậy con của ông ấy là ai?": từ nối đứng đầu câu hỏi đầy đủ ("thế hệ", "thế nào" không phải từ nối).
 const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|giới|nào|kỷ|mà)\\b),? (?<rest>.+)$');
+// "Còn ông ấy mất năm nào?": "còn" nối câu. "Còn sống không", "còn mấy ngày nữa" thì "còn" thuộc phần hỏi.
+const STILL_LINK = pattern('^còn (?!(?:sống|bao|mấy|ai|những|lại|không|nữa|khoảng|chừng|đúng|đủ|thiếu|trẻ|tại)\\b)(?<rest>.+)$');
+const KIN_OF_PRONOUN = pattern('^{kin} (?:ông|bà|cụ|anh|chị|chú|cô|dì|cậu|mợ|thím|dượng|bác|em|người) (?:ấy|đó|này|kia)$|^{kin} ổng$'); // "còn vợ ông ấy"
 const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
 const LEADING_KIN = pattern('^{kin}(?<of> của)? '); // "Vợ của X…" hoặc "Chồng X…" (không "của") khi ngay sau là người được hỏi
 const { childFollowUp } = require('./childQuestions');
+const { listFollowUp } = require('./listFollowUp');
 
 // "Thế còn Đinh Văn Bình?" -> phần còn lại ("Đinh Văn Bình"); null nếu không phải câu lược.
 function detectEllipsis(message) {
@@ -51,11 +55,16 @@ function rewriteBareKin(rawRest, memory) {
 function rewriteEllipsis(message, memory) {
     const child = childFollowUp(message, memory?.lastSubject);
     if (child) return child;
+    const listed = listFollowUp(message, memory);
+    if (listed) return { ...listed, kind: 'list' };
     const rest = detectEllipsis(message);
     if (!rest) {
-        const connective = CONNECTIVE.match(String(message || '').normalize('NFC').trim());
+        const text = String(message || '').normalize('NFC').trim();
+        const still = STILL_LINK.match(text);
+        const connective = CONNECTIVE.match(text) || (still && !still.plainMatch ? still : null); // không dấu: "con" có thể là người con
         return connective && FULL_QUESTION.match(connective.groups.rest) ? { message: connective.groups.rest, kind: 'connective' } : null;
     }
+    if (KIN_OF_PRONOUN.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' };
     if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
     const kin = BARE_KIN.match(rest) ? rewriteBareKin(rest, memory) : null;
     if (kin) return { message: kin, kind: 'relation' };

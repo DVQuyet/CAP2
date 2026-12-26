@@ -203,7 +203,9 @@ function allowAbbreviation(guard, args, plain) {
             const next = (whole.slice(offset + matched.length).match(/^\s+(\S+)/u) || [])[1];
             if (!(guard === 'kin' && sentenceStart && next && SELF_WORDS.has(next.toLowerCase()))) return false;
         }
-        if (prev && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return false;
+        // Cách gọi viết hoa ở đầu câu ("O tui", "Bác tui") không phải tên người.
+        const kinAtStart = prev && whole.slice(0, offset).trim() === prev && (KNOWN_SHORT_WORDS.has(prev.toLowerCase()) || prev.toLowerCase() === 'o');
+        if (prev && !kinAtStart && (isCapitalised(prev) || NAME_PARTICLES.has(prev.toLowerCase()))) return false;
     }
     if (guard === 'phrase' && matched !== matched.toLowerCase()) return false;
     if (guard === 'ancestor' && args[2] !== 'cố') return false;
