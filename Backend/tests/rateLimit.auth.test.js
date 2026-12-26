@@ -76,6 +76,16 @@ test('dò một tài khoản từ nhiều IP: sau 10 lần sai thì email đó b
     assert.strictEqual(call(rateLimits.loginRateLimit, login('10.1.0.99', 'nguoikhac@vd.vn'), 200).passed, true);
 });
 
+test('các biến thể dấu, chữ rộng và ký tự ẩn của một email dùng chung hạn mức như cách DB so email', () => {
+    const forms = ['nguoi@vd.vn', 'ngưoi@vd.vn', 'nguòi@vd.vn', 'NGUOI@vd.vn', 'ｎguoi@vd.vn', 'nguoi\u200b@vd.vn'];
+    for (let i = 0; i < 10; i += 1) {
+        assert.strictEqual(call(rateLimits.loginRateLimit, login(`10.11.0.${i + 1}`, forms[i % forms.length]), 401).passed, true);
+    }
+    assert.strictEqual(call(rateLimits.loginRateLimit, login('10.11.0.90', 'nguoi@vd.vn'), 401).res.body.limiter, 'login-account');
+    rateLimits.clearLoginFailures('nguoi@vd.vn');
+    assert.strictEqual(call(rateLimits.loginRateLimit, login('10.11.0.91', 'nguoi@vd.vn'), 200).passed, true);
+});
+
 test('đăng nhập đúng xóa các lần gõ sai trước đó của email', () => {
     for (let i = 0; i < 9; i += 1) call(rateLimits.loginRateLimit, login('10.2.0.1', 'hayquen@vd.vn'), 401);
     assert.strictEqual(call(rateLimits.loginRateLimit, login('10.2.0.1', 'hayquen@vd.vn'), 200).passed, true);
