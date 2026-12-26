@@ -9,7 +9,7 @@ function listCampaigns(clanId) {
 
 function listCampaignMembers(clanId) {
     return db.query(
-        `SELECT DISTINCT a.id
+        `SELECT DISTINCT a.id, a.role_id
          FROM accounts a
          LEFT JOIN people p ON a.person_id = p.id
          LEFT JOIN account_clans ac ON ac.account_id = a.id AND ac.status = 'active'
@@ -21,7 +21,7 @@ function listCampaignMembers(clanId) {
 function insertCampaignNotifications(members, title, message) {
     return db.query(
         `INSERT INTO notifications (receiver_account_id, type, title, message, link_url) VALUES ${members.map(() => '(?, ?, ?, ?, ?)').join(', ')}`,
-        members.flatMap((member) => [member.id, 'new_campaign', title, message, '/manager/fund'])
+        members.flatMap((member) => [member.id, 'new_campaign', title, message, member.link_url])
     );
 }
 

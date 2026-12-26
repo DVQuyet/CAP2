@@ -7,39 +7,51 @@ const {
     mapManagerMemoryRow,
 } = require('./memoryModeration.service');
 const { withRelationTransaction } = require('../genealogy/relationCommand.service');
-const { notifyApprovalResult } = require('./approvalNotice.service');
+const { ACCOUNT_REJECTED, announcePostResult, emitPendingChange, notifyApprovalResult } = require('./approvalNotice.service');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure } = require('./managerOperation.service');
 const moderation = require('./moderation.repository');
-
-function emitPendingChange(realtime, clanId, type, action, id) {
-    realtime.emitToClan(clanId, "pending_approval_changed", {
-        type,
-        action,
-        id: Number(id),
-        clanId,
-        at: new Date().toISOString(),
-    });
-}
+const { reviewVersion, withReviewVersion } = require('./reviewVersion');
 
 // Hai người cùng bấm duyệt/từ chối: chỉ người đổi được trạng thái 'pending' mới gửi thông báo, người sau nhận 409.
 function alreadyHandled(subject) {
     return failure(409, `${subject} không còn chờ duyệt, có thể người khác vừa xử lý. Vui lòng tải lại danh sách.`);
 }
 
-async function listPending(user, list) {
+// Duyệt một mục. seenVersion: dấu nội dung mà người duyệt đã xem (danh sách chờ duyệt trả kèm); bỏ trống thì không so.
+// Trả null khi duyệt xong, hoặc phản hồi 409.
+function approveReviewed(table, id, subject, seenVersion, approve) {
+    return withRelationTransaction(null, async (conn) => {
+        if (seenVersion) {
+            const [[current]] = await moderation.lockReviewed(conn, table, id);
+            if (current?.status === 'pending' && reviewVersion(table, current) !== seenVersion) {
+                return {
+                    status: 409,
+                    body: {
+                        success: false, code: 'CONTENT_CHANGED',
+                        message: `${subject} vừa được người gửi sửa sau khi bạn mở. Vui lòng tải lại danh sách và xem bản mới trước khi duyệt.`,
+                    },
+                };
+            }
+        }
+        const [result] = await approve(conn);
+        return result.affectedRows ? null : alreadyHandled(subject);
+    });
+}
+
+async function listPending(user, list, table) {
     let clanId = null;
     if (isManager(user)) {
         clanId = await getManagerClanId(user.id);
         if (clanId === null) return failure(404, 'Không xác định được clan của manager');
     }
     const [results] = await list(clanId);
-    return success(results);
+    return success(table ? results.map(withReviewVersion(table)) : results);
 }
 
 const getPendingUsers = user => listPending(user, moderation.listPendingUsers);
-const getPendingPosts = user => listPending(user, moderation.listPendingPosts);
-const getPendingProfileUpdates = user => listPending(user, moderation.listPendingProfileUpdates);
+const getPendingPosts = user => listPending(user, moderation.listPendingPosts, 'posts');
+const getPendingProfileUpdates = user => listPending(user, moderation.listPendingProfileUpdates, 'people');
 
 // Trả { clanId } khi vừa kích hoạt, hoặc { response } khi không đổi gì.
 async function activatePendingAccount(conn, user, accountId) {
@@ -62,7 +74,7 @@ async function approveUser(user, accountId, realtime) {
     if (response) return response;
     invalidateAccountCache(accountId);
 
-    emitPendingChange(realtime, clanId, "user", "approved", accountId);
+    await emitPendingChange(realtime, clanId, "user", "approved", accountId);
 
     await notifyApprovalResult(realtime, accountId, {
         title: "Tài khoản đã được duyệt", message: "Tài khoản của bạn đã được trưởng họ duyệt.",
@@ -76,18 +88,21 @@ async function approveUser(user, accountId, realtime) {
 }
 
 async function rejectUser(user, accountId, reason, realtime) {
-    const gate = await assertCanManageAccount({ user }, accountId);
-    if (!gate.ok) return failure(gate.status, gate.message);
-    const target = gate.context;
-    const [result] = await moderation.rejectUser(accountId, target.role_id);
-    if (!result.affectedRows) return alreadyHandled('Tài khoản');
+    // Xét quyền và ghi trong cùng transaction: tài khoản không đổi họ, đổi vai trò được ở giữa.
+    const { target, response } = await withRelationTransaction(null, async (conn) => {
+        const gate = await assertCanManageAccount({ user }, accountId, conn);
+        if (!gate.ok) return { response: failure(gate.status, gate.message) };
+        const [result] = await moderation.rejectUser(conn, accountId, gate.context.role_id);
+        return result.affectedRows ? { target: gate.context } : { response: alreadyHandled('Tài khoản') };
+    });
+    if (response) return response;
     invalidateAccountCache(accountId);
     realtime.disconnectAccount(accountId);
 
-    emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
+    await emitPendingChange(realtime, target.clan_id, "user", "rejected", accountId);
 
     await notifyApprovalResult(realtime, accountId, {
-        title: "Tài khoản bị từ chối", message: reason || "Tài khoản của bạn đã bị trưởng họ từ chối.",
+        title: ACCOUNT_REJECTED.title, message: reason || ACCOUNT_REJECTED.defaultMessage,
         relatedType: "user", relatedId: accountId,
     });
 
@@ -104,30 +119,17 @@ async function checkClan(user, clanId, message) {
     if (Number(clanId) !== Number(managerClanId)) return failure(403, message);
 }
 
-async function approvePost(user, postId, realtime) {
+async function approvePost(user, postId, seenVersion, realtime) {
     const [postRows] = await moderation.findPostForApproval(postId);
     const post = postRows[0];
     if (!post) return failure(404, 'Không tìm thấy bài viết');
     const denied = await checkClan(user, post.clan_id, 'Chỉ được duyệt bài viết cùng dòng họ');
     if (denied) return denied;
 
-    const [result] = await moderation.approvePost(postId);
-    if (!result.affectedRows) return alreadyHandled('Bài viết');
+    const refused = await approveReviewed('posts', postId, 'Bài viết', seenVersion, conn => moderation.approvePost(conn, postId));
+    if (refused) return refused;
 
-    emitPendingChange(realtime, post.clan_id, "post", "approved", postId);
-
-    realtime.emitToClan(post.clan_id, "post_feed_updated", {
-        action: "post_approved",
-        post_id: Number(postId),
-        clan_id: post.clan_id,
-        actor_account_id: user?.id || user?.account_id || null,
-        updated_at: new Date().toISOString(),
-    });
-
-    await notifyApprovalResult(realtime, post.author_account_id, {
-        title: "Bài viết đã được duyệt", message: "Bài viết của bạn đã được trưởng họ duyệt.",
-        relatedType: "post", relatedId: postId,
-    });
+    await announcePostResult(realtime, post, 'approved', { actor: user, message: 'Bài viết của bạn đã được trưởng họ duyệt.' });
 
     return success({ success: true, message: 'Đã phê duyệt bài viết!' });
 }
@@ -143,12 +145,7 @@ async function rejectPost(user, postId, reason, realtime) {
     const [result] = await moderation.rejectPost(postId, rejectReason);
     if (!result.affectedRows) return alreadyHandled('Bài viết');
 
-    emitPendingChange(realtime, post.clan_id, "post", "rejected", postId);
-
-    await notifyApprovalResult(realtime, post.author_account_id, {
-        title: "Bài viết bị từ chối", message: rejectReason,
-        relatedType: "post", relatedId: postId,
-    });
+    await announcePostResult(realtime, post, 'rejected', { actor: user, message: rejectReason });
 
     return success({
         success: true,
@@ -156,17 +153,18 @@ async function rejectPost(user, postId, reason, realtime) {
     });
 }
 
-async function approveProfileUpdate(user, personId, realtime) {
+async function approveProfileUpdate(user, personId, seenVersion, realtime) {
     const [personRows] = await moderation.findProfile(personId);
     const person = personRows[0];
     if (!person) return failure(404, 'Không tìm thấy hồ sơ');
     const denied = await checkClan(user, person.clan_id, 'Chỉ được duyệt hồ sơ cùng dòng họ');
     if (denied) return denied;
 
-    const [result] = await moderation.approveProfileUpdate(personId);
-    if (!result.affectedRows) return alreadyHandled('Yêu cầu cập nhật hồ sơ');
+    const refused = await approveReviewed('people', personId, 'Yêu cầu cập nhật hồ sơ', seenVersion,
+        conn => moderation.approveProfileUpdate(conn, personId, person.clan_id));
+    if (refused) return refused;
 
-    emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
+    await emitPendingChange(realtime, person.clan_id, "profile", "approved", personId);
 
     await notifyApprovalResult(realtime, person.account_id, {
         title: "Cập nhật hồ sơ đã được duyệt", message: "Thông tin hồ sơ của bạn đã được trưởng họ duyệt.",
@@ -187,10 +185,10 @@ async function rejectProfileUpdate(user, personId, reason, realtime) {
     if (denied) return denied;
 
     const rejectReason = reason || 'Không có lý do';
-    const [result] = await moderation.rejectProfileUpdate(personId, rejectReason);
+    const [result] = await moderation.rejectProfileUpdate(personId, person.clan_id, rejectReason);
     if (!result.affectedRows) return alreadyHandled('Yêu cầu cập nhật hồ sơ');
 
-    emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
+    await emitPendingChange(realtime, person.clan_id, "profile", "rejected", personId);
 
     await notifyApprovalResult(realtime, person.account_id, {
         title: "Cập nhật hồ sơ bị từ chối", message: rejectReason,
@@ -214,10 +212,10 @@ async function getPendingMemories(user, query, body) {
     }
 
     const [rows] = await moderation.listPendingMemories(clanId);
-    return success({ success: true, memories: rows.map(mapManagerMemoryRow) });
+    return success({ success: true, memories: rows.map(withReviewVersion('family_memories')).map(mapManagerMemoryRow) });
 }
 
-async function approveMemory(user, params, realtime) {
+async function approveMemory(user, params, seenVersion, realtime) {
     await ensureFamilyMemoriesSchemaForManager();
     const memoryId = Number(params.id);
     if (!Number.isInteger(memoryId) || memoryId <= 0) return failure(400, 'ID kỉ niệm không hợp lệ');
@@ -232,10 +230,11 @@ async function approveMemory(user, params, realtime) {
     const memory = memoryRows[0];
     if (!memory) return failure(404, 'Không tìm thấy kỉ niệm chờ duyệt');
 
-    const [result] = await moderation.approveMemory(memoryId, clanId, user.id);
-    if (!result.affectedRows) return alreadyHandled('Kỷ niệm');
+    const refused = await approveReviewed('family_memories', memoryId, 'Kỷ niệm', seenVersion,
+        conn => moderation.approveMemory(conn, memoryId, clanId, user.id));
+    if (refused) return refused;
 
-    emitPendingChange(realtime, memory.clan_id, "memory", "approved", memoryId);
+    await emitPendingChange(realtime, memory.clan_id, "memory", "approved", memoryId);
 
     await notifyApprovalResult(realtime, memory.author_account_id, {
         title: "Kỷ niệm đã được duyệt", message: "Kỷ niệm của bạn đã được trưởng họ duyệt.",
@@ -267,7 +266,7 @@ async function rejectMemory(user, params, body, realtime) {
     const [result] = await moderation.rejectMemory(memoryId, clanId, reason);
     if (!result.affectedRows) return alreadyHandled('Kỷ niệm');
 
-    emitPendingChange(realtime, memory.clan_id, "memory", "rejected", memoryId);
+    await emitPendingChange(realtime, memory.clan_id, "memory", "rejected", memoryId);
 
     await notifyApprovalResult(realtime, memory.author_account_id, {
         title: "Kỷ niệm bị từ chối", message: reason,

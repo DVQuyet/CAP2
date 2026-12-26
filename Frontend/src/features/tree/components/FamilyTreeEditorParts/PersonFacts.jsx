@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { todayIsoDate } from "../../../../shared/utils/dateFormat";
+import { LIVING_STATUS, livingStatus } from "../../model/livingStatus.js";
 import { familyCounts, personAge } from "../../model/personFacts.js";
 import { KINSHIP_STATUS, kinshipGloss } from "../../model/viewerKinship.js";
 import "./PersonFacts.css";
@@ -25,6 +26,7 @@ function KinshipLine({ kinship, person }) {
 }
 
 function ageLine(person, t) {
+  if (livingStatus(person) === LIVING_STATUS.UNKNOWN) return t("tree.card.livingUnknown");
   const result = personAge(person, todayIsoDate());
   if (!result) return "";
   const { age, approximate, deceased } = result;

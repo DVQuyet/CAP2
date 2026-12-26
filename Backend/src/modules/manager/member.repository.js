@@ -29,6 +29,7 @@ function listMembers(clanId) {
     return db.query(sql, params);
 }
 
+// expires_at do Node ghi theo giờ của tiến trình, nên so với giờ của Node: so NOW() thì lệch khi DB khác múi giờ.
 function listActiveTreeEditKeys(clanId) {
     return db.query(
         `
@@ -48,9 +49,9 @@ function listActiveTreeEditKeys(clanId) {
             FROM member_tree_edit_keys k
             INNER JOIN people p ON p.id = k.member_person_id
             WHERE k.clan_id = ?
-              AND k.expires_at > NOW()
+              AND k.expires_at > ?
             ORDER BY k.created_at DESC, k.id DESC
-            `, [clanId]
+            `, [clanId, new Date()]
     );
 }
 

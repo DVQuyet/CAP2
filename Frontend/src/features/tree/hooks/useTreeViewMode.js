@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { computeDefaultCollapseState, computeExpandForTarget, loadCollapseState, saveCollapseState } from "../utils/tree-editor/treeCollapse";
+import { computeDefaultCollapseState, computeExpandForTarget, loadCollapseState, saveCollapseState, toggleBranch } from "../utils/tree-editor/treeCollapse";
 import { revealHiddenIds } from "../utils/treePathHighlight";
-import { buildFamilyIndexes, filterTreeData, getAncestorPathIds, getDescendantIds, getHiddenDescendantIds, getRelatedRootViewIds } from "../utils/treeFilter";
+import { buildFamilyIndexes, filterTreeData, getAncestorPathIds, getHiddenDescendantIds, getRelatedRootViewIds } from "../utils/treeFilter";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -12,6 +12,8 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
   const [hiddenAncestorIds, setHiddenAncestorIds] = useState(() => new Set());
   // Người cần hiện tạm thời (đường quan hệ được tô sáng): không đổi và không lưu trạng thái thu gọn của người dùng.
   const [revealIds, setRevealIds] = useState(null);
+  // Người vừa thu/mở nhánh: cây còn rộng hơn khung thì canh vào người này thay vì nhảy về chỗ khác.
+  const [toggledId, setToggledId] = useState(null);
 
   // Khởi tạo một lần cho mỗi khóa (người dùng + dòng họ): đọc trạng thái đã nhớ, không có thì mặc định 3 đời quanh "tôi".
   const [initKey, setInitKey] = useState(null);
@@ -26,10 +28,12 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
   }, [collapsedIds, hiddenAncestorIds, initKey, storageKey]);
 
   const expandAll = useCallback(() => {
+    setToggledId(null);
     setCollapsedIds(new Set());
     setHiddenAncestorIds(new Set());
   }, []);
   const resetCollapse = useCallback(() => {
+    setToggledId(null);
     const state = computeDefaultCollapseState({ people, families, childRows, selfId: selfPersonId });
     setCollapsedIds(state.collapsed);
     setHiddenAncestorIds(state.hiddenAncestors);
@@ -57,6 +61,7 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
   const setFullMode = useCallback(() => {
     setMode("full");
     setRootPersonId(null);
+    setToggledId(null);
   }, []);
 
   const setRootMode = useCallback((personId) => {
@@ -64,34 +69,23 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
     if (!Number.isFinite(id) || id <= 0) return;
     setMode("root");
     setRootPersonId(id);
+    setToggledId(null);
   }, []);
 
   const toggleCollapse = useCallback((personId) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return;
-    setCollapsedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+    setToggledId(id);
+    const indexes = buildFamilyIndexes(people, families, childRows);
+    setCollapsedIds((current) => toggleBranch(current, id, indexes));
+  }, [childRows, families, people]);
 
   const toggleDescendantBranch = useCallback((personId) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return;
+    setToggledId(id);
     const indexes = buildFamilyIndexes(people, families, childRows);
-    const descendants = getDescendantIds(id, indexes);
-    setCollapsedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-        descendants.forEach((descendantId) => next.delete(Number(descendantId)));
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
+    setCollapsedIds((current) => toggleBranch(current, id, indexes, { deep: true }));
   }, [childRows, families, people]);
 
   const toggleAncestorBranch = useCallback((personId) => {
@@ -99,6 +93,7 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
     if (!Number.isFinite(id) || id <= 0) return;
     const ancestors = getAncestorPathIds(id, people, families, childRows);
     if (!ancestors.size) return;
+    setToggledId(id);
     setHiddenAncestorIds((current) => {
       const next = new Set(current);
       const hasHiddenAncestor = Array.from(ancestors).some((ancestorId) => next.has(Number(ancestorId)));
@@ -142,5 +137,6 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
     resetCollapse,
     revealIds,
     setRevealIds,
+    toggledId,
   };
 }

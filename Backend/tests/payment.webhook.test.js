@@ -105,11 +105,28 @@ for (const [label, fields] of [['khớp tiền', {}], ['lệch tiền', { transf
         const [write] = mock.find(/^UPDATE payments .*raw_response/);
         const saved = write.params.map((param) => { try { return JSON.parse(param); } catch (_) { return null; } })
             .find((param) => param && typeof param === 'object' && !(param instanceof Date));
-        assert.deepEqual(saved.sepay_payload || saved, {
+        assert.deepEqual(saved.sepay_payload || saved.mismatched_transfers?.['123'], {
             ...sent, extra: { reference: 'giữ lại' }, items: [{ id: 1 }],
         });
     });
 }
+
+test('chuyển lệch tiền nhiều lần rồi chuyển đúng: giữ đủ các lần, gửi lại không nhân đôi', async () => {
+    const mock = setup();
+    for (const [id, transferAmount] of [[1, 40000], [2, 60000], [1, 40000]]) {
+        assert.equal((await webhook({ id, transferAmount })).statusCode, 400);
+    }
+    const writes = mock.find(/^UPDATE payments SET raw_response/);
+    // Ghi gộp vào nội dung đang có, không thay cả cột.
+    for (const { sql } of writes) assert.match(sql, /JSON_MERGE_PATCH\(COALESCE\(raw_response/);
+    assert.deepEqual(
+        writes.map(({ params }) => Object.entries(JSON.parse(params[0]).mismatched_transfers)
+            .map(([key, transfer]) => [key, transfer.transferAmount])),
+        [[['1', 40000]], [['2', 60000]], [['1', 40000]]]
+    );
+    assert.equal((await webhook({ id: 3 })).statusCode, 200);
+    assert.match(mock.find(/SET status = 'paid'/)[0].sql, /JSON_MERGE_PATCH\(COALESCE\(raw_response/);
+});
 
 test('gói trọn đời (period_months null) không bị đặt hạn 1 tháng', async () => {
     const mock = setup({ billing_cycle: 'lifetime', period_unit: 'lifetime', period_months: null });

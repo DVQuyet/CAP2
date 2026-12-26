@@ -88,8 +88,8 @@ async function exportFundExcel(user, query) {
     ]);
 
     const filename = campaign_id
-        ? `Bao_Cao_Chien_Dich_${campaign_id}.xlsx`
-        : `Bao_Cao_Nam_${year || 'Tat_Ca'}.xlsx`;
+        ? `Bao_Cao_Chien_Dich_${Number(campaign_id) || 0}.xlsx`
+        : `Bao_Cao_Nam_${Number(year) || 'Tat_Ca'}.xlsx`;
 
     return { filename, buf };
 }

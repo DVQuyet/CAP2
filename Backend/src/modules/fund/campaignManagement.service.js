@@ -17,8 +17,10 @@ async function getCampaigns(user, query) {
 }
 
 const notifyCampaignCreated = async (getIo, clanId, campaignName) => {
-    const [members] = await repository.listCampaignMembers(clanId);
-    if (!members.length) return;
+    const [rows] = await repository.listCampaignMembers(clanId);
+    if (!rows.length) return;
+    // Thành viên không vào được trang quỹ của quản lý.
+    const members = rows.map((row) => ({ ...row, link_url: can(row, 'clan.manage') ? '/manager/fund' : '/user/fund' }));
     const title = 'Đợt thu mới';
     const message = `Mở đợt thu: ${campaignName}`;
     const [inserted] = await repository.insertCampaignNotifications(members, title, message);
@@ -30,7 +32,7 @@ const notifyCampaignCreated = async (getIo, clanId, campaignName) => {
             type: 'new_campaign',
             title,
             message,
-            link_url: '/manager/fund',
+            link_url: member.link_url,
             is_read: 0,
             created_at: new Date().toISOString(),
         });

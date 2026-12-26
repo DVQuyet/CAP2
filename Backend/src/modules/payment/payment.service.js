@@ -4,7 +4,9 @@ const { getManagerClanId } = require('../manager/managerClan.service');
 const { isAdmin, isManager } = require('../../config/permissions');
 const paymentsRepo = require('./payment.repository');
 const ordersRepo = require('./paymentOrder.repository');
-const { markPaymentAsPaid, recordLateTransfer } = require('./paymentSettlement.service');
+const {
+  markPaymentAsPaid, recordAmbiguousTransfer, recordLateTransfer, recordMismatchedTransfer,
+} = require('./paymentSettlement.service');
 const {
   isValidWebhookSecret,
   getSepayQrUrl,
@@ -13,8 +15,8 @@ const {
   getTransferType,
   getWebhookSecret,
   removeSecretFields,
-  fetchSepayTransactionForPayment,
 } = require('./sepay.service');
+const { reconcilePayment } = require('./paymentReconcile.service');
 
 const PAYMENT_PREFIX = 'DH';
 
@@ -54,6 +56,11 @@ function acknowledgeLateTransfer() {
   return { body: { success: true, message: 'Đã ghi nhận giao dịch của đơn đã hủy để đối soát.' } };
 }
 
+// 200 để SePay không gửi lại: gửi lại cũng không biết tiền trả cho đơn nào.
+function acknowledgeAmbiguousTransfer() {
+  return { body: { success: true, message: 'Giao dịch liên quan nhiều đơn, đã ghi nhận để đối soát.' } };
+}
+
 function paymentNotFound() {
   return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
 }
@@ -90,7 +97,11 @@ async function createSepayPayment(user, input) {
     };
   }
 
-  return ordersRepo.withClanLock(clanId, (connection) => createPendingOrder(connection, { user, body, clanId, planCode }));
+  return ordersRepo.withClanLock(clanId, (connection, clan) => (
+    clan
+      ? createPendingOrder(connection, { user, body, clanId, planCode })
+      : { status: 404, body: { success: false, message: 'Không tìm thấy dòng họ.' } }
+  ));
 }
 
 async function createPendingOrder(connection, { user, body, clanId, planCode }) {
@@ -210,6 +221,11 @@ async function handleSepayWebhook(headers, rawPayload) {
     };
   }
 
+  if (payments.length > 1) {
+    await recordAmbiguousTransfer(payments, payload);
+    return acknowledgeAmbiguousTransfer();
+  }
+
   const payment = await refreshExpiredPayment(payments[0]);
   if (!payment) return paymentNotFound();
   return applyTransferToPayment(payment, payload, amount);
@@ -227,7 +243,7 @@ async function applyTransferToPayment(payment, payload, amount) {
     return acknowledgeLateTransfer();
   }
   if (Number(payment.amount_vnd) !== Number(amount)) {
-    const saved = await paymentsRepo.recordMismatch(payment.id, payload);
+    const saved = await recordMismatchedTransfer(payment, payload);
     if (!saved && (await paymentsRepo.latestStatus(payment.id))?.status === 'cancelled') {
       await recordLateTransfer(db, payment, payload);
       return acknowledgeLateTransfer();
@@ -243,6 +259,7 @@ async function applyTransferToPayment(payment, payload, amount) {
 
   const purchase = await markPaymentAsPaid(payment, payload, 'sepay_webhook_paid');
   if (purchase === undefined) return paymentNotFound();
+  if (purchase === false) return acknowledgeAmbiguousTransfer();
   if (!purchase) return acknowledgeLateTransfer();
 
   return confirmedPaymentResult(purchase);
@@ -303,29 +320,8 @@ async function getPaymentStatus(user, params) {
   const payment = await refreshExpiredPayment(rows[0]);
   if (!payment) return { status: 404, body: { success: false, message: 'Không tìm thấy payment.' } };
 
-  if (payment.status === 'pending' && String(payment.provider || '').toLowerCase() === 'sepay') {
-    const reconciliation = await fetchSepayTransactionForPayment(payment);
-
-    if (reconciliation.transaction) {
-      const purchase = await markPaymentAsPaid(payment, reconciliation.transaction, 'sepay_reconciliation_paid');
-      if (purchase === undefined) return paymentNotFound();
-      payment.status = purchase ? 'paid' : 'cancelled';
-      if (purchase) payment.paid_at = new Date();
-      payment.reconciliation = {
-        checked: true,
-        matched: true,
-        transaction_id: reconciliation.transaction.id || null,
-      };
-    } else {
-      payment.reconciliation = {
-        checked: reconciliation.checked,
-        matched: false,
-        reason: reconciliation.reason || null,
-        status: reconciliation.status || null,
-        transaction_count: reconciliation.transaction_count || 0,
-      };
-    }
-  }
+  const stillExists = await reconcilePayment(payment);
+  if (!stillExists) return paymentNotFound();
 
   return {
     body: {

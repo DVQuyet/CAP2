@@ -1,29 +1,22 @@
 const db = require("../../config/db");
 const { ensureArchivedMembersTable } = require("../manager/archive.service");
 const { ADMIN, isRoleId } = require("../../config/permissions");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 
-const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = null, archivedByAccountId, reason, connection = db }) => {
+const archivePersonOrAccountForAdmin = async ({ personId = null, accountId = null, archivedByAccountId, reason, connection }) => {
   await ensureArchivedMembersTable();
 
-  let person = null;
-  let account = null;
-
-  if (personId) {
-    const [personRows] = await connection.query("SELECT * FROM people WHERE id = ? LIMIT 1", [personId]);
-    person = personRows[0] || null;
-  }
-
-  if (accountId) {
-    const [accountRows] = await connection.query("SELECT id, email, role_id, person_id FROM accounts WHERE id = ? LIMIT 1", [accountId]);
-    account = accountRows[0] || null;
-    if (!person && account?.person_id) {
-      const [personRows] = await connection.query("SELECT * FROM people WHERE id = ? LIMIT 1", [account.person_id]);
-      person = personRows[0] || null;
-    }
-  } else if (person?.id) {
-    const [accountRows] = await connection.query("SELECT id, email, role_id, person_id FROM accounts WHERE person_id = ? LIMIT 1", [person.id]);
-    account = accountRows[0] || null;
-  }
+  // Khóa tài khoản rồi tới người (cùng thứ tự với sửa tài khoản): vai trò, dòng họ không đổi được giữa lúc xét và lúc lưu trữ.
+  const [accountRows] = await connection.query(
+    `SELECT id, email, role_id, person_id FROM accounts WHERE ${accountId ? "id" : "person_id"} = ? LIMIT 1 FOR UPDATE`,
+    [accountId || personId]
+  );
+  const account = accountRows[0] || null;
+  const targetPersonId = personId || account?.person_id;
+  const [personRows] = targetPersonId
+    ? await connection.query("SELECT * FROM people WHERE id = ? LIMIT 1 FOR UPDATE", [targetPersonId])
+    : [[]];
+  const person = personRows[0] || null;
 
   if (!person && !account) {
     return { ok: false, status: 404, message: "Không tìm thấy dữ liệu cần lưu trữ" };
@@ -125,7 +118,7 @@ async function insertPerson(connection, personPayload) {
 
 async function getProfile(connection, personId) {
   const [rows] = await connection.query(
-    "SELECT clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1", [personId]
+    "SELECT clan_id, display_name, first_name, middle_name, surname FROM people WHERE id = ? LIMIT 1 FOR UPDATE", [personId]
   );
   return rows[0] || null;
 }
@@ -178,13 +171,8 @@ async function insertAccount(connection, email, hashedPassword, personId, roleId
   return accResult.insertId;
 }
 
-async function assignClan(connection, targetId, clanId, finalPersonId) {
-  await connection.query(
-    `INSERT INTO account_clans (account_id, clan_id, person_id, status)
-     VALUES (?, ?, ?, 'active')
-     ON DUPLICATE KEY UPDATE clan_id = VALUES(clan_id), person_id = VALUES(person_id), status = 'active'`,
-    [targetId, clanId, finalPersonId]
-  );
+function assignClan(connection, accountId, clanId, personId, alreadyMember) {
+  return linkAccountClan(connection, { accountId, clanId, personId, alreadyMember });
 }
 
 function clearClans(connection, targetId) {
@@ -192,7 +180,7 @@ function clearClans(connection, targetId) {
 }
 
 async function getAccount(connection, targetId) {
-  const [rows] = await connection.query("SELECT id, person_id, role_id, email, status FROM accounts WHERE id = ? LIMIT 1", [targetId]);
+  const [rows] = await connection.query("SELECT id, person_id, role_id, email, status FROM accounts WHERE id = ? LIMIT 1 FOR UPDATE", [targetId]);
   return rows[0];
 }
 

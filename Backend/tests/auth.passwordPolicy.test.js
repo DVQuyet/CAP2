@@ -170,3 +170,17 @@ test('tự đổi mật khẩu: dấu cách đầu/cuối được giữ, đăng
         db.query = original;
     }
 });
+
+test('tự đổi mật khẩu: gửi đúng giá trị đang lưu trong cột mật khẩu (mã băm hoặc bản rõ cũ) không được chấp nhận', async () => {
+    const bcrypt = require('bcryptjs');
+    const { createMockDb } = require('./helpers.mockDb');
+    for (const stored of [await bcrypt.hash('cu12345678', 4), 'banrocu123', null]) {
+        const mock = createMockDb((sql) => (/^SELECT password, email/.test(sql) ? [[{ password: stored, email: 'a@example.com' }]] : [{ affectedRows: 1 }]));
+        const res = fakeRes();
+        await memberController.changePassword({
+            user: { id: 7, role_id: 3 }, body: { current_password: String(stored), new_password: 'moi12345678' },
+        }, res);
+        assert.strictEqual(res.statusCode, 400, JSON.stringify(res.body));
+        assert.strictEqual(mock.find(/^UPDATE/).length, 0);
+    }
+});

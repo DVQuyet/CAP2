@@ -2336,6 +2336,7 @@
       "stepsLabel": "Các bước nhập GEDCOM",
       "stepLabel": "Bước {{step}}/5 · {{name}}",
       "file": "Tệp GEDCOM",
+      "noFile": "Chưa chọn tệp",
       "fileHint": "Chọn một tệp .ged, tối đa 5 MiB.",
       "fileDetails": "{{name}} · {{size}} KiB",
       "cancel": "Hủy",
@@ -2463,6 +2464,9 @@
     },
     "pathHighlight": {
       "banner": "Đang tô sáng đường quan hệ ({{count}} người)",
+      "step": "{{index}}/{{total}}",
+      "previous": "Người trước trên đường quan hệ",
+      "next": "Người tiếp theo trên đường quan hệ",
       "clear": "Bỏ tô sáng"
     },
     "page": {
@@ -2721,6 +2725,7 @@
         "collapse": "Thu gọn nhánh con"
       },
       "deceased": "Đã mất",
+      "livingUnknown": "Chưa rõ còn sống hay đã mất",
       "male": "Nam",
       "female": "Nữ",
       "spouses": "Vợ chồng",
@@ -3020,10 +3025,9 @@
         "paperTiny": "Tên người in ra khoảng {{value}}pt, quá nhỏ để đọc.",
         "pixelSmall": "Tên người cao khoảng {{value}}px, hơi mờ khi xem.",
         "pixelTiny": "Tên người cao khoảng {{value}}px, không đọc được.",
-        "useBranch": "Khổ A2 cũng không đủ: hãy ghép nhiều tờ hoặc xuất theo nhánh.",
+        "useBranch": "Khổ A2 cũng không đủ: hãy gập theo nhánh hoặc chỉ xuất một nhánh.",
         "useSharper": "Hãy xuất theo nhánh hoặc chọn SVG.",
-        "usePaper": "Dùng {{paper}}",
-        "usePoster": "Ghép nhiều tờ {{paper}}"
+        "usePaper": "Dùng {{paper}}"
       },
       "caption": {
         "eyebrow": "Gia phả",
@@ -3090,6 +3094,71 @@
           "rows": "Dán xong từng hàng, rồi dán hàng dưới lên mép dán ở cạnh dưới của hàng trên.",
           "result": "Ghép đủ {{count}} tờ được tấm rộng {{width}} cm, cao {{height}} cm."
         }
+      },
+      "printLayout": "Bố cục in",
+      "printLayouts": {
+        "screen": "Như trên cây",
+        "fold": "Gập theo nhánh",
+        "list": "Danh sách"
+      },
+      "printLayoutHints": {
+        "screen": "In đúng hình đang thấy. Cây rộng sẽ thành dải giấy dài.",
+        "fold": "Mỗi nhánh một khối nằm trọn trong một tờ, có số để lần sang nhánh tiếp theo. Không cần cắt dán.",
+        "list": "Mỗi người một dòng, thụt vào theo đời, vợ chồng ghi cạnh. Đọc liền các trang như sách."
+      },
+      "textPt": "Cỡ chữ",
+      "splitFrom": "Tách nhánh",
+      "splitAuto": "Tự tách cho vừa tờ giấy",
+      "splitGeneration": "Mỗi người đời {{count}} một khối",
+      "compactPdfHint": "PDF chữ thật: phóng to vẫn nét, tìm và chép được tên.",
+      "pdfAsImage": "Đã xuất PDF. Có chữ ngoài phông in (chữ Hán, Nôm…) nên các trang là ảnh, không tìm chữ được.",
+      "compactDone": "Đã xuất {{count}} trang.",
+      "tooWide": "Ghép xong tấm này dài {{width}} cm, rất khó dán và treo. Gập theo nhánh thì chỉ còn {{count}} tờ, mỗi tờ xem được riêng.",
+      "useFold": "Dùng gập theo nhánh",
+      "compact": {
+        "wife": "vợ",
+        "husband": "chồng",
+        "spouse": "vợ/chồng",
+        "concubine": "vợ lẽ",
+        "of": "của {{name}}",
+        "ended": "đã ly hôn",
+        "child": {
+          "adopted": "con nuôi",
+          "heir": "con thừa tự",
+          "step": "con riêng",
+          "foster": "con nuôi dưỡng"
+        },
+        "deceased": "đã mất",
+        "generation": "đời {{count}}",
+        "childrenWith": "Con với {{name}}",
+        "childrenOf": "Con của {{name}}",
+        "childrenAlone": "Con chưa ghi cha hoặc mẹ",
+        "seePage": "xem trang {{page}}",
+        "continued": "Tiếp: {{path}}",
+        "block": "khối {{number}}",
+        "blockSheet": "khối {{number}}, tờ {{sheet}}",
+        "from": "tiếp từ {{place}}",
+        "root": "bắt đầu từ đây",
+        "loose": "chưa nối với ai trên cây",
+        "sheet": "tờ {{number}}",
+        "sheetOf": "Tờ {{number}}/{{total}}",
+        "pageOf": "Trang {{number}}/{{total}}",
+        "listHint": "Số trước tên là đời. Vợ hoặc chồng ghi sau dấu gạch.",
+        "indexTitle": "Mục lục khối",
+        "steps": {
+          "read": "Mỗi khung đánh số là một khối. Thẻ có mũi tên \"khối 5, tờ 2\" nghĩa là con cháu của người đó vẽ ở khối 5, trên tờ số 2.",
+          "wall": "Đọc rời từng tờ, đóng thành tập, hoặc treo cạnh nhau theo sơ đồ trên ({{columns}} cột, {{rows}} hàng) thành tấm rộng {{width}} cm, cao {{height}} cm. Không cần cắt hay dán chồng mép."
+        },
+        "summaryFold": "{{count}} tờ {{paper}} và một tờ mục lục",
+        "summaryFoldOne": "1 tờ {{paper}}",
+        "summaryList": "{{count}} trang {{paper}}",
+        "sizeFold": "Treo cạnh nhau rộng {{width}} cm, cao {{height}} cm. {{blocks}} khối, tên người khoảng {{value}}pt.",
+        "sizeFoldOne": "Cả cây trên một tờ. Tên người khoảng {{value}}pt.",
+        "sizeList": "Chữ {{value}}pt, {{columns}} cột. Đọc liền từng trang, không phải ghép.",
+        "map": "Sơ đồ {{count}} tờ",
+        "loading": "Đang tính số tờ...",
+        "smaller": "Có nhánh quá đông nên chữ thu còn {{value}}pt cho vừa giấy. Hãy chọn giấy lớn hơn.",
+        "tooMany": "Cần tới {{count}} tờ. Hãy chọn giấy lớn hơn, chữ nhỏ hơn hoặc xuất theo nhánh."
       }
     },
     "couple": {
@@ -3163,7 +3232,7 @@
       "leapMonth": "Tháng nhuận",
       "yearPlaceholder": "Năm",
       "approximateHint": "Ước lượng ±5 năm; mâu thuẫn ngày tháng chỉ yêu cầu xác nhận.",
-      "livingUnknown": "Không rõ",
+      "livingUnknown": "Chưa rõ",
       "deathAnniversary": "Ngày giỗ (âm lịch, dd/mm)",
       "useSuggestedAnniversary": "Dùng {{value}} theo ngày mất",
       "source": "Nguồn dữ liệu",
@@ -3369,7 +3438,8 @@
       "addChild": "Tạo thêm con",
       "addChildHint": "Tạo hồ sơ con mới và nối vào gia đình hiện tại nếu có.",
       "info": "Thông tin",
-      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có."
+      "infoHint": "Đổi thông tin cá nhân hoặc chỉ định thêm vợ/con/cha/mẹ đã có.",
+      "exportBranchHint": "Tải ảnh hoặc in riêng con cháu của người này."
     },
     "apiErrors": {
       "requestFailed": "Yêu cầu API thất bại",

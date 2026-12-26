@@ -4,6 +4,7 @@ import { fullName } from "../utils/tree-editor/treePersonUtils";
 import { WEB_CARD_HEIGHT, WEB_CARD_WIDTH } from "../utils/tree-editor/treeDisplayConfig";
 import { useCardActive } from "../hooks/useCardActive";
 import { nodeTransform } from "../hooks/useNodeDrag";
+import { isKnownDeceased } from "../model/livingStatus.js";
 import { cardExtraInfo, cardMeta, genderKey } from "../utils/tree-editor/treeCardInfo";
 import { CardPersonBody } from "./TreeCardParts";
 import TreeCardToolbar from "./TreeCardToolbar";
@@ -19,6 +20,7 @@ function PersonHalf({
   hasAncestors,
   descendantsCollapsed,
   ancestorsCollapsed,
+  onToggleCollapse,
   onToggleDescendants,
   onToggleAncestors,
   detail = true,
@@ -26,7 +28,7 @@ function PersonHalf({
   const { t } = useLanguage();
   const [active, activeHandlers] = useCardActive();
   const name = person ? fullName(person, t("tree.card.fallbackName")) : t("tree.card.unknownName");
-  const deceased = Number(person?.is_living) === 0;
+  const deceased = isKnownDeceased(person);
   const tooltipLines = person ? [
     name,
     cardMeta(person, t),
@@ -65,7 +67,7 @@ function PersonHalf({
           aria-label={t("tree.card.branchBadge", { count: descendantCount })}
           aria-expanded={false}
           onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-          onClick={(event) => { event.stopPropagation(); onToggleDescendants?.(person.id); }}
+          onClick={(event) => { event.stopPropagation(); onToggleCollapse?.(person.id); }}
         >
           +{descendantCount}
         </button>
@@ -106,6 +108,7 @@ function CoupleCard({
   cardOrientation = "horizontal",
   displayMode = "detail",
   fontSize,
+  onToggleCollapse,
   onToggleDescendants,
   onToggleAncestors,
   onPointerDown,
@@ -184,6 +187,7 @@ function CoupleCard({
         hasAncestors={orderedHalves[0].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[0].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[0].ancestorsCollapsed}
+        onToggleCollapse={onToggleCollapse}
         onToggleDescendants={onToggleDescendants}
         onToggleAncestors={onToggleAncestors}
         detail={detail}
@@ -203,6 +207,7 @@ function CoupleCard({
         hasAncestors={orderedHalves[1].lineage?.hasAncestors}
         descendantsCollapsed={orderedHalves[1].descendantsCollapsed}
         ancestorsCollapsed={orderedHalves[1].ancestorsCollapsed}
+        onToggleCollapse={onToggleCollapse}
         onToggleDescendants={onToggleDescendants}
         onToggleAncestors={onToggleAncestors}
         detail={detail}

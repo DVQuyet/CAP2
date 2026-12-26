@@ -64,14 +64,14 @@ const ensureFamilyMemoriesSchemaForManager = async () => {
     schemaReady = true;
 };
 
-const mapManagerMemoryRow = (row) => ({
+const mapManagerMemoryRow = ({ scheduled_publish_vn: scheduledPublishAt, ...row }) => ({
     ...row,
     media_id: row.media_id || null,
     // URL lưu lúc upload đã kèm khóa truy cập (?k=); chỉ dựng từ id khi thiếu URL.
     media_url: row.media_url || (row.media_id ? `/api/media/${row.media_id}` : null),
     author_name: row.author_name || row.author_email || 'Thành viên dòng họ',
     visibility: row.visibility || 'clan',
-    scheduled_publish_at: row.scheduled_publish_at || null,
+    scheduled_publish_at: scheduledPublishAt || null, // giờ hẹn là giờ Việt Nam, xem shared/utils/vietnamDateTime.js
     reader_count: Number(row.reader_count || 0),
 });
 

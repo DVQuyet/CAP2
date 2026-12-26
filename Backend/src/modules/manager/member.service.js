@@ -39,6 +39,7 @@ const {
     resolveManagedClanId,
 } = require('./managerClan.service');
 const { checkClanMove, checkMoveWithoutLinks } = require('../genealogy/clanMove.service');
+const { moveAccountClan } = require('../genealogy/treePerson.repository');
 const { lockClanCapacity } = require('./clanCapacity.service');
 const { success, failure, created } = require('./managerOperation.service');
 const members = require('./member.repository');
@@ -317,6 +318,7 @@ async function saveMemberProfile(conn, full, person, body, user) {
     }
     assertAllowed(checkMoveWithoutLinks(draft, full.clan_id, person.clan_id));
     await members.updatePerson(conn, id, person);
+    await moveAccountClan(conn, id, full.clan_id, person.clan_id);
     await evaluateAndCommit(draft, readOverrideOptions(body, user, 'all'), 'update_member');
 }
 

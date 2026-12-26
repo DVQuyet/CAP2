@@ -1,22 +1,24 @@
 import { fullName } from "../../utils/tree-editor/treePersonUtils.js";
 import GenealogyAuditDialog from "./GenealogyAuditDialog";
-import { blankCreateForm } from "../../utils/tree-editor/treeRelations";
+import { blankCreateForm } from "../../utils/tree-editor/blankCreateForm.js";
 import TreeExportDialog from "./TreeExportDialog";
 import { MissingInfoDialog } from "./MissingInfoDialog.jsx";
 import PersonActionDialog from "./PersonActionDialog.jsx";
 import { CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./index.js";
 import { GenealogyAiDialog } from "./GenealogyAiDialog.jsx";
 import PersonFacts from "./PersonFacts.jsx";
+import "./CoupleInspector.css";
 import { useViewerKinship } from "../../hooks/useViewerKinship.js";
+import { branchHeadOf } from "../../model/branchHead.js";
 
-function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
-  const { t, canEditAll, setSelectedCoupleId } = editor;
+function CoupleInspector({ editor, scene, dialogs, navigation, person, exporting }) {
+  const { t, canonicalTree, canEditAll, setSelectedCoupleId } = editor;
   const { selectedCoupleNode } = scene;
   const { setDialog } = dialogs;
   const { focusPerson } = navigation;
   const { openPersonEditor } = person;
   return (
-    <div className="fte-inspectorOverlay" role="presentation" onMouseDown={() => setSelectedCoupleId(null)}>
+    <div className="fte-inspectorOverlay fte-coupleOverlay" role="presentation">
       <aside className="fte-inspector fte-coupleInspector" role="dialog" aria-modal="false" onMouseDown={(event) => event.stopPropagation()}>
         <div className="fte-inspectorHeader">
           <div>
@@ -71,6 +73,10 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
             <span className="material-symbols-outlined">person_add</span>
             {t("tree.couple.addChild")}
           </button>
+          <button type="button" onClick={() => exporting.openBranchExport(branchHeadOf(selectedCoupleNode, canonicalTree.childRows).id)}>
+            <span className="material-symbols-outlined" aria-hidden="true">download</span>
+            {t("tree.export.branchAction")}
+          </button>
         </div>
       </aside>
     </div>
@@ -79,10 +85,11 @@ function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
 
 function EditorPersonInspector({ editor, scene, person, creation, exporting }) {
   const { t, clan, people, canonicalTree, canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
-  const { treeRealtime } = scene;
+  const { treeRealtime, accountPersonId } = scene;
   const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
   const { openCreateDialog } = creation;
-  const kinship = useViewerKinship({ clanId: clan?.id || clan?.clan_id, tree: canonicalTree, personId: selectedPerson?.id });
+  // Tài khoản không gắn với ai trên cây (vd quản trị hệ thống) thì không có cách gọi: không hỏi máy chủ.
+  const kinship = useViewerKinship({ clanId: accountPersonId ? clan?.id || clan?.clan_id : null, tree: canonicalTree, personId: selectedPerson?.id });
   return (
     <PersonInspector
       person={selectedPerson}
@@ -220,11 +227,11 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
   return (
     <>
       {coupleActionPerson ? (
-        <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} />
+        <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} onExportBranch={exporting.openBranchExport} />
       ) : null}
 
       {selectedType === "couple" && selectedCoupleNode ? (
-        <CoupleInspector editor={editor} scene={scene} dialogs={dialogs} navigation={navigation} person={person} />
+        <CoupleInspector editor={editor} scene={scene} dialogs={dialogs} navigation={navigation} person={person} exporting={exporting} />
       ) : null}
 
       {genealogyAiOpen && <GenealogyAiDialog ai={ai} t={t} VoiceRecorder={VoiceRecorder} />}

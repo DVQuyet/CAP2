@@ -115,6 +115,8 @@ test('chưa migrate cột content: ghi không có nội dung vẫn chạy, ghi n
         assert.match(withContent.body.message, /2026_10_30_site_content_more/);
         const upd = await call('PUT', `/api/admin/landing/items/${plain.body.id}`, { token, body: { title_vi: 'Đổi', content_vi: '', content_en: '' } });
         assert.strictEqual(upd.status, 200);
+        const empty = await call('PUT', `/api/admin/landing/items/${plain.body.id}`, { token, body: { content_vi: '', content_en: '' } });
+        assert.strictEqual(empty.status, 200);
         const pub = await call('GET', '/api/public/landing');
         assert.strictEqual(pub.body.content.sections.news.items[0].title, 'Đổi');
         assert.strictEqual(pub.body.content.sections.news.items[0].has_content, false);

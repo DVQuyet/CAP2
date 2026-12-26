@@ -63,13 +63,14 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
       mobile: isTreeMobile, fitAll,
       laneGutter: generationLanes.length ? GENERATION_LANE_GUTTER : 0,
       fontSize: initial ? treeStyle.fontSize : undefined,
-      focusNode: initial || !isTreeMobile ? displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
+      focusNode: initial || !isTreeMobile
+        ? displayNodeByPersonId.get(treeViewMode.toggledId) || displayNodeByPersonId.get(treeViewMode.rootPersonId || accountPersonId) : undefined,
     });
     api.setTransform(x, y, scale, motionMs(duration));
     return scale;
   }, [
     accountPersonId, displayNodeByPersonId, displayNodes, generationLanes.length, isTreeMobile,
-    transformApiRef, treeStyle.fontSize, treeViewMode.rootPersonId, viewportRef,
+    transformApiRef, treeStyle.fontSize, treeViewMode.rootPersonId, treeViewMode.toggledId, viewportRef,
   ]);
 
   useEffect(() => {

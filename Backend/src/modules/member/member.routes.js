@@ -6,6 +6,7 @@ const memberController = require("./member.controller");
 const { verifyToken, checkRole } = require("../../middleware/authMiddleware");
 const schemas = require("../../shared/validation/schemas");
 const { passwordChangeRateLimit, contentCreateRateLimit, commentCreateRateLimit, chatSendRateLimit } = require("../../middleware/authRateLimit");
+const { chatbotRateLimit } = require("../chatbot/chatbotSecurity");
 
 // Member dashboard: role 3 (member), 2 (manager), 1 (admin) khi có person_id.
 router.get("/dashboard", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getDashboard);
@@ -22,7 +23,7 @@ router.put("/password", verifyToken, checkRole(["admin", "manager", "member"]), 
 router.post("/tree-edit-session", verifyToken, checkRole(["admin", "manager", "member"]), schemas.verifyTreeEditSession, memberController.verifyTreeEditSession);
 
 router.get("/chat", verifyToken, checkRole(["admin", "manager", "member"]), memberController.getChatMessages);
-router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), chatSendRateLimit, schemas.memberChat, memberController.sendChatMessage);
+router.post("/chat", verifyToken, checkRole(["admin", "manager", "member"]), chatSendRateLimit, chatbotRateLimit, schemas.memberChat, memberController.sendChatMessage);
 
 router.post("/reminders", verifyToken, checkRole(["manager", "member"]), schemas.createMemberReminder, memberController.createReminder);
 router.get("/tasks", verifyToken, checkRole(["member"]), memberController.getAssignedTasks);

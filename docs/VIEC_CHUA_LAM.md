@@ -1,5 +1,7 @@
 # Việc chưa làm — CAP2 (Gia Phả Việt)
 
+Bản lọc mới nhất: [VIEC_CON_MO.md](VIEC_CON_MO.md); hướng dẫn triển khai: [TRIEN_KHAI_2026_12.md](TRIEN_KHAI_2026_12.md).
+
 Cập nhật 26/12/2026, đối chiếu đợt mới ở commit `96835e2`. Lộ trình dài hạn: `KE_HOACH_TONG_THE.md` (Giai đoạn 0–3 xong phần mã, xem Đợt 16–17). Đây là **danh sách duy nhất** các việc còn mở; gộp từ
 `nhat-ky/CAI_THIEN_HE_THONG.md` (mục "Chưa làm"), `nhat-ky/TOI_UU_AI_VA_GIA_PHA.md` (mục 2–6) và `nhat-ky/TIEP_TUC_AI_TRA_LOI.md` (mục "Chờ nhóm quyết định").
 Các file đó giữ làm nhật ký; việc mới thêm vào đây.
@@ -26,6 +28,9 @@ Chi tiết từng phần nằm ở các mục "Lượt 26/12/2026" bên dưới.
 | Thành viên có mã sửa giới hạn ghi đè được bố cục, kiểu cây của cả họ | Test đang khóa hành vi này; chốt có cho phép không |
 | Đăng ký vẫn trả "Email đã tồn tại!" | Lộ email nào đã có tài khoản; đổi thì phải đổi luồng đăng ký |
 | Khóa đăng nhập theo email | Kẻ xấu có thể khóa nạn nhân 15 phút (đặt lại mật khẩu thì mở); chưa có giới hạn chung theo IP; bộ đếm nằm trong bộ nhớ, khởi động lại là mất |
+| Đổi email đăng nhập không hỏi mật khẩu (`member/memberProfile.controller.js:74`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Ai mượn được phiên đang mở có thể đổi email rồi đặt lại mật khẩu. Chọn: (a) hỏi mật khẩu hiện tại khi email đổi và báo về email cũ; (b) gửi mã tới email mới trước khi đổi; (c) chỉ quản lý hoặc admin đổi được. Tài khoản chỉ đăng nhập bằng Google/Facebook chưa có mật khẩu nên (a) cần lối riêng |
+| Đăng nhập Google/Facebook tự gắn vào tài khoản có email chưa xác minh (`auth/socialAuth.accounts.js:130`) | **Đã chốt: sửa, chưa làm**, làm ở nhánh sau. Người khác đăng ký trước bằng email của bạn thì vẫn giữ mật khẩu sau khi bạn đăng nhập Google. Chọn: (a) lần gắn đầu tiên đặt mật khẩu ngẫu nhiên và thu hồi token cũ; (b) xác minh email lúc đăng ký; (c) hỏi mật khẩu của tài khoản trước khi gắn |
+| Chưa cấu hình gửi thư thì link mời trả thẳng cho người mời | Người mời đặt được mật khẩu cho tài khoản đang chờ có email đó. Chọn: (a) chỉ trả link khi email chưa có tài khoản, hoặc khi không phải bản thật; (b) bắt cấu hình gửi thư; (c) tài khoản đã có phải xác nhận bằng mật khẩu hoặc mã |
 
 Đã chốt 26/12/2026:
 
@@ -40,6 +45,105 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 
 - `Backend/src` còn khoảng 60 chỗ ALTER/CREATE TABLE lúc chạy ở các module auth, billing, chatbot, genealogy, invitations, manager, member, site-content, shared/utils (trái CLAUDE.md). Module lịch đã bỏ; `manager/event.service.js` có thể bỏ ngay vì migration lịch đã phủ.
 - Xuất cây: đã có PDF và in ghép nhiều tờ (mục "Xuất ảnh cây"); còn thiếu kiểu xếp gọn riêng cho bản in của cây rất rộng.
+
+## Lượt 26/12/2026 tối – backend đợt 2 (nhánh `d2612c-be-g`)
+
+Đã sửa, mỗi lỗi một commit có test đỏ với mã cũ, xem `git log --no-merges d2612c-be-g`: phần còn mở của các lượt `d2612c-be-f`, `d2612c-thanh-vien`,
+`d2612c-cx-payfix`; các mục P4–P8 của `SOAT_BAO_MAT_2026_12_26.md`; mục 3.2, 3.3, 4.1 và hạn lời mời của `SOAT_CSDL_2026_12_26.md`; link thông báo quỹ, ảnh chuyển khoản
+trong danh sách giao dịch, khung hỏi nhanh ở trang chính. SQL mới đã thử trên TiDB `cap2_test` trong transaction rồi ROLLBACK (trừ module ghi âm).
+
+**Triển khai**
+
+- Migration mới: `2026_12_26_password_reset_failed_attempts.sql` (thêm cột nếu thiếu, chạy lại được, không sửa dữ liệu). Chưa chạy trên DB nào.
+- Đổi mật khẩu nay chỉ nhận mật khẩu đã băm. Đăng nhập vốn không nhận bản rõ, nên tài khoản cũ còn lưu bản rõ (nếu có) phải dùng "Quên mật khẩu".
+  Kiểm trước khi lên, câu này chỉ đọc và không in mật khẩu: `SELECT id FROM accounts WHERE password IS NOT NULL AND password NOT LIKE '$2%';`.
+  Có dòng nào thì sao lưu, báo chủ tài khoản, rồi admin đặt mật khẩu mới hoặc để họ dùng "Quên mật khẩu". Không tự băm hàng loạt: bản rõ có thể đã lộ.
+- Người chuyển họ trước bản này vẫn thấy thông báo của họ cũ: DB cũ không ghi ngày chuyển.
+- Thông báo "Đợt thu mới" đã gửi trước đây vẫn mang link cũ, thành viên bấm vào vẫn về cây (sửa được ở `NotificationBell.jsx`).
+
+**Frontend cần sửa theo**
+
+| Việc | Công sức |
+| --- | --- |
+| Duyệt bài, hồ sơ, kỷ niệm: gửi `review_version` nhận từ danh sách chờ; gặp 409 `CONTENT_CHANGED` thì tải lại danh sách (`src/api/manager/*.js`). Chưa gửi thì backend vẫn duyệt như cũ, tức là chưa có tác dụng chống duyệt nhầm | S |
+| Trạng thái thanh toán: thêm câu riêng cho `reconciliation.reason` = `ambiguous_transfer` (nội dung chuyển khoản có nhiều mã đơn) và `api_error` | S |
+| `CompleteProfile.jsx`: ngày sinh gõ sai đang gửi `null`; nên báo lỗi ngay ở ô nhập | S |
+| Khung hỏi nhanh ở trang chính: chưa có nút chọn khi trợ lý hỏi lại hoặc đưa bản nháp sự kiện (gõ số thứ tự vẫn được); có thể thay bằng nút mở trợ lý nổi | S |
+| Giới hạn ô nhập cho khớp backend: số điện thoại 20 ký tự, tên dòng họ 200, loại chi 100 | S |
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| Đăng nhập mạng xã hội không dùng `state` (P3). Phải làm cùng Frontend, vì `/auth/callback` vẫn nhận mã và token từ URL; cần thử với Google/Facebook thật | M |
+| `chatbot/viewerPerson.js` đọc `account_people` mà không kiểm người đó nay đã bị ẩn hoặc lưu trữ (phần `me` đã kiểm) | S |
+| `hiddenPeople.service.js`, `ensureArchivedMembersTable` lấy thêm kết nối trong lúc đang giữ một kết nối: hết pool thì chờ nhau | S |
+| Admin "xóa ảnh" ở thư viện xóa cả bài; admin xóa bài không báo realtime; sửa hoặc lưu trữ thành viên từ màn quản lý không phát `tree_updated` | S |
+| Admin đổi được mật khẩu và email của admin khác; `GET /api/admin/members` trả mọi cột của bảng `people` | S |
+| Email giao việc dùng đường dẫn tương đối nên bấm từ thư không mở được | S |
+| Tên người bị ẩn còn hiện với thành viên trong sổ quỹ (`fundTransactions.repository.js`) | S |
+| Khoản chi không ghi ngày dùng giờ của máy Node, lệch khi khác múi giờ DB | S |
+
+## Lượt 26/12/2026 tối – soát cơ sở dữ liệu (nhánh `d2612c-cx-db`)
+
+Chi tiết, cách sửa và các bước trước khi bật `DISABLE_RUNTIME_DDL=true`: `docs/SOAT_CSDL_2026_12_26.md`. Có migration mới
+`2026_12_26_bo_sung_cot_va_chi_muc.sql` (chỉ thêm 2 cột, 9 chỉ mục), chưa chạy trên DB nào. Còn mở, làm trước: `RUN_MIGRATIONS_ON_START` không
+chạy file `.sql` (**S**). Sửa bài chỉ có ảnh, cột `failed_attempts` và giới hạn nhập dài hơn cột đã sửa ở nhánh `d2612c-be-g`.
+
+## Lượt 26/12/2026 tối – bản in xếp gọn (nhánh `d2612c-in-gon`)
+
+Đã làm: hộp "Xuất cây gia phả" có mục **Bố cục in** với ba lựa chọn. Bố cục là hàm thuần ở `features/tree/model/export/` (`foldPlan.js`, `listPlan.js`, `rectPack.js`…), phần vẽ ở `utils/tree-editor/treeExportPrint.js`.
+
+- **Như trên cây**: giữ nguyên cách in ghép cũ. Tấm ghép quá dài thì hộp gợi ý chuyển sang "Gập theo nhánh".
+- **Gập theo nhánh**: mỗi nhánh là một khối có số, nằm trọn trong một tờ, không phải cắt dán; thẻ cụt ghi "→ khối N, tờ M". Từ hai tờ trở lên có thêm một tờ mục lục.
+- **Danh sách**: mỗi người một dòng, thụt theo đời, vợ hoặc chồng ghi cùng dòng.
+- PDF của hai bố cục mới là chữ thật, nét vẽ vector, không thêm thư viện. Tên có chữ ngoài bộ chữ nhúng (Hán, Nôm) thì PDF chuyển sang trang ảnh và có câu báo.
+
+Số đo (trang xem thử, Chromium, cây mẫu; số tờ chưa tính tờ mục lục; thời gian đo lúc máy đang nặng tải):
+
+| Cây | Bố cục | Số tờ | Treo cạnh nhau (cm) | Cỡ tên | Tệp PDF | Thời gian |
+| --- | --- | --- | --- | --- | --- | --- |
+| 400 người | Như trên cây, A3 | 26 | 846 × 19 | 6,4pt | 7,0 MB | 44,5 s |
+| 400 người | Gập, A3 | 3 | 89 × 42 | 6,6pt | 140 KB | 0,5 s |
+| 400 người | Gập, A2 | 2 | 59 × 84 | 6pt | 135 KB | 0,6 s |
+| 400 người | Danh sách, A4 | 7 | – | 10pt | 92 KB | 0,6 s |
+| 1.000 người | Như trên cây, A3 | 59 | 1.991 × 21 | – | – | – |
+| 1.000 người | Gập, A3 | 6 | 119 × 84 | 6pt | 240 KB | 0,9 s |
+| 1.000 người | Gập, A2 | 4 | 119 × 84 | 6pt | 228 KB | 0,7 s |
+| 1.000 người | Danh sách, A4 | 16 | – | 10pt | 122 KB | 1,4 s |
+
+Phông `assets/fonts/NotoSansPrint-{Regular,Bold}.ttf` (khoảng 50 KB mỗi tệp, giấy phép `OFL.txt`) cắt từ `Backend/assets/fonts`. Cần thêm ký tự thì chạy lại, `$w` là `Regular` rồi `Bold`:
+
+```
+python -m fontTools.subset Backend/assets/fonts/NotoSans-$w.ttf --unicodes="U+0020-007E,U+00A0-024F,U+0300-0303,U+0306,U+0309,U+031B,U+0323,U+1EA0-1EF9,U+2010-2015,U+2018-201E,U+2020-2022,U+2026,U+2030,U+2039,U+203A,U+20AB,U+2116,U+2122" --layout-features='' --no-hinting --name-IDs='*' --output-file=Frontend/src/features/tree/assets/fonts/NotoSansPrint-$w.ttf
+```
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Chưa in ra giấy; chưa thử Safari/iOS, Firefox; PDF chưa mở bằng Acrobat (mới xem qua PyMuPDF) | S |
+| Khối gập còn nhiều chỗ trống và đường nối ngang dài khi một nhánh rộng treo ở thanh bên; tờ đầu khổ A2 thưa nhất. Nên xếp lại thứ tự con trong khối hoặc tách khối theo diện tích trống | M |
+| Khối của nhánh sau có thể nằm ở tờ trước (khối 9 ở tờ 2 tiếp từ khối 11). 1.000 người trên A3 có 34 khối nên phải lần số nhiều; nên ưu tiên đặt khối con cạnh khối cha | M |
+| Tên 6pt thì năm sinh, năm mất chỉ khoảng 5pt; người lớn tuổi khó đọc. Chọn 8pt thì 1.000 người thành 9 tờ A3 | S |
+| Hai bố cục mới không có ảnh chân dung | M |
+| Danh sách chưa có bảng tra tên ở cuối; PDF chưa có mục lục bấm được (bookmark) | S |
+| "Danh sách" gần với "Sổ gia phả" (`features/genealogy-book`, PDF từ máy chủ); cần chốt giữ cả hai hay gộp | cần người quyết |
+
+## Lượt 26/12/2026 tối – sửa theo soát mã đợt 5 (nhánh `d2612c-sua-s5`)
+
+Đã sửa các số 1 (phần tệp), 2, 3, 4, 6, 7, 17, 18 của báo cáo soát mã đợt 5; không có migration. Test chạy trên DB giả và SQLite, chưa chạy trên TiDB/MySQL thật.
+Người triển khai: `scripts/media-orphans.js --confirm` nay nhận **mã** in ở cuối báo cáo, không nhận số lượng.
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| `tree_updated` phát `person_id` và tọa độ mọi thẻ cho cả phòng dòng họ, gồm cả người bị ẩn (chỉ có id, không có tên) | S |
+| Khóa sửa tạm vẫn bao gồm người đã vào kho lưu trữ nếu cùng khoảng đời (cây không hiện người này nhưng gọi thẳng API thì sửa được) | S |
+| Chuyển họ không xóa dòng trong `member_tree_edit_keys`: khóa bị từ chối khi ở họ khác, nhưng quay lại họ cũ trong vòng 1 giờ thì dùng tiếp được | S |
+| Thành viên hết hạn khóa giữa lúc sửa vẫn còn hiện "đang sửa" đến khi đóng form hoặc ngắt kết nối | S |
+| `socketAuth.findSocketContext` không sắp theo `ac.id`: tài khoản chưa gắn hồ sơ mà có nhiều liên kết có thể vào phòng họ khác với họ mà API chọn | S |
+| Dọn tệp bỏ dở: URL nằm trong cột chữ không có khóa ngoại nên vẫn hở trong lúc quét; nên chạy lúc ít người dùng | S |
+| Chạy `tests-integration` (bố cục cây, quyền xem tệp, socket) trên `cap2_test` cho các câu SQL vừa đổi | S |
 
 ## Lượt 26/12/2026 – sửa lỗi backend còn tồn (nhánh `d2612c-be-f`)
 
@@ -58,20 +162,8 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 
 | Việc | Công sức |
 | --- | --- |
-| `shared/utils/mediaAccess.js`: ảnh của bài đang chờ duyệt hoặc bị từ chối vẫn xem được trong họ nếu đoán đúng id. Đề xuất: ảnh chỉ gắn với bài chưa duyệt thì chỉ người tải lên, tác giả và quản lý/admin xem được; đã gắn với một bài đã duyệt thì như hiện nay | S |
-| `treePerson.update` đọc hồ sơ trước transaction: hai người sửa hai trường khác nhau cùng lúc thì người sau ghi đè người trước. `archive` cũng đọc ngoài transaction | S |
-| Sửa hồ sơ chờ duyệt đúng lúc quản lý duyệt: có thể duyệt nội dung khác với nội dung đã xem | S |
-| Chuyển họ từ form cây hoặc màn nội dung admin không cập nhật `account_clans` | S |
-| `createInvitation`: thu hồi lời mời cũ và tạo mới không chung transaction; gửi thư lỗi thì trả 500 nhưng lời mời vẫn còn; chưa cấu hình SMTP thì trả link cho người mời, người đó đặt được mật khẩu của tài khoản | S |
-| `acceptInvitation` không xóa cache tài khoản và không đặt `password_changed_at` | S |
-| Chọn hồ sơ (`setCurrentPerson`): kiểm chủ hồ sơ ngoài khóa; gửi thẳng id thì chọn được người bị ẩn hoặc đã lưu trữ | S |
-| `admin` đổi trạng thái bài viết không gửi thông báo cho tác giả | S |
-| `registerClanWithManager` không đưa email về chữ thường | S |
-| Danh sách khóa sửa cây so `expires_at > NOW()` nên lệch khi Node và DB khác múi giờ | S |
 | Admin bấm "không trùng" ở dòng họ không phải họ đầu tiên thì 404 vì Frontend không gửi `clan_id` | S |
 | Frontend chưa có câu riêng cho `PERSON_LIMIT_REACHED` ở bước ghi GEDCOM (bước xem trước đã có cảnh báo) | S |
-| Tài khoản bị từ chối không đăng nhập được nên không đọc được thông báo từ chối đã lưu | S |
-| `wife_rank` của các bà còn lại bị hụt số có thể gợi ra một người bị ẩn | S |
 
 ## Lượt 26/12/2026 tối – module thành viên (nhánh `d2612c-thanh-vien`)
 
@@ -91,13 +183,6 @@ Giờ hẹn đã lưu trước đây là giờ Việt Nam do giao diện gửi, 
 | Việc | Công sức |
 | --- | --- |
 | `chatbot/chatbotContext.js` (`recentMemories`) đọc kỷ niệm đã duyệt mà không lọc `scheduled_publish_at`: kỷ niệm chưa tới giờ có thể vào ngữ cảnh trợ lý. Thêm điều kiện với `VIETNAM_NOW_SQL` | S |
-| `shared/utils/mediaReferences.js` so giờ hẹn với `NOW()`: DB chạy UTC nên tệp đính kèm mở trễ 7 giờ so với kỷ niệm. Đổi sang `VIETNAM_NOW_SQL` | S |
-| `manager/memoryModeration.service.js` trả `scheduled_publish_at` theo múi giờ máy chủ; nên dùng `vietnamIsoSql` | S |
-| Module voice: giờ hẹn cũng lưu và so bằng `NOW()`; `sender_name` lùi về email người gửi | S |
-| `proposeProfileUpdate`: chỉ gửi ảnh thì mất tiểu sử đang chờ duyệt và ngược lại (giao diện luôn gửi cả hai) | S |
-| Trang tổng quan trả `pending_avatar_url` (ảnh chưa duyệt) của người khác cho cả họ; `memberTree.service.js` cũng vậy | S |
-| `PUT /api/me/profile`: ngày sinh sai định dạng bị lưu thành trống thay vì báo lỗi | S |
-| Thông báo của họ cũ và danh sách bài đã gửi ở họ cũ vẫn hiện sau khi chuyển họ | S |
 | Việc cũ không xác định được dòng họ (việc, sự kiện, người giao đều thiếu) nay không hiện với thành viên | S |
 
 ## Lượt 26/12/2026 – trợ lý: lỗi lộ dữ liệu và câu hỏi quan hệ (nhánh `d2612c-chat-5`)
@@ -152,11 +237,7 @@ cho đúng các `id` vừa tìm được. Chưa chạy câu nào trên DB thật
 | Gói trọn đời | DB và mã ghi hạn NULL, nhưng API thêm/sửa gói không cho chọn `lifetime`, trang Gói dịch vụ coi gói không có hạn là chưa kích hoạt (cho mua gói thấp hơn) và hiện đơn vị "tháng". Mua gói tháng khi đang trọn đời sẽ thành có hạn. Chọn: hỗ trợ hẳn hay bỏ |
 | Nâng cấp thủ công cùng gói còn hạn | Tính lại từ hôm nay, không cộng dồn như thanh toán SePay; bấm hai lần ghi hai khoản |
 
-| Việc còn mở | Công sức |
-| --- | --- |
-| Hỏi trạng thái đơn (`GET /api/payments/status/:orderCode`) gọi API SePay không có thời gian chờ tối đa; mạng tới SePay lỗi thì trả 500 thay vì trạng thái đang có trong DB | S |
-| Chuyển sai số tiền nhiều lần: mỗi lần ghi đè `raw_response`, chỉ còn lần cuối | S |
-| Admin tạo đơn cho dòng họ không tồn tại nhận 500 (lỗi khóa ngoại) thay vì 404 | S |
+Ba việc còn mở của lượt này (thời gian chờ SePay, giữ đủ các lần chuyển sai tiền, 404 khi dòng họ không tồn tại) đã sửa ở nhánh `d2612c-be-g`.
 
 ## Lượt 26/12/2026 – cây lớn và khung nhìn của cây (nhánh `d2612c-cay-lon`)
 
@@ -1266,5 +1347,31 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 Đã sửa: thông báo gửi sau commit, tạo thành viên trong một transaction, phạm vi dòng họ khi giao/hoàn thành việc và ở kho lưu trữ, ngày Việt Nam cho sự kiện, `READ COMMITTED` cho transaction quan hệ (TiDB đọc theo ảnh chụp lúc BEGIN nên khóa dòng họ trước đây không có tác dụng). Test SQL thật: `tests-integration/manager-safety.test.js`.
 
 - **Khóa sửa cây tạm thời:** danh sách khóa so `expires_at > NOW()` nên lệch múi giờ khi Node và DB khác giờ (đọc quyền sửa đã có kiểm `created_at`). **S**
-- **Còn thông báo không dấu trả cho client ở module khác:** `genealogy/treeAccount`, `treeLayout`, `treeRelations`, `shared/utils/treeEditPermissions`, `invitations`, `me`, `auth`. **S**
+- **Còn thông báo không dấu trả cho client:** `genealogy/treeLayout.controller.js`, `treeRelations.controller.js`, `familyValidation.service.js`, `shared/utils/treeEditPermissions.js`, `shared/validation/schemas/genealogy.js`, `voice/backend/backendRoutes.js` (khoảng 45 câu). `invitations`, `me`, `auth` đã xong. **S**
 - **ALTER/CREATE TABLE còn trong `manager/`:** `event.service.js`, `task.service.js`, `archive.service.js`, `memoryModeration.service.js` (đã có người xử lý phần lịch). **M**
+
+## Lượt 26/12/2026 tối – cây đợt 3
+
+Nhánh `d2612c-cay-3`, chưa push.
+
+**Đã xong**
+
+- **Chưa rõ còn sống hay đã mất** (`is_living` trống, không có ngày mất): không còn hiện như người đã mất. Mọi chỗ trên cây, ảnh xuất và bản in dùng chung `features/tree/model/livingStatus.js`; `tests/livingStatus.test.js` chặn file tự so `is_living`.
+- **Cây lớn chưa kéo tay:** phần đang hiện được xếp gọn (`model/layout/compactLayout.js`). 1.500 người, mở lần đầu từ người đầu họ, 1280x800: từ 1 thẻ trong khung lên 13; bề ngang từ 204.880 px còn 4.920 px. Vị trí lưu vẫn theo hệ cả cây. Không xếp gọn khi trên 10% số người đã kéo tay, khi có thẻ kéo xa trên 6.000 px, hoặc khi bề ngang không hẹp đi ít nhất 20%.
+- **Đường quan hệ dài:** tự thu phóng cho vừa (nhỏ nhất 0,22 trên máy tính, 0,46 trên điện thoại); chưa vừa thì có nút đi lần lượt từng người.
+- **Đặt lại bố cục khi hàng đợi 10 giây chưa gửi:** thay đổi cũ không còn ghi đè (`layoutWriter.replaceLayout`).
+- **Người vừa thêm** không còn đè lên thẻ khác. **Chạm thẻ đôi trên điện thoại** không còn bật nhầm form tạo người (lỗi có từ trước).
+- "Xuất nhánh này" có ở bảng cặp vợ chồng và hộp "Chọn thao tác" (việc còn mở ở mục "Xuất ảnh cây" phía trên). Bảng xưng hô nghỉ theo `retryAfterSec` khi gặp 429. `treeRelations.js` và `ManagerGenealogy.jsx` xuống dưới 400 dòng.
+
+**Còn mở**
+
+| Việc | Công sức |
+| --- | --- |
+| Sổ gia phả (`genealogy-book/bookModel.js`, Backend `bookPdf.model.js`) coi người có `is_living = 1` nhưng đã có ngày mất là còn sống; cây thì coi là đã mất | S |
+| `manager/model/accountForms.js` nạp người chưa rõ thành "còn sống", nên bấm lưu là ghi luôn; `events-tasks/model/taskMembers.js` cũng coi chưa rõ là còn sống | S |
+| AI trích xuất người từ văn bản: không rõ thì mặc định "đã mất" (`genealogyAiDraft.js`, `normalizeAiLivingStatus`) | S |
+| "Xóa bố cục nháp" chỉ xóa bản lưu ở trình duyệt; đường nối kéo trong 10 giây trước đó vẫn được gửi lên máy chủ. Cần chốt nút này có bỏ luôn phần chưa gửi không | S |
+| Cây lớn đã kéo tay trên 10% vẫn trải rộng khi thu gọn. Cần cách xếp gọn mà vẫn giữ thứ tự người dùng đã đặt | M |
+| Trang cây của quản lý trộn hai phông (phần đầu trang và phần cây). Cần chọn một quy ước | S |
+
+**Chưa kiểm:** điện thoại thật, Safari, Firefox (mới thử bằng Chromium giả lập 390x844); kéo thẻ và lưu cây 1.500 người với máy chủ thật (mới thử với phản hồi giả).

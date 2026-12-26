@@ -1,7 +1,10 @@
 // Phòng account_<id>, clan_<id> và trạng thái "đang xem cây / đang sửa người" của các kết nối Socket.IO.
 const db = require('../config/db');
+const { can } = require('../config/permissions');
+const { getActiveTreeEditSession } = require('../shared/utils/treeEditPermissions');
 const { authenticateSocket } = require('./socketAuth');
 const { watchSession } = require('./sessionWatch');
+const { createTreePresence } = require('./treePresence');
 
 const treeSocketKey = (clanId, personId, socketId) => `${Number(clanId)}:${Number(personId)}:${socketId}`;
 
@@ -14,22 +17,11 @@ function readPersonId(data) {
     return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function emitTreePresence({ app, io }, clanId) {
-    if (!clanId) return;
-    const onlineMap = new Map();
-    for (const item of app.locals.treeOnline.values()) {
-        if (Number(item.clan_id) === Number(clanId)) {
-            onlineMap.set(Number(item.person_id), { clan_id: Number(item.clan_id), person_id: Number(item.person_id), account_id: Number(item.account_id) });
-        }
-    }
-    const editingMap = new Map();
-    for (const item of app.locals.treeEditing.values()) {
-        if (Number(item.clan_id) === Number(clanId)) {
-            editingMap.set(`${Number(item.person_id)}:${Number(item.account_id)}`, { clan_id: Number(item.clan_id), person_id: Number(item.person_id), account_id: Number(item.account_id) });
-        }
-    }
-    io.to(`clan_${clanId}`).emit('family_tree_online_users', { clan_id: Number(clanId), users: [...onlineMap.values()] });
-    io.to(`clan_${clanId}`).emit('family_tree_editing_users', { clan_id: Number(clanId), users: [...editingMap.values()] });
+// Chỉ người đang sửa được người này mới báo "đang sửa": quản lý, hoặc thành viên có khóa sửa tạm còn hạn bao gồm người đó.
+async function canEditPerson(user, personId) {
+    if (can(user, 'tree.editAll')) return true;
+    const session = await getActiveTreeEditSession(user.account_id);
+    return Boolean(session?.allowedNodeIds.includes(personId));
 }
 
 function readIdentity(socket) {
@@ -58,7 +50,7 @@ function joinRooms(server, socket, { accountId, clanId, personId }) {
                 socket_id: socket.id,
             });
         }
-        emitTreePresence(server, clanId);
+        server.emitTreePresence(clanId);
     }
 }
 
@@ -78,7 +70,7 @@ function leaveRooms(server, socket, { clanId }) {
         for (const key of [...app.locals.treeEditing.keys()]) {
             if (key.endsWith(`:${socket.id}`)) app.locals.treeEditing.delete(key);
         }
-        emitTreePresence(server, clanId);
+        server.emitTreePresence(clanId);
     }
 }
 
@@ -94,14 +86,15 @@ function registerEditingHandlers(server, socket, { accountId, clanId }) {
             if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
             wanted.add(targetPersonId);
             const [targetRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [targetPersonId, clanId]);
-            if (!targetRows.length || !socket.connected || !wanted.has(targetPersonId)) return;
+            if (!targetRows.length || !await canEditPerson(socket.user, targetPersonId)) return;
+            if (!socket.connected || !wanted.has(targetPersonId)) return;
             app.locals.treeEditing.set(treeSocketKey(clanId, targetPersonId, socket.id), {
                 clan_id: clanId,
                 person_id: targetPersonId,
                 account_id: accountId,
                 socket_id: socket.id,
             });
-            emitTreePresence(server, clanId);
+            server.emitTreePresence(clanId);
         } catch (error) {
             console.error('person_editing_start error:', error.message);
         }
@@ -112,7 +105,7 @@ function registerEditingHandlers(server, socket, { accountId, clanId }) {
         if (!targetPersonId || !Number.isFinite(clanId) || clanId <= 0) return;
         wanted.delete(targetPersonId);
         app.locals.treeEditing.delete(treeSocketKey(clanId, targetPersonId, socket.id));
-        emitTreePresence(server, clanId);
+        server.emitTreePresence(clanId);
     });
 }
 
@@ -129,7 +122,7 @@ function handleConnection(server, socket) {
     socket.on('family_tree_join', () => {
         if (!Number.isFinite(clanId) || clanId <= 0) return;
         socket.join(`clan_${clanId}`);
-        emitTreePresence(server, clanId);
+        server.emitTreePresence(clanId);
     });
 
     registerEditingHandlers(server, socket, identity);
@@ -139,7 +132,8 @@ function handleConnection(server, socket) {
 
 function setupRealtime(app, io) {
     io.use(authenticateSocket);
-    io.on('connection', (socket) => handleConnection({ app, io }, socket));
+    const server = { app, io, emitTreePresence: createTreePresence({ app, io }) };
+    io.on('connection', (socket) => handleConnection(server, socket));
 }
 
 module.exports = { setupRealtime };

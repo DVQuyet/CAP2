@@ -146,13 +146,6 @@ async function findClan(clanId, connection = db) {
   return rows[0];
 }
 
-async function updateClan(clanId, clanName, history, hallAddress) {
-  await db.query(
-    "UPDATE clans SET clan_name = ?, history = ?, hall_address = ? WHERE id = ?",
-    [clanName, history || null, hallAddress || null, clanId]
-  );
-}
-
 // Mọi tài khoản dính tới dòng họ, kèm thông tin để service quyết định xóa hay chỉ gỡ khỏi dòng họ.
 async function accountsLinkedToClan(connection, clanId) {
   const [rows] = await connection.query(
@@ -184,5 +177,5 @@ async function deleteClan(connection, clanId, accountIds) {
 }
 
 module.exports = {
-  listClans, clanDetails, tasksForClan, nameExists, insertClan, findClan, updateClan, accountsLinkedToClan, deleteClan,
+  listClans, clanDetails, tasksForClan, nameExists, insertClan, findClan, accountsLinkedToClan, deleteClan,
 };

@@ -18,8 +18,8 @@ async function withClanLock(clanId, run) {
     // TiDB đọc theo ảnh chụp lúc BEGIN; READ COMMITTED để sau khi chờ khóa thấy đơn vừa được tạo.
     await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await connection.beginTransaction();
-    await connection.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
-    const result = await run(connection);
+    const [clans] = await connection.query('SELECT id FROM clans WHERE id = ? FOR UPDATE', [clanId]);
+    const result = await run(connection, clans[0]);
     await connection.commit();
     return result;
   } catch (error) {
@@ -128,7 +128,7 @@ function lockSubscription(connection, clanId) {
   );
 }
 
-function updatePaidPayment(connection, payment, purchase, baseTime, source, rawPayload) {
+function updatePaidPayment(connection, payment, purchase, baseTime, source, rawPayload, transactionId) {
   return connection.query(
     `
       UPDATE payments
@@ -139,13 +139,15 @@ function updatePaidPayment(connection, payment, purchase, baseTime, source, rawP
             WHEN ? IS NULL THEN NULL
             ELSE DATE_ADD(?, INTERVAL ? MONTH)
           END,
-          raw_response = ?
+          provider_transaction_id = ?,
+          raw_response = JSON_MERGE_PATCH(COALESCE(raw_response, JSON_OBJECT()), ?)
       WHERE id = ?
       `,
     [
       purchase.periodMonths,
       baseTime,
       purchase.periodMonths,
+      transactionId,
       JSON.stringify({
         type: source,
         sepay_payload: rawPayload,

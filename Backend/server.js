@@ -2,6 +2,7 @@ require('./src/config/loadEnv');
 
 // Chạy ở máy cá nhân mà vẫn dùng DB/URL của bản thật: cảnh báo khi khởi động (xem src/config/environmentCheck.js).
 require('./src/config/environmentCheck').warnIfLocalUsesProductionConfig();
+require('./src/config/securityCheck').warnInsecureConfig();
 require("dns").setDefaultResultOrder("ipv4first");
 
 const express = require('express');
@@ -13,7 +14,8 @@ const { getJwtSecret } = require('./src/config/jwt');
 const passport = require('passport');
 const db = require('./src/config/db');
 const { securityHeaders } = require('./src/middleware/securityHeaders');
-const { buildAllowedOrigins } = require('./src/config/cors');
+const { errorHandler } = require('./src/middleware/errorHandler');
+const { buildAllowedOrigins, corsOrigin } = require('./src/config/cors');
 
 // Dừng ngay khi khởi động nếu thiếu JWT_SECRET thay vì chạy với khóa đoán được.
 getJwtSecret();
@@ -24,20 +26,12 @@ app.set("trust proxy", require("./src/middleware/clientAddress").trustProxySetti
 // 1. Cấu hình middleware toàn cục
 const allowedOrigins = buildAllowedOrigins();
 
-app.use(cors({
-    origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
-        return callback(new Error('CORS không cho phép origin này: ' + origin));
-    },
-    credentials: true
-}));
+app.disable('x-powered-by');
+app.use(securityHeaders);
+app.use(cors({ origin: corsOrigin(allowedOrigins), credentials: true }));
 
 // Upload file đi qua multer; body JSON/form chỉ cần giới hạn nhỏ.
 const BODY_LIMIT = process.env.BODY_LIMIT || '2mb';
-app.disable('x-powered-by');
-app.use(securityHeaders);
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(passport.initialize());
@@ -116,9 +110,9 @@ app.get('/api/health', (req, res) => {
 });
 
 // 7. Upload API
-const { UPLOAD_LIMITS, tooLargeBody } = require('./src/config/uploadLimits');
+const { UPLOAD_LIMITS, RECEIVE_LIMIT, tooLargeBody } = require('./src/config/uploadLimits');
 
-app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', UPLOAD_LIMITS.file), saveUpload);
+app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', RECEIVE_LIMIT), saveUpload);
 app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', UPLOAD_LIMITS.file), saveUpload);
 
 async function saveUpload(req, res) {
@@ -179,15 +173,7 @@ app.use((req, res) => {
 });
 
 // 9.1 Error handler toàn cục: lỗi body/CORS/multer trả JSON thay vì stack trace HTML.
-app.use((error, req, res, next) => {
-    if (res.headersSent) return next(error);
-    const status = Number(error.status || error.statusCode) || (error.type === 'entity.too.large' ? 413 : 500);
-    if (status >= 500) console.error('Unhandled error:', error);
-    res.status(status).json({
-        success: false,
-        message: status >= 500 ? 'Lỗi hệ thống, vui lòng thử lại.' : (error.message || 'Yêu cầu không hợp lệ'),
-    });
-});
+app.use(errorHandler);
 
 process.on('unhandledRejection', (reason) => {
     console.error('Unhandled promise rejection:', reason);

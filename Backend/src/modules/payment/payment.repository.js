@@ -14,10 +14,12 @@ async function latestStatus(id) {
   return rows[0];
 }
 
-async function recordMismatch(id, payload) {
-  const [result] = await db.query(
-    "UPDATE payments SET raw_response = ? WHERE id = ? AND status = 'pending'",
-    [JSON.stringify(payload), id]
+async function recordMismatch(id, key, payload, executor = db) {
+  // Gộp theo mã giao dịch: khách chuyển thiếu nhiều lần thì giữ đủ các lần để hoàn tiền.
+  const [result] = await executor.query(
+    `UPDATE payments SET raw_response = JSON_MERGE_PATCH(COALESCE(raw_response, JSON_OBJECT()), ?)
+     WHERE id = ? AND status = 'pending'`,
+    [JSON.stringify({ mismatched_transfers: { [key]: payload } }), id]
   );
   return result.affectedRows === 1;
 }
@@ -32,6 +34,7 @@ async function recordCancelledTransfer(connection, id, key, transfer) {
   if (!result.affectedRows) throw new Error('Không lưu được giao dịch cần đối soát.');
 }
 
+// Trả mọi đơn có mã nằm trong nội dung: nhiều hơn một thì không biết tiền trả cho đơn nào.
 async function findWebhookPayments(content) {
   const [payments] = await db.query(
     `
@@ -49,11 +52,22 @@ async function findWebhookPayments(content) {
     WHERE ? LIKE CONCAT('%', pay.order_code, '%')
       AND pay.provider = 'sepay'
     ORDER BY pay.id DESC
-    LIMIT 1
     `,
     [content]
   );
   return payments;
+}
+
+// Giao dịch này còn dính tới đơn khác không: nội dung chứa mã của đơn khác, hoặc đã dùng để xác nhận đơn khác.
+async function belongsToOtherPayment(connection, paymentId, transactionId, content) {
+  const [rows] = await connection.query(
+    `SELECT id FROM payments
+     WHERE provider = 'sepay' AND id <> ?
+       AND (provider_transaction_id = ? OR ? LIKE CONCAT('%', order_code, '%'))
+     LIMIT 1`,
+    [paymentId, transactionId, content]
+  );
+  return rows.length > 0;
 }
 
 async function findByOrderCode(orderCode) {
@@ -128,5 +142,6 @@ async function saveSubscription(connection, payment, purchase, baseTime, canExte
 
 module.exports = {
   cancelIfPending, latestStatus, recordMismatch, recordCancelledTransfer,
-  findWebhookPayments, findByOrderCode, saveSubscription,
+  findWebhookPayments,
+  belongsToOtherPayment, findByOrderCode, saveSubscription,
 };

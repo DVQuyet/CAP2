@@ -24,7 +24,7 @@ test.beforeEach(() => {
     invalidateAccountCache();
     createMockDb((sql, params) => {
         if (/FROM accounts WHERE/.test(sql)) return [[{ id: params[0], role_id: params[0] === 1 ? 1 : 3, status: params[0] === 30 ? 'pending' : 'active' }]];
-        if (/FROM accounts a/.test(sql)) return [[{ person_id: params[0], person_clan: params[0] === OUTSIDER ? 8 : 9, account_clan: null }]];
+        if (/FROM accounts a/.test(sql)) return [[{ person_id: params[0], clan_id: params[0] === OUTSIDER ? 8 : 9 }]];
         if (/FROM media_files/.test(sql)) return [params[0] === 7 ? [{ owner_account_id: OWNER, clan_id: 9, usage_type: 'avatar' }] : []];
         return [[]];
     });
@@ -49,6 +49,16 @@ test('người tải lên, người cùng họ, admin và dữ liệu không g�
         assert.equal(await run(body), 'pass', JSON.stringify(body));
     }
     assert.equal(await run({ avatar_media_id: 7 }, { headers: {} }), 'pass', 'chưa đăng nhập: verifyToken của route trả lỗi');
+});
+
+test('URL ảnh/tệp chỉ nhận http(s), đường dẫn nội bộ và dữ liệu ảnh nhúng', async () => {
+    for (const url of ['https://anh.test/a.png', '/api/media/7', 'uploads/a.png', 'data:image/png;base64,AA', '', null]) {
+        assert.equal(await run({ media_url: url }, { id: OWNER }), 'pass', String(url));
+    }
+    for (const url of ['javascript:x', ' JavaScript:x', 'java\nscript:x', 'data:text/html,x', 'vbscript:x', 'file:///a', ['javascript:x']]) {
+        assert.equal(await run({ media_url: url }), 400, JSON.stringify(url));
+        assert.equal(await run({ people: [{ avatar_url: url }] }), 400);
+    }
 });
 
 test('token xem ảnh không được lưu theo URL', async () => {

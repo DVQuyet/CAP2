@@ -7,24 +7,14 @@ import { EXPORT_SCOPES, exportStats, scopeNeedsPerson } from "../../model/export
 import { TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "../../utils/tree-editor/treeExportConfig";
 import { lifeYears } from "../../utils/tree-editor/treeCardInfo.js";
 import { fullName } from "../../utils/tree-editor/treePersonUtils";
+import TreeExportCompactOptions from "./TreeExportCompactOptions.jsx";
+import { CheckRow, Segmented } from "./TreeExportControls.jsx";
 
 const FORMATS = [TREE_EXPORT_FORMAT.PNG, TREE_EXPORT_FORMAT.PDF, TREE_EXPORT_FORMAT.SVG];
 const POSTER_FORMATS = [TREE_EXPORT_FORMAT.PDF, TREE_EXPORT_FORMAT.PNG];
 const SHEET_MODES = ["one", "many"];
 const MODES = [TREE_EXPORT_MODE.DETAIL, TREE_EXPORT_MODE.OVERVIEW];
 const PRINT_SCALE = EXPORT_SCALES[EXPORT_SCALES.length - 1];
-
-function Segmented({ label, items, value, onChange, disabled }) {
-  return (
-    <div className="fte2-segmented fte2-segmented--block" role="group" aria-label={label}>
-      {items.map((item) => (
-        <button key={item.value} type="button" className={value === item.value ? "is-active" : ""} aria-pressed={value === item.value} onClick={() => onChange(item.value)} disabled={disabled}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function ScopeSection({ form, people, disabled }) {
   const { t } = useLanguage();
@@ -49,15 +39,6 @@ function ScopeSection({ form, people, disabled }) {
       ) : null}
       <small className="fte-exportHint">{t("tree.export.peopleCount", { count: exportStats(scene.people).people, total })}</small>
     </section>
-  );
-}
-
-function CheckRow({ label, checked, onChange, disabled }) {
-  return (
-    <label className="fte-checkRow">
-      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} disabled={disabled} />
-      <span>{label}</span>
-    </label>
   );
 }
 
@@ -146,7 +127,15 @@ function ContentSection({ options, update, isPoster, disabled }) {
 }
 
 export default function TreeExportOptions({ form, people, disabled }) {
-  const { options, update, isPoster } = form;
+  const { options, update, isPoster, isCompact } = form;
+  if (isCompact) {
+    return (
+      <>
+        <ScopeSection form={form} people={people} disabled={disabled} />
+        <TreeExportCompactOptions form={form} disabled={disabled} />
+      </>
+    );
+  }
   return (
     <>
       <ScopeSection form={form} people={people} disabled={disabled} />

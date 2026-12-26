@@ -18,23 +18,6 @@ const parseNullableId = (value) => {
     return Number.isFinite(n) ? n : null;
 };
 
-const parseChildrenIds = (value) => {
-    if (Array.isArray(value)) {
-        return [...new Set(value.map((v) => Number(v)).filter((v) => Number.isFinite(v)))];
-    }
-    if (typeof value === 'string') {
-        return [
-            ...new Set(
-                value
-                .split(',')
-                .map((v) => Number(v.trim()))
-                .filter((v) => Number.isFinite(v))
-            ),
-        ];
-    }
-    return [];
-};
-
 const parseTreeInt = (value, fallback = 0) => {
     const n = Number(value);
     return Number.isFinite(n) ? Math.round(n) : fallback;
@@ -213,7 +196,6 @@ module.exports = {
     extractMediaIdFromUrl,
     getMediaUrl,
     parseNullableId,
-    parseChildrenIds,
     parseTreeInt,
     buildPersonLabelFromRow,
     fetchPeopleLabelsMap,

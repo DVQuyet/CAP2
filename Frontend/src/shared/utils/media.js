@@ -1,6 +1,6 @@
 import { API_BASE_URL } from "../../services/api";
 import { getMediaToken } from "./auth";
-import { appendMediaToken } from "./mediaToken";
+import { appendMediaToken, safeMediaUrl } from "./mediaToken";
 
 export function normalizeMediaId(value) {
   if (value === undefined || value === null || value === "") return null;
@@ -9,7 +9,7 @@ export function normalizeMediaId(value) {
 }
 
 export function withMediaAccess(url) {
-  return appendMediaToken(url, getMediaToken(), { api: API_BASE_URL || window.location.origin });
+  return appendMediaToken(safeMediaUrl(url), getMediaToken(), { api: API_BASE_URL || window.location.origin });
 }
 
 export function mediaUrlFromId(mediaId) {

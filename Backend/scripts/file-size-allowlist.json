@@ -1,8 +1,4 @@
 {
     "limit": 400,
-    "files": {
-        "src/modules/auth/auth.controller.js": 425,
-        "src/modules/genealogy/core/relationRules.js": 593,
-        "src/modules/invitations/invitation.controller.js": 421
-    }
+    "files": {}
 }
