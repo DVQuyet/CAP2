@@ -41,6 +41,17 @@ export function visibleViewport(rect, cover) {
   return free.reduce((best, area) => (best && best.width * best.height >= area.width * area.height ? best : area), null) || full;
 }
 
+// Khung cây cao hoặc rộng hơn cửa sổ thì một phần nằm ngoài màn hình: chỉ tính phần còn trong cửa sổ,
+// kẻo thẻ được đưa vào giữa khung mà vẫn khuất dưới mép. Phần còn lại quá nhỏ thì giữ nguyên vùng cũ.
+export function clipToScreen(area, rect, screen) {
+  const left = Math.max(area.x, -rect.left);
+  const top = Math.max(area.y, -rect.top);
+  const right = Math.min(area.x + area.width, screen.width - rect.left);
+  const bottom = Math.min(area.y + area.height, screen.height - rect.top);
+  if (right - left < MIN_FREE_WIDTH || bottom - top < MIN_FREE_HEIGHT) return area;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 // Dữ liệu tải lại có thể xếp cây rộng ra (thêm người): đo xem người mốc đã dời bao nhiêu để kéo khung nhìn theo.
 // Mốc là người đang chọn, không có thì thẻ gần tâm vùng nhìn nhất mà bản mới vẫn còn. Map: id người -> thẻ.
 export function anchorShift(before, after, center, preferId) {
