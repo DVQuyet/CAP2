@@ -79,7 +79,7 @@ function checkAccess() {
     });
     test('ghi âm giả bị từ chối và không có file thừa', async () => {
         const before = files();
-        for (const [name, bytes] of [['fake.wav', '<svg>'], ['fake.html', wav], ['fake.mp3', wav]]) {
+        for (const [name, bytes] of [['fake.wav', '<svg>'], ['fake.html', wav], ['fake.wav', png]]) {
             const res = await audio(name, bytes, 'audio/wav');
             assert.equal(res.status, 400);
             assert.deepEqual(files(), before);
@@ -107,7 +107,10 @@ function checkAccess() {
         assert.equal(ok.headers.get('content-type'), 'audio/wav');
         assert.equal(ok.headers.get('x-content-type-options'), 'nosniff');
         recording.clan_id = 99;
-        assert.equal((await get()).status, 403, 'chủ cũ không còn thuộc dòng họ');
+        assert.equal((await get()).status, 200, 'người ghi vẫn nghe được bản của mình sau khi chuyển họ');
+        recording.account_id = 42;
+        assert.equal((await get()).status, 403, 'thành viên khác không nghe được');
+        recording.account_id = 41;
         recording.clan_id = null;
         for (const bad of [path.join(root, recording.storage_path), 'recordings/../' + recording.storage_path,
             recording.storage_path.replace('/', '\\'), 'recordings/a\0.wav']) {
@@ -115,6 +118,13 @@ function checkAccess() {
             assert.equal((await get()).status, 404);
         }
     });
+}
+
+function avatarForm(field, bytes, name) {
+    const body = new FormData();
+    body.append('usage_type', 'avatar');
+    body.append(field, new Blob([bytes]), name);
+    return body;
 }
 
 function checkUploads() {
@@ -138,6 +148,8 @@ function checkUploads() {
                     assert.deepEqual(Object.keys(data).sort(), ['message', 'success']);
                     assert.match(data.message, /[^\x00-\x7f]/);
                 }
+                const avatar = await fetch(base + '/' + field, { method: 'POST', body: avatarForm(field, wav, 'a.wav') });
+                assert.equal(avatar.status, 400, 'ảnh đại diện phải là ảnh');
                 const ok = await post('a.png', png, 'text/html');
                 assert.deepEqual(await ok.json(), { mime: 'image/png' });
             }

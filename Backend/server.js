@@ -43,6 +43,7 @@ app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(passport.initialize());
 app.use('/uploads', require('./src/middleware/serveUpload')(__dirname));
+app.use('/api', require('./src/middleware/mediaReferenceGuard'));
 
 // 2. Khởi tạo HTTP server + Socket.IO
 const server = http.createServer(app);

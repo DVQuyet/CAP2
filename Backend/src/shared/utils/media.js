@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { verifiedType } = require('./fileTypes');
+const { detectType } = require('./fileTypes');
 const { resolveLocalUploadPath } = require('./uploadPaths');
 const fs = require('fs');
 const path = require('path');
@@ -179,7 +179,7 @@ async function createMediaFromLocalFile({ rawUrlOrPath, usageType, ownerAccountI
   const stat = fs.statSync(filePath);
   if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_IMAGE_SIZE_BYTES) return null;
   const buffer = fs.readFileSync(filePath);
-  const mimeType = verifiedType(path.basename(filePath), buffer);
+  const mimeType = detectType(path.basename(filePath), buffer);
   if (!isAllowedImageMimeType(mimeType)) return null;
   const { mediaId } = await createMediaFile({
     ownerAccountId,

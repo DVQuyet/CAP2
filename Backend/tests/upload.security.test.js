@@ -42,11 +42,11 @@ function setup() {
         invalidateAccountCache();
         published = false;
         file = { id: 7, original_filename: 'Ảnh.png', mime_type: 'image/png', image_data: png,
-            owner_account_id: 21, clan_id: 9, access_key: key };
+            owner_account_id: 21, clan_id: 9, usage_type: 'post_image', access_key: key };
         mock = createMockDb((sql, params) => {
             if (/INFORMATION_SCHEMA/.test(sql)) return [[{ COLUMN_NAME: 'access_key' }]];
             if (/FROM accounts WHERE/.test(sql)) return [[{ id: params[0], role_id: params[0] === 1 ? 1 : 2, status: 'active' }]];
-            if (/FROM accounts a/.test(sql)) return [params[0] === 22 ? [{ ok: 1 }] : []];
+            if (/FROM accounts a/.test(sql)) return [params[0] === 22 ? [{ person_id: 5, person_clan: 9, account_clan: 9 }] : []];
             if (/FROM media_files/.test(sql)) return [[file]];
             if (/FROM landing_sections/.test(sql)) return [published ? [{ image_url: '/api/media/7?k=' + key },
                 { image_url: '/uploads/a.png' }, { image_url: '/uploads/fake.png' }] : []];
@@ -113,12 +113,12 @@ function checkAccess() {
         assert.equal((await read('?k=' + key)).status, 404);
     });
 
-    test('không phát MIME cũ do client khai, không cache media riêng', async () => {
+    test('không phát MIME cũ do client khai, chỉ trình duyệt người xem được giữ bản sao', async () => {
         file.mime_type = 'text/html';
         const res = await read(token(22));
         assert.equal(res.headers.get('content-type'), 'image/png');
         assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-        assert.match(res.headers.get('cache-control'), /no-store/);
+        assert.match(res.headers.get('cache-control'), /^private, max-age=\d+$/);
         assert.match(res.headers.get('content-disposition'), /^inline;.*filename\*/);
     });
     test('PDF và dữ liệu cũ giả ảnh chỉ được tải xuống', async () => {
@@ -174,7 +174,7 @@ function checkUploads() {
     });
 
     test('kiểm chữ ký và đuôi, nhận đúng từng định dạng', () => {
-        const { verifiedType } = require('../src/shared/utils/fileTypes');
+        const { uploadType, detectType } = require('../src/shared/utils/fileTypes');
         const samples = [
             ['png', png, 'image/png'], ['jpg', 'ffd8ffe0', 'image/jpeg'], ['gif', '474946383961', 'image/gif'],
             ['webp', '52494646100000005745425056503820', 'image/webp'],
@@ -188,10 +188,18 @@ function checkUploads() {
         ];
         for (const [ext, data, mime] of samples) {
             const bytes = Buffer.isBuffer(data) ? data : Buffer.from(data, 'hex');
-            assert.equal(verifiedType('a.' + ext, bytes), mime, ext);
-            assert.equal(verifiedType('a.js', bytes), null);
-            for (const text of ['<svg>', '<html>', 'alert(1)', '']) assert.equal(verifiedType('a.' + ext, Buffer.from(text)), null);
+            assert.equal(detectType('a.' + ext, bytes), mime, ext);
+            assert.equal(uploadType('a.' + ext, bytes), ext === 'pdf' ? null : mime, ext);
+            for (const other of ['a.js', 'a.html', 'a.svg', 'a.jpg.html', 'a']) assert.equal(uploadType(other, bytes), null, other);
+            for (const text of ['<svg>', '<html>', 'alert(1)', '']) assert.equal(uploadType('a.' + ext, Buffer.from(text)), null);
         }
-        assert.equal(verifiedType('a.gif', png), null);
+        // Tên và nội dung khác nhóm thì từ chối; cùng nhóm thì lấy loại thật (ảnh lưu từ Zalo, Firefox ghi âm ra Ogg).
+        assert.equal(uploadType('a.mp3', png), null);
+        assert.equal(uploadType('a.png', Buffer.from('4f6767530002', 'hex')), null);
+        assert.equal(uploadType('Ảnh 12:30.jpg', png), 'image/png');
+        assert.equal(uploadType('recording.webm', Buffer.from('4f6767530002', 'hex')), 'audio/ogg');
+        for (const brand of ['heic', 'avif', 'mif1']) {
+            assert.equal(uploadType('a.mp4', Buffer.from('0000001466747970' + Buffer.from(brand).toString('hex') + '0000000000000000', 'hex')), null, brand);
+        }
     });
 }

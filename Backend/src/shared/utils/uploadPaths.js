@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const BACKEND_ROOT = path.resolve(__dirname, '../../..');
+
 function confinedPath(root, relative) {
     if (!relative || /[\\:\x00-\x1f]/.test(relative) || relative.includes('..')) return null;
     let file = root;
@@ -16,14 +18,17 @@ function confinedPath(root, relative) {
     return file;
 }
 
-function resolveLocalUploadPath(raw, backendRoot = path.resolve(__dirname, '../../..')) {
+// Đường dẫn con trong /uploads của một URL (đã giải mã), hoặc null khi URL không trỏ vào /uploads.
+// Tách tiền tố trước khi giải mã, không để URL tự chuẩn hóa các đoạn ../
+function uploadRelativePath(raw) {
     if (typeof raw !== 'string' || /[\\\x00-\x1f]/.test(raw)) return null;
-    const text = raw.split(/[?#]/, 1)[0];
-    // Tách tiền tố trước khi giải mã, không để URL tự chuẩn hóa các đoạn ../
-    const relative = text.replace(/^(?:https?:\/\/[^/]+\/|\/)?uploads\//i, '');
-    try {
-        return confinedPath(path.join(backendRoot, 'uploads'), decodeURIComponent(relative));
-    } catch { return null; }
+    const match = /^(?:https?:\/\/[^/]+\/|\/)?uploads\/(.+)$/i.exec(raw.trim().split(/[?#]/, 1)[0]);
+    try { return match && decodeURIComponent(match[1]); } catch { return null; }
+}
+
+function resolveLocalUploadPath(raw, backendRoot = BACKEND_ROOT) {
+    const relative = uploadRelativePath(raw);
+    return relative ? confinedPath(path.join(backendRoot, 'uploads'), relative) : null;
 }
 
 function recordingPath(root, raw) {
@@ -33,4 +38,4 @@ function recordingPath(root, raw) {
     return confinedPath(root, relative);
 }
 
-module.exports = { resolveLocalUploadPath, recordingPath };
+module.exports = { resolveLocalUploadPath, uploadRelativePath, recordingPath };
