@@ -16,6 +16,16 @@ function inputError(res, error) {
     return res.status(error.status).json(relationResultPayload(error.relationResult));
 }
 
+// Người dùng khóa sửa tạm chỉ nhận những gì cây của họ đang có: không email đăng nhập, không trạng thái tài khoản/kiểm duyệt.
+const MANAGER_ONLY_FIELDS = ['account_email', 'account_status', 'pending_bio', 'moderation_status', 'moderation_reason'];
+
+function personPayload(updated, scope) {
+    if (!updated) return null;
+    const person = { ...updated, birth_date: fmtSqlDate(updated.birth_date), death_date: fmtSqlDate(updated.death_date) };
+    if (scope === 'limited') MANAGER_ONLY_FIELDS.forEach((field) => delete person[field]);
+    return person;
+}
+
 const createPerson = async (req, res) => {
     try {
         const permission = await assertTreeMutationPermission(req, {
@@ -97,13 +107,7 @@ const updateTreePerson = async (req, res) => {
         return res.json({
             success: true,
             message: 'Da cap nhat thanh vien',
-            person: updated
-                ? {
-                      ...updated,
-                      birth_date: fmtSqlDate(updated.birth_date),
-                      death_date: fmtSqlDate(updated.death_date),
-                  }
-                : null,
+            person: personPayload(updated, permission.scope),
             ...successExtras(relationResult),
         });
     } catch (error) {
