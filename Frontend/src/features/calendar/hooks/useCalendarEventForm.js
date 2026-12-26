@@ -2,7 +2,7 @@ import { useState } from "react";
 import { apiRequest } from "../../../services/api";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { notify } from "../../../shared/utils/toast";
-import { toDateKey } from "../model/dateKey.js";
+import { fromDateKey, toDateKey } from "../model/dateKey.js";
 import { buildEventPayload, EMPTY_EVENT_FORM, eventToForm } from "../model/eventForm.js";
 
 const sendEvent = (id, payload) => apiRequest(id ? `/api/calendar/events/${id}` : "/api/calendar/events", {
@@ -38,7 +38,7 @@ export default function useCalendarEventForm({ t, canCreateGlobal, selectedDate,
     }
 
     setEditingEvent(event);
-    setSelectedDate(new Date(event.date || event.event_date));
+    setSelectedDate((current) => fromDateKey(event.date || event.event_date) || current);
     setEventForm(eventToForm(event, canCreateGlobal));
     setShowEventForm(true);
   };
