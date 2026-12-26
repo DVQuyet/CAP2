@@ -32,6 +32,7 @@ function buildRelationshipResult(graph, sourceId, targetId, path, edges, pathNod
         pathLabel,
         genealogyLabel: structural?.genealogyLabel || null,
         kinshipCategory: structural?.category || null,
+        kinshipKind: structural?.kind || null,
         depth: path.length,
         pathScore: scorePath(path),
         pathNodes: normalizedPathNodes,

@@ -11,7 +11,7 @@ const BY_MARRIAGE = new Set(['spouse', 'spouse_of_relative', 'relative_of_spouse
 const STEP = new Set(['step_parent', 'step_child', 'step_sibling']);
 
 // Đường có cạnh con nuôi/thừa tự thì không gọi là cùng huyết thống dù nhãn xưng hô không ghi "nuôi" ("chú họ").
-const viaAdoption = (relation) => (relation.relationshipPath || []).some((edge) => /adopt/.test(String(edge)))
+const viaAdoption = (relation) => relation.kinshipKind === 'adoptive' || (relation.relationshipPath || []).some((edge) => /adopt/.test(String(edge)))
     || (relation.edges || []).some((edge) => ['adopted', 'heir', 'foster'].includes(String(edge.childType || '')));
 
 function natureNote(relation) {
