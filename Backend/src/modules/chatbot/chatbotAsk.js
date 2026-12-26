@@ -195,7 +195,7 @@ async function planQuestion(context, { message, memory }) {
     // Yêu cầu tạo sự kiện/lời nhắc ("nhắc tôi giỗ ông nội 15/3 âm lịch"): dựng bản nháp để người dùng bấm lưu.
     // Giỗ/sinh nhật của một người và sửa/xóa lịch cần tra gia phả nên đây là hàm async; có thể đã hỏi lại chọn người (res đã gửi).
     const eventDraftPayload = namedRelationshipPayload ? null
-        : await buildEventCommandPayload(message, { res, clanId, currentMemberId, accountId });
+        : await buildEventCommandPayload(message, { res, clanId, currentMemberId, accountId, user: req.user });
     if (eventDraftPayload?.responded || res.headersSent) return;
     const ruleFastPath = namedRelationshipPayload || eventDraftPayload;
     const planning = ruleFastPath ? {
