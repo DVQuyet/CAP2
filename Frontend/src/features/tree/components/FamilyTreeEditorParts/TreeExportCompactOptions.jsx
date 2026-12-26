@@ -1,11 +1,11 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "../../../../i18n/LanguageContext";
 import { EXPORT_SCALES } from "../../model/export/canvasLimits.js";
 import { splitGenerations } from "../../model/export/foldPlan.js";
-import { LIST_NAME_PT } from "../../model/export/listPlan.js";
 import { ORIENTATION, PAPER, PAPERS } from "../../model/export/paper.js";
 import { POSTER_NAME_PT } from "../../model/export/posterPlan.js";
-import { PRINT_LAYOUT, PRINT_LAYOUTS } from "../../model/export/printSheets.js";
+import { PRINT_LAYOUTS } from "../../model/export/printSheets.js";
 import { TREE_EXPORT_FORMAT } from "../../utils/tree-editor/treeExportConfig";
 import { CheckRow, Segmented } from "./TreeExportControls.jsx";
 
@@ -23,6 +23,7 @@ export function PrintLayoutSection({ form, disabled }) {
       <Segmented label={t("tree.export.printLayout")} value={options.layout} onChange={(layout) => update({ layout })} disabled={disabled}
         items={PRINT_LAYOUTS.map((value) => ({ value, label: t(`tree.export.printLayouts.${value}`) }))} />
       <small className="fte-exportHint">{t(`tree.export.printLayoutHints.${options.layout}`)}</small>
+      {form.bookPath && !disabled && <small className="fte-exportHint">{t("tree.export.bookHint")} <Link to={form.bookPath}>{t("tree.export.bookLink")}</Link></small>}
     </section>
   );
 }
@@ -39,12 +40,10 @@ function SplitChoice({ form, disabled }) {
   );
 }
 
-// Lựa chọn của hai bố cục in gọn: khổ giấy, cỡ chữ, định dạng. Không có ảnh đại diện, khung và kiểu "một tờ/nhiều tờ".
+// Lựa chọn của bố cục gập theo nhánh: khổ giấy, cỡ chữ, định dạng. Không có ảnh đại diện, khung và kiểu "một tờ/nhiều tờ".
 export default function TreeExportCompactOptions({ form, disabled }) {
   const { t } = useLanguage();
   const { options, update } = form;
-  const list = options.layout === PRINT_LAYOUT.LIST;
-  const sizeKey = list ? "listPt" : "namePt";
   return (
     <>
       <section>
@@ -53,10 +52,10 @@ export default function TreeExportCompactOptions({ form, disabled }) {
           items={SHEETS.map((value) => ({ value, label: t(`tree.export.papers.${value}`) }))} />
         <Segmented label={t("tree.export.orientation")} value={options.orientation} onChange={(orientation) => update({ orientation })} disabled={disabled}
           items={Object.values(ORIENTATION).map((value) => ({ value, label: t(`tree.export.orientations.${value}`) }))} />
-        <small className="fte-exportHint">{t(list ? "tree.export.textPt" : "tree.export.namePt")}</small>
-        <Segmented label={t(list ? "tree.export.textPt" : "tree.export.namePt")} value={options[sizeKey]} onChange={(value) => update({ [sizeKey]: value })} disabled={disabled}
-          items={(list ? LIST_NAME_PT : POSTER_NAME_PT).map((value) => ({ value, label: `${value}pt` }))} />
-        {list ? null : <SplitChoice form={form} disabled={disabled} />}
+        <small className="fte-exportHint">{t("tree.export.namePt")}</small>
+        <Segmented label={t("tree.export.namePt")} value={options.namePt} onChange={(namePt) => update({ namePt })} disabled={disabled}
+          items={POSTER_NAME_PT.map((value) => ({ value, label: `${value}pt` }))} />
+        <SplitChoice form={form} disabled={disabled} />
       </section>
       <section>
         <h4>{t("tree.export.format")}</h4>

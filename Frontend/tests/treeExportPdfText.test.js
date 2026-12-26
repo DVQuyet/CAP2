@@ -49,7 +49,7 @@ test("pdf: xref, fonts and text that copies back with its marks", async () => {
 });
 
 test("pdf: compressed streams hold the same drawing and are smaller", async () => {
-  const pages = pagesOf(sceneOf("random120"), { layout: "list", paper: "a4" });
+  const pages = pagesOf(sceneOf("random120"), { paper: "a4" });
   const plain = joined(await buildTextPdf(pages, { fonts }));
   const packed = joined(await buildTextPdf(pages, { fonts, deflate: (bytes) => new Uint8Array(deflateSync(bytes)) }));
   assert.ok(packed.length < plain.length * 0.6);

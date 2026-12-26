@@ -3093,15 +3093,14 @@
       "printLayout": "Bố cục in",
       "printLayouts": {
         "screen": "Như trên cây",
-        "fold": "Gập theo nhánh",
-        "list": "Danh sách"
+        "fold": "Gập theo nhánh"
       },
       "printLayoutHints": {
         "screen": "In đúng hình đang thấy. Cây rộng sẽ thành dải giấy dài.",
-        "fold": "Mỗi nhánh một khối nằm trọn trong một tờ, có số để lần sang nhánh tiếp theo. Không cần cắt dán.",
-        "list": "Mỗi người một dòng, thụt vào theo đời, vợ chồng ghi cạnh. Đọc liền các trang như sách."
+        "fold": "Mỗi nhánh một khối nằm trọn trong một tờ, có số để lần sang nhánh tiếp theo. Không cần cắt dán."
       },
-      "textPt": "Cỡ chữ",
+      "bookHint": "Để in danh sách theo đời, mở",
+      "bookLink": "Sổ gia phả",
       "splitFrom": "Tách nhánh",
       "splitAuto": "Tự tách cho vừa tờ giấy",
       "splitGeneration": "Mỗi người đời {{count}} một khối",
@@ -3128,8 +3127,6 @@
         "childrenWith": "Con với {{name}}",
         "childrenOf": "Con của {{name}}",
         "childrenAlone": "Con chưa ghi cha hoặc mẹ",
-        "seePage": "xem trang {{page}}",
-        "continued": "Tiếp: {{path}}",
         "block": "khối {{number}}",
         "blockSheet": "khối {{number}}, tờ {{sheet}}",
         "from": "tiếp từ {{place}}",
@@ -3137,8 +3134,6 @@
         "loose": "chưa nối với ai trên cây",
         "sheet": "tờ {{number}}",
         "sheetOf": "Tờ {{number}}/{{total}}",
-        "pageOf": "Trang {{number}}/{{total}}",
-        "listHint": "Số trước tên là đời. Vợ hoặc chồng ghi sau dấu gạch.",
         "indexTitle": "Mục lục khối",
         "steps": {
           "read": "Mỗi khung đánh số là một khối. Thẻ có mũi tên \"khối 5, tờ 2\" nghĩa là con cháu của người đó vẽ ở khối 5, trên tờ số 2.",
@@ -3146,10 +3141,8 @@
         },
         "summaryFold": "{{count}} tờ {{paper}} và một tờ mục lục",
         "summaryFoldOne": "1 tờ {{paper}}",
-        "summaryList": "{{count}} trang {{paper}}",
         "sizeFold": "Treo cạnh nhau rộng {{width}} cm, cao {{height}} cm. {{blocks}} khối, tên người khoảng {{value}}pt.",
         "sizeFoldOne": "Cả cây trên một tờ. Tên người khoảng {{value}}pt.",
-        "sizeList": "Chữ {{value}}pt, {{columns}} cột. Đọc liền từng trang, không phải ghép.",
         "map": "Sơ đồ {{count}} tờ",
         "loading": "Đang tính số tờ...",
         "smaller": "Có nhánh quá đông nên chữ thu còn {{value}}pt cho vừa giấy. Hãy chọn giấy lớn hơn.",

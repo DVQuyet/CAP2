@@ -1,4 +1,4 @@
-// Tờ giấy của hai bố cục in gọn: vùng in, dòng chân tờ và cách treo nhiều tờ thành một tấm. Hàm thuần.
+// Tờ giấy của bố cục gập theo nhánh: vùng in, dòng chân tờ và cách treo nhiều tờ thành một tấm. Hàm thuần.
 import { ORIENTATION, PX_PER_MM, paperSize } from "./paper.js";
 
 const MARGIN_MM = 9; // máy in văn phòng thường chừa 4–6 mm
@@ -6,9 +6,9 @@ const FOOT_MM = 7; // dòng ghi số tờ
 // Tấm treo tường đẹp nhất khi rộng gấp khoảng 1,4 lần cao.
 const WALL_RATIO = 1.4;
 
-export const PRINT_LAYOUT = { SCREEN: "screen", FOLD: "fold", LIST: "list" };
+export const PRINT_LAYOUT = { SCREEN: "screen", FOLD: "fold" };
 export const PRINT_LAYOUTS = Object.values(PRINT_LAYOUT);
-export const isCompactLayout = (layout) => layout === PRINT_LAYOUT.FOLD || layout === PRINT_LAYOUT.LIST;
+export const isCompactLayout = (layout) => layout === PRINT_LAYOUT.FOLD;
 
 export function sheetArea(paper, orientation = ORIENTATION.PORTRAIT) {
   const page = paperSize(paper, orientation);
