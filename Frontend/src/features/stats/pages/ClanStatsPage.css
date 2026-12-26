@@ -1,0 +1,142 @@
+@import "../../../styles/page-surfaces.css";
+
+/* Trang nằm trên nền tối của ứng dụng; biểu đồ nằm trong thẻ nền sáng. Cặp màu nam/nữ đã kiểm phân biệt được khi mù màu. */
+.cst-page {
+  --cst-male: var(--color-state-self);
+  --cst-female: var(--color-state-path);
+  --cst-unknown: var(--color-slate-500);
+  --cst-single: var(--color-brick-3);
+  display: grid;
+  gap: 16px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.cst-page > *, .cst-grid > *, .cst-head > * { min-width: 0; }
+.cst-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.cst-head h1 { margin: 0 0 4px; font-size: 1.5rem; }
+/* Nền trang có hoa văn vàng: chữ kem kèm viền tối để đọc được cả khi nằm đè lên hoa văn. */
+.cst-head p { margin: 0; color: var(--chrome-text); font-size: var(--fs-14); text-shadow: 0 0 4px var(--chrome-bg-deep), 0 1px 2px var(--chrome-bg-deep); }
+.cst-picker { display: grid; gap: 4px; width: min(100%, 300px); color: var(--chrome-text); font-size: var(--fs-sm); font-weight: 700; }
+.cst-body { display: grid; gap: 16px; transition: opacity var(--ui-motion); }
+.cst-body.is-busy { opacity: 0.55; }
+/* Hai cột độc lập để thẻ cao thấp khác nhau không để lại khoảng trống. */
+.cst-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cst-col { display: grid; gap: 16px; }
+.cst-col > * { min-width: 0; }
+
+/* Con số tổng quan */
+.cst-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.cst-tile { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.cst-tile dt { color: var(--text-muted); font-size: var(--fs-14); font-weight: 600; }
+.cst-tile dd { display: grid; gap: 2px; margin: 0; }
+.cst-tileValue { font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
+.cst-tile.is-main .cst-tileValue { font-size: 3rem; line-height: 1.1; }
+.cst-tileNote, .cst-hint, .cst-note, .cst-none { color: var(--text-muted); font-size: var(--fs-13); line-height: 1.45; }
+
+/* Thẻ biểu đồ */
+.cst-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.cst-card > * { min-width: 0; }
+.cst-card h2 { margin: 0; color: var(--text); font-family: var(--font-ui); font-size: 1.05rem; font-weight: 700; }
+.cst-hint { margin: -8px 0 0; }
+.cst-note, .cst-none { margin: 0; }
+.cst-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-13); }
+.cst-legend li { display: flex; align-items: center; gap: 6px; }
+.cst-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.cst-page i.is-male { background: var(--cst-male); }
+.cst-page i.is-female { background: var(--cst-female); }
+.cst-page i.is-unknown_gender { background: var(--cst-unknown); }
+.cst-page i.is-single { background: var(--cst-single); }
+
+/* Thanh ngang: theo đời, quê quán */
+.cst-bars { display: grid; gap: 4px; }
+.cst-row { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 40px; border-radius: var(--radius-xs); }
+.cst-row.is-wide { grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); }
+.cst-rowName { font-size: var(--fs-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.cst-rowName small { display: block; color: var(--text-muted); font-size: var(--fs-2xs); font-weight: 500; }
+.cst-track { display: flex; align-items: center; gap: 8px; padding-right: 36px; }
+.cst-stack { display: flex; flex: none; gap: 2px; height: 18px; }
+.cst-stack i { flex: 1 1 0; min-width: 2px; }
+.cst-stack i:last-child { border-radius: 0 4px 4px 0; }
+.cst-track b { flex: none; width: 28px; margin-right: -36px; font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+
+/* Tháp tuổi */
+.cst-pyramid { display: grid; gap: 2px; }
+.cst-pyramidRow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); align-items: center; min-height: 26px; border-radius: var(--radius-xs); }
+.cst-age { color: var(--text-muted); font-size: var(--fs-13); text-align: center; white-space: nowrap; }
+.cst-side { display: flex; align-items: center; gap: 6px; padding-right: 34px; }
+.cst-side.is-left { justify-content: flex-end; padding: 0 0 0 34px; }
+.cst-side i { flex: none; height: 18px; border-radius: 0 4px 4px 0; }
+.cst-side.is-left i { border-radius: 4px 0 0 4px; }
+.cst-side b { flex: none; width: 28px; margin-right: -34px; font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+.cst-side.is-left b { margin: 0 0 0 -34px; text-align: right; }
+
+/* Mười hai tháng */
+.cst-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+.cst-month { position: relative; display: grid; gap: 4px; border-radius: var(--radius-xs); text-align: center; }
+.cst-column { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 120px; padding-top: 20px; border-bottom: 1px solid var(--border-strong); }
+.cst-column b { font-size: var(--fs-2xs); line-height: 16px; }
+.cst-column i { flex: none; width: min(24px, 80%); border-radius: 4px 4px 0 0; }
+.cst-monthName { color: var(--text-muted); font-size: var(--fs-2xs); }
+
+/* Độ đầy đủ hồ sơ: phần chưa điền là sắc nhạt của cùng màu */
+.cst-meters { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.cst-meters li { display: grid; gap: 6px; }
+.cst-meterHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: var(--fs-14); }
+.cst-meterHead small { color: var(--text-muted); font-size: var(--fs-13); }
+.cst-meter { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--cst-single) 18%, var(--color-white)); }
+.cst-meter i { display: block; height: 100%; border-radius: inherit; background: var(--cst-single); }
+.cst-fill { justify-self: start; text-decoration: none; }
+
+/* Hộp số liệu khi rê chuột */
+.cst-tip {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  z-index: 1;
+  display: none;
+  gap: 2px;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--chrome-bg);
+  color: var(--chrome-text);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--fs-13);
+  text-align: left;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.cst-tip b { color: var(--chrome-muted); font-weight: 600; }
+.cst-tip i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; outline: 1px solid var(--chrome-text); }
+:is(.cst-row, .cst-pyramidRow, .cst-month):hover { background: var(--surface-hover); }
+:is(.cst-row, .cst-pyramidRow, .cst-month):hover > .cst-tip { display: grid; }
+.cst-month:nth-child(-n + 2) > .cst-tip { left: 0; transform: none; }
+.cst-month:nth-child(n + 11) > .cst-tip { right: 0; left: auto; transform: none; }
+
+/* Bảng số liệu tương đương */
+.cst-data summary { width: fit-content; padding: 6px 0; color: var(--accent); font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
+.cst-data summary:focus-visible { border-radius: var(--radius-xs); outline: none; box-shadow: var(--ui-ring); }
+.cst-tableWrap { overflow-x: auto; }
+.cst-data table { width: 100%; border-collapse: collapse; font-size: var(--fs-13); }
+.cst-data :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+.cst-data :is(th, td):first-child { text-align: left; }
+.cst-data thead th { border-top: 0; color: var(--text-muted); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .cst-grid { grid-template-columns: minmax(0, 1fr); }
+  .cst-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .cst-page { padding: 12px; }
+  .cst-tiles { gap: 8px; }
+  .cst-tile { padding: 12px; }
+  .cst-picker { width: 100%; }
+  .cst-fill { justify-self: stretch; }
+}
+@media (forced-colors: active) {
+  .cst-page i { forced-color-adjust: none; }
+}
