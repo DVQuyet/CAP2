@@ -190,18 +190,18 @@ async function updateMyProfile(connection, accountId, user, body) {
   const account = await repository.findAccountForUpdate(connection, accountId);
   if (!account) {
     await connection.rollback();
-    return failure(404, "Khong tim thay tai khoan.");
+    return failure(404, "Không tìm thấy tài khoản.");
   }
 
   const fields = profileFields(body || {});
   const completing = !account.person_id || Number(account.profile_completed) === 0;
   if ((completing || "display_name" in fields) && !fields.display_name) {
     await connection.rollback();
-    return failure(400, "Vui long nhap ho va ten.");
+    return failure(400, "Vui lòng nhập họ và tên.");
   }
   if ((completing || "gender" in fields) && fields.gender === undefined) {
     await connection.rollback();
-    return failure(400, "Vui long chon gioi tinh.");
+    return failure(400, "Vui lòng chọn giới tính.");
   }
   // Hồ sơ đã hoàn thiện: tiểu sử và ảnh đại diện của thành viên phải qua duyệt, như khi gửi ở trang hồ sơ.
   if (!completing && !can({ role_id: account.role_id }, "content.autoApprove")) {
@@ -215,7 +215,7 @@ async function updateMyProfile(connection, accountId, user, body) {
   const clanId = await resolveClanId(connection, account, user?.invite_clan_id);
   if (!clanId) {
     await connection.rollback();
-    return failure(400, "Khong xac dinh duoc dong ho cua loi moi.");
+    return failure(400, "Không xác định được dòng họ của lời mời.");
   }
   const refused = account.person_id ? null : await checkNewMember(connection, clanId);
   if (refused) {
@@ -229,7 +229,7 @@ async function updateMyProfile(connection, accountId, user, body) {
 
   return success({
     success: true,
-    message: "Da hoan thien ho so.",
+    message: "Đã hoàn thiện hồ sơ.",
     token: signAuthToken(fresh),
     user: buildUser(fresh),
     profile: {

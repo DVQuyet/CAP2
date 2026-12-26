@@ -6,13 +6,13 @@ function send(res, { status, body }) {
 
 exports.updateMyProfile = async (req, res) => {
   const accountId = me.toPositiveId(req.user?.id || req.user?.account_id);
-  if (!accountId) return res.status(401).json({ success: false, message: "Chua dang nhap." });
+  if (!accountId) return res.status(401).json({ success: false, message: "Chưa đăng nhập." });
   return me.withConnection(async connection => {
     const result = await me.updateMyProfile(connection, accountId, req.user, req.body);
     return send(res, result);
   }, error => {
     console.error("updateMyProfile error:", error);
-    return res.status(500).json({ success: false, message: "Khong the luu ho so." });
+    return res.status(500).json({ success: false, message: "Không thể lưu hồ sơ." });
   });
 };
 
