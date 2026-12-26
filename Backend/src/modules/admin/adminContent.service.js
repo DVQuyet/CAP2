@@ -32,6 +32,8 @@ const updateMember = (personId, data) => transaction(async (connection) => {
   return [...new Set([current.clan_id, changes.clan_id].filter(Boolean).map(Number))];
 });
 
+const archiveMember = (options) => transaction((connection) => archivePersonOrAccountForAdmin({ ...options, connection }));
+
 async function createEvent(clanId, title, eventDate, description) {
   if (!await clanExists(clanId)) reject(400, 'Dòng họ không tồn tại');
   return repo.createEvent(clanId, title, eventDate || null, description);
@@ -74,7 +76,7 @@ async function deletePost(postId) {
 }
 
 module.exports = {
-  getMembers: repo.getMembers, updateMember, archivePersonOrAccountForAdmin,
+  getMembers: repo.getMembers, updateMember, archiveMember,
   getEvents: repo.getEvents, createEvent, updateEvent, deleteEvent, getGallery: repo.getGallery, deleteGalleryItem,
   getPostsByClan: repo.getPostsByClan, updatePostStatus, deletePost,
 };

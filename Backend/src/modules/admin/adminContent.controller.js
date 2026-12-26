@@ -37,7 +37,7 @@ exports.deleteMember = async (req, res) => {
     if (!Number.isFinite(personId)) {
       return res.status(400).json({ success: false, message: "person_id không hợp lệ" });
     }
-    const archived = await service.archivePersonOrAccountForAdmin({
+    const archived = await service.archiveMember({
       personId,
       archivedByAccountId: req.user.id,
       reason: "Admin chuyển thành viên vào kho lưu trữ từ màn hình quản lý phả hệ",
