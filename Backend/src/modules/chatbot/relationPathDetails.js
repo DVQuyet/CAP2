@@ -23,7 +23,10 @@ function pathDetails(pathNodes, { graph, viewer, viewerId }) {
 async function withPathDetails(payload, { clanId, viewer, viewerId }) {
     if (!payload?.success || !payload.relationshipPath?.length || !payload.pathNodes?.length) return payload;
     const graph = await relationshipEngine.loadClanGraph(clanId).catch(() => null);
-    return graph ? { ...payload, ...pathDetails(payload.pathNodes, { graph, viewer, viewerId }) } : payload;
+    if (!graph) return payload;
+    const { kinshipReason: reason, ...details } = pathDetails(payload.pathNodes, { graph, viewer, viewerId });
+    // Câu trả lời đã nói lý do (kinshipWhyHandler.js) thì không lặp lại trên thẻ.
+    return { ...payload, ...details, ...(reason && !String(payload.answer).includes(reason) ? { kinshipReason: reason } : {}) };
 }
 
 module.exports = { pathDetails, withPathDetails };

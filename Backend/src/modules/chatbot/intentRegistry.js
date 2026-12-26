@@ -11,6 +11,7 @@ const HANDLERS = {
     plan_event: handlePlanEvent, // lên kế hoạch giỗ, họp họ, tảo mộ, mừng thọ
     reverse_relationship: (ctx) => require('./reverseRelationshipHandler').handleReverseRelationship(ctx), // X gọi tôi là gì
     kinship_check: (ctx) => require('./kinshipCheckHandler').handleKinshipCheck(ctx), // Tôi có họ hàng với X không
+    kinship_why: (ctx) => require('./kinshipWhyHandler').handleKinshipWhy(ctx), // vì sao tôi gọi X là chú
     family_side: (ctx) => require('./familySideHandler').handleFamilySide(ctx), // Bên nội/ngoại tôi có những ai
     named_descendants: handleNamedDescendants, // "Chắt của cụ Thành gồm những ai?" (L15)
     first_anniversary: (ctx) => require('./firstAnniversaryHandler').handleFirstAnniversary(ctx), // giỗ đầu của X

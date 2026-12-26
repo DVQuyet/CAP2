@@ -6,6 +6,7 @@ const HOME = 'Quê quán';
 const MISSING = 'Hồ sơ còn thiếu';
 const AGE = 'Tuổi, con giáp, đời';
 const ELEMENT = 'Mệnh theo năm sinh';
+const WHY = 'Vì sao gọi như vậy';
 
 const rows = [
     [HOME, 'Quê của ông Trần Văn Tổ ở đâu?', /Quê quán của Trần Văn Tổ: Điện Bàn, Quảng Nam/],
@@ -61,6 +62,12 @@ const rows = [
     [MISSING, 'ai chua co cha me', /^Cả 5 người trên cây đều đã ghi cha và mẹ/, 'không dấu'],
     [MISSING, 'Ai chưa ghi tên cha, mẹ?', /^Cả 5 người trên cây đều đã ghi cha và mẹ/],
     [MISSING, 'ai chua ghi ten cha me', /^Cả 5 người trên cây đều đã ghi cha và mẹ/, 'không dấu'],
+
+    [WHY, 'Vì sao tôi gọi Trần Văn Vô là chú?', /^Gọi là chú vì Trần Văn Vô là em trai của Trần Văn Lực \(cha của bạn\)\.$/],
+    [WHY, 'vi sao toi goi tran van vo la chu', /^Gọi là chú vì Trần Văn Vô là em trai/, 'không dấu'],
+    [WHY, 'Tại sao Trần Văn Vô là bác tôi?', /là chú của bạn chứ không phải "bác".*Gọi là chú vì/, 'câu hỏi gọi sai: nói cách gọi đúng'],
+    [WHY, 'Tại sao Trần Văn Lực là bố tôi?', /^Trần Văn Lực là cha của bạn/, 'bố = cha', /chứ không phải/],
+    [WHY, 'Vì sao tôi gọi Lê Thị Kín là dì?', /chưa tìm thấy/, 'người bị ẩn', /Gọi là/],
 
     [AGE, 'Ai thọ nhất trong họ?', /đã mất, thọ nhất là Nguyễn Thị Sen \(1925\), 75 tuổi/, 'đủ năm sinh và năm mất mới tính'],
     [AGE, 'Người thọ nhất dòng họ là ai?', /thọ nhất là Nguyễn Thị Sen/],

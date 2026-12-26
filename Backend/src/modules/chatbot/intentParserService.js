@@ -14,6 +14,7 @@ const ACCENT_GROUPS = [
     require('./intents/planEvent'),
     require('./intents/calledBy'),
     require('./intents/kinshipCheck'),
+    require('./intents/kinshipWhy'),
     require('./intents/familySide'),
     require('./intents/inLawChain'),
     require('./intents/namedDescendants'),
@@ -68,6 +69,7 @@ const ORDER = [
     'parseAgeCompare', // so tuổi hai người, "là anh hay em của"
     'parseRelatedPersonInfo',
     'parseCalledByQuestion',
+    'parseKinshipWhy', // "vì sao tôi gọi X là chú"
     'parseKinshipCheck',
     'parseFamilySide',
     'parseCompareRelationship',
