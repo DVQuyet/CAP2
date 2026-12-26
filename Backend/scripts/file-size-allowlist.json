@@ -7,7 +7,7 @@
         "src/modules/auth/socialAuth.service.js": 410,
         "src/modules/billing/billing.controller.js": 569,
         "src/modules/chatbot/dataIntentHandlers.js": 585,
-        "src/modules/chatbot/relationshipEngine.js": 765,
+        "src/modules/chatbot/relationshipEngine.js": 749,
         "src/modules/fund/fund.controller.js": 915,
         "src/modules/genealogy/core/kinshipGraph.js": 434,
         "src/modules/genealogy/core/kinshipNaming.js": 451,

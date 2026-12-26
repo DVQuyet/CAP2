@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createMockDb, mockRes } = require('./helpers.mockDb');
 const controller = require('../src/modules/chatbot/chatbotController');
+const { clearClanCache } = require('../src/modules/chatbot/relationshipEngine');
 
 const contacts = { phone: '+9990007', email: 'q1@example.test', address: 'Số 7 đường Mẫu' };
 const hidden = { phone: null, email: null, address: null };
@@ -54,6 +55,7 @@ test('GET history lọc liên hệ đã lưu cũ theo quyền hiện tại', asy
 });
 
 test('/ask lọc liên hệ người khác trước khi ghi metadata', async () => {
+    clearClanCache(13); // test trước đọc lịch sử nên đã đệm đồ thị rỗng của cùng dòng họ
     const mock = mockHistory((sql) => {
         if (/FROM people p LEFT JOIN accounts a|FROM people p WHERE p.clan_id|FROM people WHERE clan_id = \? AND id IN/.test(sql)) {
             return [[target]];
