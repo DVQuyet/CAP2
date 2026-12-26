@@ -13,7 +13,7 @@ const {
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { replacePronounWith } = require('./conversationPronouns');
-const { correction, correctPending, retryChoice } = require('./conversationCorrection');
+const { correction, correctPending, isChoiceCorrection } = require('./conversationCorrection');
 const { pendingAllowed } = require('./currentVisibility');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
@@ -103,17 +103,17 @@ async function narrowPending(turn, pending, options, message) {
 // Quyền xem đã đổi từ lúc hỏi: bỏ danh sách cũ, trả lời câu gốc từ đầu theo quyền hiện tại (restarted).
 async function resolvePendingClarification({ turn, message, memory, choiceId, kinOrderContext }) {
     const active = await loadPendingClarification(turn);
-    const pending = active || (!choiceId && retryChoice(message, memory));
+    const recent = memory?.lastLookupChoice;
+    const change = !choiceId && (active || recent)?.kind === 'ambiguous_person' ? correction(message) : null;
+    const retry = isChoiceCorrection(change);
+    const pending = active || (retry && recent?.message === memory?.lastQuestion && recent);
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
-    const change = pending.kind === 'ambiguous_person' && !choiceId ? correction(message) : null;
-    const picked = choiceId ? null : change?.next === null
-        ? { status: 'ambiguous', options }
-        : chooseOption(change?.next || message, options);
-    const retryMiss = !active && picked.status === 'none';
+    const picked = choiceId || change?.next === null ? null : chooseOption(change?.next || message, options);
+    const retryMiss = retry && (!picked || picked.status === 'none');
     const revised = picked?.reason === 'selected_by_index' ? null : correctPending(change, pending, options);
-    if ((choiceId || retryMiss || revised || picked.status !== 'none') && !(await pendingAllowed(turn, pending))) {
+    if ((choiceId || retryMiss || revised || picked?.status !== 'none') && !(await pendingAllowed(turn, pending))) {
         await clearPendingClarification(turn);
         return { pending, option: null, message: pending.message || message, restarted: true };
     }

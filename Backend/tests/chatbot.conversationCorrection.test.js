@@ -128,3 +128,16 @@ test('Phủ định rồi nói rõ muốn hỏi mẹ', () =>
 
 test('Khi nhắc lại cả tên lẫn quan hệ vẫn giữ người vừa chọn nếu tên không đổi', () =>
     dialogue('correct-same-name', [wife, both], ['2', second], ['Ý tôi là mẹ của Đinh Văn Hùng', /Lê Thị Cúc/]));
+
+for (const [i, reply] of ['Tôi chọn nhầm', 'Mình chọn nhầm rồi', 'Cho tôi chọn lại'].entries()) {
+    test('Mở lại lựa chọn: ' + reply, () =>
+        dialogue('retry-unspecified-' + i, [wife, both], ['1', first], [reply, /Ý bạn là người nào/], ['2', second]));
+}
+
+for (const [i, reply] of ['Ý tôi là số 3', 'Ý tôi là người sinh 1975', 'Ý tôi là 0'].entries()) {
+    test('Đính chính không khớp danh sách vẫn có thể chọn tiếp: ' + reply, () =>
+        dialogue('pending-invalid-' + i, [wife, both], [reply, /Ý bạn là người nào/], ['1', first]));
+}
+
+test('Đổi thẳng sang người khác bằng lệnh chọn lại', () =>
+    dialogue('retry-direct', [wife, both], ['1', first], ['Tôi chọn lại người thứ hai', second]));

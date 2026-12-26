@@ -4,13 +4,14 @@ const { plainTermToKey } = require('./kinshipTermService');
 
 const CONTRAST = pattern('^không phải (?<old>.+?)(?:,? mà là|, là|,? ý (?:tôi|mình) là) (?<next>.+)$');
 const WANT = pattern('^không,? (?:tôi|mình) (?:muốn )?hỏi (?<next>.+)$');
-const REJECT = pattern('^không phải(?: .+)?$');
+const REJECT = pattern('^(?:không phải(?: .+)?|(?:(?:tôi|mình) )?chọn nhầm(?: rồi)?|(?:cho )?(?:(?:tôi|mình) )?chọn lại)$');
+const RESELECT = pattern('^(?:(?:tôi|mình) )?chọn lại (?<next>.+)$');
 const INTENDED = pattern('^(?:(?:không|(?:tôi|mình) (?:chọn|nói|gõ) nhầm),? )?ý (?:tôi|mình) là (?<next>.+)$');
 
 // Chỉ đưa vế khẳng định cho bộ chọn. Nếu chỉ phủ định thì giữ câu hỏi để người dùng chọn lại.
 function correction(message) {
     const text = String(message || '').normalize('NFC').trim().replace(/[?.!]+$/, '').trim();
-    const found = CONTRAST.match(text) || INTENDED.match(text) || WANT.match(text);
+    const found = CONTRAST.match(text) || INTENDED.match(text) || WANT.match(text) || RESELECT.match(text);
     if (found) return found.groups;
     return REJECT.match(text) ? { next: null } : null;
 }
@@ -67,12 +68,8 @@ function correctPending(change, pending, options) {
 }
 
 // Chỉ mở lại danh sách khi người dùng sửa lựa chọn ngay sau câu trả lời, không dùng cho số rời.
-function retryChoice(message, memory) {
-    const pending = memory?.lastLookupChoice;
-    if (!pending || pending.message !== memory.lastQuestion) return null;
-    const change = correction(message);
-    if (!change || (change.next && !CHOICE.match(change.next) && !/^\d{1,4}$/.test(change.next))) return null;
-    return pending;
+function isChoiceCorrection(change) {
+    return Boolean(change && (!change.next || CHOICE.match(change.next) || /^\d{1,4}$/.test(change.next)));
 }
 
-module.exports = { correction, correctQuestion, correctPending, retryChoice };
+module.exports = { correction, correctQuestion, correctPending, isChoiceCorrection };
