@@ -1,6 +1,7 @@
 import { buildApiUrl } from "../services/api";
 import { getMediaToken } from "../shared/utils/auth";
 import i18n from "../i18n/i18n";
+import { assertUploadSize } from "./mediaUpload";
 
 const BASE_URL = "/api/voice";
 
@@ -22,6 +23,7 @@ const parseResponse = async (response, fallbackMessage) => {
 };
 
 export const uploadVoiceRecording = async (blob, options = {}) => {
+  await assertUploadSize(blob, "voice");
   const formData = new FormData();
   formData.append("audio", blob, options.filename || "recording.webm");
   if (options.durationSeconds) {

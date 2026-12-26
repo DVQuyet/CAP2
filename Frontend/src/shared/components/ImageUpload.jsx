@@ -1,15 +1,22 @@
 import { withMediaAccess } from "../utils/media";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { uploadImage } from "../../api/memberService";
-import useDialogFocus from "../hooks/useDialogFocus";
+import { loadUploadLimits, uploadImage } from "../../api/mediaUpload";
+import AvatarCropDialog from "./AvatarCropDialog";
 import "./ImageUpload.css";
 import { friendlyErrorMessage } from "../utils/friendlyError";
-const AVATAR_OUTPUT_SIZE = 512;
-const CROP_VIEWPORT_SIZE = 280;
-const CROP_CIRCLE_INSET = 18;
-const CROP_AREA_SIZE = CROP_VIEWPORT_SIZE - CROP_CIRCLE_INSET * 2;
+import { formatBytes } from "../utils/uploadLimits";
+
+// Giới hạn video để báo trước khi chọn tệp; ảnh không cần vì tự thu nhỏ.
+function useVideoLimit(enabled) {
+  const [limit, setLimit] = useState(0);
+  useEffect(() => {
+    let active = true;
+    if (enabled) loadUploadLimits().then((limits) => { if (active) setLimit(limits?.video || 0); });
+    return () => { active = false; };
+  }, [enabled]);
+  return limit;
+}
 
 const ImageUpload = ({
   onUploadSuccess,
@@ -21,7 +28,8 @@ const ImageUpload = ({
   accept = "image/*",
   allowVideo = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const videoLimit = useVideoLimit(allowVideo);
   const uploadLabel = label || t("shared.upload.label");
   const avatarMode = useMemo(() => {
     if (typeof crop === "boolean") return crop;
@@ -30,33 +38,18 @@ const ImageUpload = ({
 
   const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [phase, setPhase] = useState(""); // "", "compressing", "uploading"
+  const [notice, setNotice] = useState("");
+  const loading = Boolean(phase);
   const [error, setError] = useState("");
   const [urlInput, setUrlInput] = useState("");
-  const [cropFile, setCropFile] = useState(null);
-  const [cropSource, setCropSource] = useState("");
-  const cropDialogRef = useRef(null);
-  const handleCropKeyDown = useDialogFocus(cropDialogRef, { open: Boolean(cropSource), initialSelector: "input" });
-  const [cropImageSize, setCropImageSize] = useState({ width: 0, height: 0 });
-  const [cropScale, setCropScale] = useState(1);
-  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
-  const [isCropping, setIsCropping] = useState(false);
+  const [cropping, setCropping] = useState(null); // { file, source }
   const fileInputRef = useRef(null);
-  const cropImageRef = useRef(null);
-  const dragRef = useRef(null);
 
   const isVideoPreview = useMemo(() => {
     const value = String(preview || "").toLowerCase();
     return /[?&]media=video\b/.test(value) || /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(value);
   }, [preview]);
-
-  const cropBaseScale = useMemo(() => {
-    if (!cropImageSize.width || !cropImageSize.height) return 1;
-    return Math.min(CROP_VIEWPORT_SIZE / cropImageSize.width, CROP_VIEWPORT_SIZE / cropImageSize.height);
-  }, [cropImageSize]);
-
-  const cropDisplayWidth = cropImageSize.width ? cropImageSize.width * cropBaseScale * cropScale : CROP_VIEWPORT_SIZE;
-  const cropDisplayHeight = cropImageSize.height ? cropImageSize.height * cropBaseScale * cropScale : CROP_VIEWPORT_SIZE;
 
   // Đồng bộ ô nhập và ảnh xem trước khi prop value đổi (điều chỉnh state lúc render).
   const normalizedValue = String(value || "").trim();
@@ -65,27 +58,28 @@ const ImageUpload = ({
     setSyncedValue(normalizedValue);
     setUrlInput(normalizedValue);
     setPreview(normalizedValue || null);
+    if (!normalizedValue) setNotice("");
   }
 
-  useEffect(() => {
-    return () => {
-      if (cropSource) URL.revokeObjectURL(cropSource);
-    };
-  }, [cropSource]);
-
   const uploadSelectedFile = async (file, localPreviewUrl) => {
-    setLoading(true);
+    setPhase("uploading");
     setError("");
+    setNotice("");
     setPreview(localPreviewUrl);
     setUrlInput("");
 
     try {
-      const result = await uploadImage(file, { usageType });
+      const result = await uploadImage(file, { usageType, onPhase: setPhase });
       if (result.success) {
         const uploadedUrl = result.url || result.imageUrl || "";
         const previewUrl = file.type?.startsWith("video/") && uploadedUrl && !/[?&]media=video\b/.test(uploadedUrl)
           ? `${uploadedUrl}${uploadedUrl.includes("?") ? "&" : "?"}media=video`
           : uploadedUrl;
+        setPreview(previewUrl);
+        if (result.uploadedSize < result.originalSize) {
+          const [from, to] = [result.originalSize, result.uploadedSize].map((size) => formatBytes(size, { language: i18n.language }));
+          setNotice(t("shared.upload.compressed", { from, to }));
+        }
         onUploadSuccess?.(previewUrl, { ...result, mimeType: result.mimeType || result.mime_type || file.type });
       } else {
         setError(result.message || t("shared.upload.failed"));
@@ -95,23 +89,18 @@ const ImageUpload = ({
       setError(friendlyErrorMessage(err, t));
       setPreview(normalizedValue || null); // tải lỗi thì không để ảnh vừa chọn hiện như đã lưu
     } finally {
-      setLoading(false);
+      setPhase("");
+      URL.revokeObjectURL(localPreviewUrl);
     }
   };
 
-  const resetCropState = () => {
-    if (cropSource) URL.revokeObjectURL(cropSource);
-    setCropFile(null);
-    setCropSource("");
-    setCropImageSize({ width: 0, height: 0 });
-    setCropScale(1);
-    setCropOffset({ x: 0, y: 0 });
-    setIsCropping(false);
-    dragRef.current = null;
+  const closeCrop = () => {
+    URL.revokeObjectURL(cropping.source);
+    setCropping(null);
   };
 
   const handleFile = async (file) => {
-    if (!file || disabled) return;
+    if (!file || disabled || loading) return;
     const isImage = file.type.startsWith("image/");
     const isVideo = file.type.startsWith("video/");
     if (!isImage && !(allowVideo && isVideo)) {
@@ -125,15 +114,9 @@ const ImageUpload = ({
     }
 
     setError("");
+    setNotice("");
     if (avatarMode) {
-      if (cropSource) URL.revokeObjectURL(cropSource);
-      const source = URL.createObjectURL(file);
-      setCropFile(file);
-      setCropSource(source);
-      setCropImageSize({ width: 0, height: 0 });
-      setCropScale(1);
-      setCropOffset({ x: 0, y: 0 });
-      setIsCropping(false);
+      setCropping({ file, source: URL.createObjectURL(file) });
       return;
     }
 
@@ -158,98 +141,8 @@ const ImageUpload = ({
     setPreview(null);
     setUrlInput("");
     setError("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setNotice("");
     onUploadSuccess?.("", { imageUrl: "", url: "", mediaId: null, media_id: null });
-  };
-
-  const handleCropPointerDown = (event) => {
-    event.preventDefault();
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      offsetX: cropOffset.x,
-      offsetY: cropOffset.y,
-    };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const handleCropPointerMove = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    setCropOffset({
-      x: drag.offsetX + event.clientX - drag.startX,
-      y: drag.offsetY + event.clientY - drag.startY,
-    });
-  };
-
-  const handleCropPointerUp = (event) => {
-    if (dragRef.current?.pointerId === event.pointerId) {
-      dragRef.current = null;
-    }
-  };
-
-  const buildCroppedFile = async () => {
-    const image = cropImageRef.current;
-    if (!image || !cropFile || !cropImageSize.width || !cropImageSize.height) return null;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = AVATAR_OUTPUT_SIZE;
-    canvas.height = AVATAR_OUTPUT_SIZE;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-
-    const viewport = CROP_VIEWPORT_SIZE;
-    const outputScale = AVATAR_OUTPUT_SIZE / CROP_AREA_SIZE;
-    const baseScale = Math.min(viewport / cropImageSize.width, viewport / cropImageSize.height);
-    const drawScale = baseScale * cropScale;
-    const drawWidth = cropImageSize.width * drawScale;
-    const drawHeight = cropImageSize.height * drawScale;
-    const drawX = (viewport - drawWidth) / 2 + cropOffset.x;
-    const drawY = (viewport - drawHeight) / 2 + cropOffset.y;
-
-    // The visible avatar is the inner circular guide, not the whole square stage.
-    // Crop exactly the same inner area so the saved avatar matches what the user saw.
-    const cropLeft = CROP_CIRCLE_INSET;
-    const cropTop = CROP_CIRCLE_INSET;
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, AVATAR_OUTPUT_SIZE, AVATAR_OUTPUT_SIZE);
-    ctx.drawImage(
-      image,
-      (drawX - cropLeft) * outputScale,
-      (drawY - cropTop) * outputScale,
-      drawWidth * outputScale,
-      drawHeight * outputScale
-    );
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-    if (!blob) return null;
-
-    const baseName = cropFile.name?.replace(/\.[^.]+$/, "") || "avatar";
-    return new File([blob], `${baseName}-avatar.jpg`, { type: "image/jpeg" });
-  };
-
-  const confirmCrop = async () => {
-    if (disabled || loading || isCropping) return;
-    setIsCropping(true);
-    setError("");
-
-    try {
-      const croppedFile = await buildCroppedFile();
-      if (!croppedFile) {
-        setError(t("shared.upload.cropFailed"));
-        setIsCropping(false);
-        return;
-      }
-      const localPreviewUrl = URL.createObjectURL(croppedFile);
-      resetCropState();
-      await uploadSelectedFile(croppedFile, localPreviewUrl);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
-      setIsCropping(false);
-    }
   };
 
   return (
@@ -273,7 +166,10 @@ const ImageUpload = ({
             type="file"
             hidden
             ref={fileInputRef}
-            onChange={(event) => handleFile(event.target.files[0])}
+            onChange={(event) => {
+              handleFile(event.target.files[0]);
+              event.target.value = ""; // chọn lại đúng tệp vừa lỗi vẫn nhận
+            }}
             accept={accept}
             disabled={disabled || loading}
           />
@@ -301,10 +197,15 @@ const ImageUpload = ({
               </div>
               <p>{uploadLabel}</p>
               <span className="upload-hint">{t("shared.upload.dragHint")}</span>
+              {videoLimit > 0 && (
+                <span className="upload-hint">
+                  {t("shared.upload.videoLimit", { limit: formatBytes(videoLimit, { language: i18n.language, limit: true }) })}
+                </span>
+              )}
             </div>
           )}
 
-          {loading && <div className="upload-loader">{t("common.loading")}</div>}
+          {loading && <div className="upload-loader" role="status">{t(phase === "compressing" ? "shared.upload.compressing" : "common.uploading")}</div>}
         </div>
 
         <div className="url-input-wrapper">
@@ -319,71 +220,17 @@ const ImageUpload = ({
           />
         </div>
       </div>
-      {error && <p className="upload-error">{error}</p>}
+      {error && <p className="upload-error" role="alert">{error}</p>}
+      {notice && <p className="upload-hint" role="status">{notice}</p>}
 
-      {cropSource ? createPortal(
-        <div ref={cropDialogRef} onKeyDown={handleCropKeyDown} className="avatar-crop-backdrop" data-modal-overlay role="dialog" aria-modal="true" aria-label={t("shared.upload.cropAvatar")}>
-          <div className="avatar-crop-modal">
-            <div className="avatar-crop-header">
-              <div>
-                <strong>{t("shared.upload.cropAvatar")}</strong>
-                <span>{t("shared.upload.cropHelp")}</span>
-              </div>
-              <button type="button" className="avatar-crop-close" aria-label={t("common.close")} onClick={resetCropState} disabled={loading || isCropping}>
-                ×
-              </button>
-            </div>
-
-            <div
-              className="avatar-crop-stage"
-              onPointerDown={handleCropPointerDown}
-              onPointerMove={handleCropPointerMove}
-              onPointerUp={handleCropPointerUp}
-              onPointerCancel={handleCropPointerUp}
-            >
-              <img
-                ref={cropImageRef}
-                src={cropSource}
-                alt=""
-                draggable="false"
-                className="avatar-crop-image"
-                style={{
-                  width: `${cropDisplayWidth}px`,
-                  height: `${cropDisplayHeight}px`,
-                  transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px))`,
-                }}
-                onLoad={(event) => {
-                  setCropImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight });
-                }}
-                onError={() => { resetCropState(); setError(t("shared.upload.invalidImage")); }}
-              />
-              <div className="avatar-crop-mask" aria-hidden="true" />
-              <div className="avatar-crop-circle" aria-hidden="true" />
-            </div>
-
-            <label className="avatar-crop-zoom">
-              <span>{t("shared.upload.zoom")}</span>
-              <input
-                type="range"
-                min="1"
-                max="6"
-                step="0.01"
-                value={cropScale}
-                onChange={(event) => setCropScale(Number(event.target.value))}
-              />
-            </label>
-
-            <div className="avatar-crop-actions">
-              <button type="button" className="avatar-crop-cancel" onClick={resetCropState} disabled={loading || isCropping}>
-                {t("common.cancel")}
-              </button>
-              <button type="button" className="avatar-crop-confirm" onClick={confirmCrop} disabled={loading || isCropping}>
-                {isCropping || loading ? t("shared.upload.saving") : t("shared.upload.cropAndUpload")}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
+      {cropping ? (
+        <AvatarCropDialog
+          file={cropping.file}
+          source={cropping.source}
+          onCancel={closeCrop}
+          onUnreadable={() => { closeCrop(); setError(t("shared.upload.unreadable")); }}
+          onConfirm={(croppedFile) => { closeCrop(); return uploadSelectedFile(croppedFile, URL.createObjectURL(croppedFile)); }}
+        />
       ) : null}
     </div>
   );

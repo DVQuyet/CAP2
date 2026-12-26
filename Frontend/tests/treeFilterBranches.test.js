@@ -32,14 +32,10 @@ test("lọc người loại cả quan hệ và dòng con treo khi một đầu b
 const cycle = [{ id: 10, father_id: 1 }, { id: 11, father_id: 2 }];
 const cyclicRows = [{ family_id: 10, person_id: 2 }, { family_id: 11, person_id: 1 }];
 
-test("chu trình không làm người đang xem thành tổ tiên của chính mình", {
-  todo: "getAncestorIds thêm lại gốc trước khi kiểm tra visited",
-}, () => {
+test("chu trình không làm người đang xem thành tổ tiên của chính mình", () => {
   assert.deepEqual(getAncestorPathIds(1, people, cycle, cyclicRows), new Set([2]));
 });
 
-test("thu nhánh có chu trình vẫn phải giữ thẻ gốc để mở lại", {
-  todo: "getDescendantIds thêm lại gốc vào danh sách ẩn khi gặp cạnh quay về",
-}, () => {
+test("thu nhánh có chu trình vẫn phải giữ thẻ gốc để mở lại", () => {
   assert.deepEqual(getHiddenDescendantIds([1], people, cycle, cyclicRows), new Set([2]));
 });

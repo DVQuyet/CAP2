@@ -13,9 +13,13 @@ export default function useEventForms(selectedEvent) {
   const [editEventForm, setEditEventForm] = useState({ title: "", start_date: "", end_date: "", description: "" });
   // Form tạo sự kiện: có nhập tiêu đề/mô tả thì hỏi lại trước khi đóng.
   const createFormDirty = Boolean(eventForm.title.trim() || eventForm.description.trim());
-  const closeCreateForm = () => setShowCreateForm(false);
   const [showEditEventModal, setShowEditEventModal] = useState(false);
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  // Đang lưu thì không đóng được hộp thoại: lưu xong sẽ xóa form và đóng hộp thoại, kể cả hộp vừa mở cho sự kiện khác.
+  const closeUnlessSaving = (setShow) => () => { if (!saving) setShow(false); };
+  const closeCreateForm = closeUnlessSaving(setShowCreateForm);
+  const closeEditEventModal = closeUnlessSaving(setShowEditEventModal);
+  const closeAssignTaskModal = closeUnlessSaving(setShowAssignTaskModal);
 
   // Đổi sự kiện đang chọn thì nạp lại form sửa sự kiện và event_id của form giao việc.
   if (shouldResetEventForm(selectedEvent, formEvent, showEditEventModal)) {
@@ -27,6 +31,7 @@ export default function useEventForms(selectedEvent) {
   return {
     saving, setSaving, form, setForm, eventForm, setEventForm, editEventForm, setEditEventForm,
     showCreateForm, setShowCreateForm, showEditEventModal, setShowEditEventModal,
-    showAssignTaskModal, setShowAssignTaskModal, createFormDirty, closeCreateForm, requestClose, backdropProps,
+    showAssignTaskModal, setShowAssignTaskModal, createFormDirty, closeCreateForm,
+    closeEditEventModal, closeAssignTaskModal, requestClose, backdropProps,
   };
 }

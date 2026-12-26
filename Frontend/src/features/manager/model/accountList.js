@@ -1,12 +1,6 @@
 import { fullName } from "../utils/managerData.js";
 import { isDeceasedMember } from "./accountForms.js";
-
-const normalizeText = (value) =>
-  String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+import { normalizeSearchText as normalizeText } from "../../../shared/utils/searchText.js";
 
 export const getGenderLabel = (gender, t) => {
   if (String(gender) === "1" || String(gender).toLowerCase() === "male") return t("manager.accounts.form.genderMale");

@@ -66,9 +66,10 @@ function useRemoteLayout(editor, settings) {
 
     const nodeChanges = asArray(layout.nodes);
     if (nodeChanges.length) {
+      const changeById = new Map(nodeChanges.map((item) => [Number(item.person_id ?? item.id), item]));
       setPeople((current) =>
         current.map((person) => {
-          const change = nodeChanges.find((item) => Number(item.person_id ?? item.id) === Number(person.id));
+          const change = changeById.get(Number(person.id));
           return change ? { ...person, tree_x: snap(change.tree_x), tree_y: snap(change.tree_y) } : person;
         }),
       );

@@ -28,7 +28,7 @@ export function personAge(person, todayIso) {
 export function familyCounts(personId, people, families, childRows) {
   const indexes = buildFamilyIndexes(people, families, childRows);
   return {
-    children: indexes.childrenByParentId.get(Number(personId))?.size || 0,
-    descendants: getDescendantIds(personId, indexes).size,
+    children: [...(indexes.childrenByParentId.get(Number(personId)) || [])].filter((id) => id !== Number(personId)).length,
+    descendants: [...getDescendantIds(personId, indexes)].filter((id) => id !== Number(personId)).length,
   };
 }

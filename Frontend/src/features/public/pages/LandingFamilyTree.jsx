@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 export default function LandingFamilyTree({ compact = false }) {
   const { t } = useTranslation();
   const people = [
-    { className: "landing-tree-root", name: "THỦY TỔ NGUYỄN TRÍ", title: t("public.landingTree.rootTitle"), gen: t("public.landingTree.generation", { n: 1 }), life: t("public.landingTree.life", { birth: 1800, death: 1875 }) },
+    { className: "landing-tree-root", name: t("public.landingTree.rootName", { name: "NGUYỄN TRÍ" }), title: t("public.landingTree.rootTitle"), gen: t("public.landingTree.generation", { n: 1 }), life: t("public.landingTree.life", { birth: 1800, death: 1875 }) },
     { className: "landing-tree-child", name: "NGUYỄN TRÍ CƯỜNG", title: t("public.landingTree.elder"), gen: t("public.landingTree.generation", { n: 2 }), life: t("public.landingTree.life", { birth: 1830, death: 1908 }) },
     { className: "landing-tree-child", name: "NGUYỄN TRÍ NAM", title: t("public.landingTree.elder"), gen: t("public.landingTree.generation", { n: 2 }), life: t("public.landingTree.life", { birth: 1850, death: 1920 }) },
   ];

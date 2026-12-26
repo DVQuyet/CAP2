@@ -6,6 +6,10 @@ import { normalizePerson } from "../../model/personOrder.js";
 
 export const LAYOUT_BATCH_SIZE = 5;
 
+// Lưu cả bố cục: chỉ gửi thứ máy chủ ghi, không kèm hồ sơ. Khoảng 65 byte một người nên 20.000 người (mức tối đa
+// của máy chủ) vẫn dưới giới hạn 2 MB; một yêu cầu là một giao dịch nên không cần chia lô.
+export const layoutPositions = (people) => asArray(people).map(({ id, tree_x, tree_y, display_order }) => ({ id, tree_x, tree_y, display_order }));
+
 const FORM_ONLY_FIELDS = ["birth_year", "death_year", "birth_lunar_leap", "death_lunar_leap"];
 
 // ── Sửa người: payload gửi updatePersonAPI ──

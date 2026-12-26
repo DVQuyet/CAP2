@@ -181,12 +181,14 @@ Member gõ thẳng các URL `/manager/*` và `/dashboard/*` có khai báo sẽ b
 Áp dụng cho `/api/media/:id` và `/uploads/*` (mã: `Backend/src/shared/utils/mediaAccess.js`, `mediaReferences.js`). Xét lần lượt:
 
 1. Admin và người tải tệp lên: xem được.
-2. Người cùng dòng họ ghi trên tệp: xem được ảnh đại diện, ảnh bài viết. Tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
+2. Người cùng dòng họ ghi trên tệp: xem được ảnh đại diện. Ảnh bài viết và tệp loại `other` (kỷ niệm, minh chứng quỹ, mã QR) thì quản lý xem được ngay, thành viên xét tiếp bước 3.
 3. Người thấy được một dòng dữ liệu trong họ mình đang dùng tệp (theo id hoặc theo URL đã lưu):
-   - hồ sơ trên cây, bài viết, mã QR đợt quỹ: cả họ;
-   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ);
+   - hồ sơ trên cây, bài viết đã duyệt, mã QR đợt quỹ: cả họ; bài chờ duyệt hoặc bị từ chối: tác giả và quản lý;
+   - kỷ niệm: đúng người đọc được kỷ niệm đó (riêng tư, người được chọn, chờ duyệt, hẹn giờ); danh sách người được chọn chỉ có tác dụng khi kỷ niệm đang ở chế độ chọn người đọc, riêng tư thì chỉ tác giả và quản lý;
    - minh chứng đóng quỹ: người nộp và quản lý; minh chứng chi: quản lý.
 4. Còn lại, kể cả chưa đăng nhập hoặc chỉ có khóa `?k=`: trả 404, trừ ảnh đang hiện trên trang chủ công khai.
+
+Tải theo đoạn (`Range`, 206/416) đi qua đúng các bước trên trước khi đọc nội dung hay cho biết dung lượng. `/api/media/limits` công khai, chỉ có số giới hạn.
 
 Bước 3 thay cho cột chủ sở hữu ở tệp cũ. Vì quyền suy từ dữ liệu nên `middleware/mediaReferenceGuard.js` chặn việc lưu id/URL của tệp
 mà người gửi không xem được (403 `MEDIA_FORBIDDEN`). Bảng mới có cột trỏ tới tệp phải thêm vào `SOURCES` trong `mediaReferences.js`.

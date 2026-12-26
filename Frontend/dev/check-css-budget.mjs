@@ -29,7 +29,7 @@ function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) walk(full, out)
-    else if (/\.(css|jsx)$/.test(entry.name)) out.push(full)
+    else if (/\.(css|jsx)$|Styles\.js$/.test(entry.name)) out.push(full)
   }
   return out
 }

@@ -286,8 +286,14 @@ SEPAY_WEBHOOK_SECRET=
 
 MAX_IMAGE_UPLOAD_BYTES=
 MAX_POST_MEDIA_UPLOAD_BYTES=
-MAX_MEMORY_MEDIA_UPLOAD_BYTES=
+MEDIA_DB_MAX_BYTES=
 ```
+
+Giới hạn tải tệp khai ở `src/config/uploadLimits.js`: mặc định 5,9 MB mỗi tệp (ảnh đại diện 5 MB) vì TiDB chỉ nhận mỗi dòng 6 MB.
+Hai biến `MAX_*` chỉ hạ được giới hạn; giá trị 50 MB cũ bị hạ về 5,9 MB. `MEDIA_DB_MAX_BYTES` chỉ đặt khi DB thật sự nhận tệp lớn hơn.
+`MAX_MEMORY_MEDIA_UPLOAD_BYTES` không còn dùng.
+
+Tệp tải lên bỏ dở: `node scripts/media-orphans.js --days 30` chỉ báo cáo. Xóa phải thêm `--delete --database <tên DB> --confirm <số tệp trong báo cáo>`; sao lưu `media_files` trước.
 
 ## Chạy Local
 

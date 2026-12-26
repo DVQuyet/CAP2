@@ -29,11 +29,13 @@ export function isDeceased(person, today = todayIsoDate()) {
   if (person?.is_living === null || person?.is_living === undefined || person.is_living === "") return false;
   if (Number(person.is_living) === 0) return true;
   const precision = knownPrecision(person, "birth");
-  const birth = String(person.birth_date || "").match(/^(\d{4})(-\d{2}-\d{2})/);
+  const birth = String(person.birth_date || "").match(/^(\d{4})(-\d{2})(-\d{2})/);
   if (!precision || !birth) return false;
   const slack = precision === "approximate" ? 5 : 0;
   const latestYear = Number(birth[1]) + LIVING_AGE_LIMIT_YEARS + slack;
-  return `${String(latestYear).padStart(4, "0")}${YEAR_ONLY.has(precision) ? "-12-31" : birth[2]}` < today;
+  // Chỉ biết năm hoặc tháng: tính từ cuối năm, cuối tháng (so sánh chuỗi nên "-31" đúng cho cả tháng ngắn).
+  const latestDay = YEAR_ONLY.has(precision) ? "-12-31" : birth[2] + (precision === "month" ? "-31" : birth[3]);
+  return `${String(latestYear).padStart(4, "0")}${latestDay}` < today;
 }
 
 // Những người cần có cha mẹ trên cây. Không đòi ở thủy tổ (đời đầu) và dâu rể. Một cặp vợ chồng chưa nối vào nhánh nào

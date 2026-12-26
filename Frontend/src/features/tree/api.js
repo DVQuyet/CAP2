@@ -3,6 +3,7 @@ import i18n from "../../i18n/i18n";
 import { buildApiUrl } from "../../services/api";
 import { getTreeEditKeyHeader } from "../../services/treeEditSession";
 import { MANAGER_BASE_URL, managerRequest, managerRequestWithConfirmation } from "../../api/managerService";
+import { layoutPositions } from "./utils/tree-editor/treeEditorOps.js";
 
 const apiError = (key) => i18n.t(`tree.apiErrors.${key}`); // dịch theo ngôn ngữ lúc gọi
 export { getManagerTree, updateManagerClanInfo } from "../../api/managerService";
@@ -156,8 +157,7 @@ export const saveTreeLayoutAPI = (people = [], clanId, options = {}) =>
       method: "PATCH",
       headers: getTreeEditKeyHeader(),
       body: JSON.stringify({
-        people,
-        positions: people,
+        positions: layoutPositions(people),
         clan_id: clanId,
         client_layout_id: options.clientLayoutId || options.client_layout_id,
         line_routes: options.lineRoutes || options.line_routes,

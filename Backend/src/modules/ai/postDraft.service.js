@@ -2,6 +2,7 @@
 // khi soạn cho sự kiện, server tự đọc dữ kiện sự kiện (không tin dữ kiện client gửi). Kết quả chỉ là bản nháp.
 const repository = require('./ai.repository');
 const calendar = require('../calendar/calendar.controller');
+const { visibleEvents } = require('../calendar/visibleEvents');
 const { parseModelJson, looksLikeJson } = require('./modelJson');
 const { toIsoDate } = require('../calendar/lunarConversion');
 
@@ -49,7 +50,8 @@ function normalizeOptions(body = {}) {
 // Đọc sự kiện từ DB/tính toán trong phạm vi dòng họ của người dùng. Trả null nếu không thấy hoặc không được xem.
 // Hỗ trợ id số (lịch cá nhân/chung), "birthday|death-<người>-<năm>" (sự kiện tự sinh theo người)
 // và "manager-event-<id>-<ngày>" (sự kiện do quản lý tạo).
-async function loadEventFacts(eventId, { clanId, userId }) {
+// Lịch gắn với người bị ẩn trên cây cũng coi như không thấy (cùng bộ lọc với GET /api/calendar/events).
+async function loadEventFacts(eventId, { clanId, user }) {
     const id = String(eventId ?? '').trim();
     if (!id || !clanId) return null;
 
@@ -57,8 +59,8 @@ async function loadEventFacts(eventId, { clanId, userId }) {
         const [rows] = await repository.findCalendarEvent(Number(id), clanId);
         const row = rows[0];
         if (!row) return null;
-        const visible = String(row.visibility || 'global') === 'global' || Number(row.creator_account_id) === Number(userId);
-        if (!visible) return null;
+        const visible = String(row.visibility || 'global') === 'global' || Number(row.creator_account_id) === Number(user.id);
+        if (!visible || !(await visibleEvents(clanId, user, [row])).length) return null;
         return {
             title: clean(row.title),
             date: formatIsoDate(row.event_date),
@@ -74,7 +76,7 @@ async function loadEventFacts(eventId, { clanId, userId }) {
         const year = Number(personMatch[3]);
         const events = await calendar.buildYearlyPersonEvents({ clanId, from: `${year - 1}-01-01`, to: `${year + 1}-12-31` });
         const found = (events || []).find((event) => String(event.id) === id);
-        if (!found) return null;
+        if (!found || !(await visibleEvents(clanId, user, [found])).length) return null;
         return {
             title: clean(found.title),
             date: formatIsoDate(found.event_date),

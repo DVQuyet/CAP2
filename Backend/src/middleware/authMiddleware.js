@@ -82,84 +82,57 @@ exports.verifyToken = (req, res, next) => verifyAccountToken(req, res, next, fal
 exports.verifyMeToken = (req, res, next) => verifyAccountToken(req, res, next, true);
 
 async function verifyAccountToken(req, res, next, allowPending) {
-    const authHeader = req.headers['authorization'] || '';
-    const token = /^Bearer (\S+)$/i.exec(authHeader)?.[1];
-
-    if (!token) {
-        return res.status(401).json({
-            success: false,
-            code: 'NO_TOKEN',
-            message: "Truy cập bị từ chối. Vui lòng đăng nhập!"
-        });
+    const token = /^Bearer (\S+)$/i.exec(req.headers['authorization'] || '')?.[1];
+    const result = await exports.checkLoginToken(token, { allowPending });
+    if (!result.user) {
+        const { status, ...body } = result;
+        return res.status(status).json({ success: false, ...body });
     }
+    req.user = result.user;
+    return next();
+}
+
+const reject = (status, code, message) => ({ status, ...(code && { code }), message });
+
+// Kiểm một token có phải token đăng nhập còn dùng được không; API và Socket.IO dùng chung.
+// Trả { user } khi hợp lệ, ngược lại { status, code, message }.
+exports.checkLoginToken = async (token, { allowPending = false } = {}) => {
+    if (!token) return reject(401, 'NO_TOKEN', 'Truy cập bị từ chối. Vui lòng đăng nhập!');
 
     let decoded;
     try {
         decoded = verifyJwt(token);
-    } catch (err) {
-        return res.status(403).json({
-            success: false,
-            code: 'TOKEN_INVALID',
-            message: "Token không hợp lệ hoặc đã hết hạn!"
-        });
+    } catch (_) {
+        return reject(403, 'TOKEN_INVALID', 'Token không hợp lệ hoặc đã hết hạn!');
     }
 
     // Token media chỉ để xem ảnh/ghi âm qua URL, không được dùng gọi API.
-    if (decoded.scope === 'media') {
-        return res.status(401).json({
-            success: false,
-            code: 'TOKEN_INVALID',
-            message: "Token không hợp lệ cho thao tác này."
-        });
-    }
+    if (decoded.scope === 'media') return reject(401, 'TOKEN_INVALID', 'Token không hợp lệ cho thao tác này.');
 
     const accountId = Number(decoded.id || decoded.account_id || (allowPending && decoded.userId));
-    if (!Number.isInteger(accountId) || accountId <= 0) {
-        // Token không gắn với tài khoản (vd. token đăng ký social) — để checkRole quyết định.
-        req.user = decoded;
-        return next();
-    }
+    // Token không gắn với tài khoản (vd. token đăng ký social) — để checkRole quyết định.
+    if (!Number.isInteger(accountId) || accountId <= 0) return { user: decoded };
 
     try {
         const state = await exports.getAccountAccess(accountId);
-        if (!state) {
-            return res.status(401).json({
-                success: false,
-                code: 'ACCOUNT_NOT_FOUND',
-                message: "Tài khoản không còn tồn tại. Vui lòng đăng nhập lại!"
-            });
-        }
+        if (!state) return reject(401, 'ACCOUNT_NOT_FOUND', 'Tài khoản không còn tồn tại. Vui lòng đăng nhập lại!');
         const pending = !state.archived && state.status === 'pending';
         if (state.disabled && !(allowPending && pending)) {
             // Chờ duyệt khác bị khóa: giao diện đưa về trang chờ duyệt thay vì trang "tài khoản bị khóa".
-            return res.status(403).json({
-                success: false,
-                code: pending ? 'ACCOUNT_PENDING' : 'ACCOUNT_DISABLED',
-                message: pending
-                    ? 'Tài khoản của bạn đang chờ quản lý dòng họ duyệt.'
-                    : "Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager."
-            });
+            return pending
+                ? reject(403, 'ACCOUNT_PENDING', 'Tài khoản của bạn đang chờ quản lý dòng họ duyệt.')
+                : reject(403, 'ACCOUNT_DISABLED', 'Tài khoản của bạn đã bị khóa, vui lòng liên hệ với manager.');
         }
-
         if (exports.isTokenRevoked(state, decoded)) {
-            return res.status(401).json({
-                success: false,
-                code: 'TOKEN_INVALID',
-                message: "Mật khẩu đã được thay đổi. Vui lòng đăng nhập lại!"
-            });
+            return reject(401, 'TOKEN_INVALID', 'Mật khẩu đã được thay đổi. Vui lòng đăng nhập lại!');
         }
-
         // Quyền lấy từ DB, không tin role đã ký trong token cũ.
-        req.user = { ...decoded, id: accountId, role_id: state.roleId, role_name: state.roleName, role: state.roleName };
-        return next();
+        return { user: { ...decoded, id: accountId, role_id: state.roleId, role_name: state.roleName, role: state.roleName } };
     } catch (error) {
         console.error('verifyToken account lookup error:', error.message);
-        return res.status(503).json({
-            success: false,
-            message: "Không thể xác thực lúc này. Vui lòng thử lại."
-        });
+        return reject(503, null, 'Không thể xác thực lúc này. Vui lòng thử lại.');
     }
-}
+};
 
 // Xác thực token media trong query (?token=) cho các request GET tải file. Đặt req.user nếu hợp lệ.
 // Trả true khi hợp lệ; false khi sai chữ ký/scope, tài khoản bị khóa hoặc token bị thu hồi (đổi mật khẩu).

@@ -1,5 +1,5 @@
 import { MOBILE_TREE_NAME } from "./config.js";
-import { centerX, clamp, toInt } from "./geometry.js";
+import { centerX, centerY, clamp, toInt } from "./geometry.js";
 import { findTopCard } from "./viewportFocus.js";
 import { mobileFocusPosition } from "./mobileViewport.js";
 
@@ -39,8 +39,15 @@ export function fitTreeViewport(nodes, { width, height }, { mobile, laneGutter =
 
   // setTransform cho phép thu cả cây dưới minScale của cử chỉ và nút zoom tay.
   const scale = fitAll ? Math.min(fitScale, 1) : clamp(fitScale, mobile ? MOBILE_MIN_ZOOM : 0.2, 1);
-  const y = treeHeight * scale > usableHeight
+  const tooTall = treeHeight * scale > usableHeight;
+  // Cây rộng hơn khung ở mức thu nhỏ nhất: giữa cây có thể là khoảng trống giữa hai nhánh, nên căn vào một thẻ có thật.
+  const anchor = treeWidth * scale > usableWidth + 1 ? focusNode || findTopCard(nodes, bounds.top, treeCenterX, true) : null;
+  const y = tooTall
     ? topPadding - bounds.top * scale
     : centerScreenY - (bounds.top + treeHeight / 2) * scale;
-  return { x: width / 2 - treeCenterX * scale, y, scale };
+  return {
+    x: width / 2 - (anchor ? centerX(anchor) : treeCenterX) * scale,
+    y: tooTall && anchor && focusNode ? centerScreenY - centerY(anchor) * scale : y,
+    scale,
+  };
 }

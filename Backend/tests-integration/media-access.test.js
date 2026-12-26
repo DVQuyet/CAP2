@@ -102,6 +102,35 @@ test('kỷ niệm riêng tư, chọn người đọc, chờ duyệt: ảnh theo 
     await expectAccess(selected.url, { author: 200, reader: 200, member: 404, manager: 200 });
 });
 
+test('ảnh của bài chờ duyệt hoặc bị từ chối: chỉ tác giả và quản lý; duyệt xong thì cả họ', async () => {
+    for (const usage of ['post_image', 'other']) {
+        const media = await addMedia(ctx.admin.id, ctx.clanA, usage); // không phải tác giả tải lên, để kiểm đúng luật của bài
+        const url = `/api/media/${media}`;
+        const post = await insert("INSERT INTO posts (clan_id, author_id, description, content, image_media_id, status) VALUES (?, ?, 'ITEST', 'ITEST', ?, 'pending')",
+            [ctx.clanA, ctx.author.id, media]);
+        const hidden = { author: 200, manager: 200, admin: 200, member: 404, outsider: 404, anonymous: 404 };
+        await expectAccess(url, hidden);
+        await db.query("UPDATE posts SET status = 'rejected' WHERE id = ?", [post]);
+        await expectAccess(url, hidden);
+        await db.query("UPDATE posts SET status = 'approved' WHERE id = ?", [post]);
+        await expectAccess(url, { author: 200, member: 200, manager: 200, outsider: 404 });
+        const unused = await addMedia(ctx.author.id, ctx.clanA, usage); // mới tải lên, chưa đăng bài
+        await expectAccess(`/api/media/${unused}`, { author: 200, manager: 200, member: 404 });
+    }
+});
+
+test('kỷ niệm đổi từ chọn người đọc sang riêng tư: danh sách người đọc cũ không còn tác dụng với tệp', async () => {
+    const media = await addMedia(ctx.author.id, ctx.clanA, 'other');
+    const url = `/api/media/${media}`;
+    const memory = await insert("INSERT INTO family_memories (clan_id, author_account_id, title, media_id, visibility, status) VALUES (?, ?, 'ITEST', ?, 'selected', 'approved')",
+        [ctx.clanA, ctx.author.id, media]);
+    await db.query('INSERT INTO family_memory_readers (memory_id, clan_id, reader_person_id, reader_account_id) VALUES (?, ?, ?, ?)',
+        [memory, ctx.clanA, ctx.reader.personId, ctx.reader.id]);
+    await expectAccess(url, { author: 200, reader: 200, member: 404 });
+    await db.query("UPDATE family_memories SET visibility = 'private' WHERE id = ?", [memory]);
+    await expectAccess(url, { author: 200, reader: 404, member: 404 });
+});
+
 test('minh chứng đóng quỹ: chỉ người nộp và quản lý; mã QR của đợt quỹ: cả họ', async () => {
     const evidence = await addMedia(ctx.author.id, ctx.clanA, 'other');
     await insert("INSERT INTO event_contributions (clan_id, person_id, amount, contribution_date, method, status, evidence_media_id) VALUES (?, ?, 1000, '2026-12-01', 'cash', 'pending', ?)",

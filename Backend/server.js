@@ -16,7 +16,6 @@ const db = require('./src/config/db');
 const { securityHeaders } = require('./src/middleware/securityHeaders');
 const { errorHandler } = require('./src/middleware/errorHandler');
 const { buildAllowedOrigins, corsOrigin } = require('./src/config/cors');
-const { personIdOf } = require('./src/shared/utils/socketPayload');
 
 // Dừng ngay khi khởi động nếu thiếu JWT_SECRET thay vì chạy với khóa đoán được.
 getJwtSecret();
@@ -89,7 +88,6 @@ const { startCalendarReminderScheduler } = require('./src/modules/calendar/calen
 const treeAliasRoutes = require('./src/modules/genealogy/tree.routes');
 
 const {
-    MAX_POST_MEDIA_SIZE_BYTES,
     getMediaUrl,
     createMediaFile,
     getUploadContext,
@@ -101,108 +99,7 @@ const { uploadRateLimit } = require('./src/middleware/authRateLimit');
 // 4.1. Đăng ký route thanh toán SePay (chuyển khoản QR)
 const paymentRoutes = require('./src/modules/payment/payment.routes');
 // 5. Socket.IO
-io.use(require('./src/middleware/socketAuth').socketAuth);
-
-const treeSocketKey = (clanId, personId, socketId) => `${Number(clanId)}:${Number(personId)}:${socketId}`;
-const emitTreePresence = (clanId) => {
-    if (!clanId) return;
-    const onlineMap = new Map();
-    for (const item of app.locals.treeOnline.values()) {
-        if (Number(item.clan_id) === Number(clanId)) {
-            onlineMap.set(Number(item.person_id), { clan_id: Number(item.clan_id), person_id: Number(item.person_id), account_id: Number(item.account_id) });
-        }
-    }
-    const editingMap = new Map();
-    for (const item of app.locals.treeEditing.values()) {
-        if (Number(item.clan_id) === Number(clanId)) {
-            editingMap.set(`${Number(item.person_id)}:${Number(item.account_id)}`, { clan_id: Number(item.clan_id), person_id: Number(item.person_id), account_id: Number(item.account_id) });
-        }
-    }
-    io.to(`clan_${clanId}`).emit('family_tree_online_users', { clan_id: Number(clanId), users: [...onlineMap.values()] });
-    io.to(`clan_${clanId}`).emit('family_tree_editing_users', { clan_id: Number(clanId), users: [...editingMap.values()] });
-};
-
-io.on('connection', (socket) => {
-    const context = socket.accountContext || {};
-    const accountId = Number(context.account_id || socket.user?.account_id);
-    const clanId = Number(context.clan_id);
-    const personId = Number(context.person_id);
-
-    if (accountId) {
-        app.locals.onlineUsers[accountId] = socket.id;
-        socket.join(`account_${accountId}`);
-    }
-
-    if (Number.isFinite(clanId) && clanId > 0) {
-        socket.join(`clan_${clanId}`);
-        if (Number.isFinite(personId) && personId > 0) {
-            app.locals.treeOnline.set(treeSocketKey(clanId, personId, socket.id), {
-                clan_id: clanId,
-                person_id: personId,
-                account_id: accountId,
-                socket_id: socket.id,
-            });
-        }
-        emitTreePresence(clanId);
-    }
-
-    socket.on('register_user', () => {
-        if (accountId) socket.join(`account_${accountId}`);
-        if (Number.isFinite(clanId) && clanId > 0) socket.join(`clan_${clanId}`);
-    });
-
-    socket.on('family_tree_join', () => {
-        if (!Number.isFinite(clanId) || clanId <= 0) return;
-        socket.join(`clan_${clanId}`);
-        emitTreePresence(clanId);
-    });
-
-    // Không xử lý 'family_tree_leave' (bản giao diện cũ còn gửi): clan_<id> là phòng chung của bảng tin, lịch và cây.
-    socket.on('person_editing_start', async (data) => {
-        try {
-            if (!Number.isFinite(clanId) || clanId <= 0) return;
-            const targetPersonId = personIdOf(data);
-            if (!targetPersonId) return;
-            const [targetRows] = await db.query('SELECT id FROM people WHERE id = ? AND clan_id = ? LIMIT 1', [targetPersonId, clanId]);
-            if (!targetRows.length) return;
-            app.locals.treeEditing.set(treeSocketKey(clanId, targetPersonId, socket.id), {
-                clan_id: clanId,
-                person_id: targetPersonId,
-                account_id: accountId,
-                socket_id: socket.id,
-            });
-            emitTreePresence(clanId);
-        } catch (error) {
-            console.error('person_editing_start error:', error.message);
-        }
-    });
-
-    socket.on('person_editing_stop', (data) => {
-        if (!Number.isFinite(clanId) || clanId <= 0) return;
-        const targetPersonId = personIdOf(data);
-        if (!targetPersonId) return;
-        app.locals.treeEditing.delete(treeSocketKey(clanId, targetPersonId, socket.id));
-        emitTreePresence(clanId);
-    });
-    socket.on('disconnect', () => {
-        for (const id in app.locals.onlineUsers) {
-            if (app.locals.onlineUsers[id] === socket.id) {
-                delete app.locals.onlineUsers[id];
-                break;
-            }
-        }
-
-        if (Number.isFinite(clanId) && clanId > 0) {
-            for (const key of [...app.locals.treeOnline.keys()]) {
-                if (key.endsWith(`:${socket.id}`)) app.locals.treeOnline.delete(key);
-            }
-            for (const key of [...app.locals.treeEditing.keys()]) {
-                if (key.endsWith(`:${socket.id}`)) app.locals.treeEditing.delete(key);
-            }
-            emitTreePresence(clanId);
-        }
-    });
-});
+require('./src/socket/realtimeServer').setupRealtime(app, io);
 
 // 6. Health check
 app.get('/api/health', (req, res) => {
@@ -213,10 +110,10 @@ app.get('/api/health', (req, res) => {
 });
 
 // 7. Upload API
-const memoryLimit = Number(process.env.MAX_MEMORY_MEDIA_UPLOAD_BYTES || 50 * 1024 * 1024);
+const { UPLOAD_LIMITS, tooLargeBody } = require('./src/config/uploadLimits');
 
-app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', MAX_POST_MEDIA_SIZE_BYTES), saveUpload);
-app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', memoryLimit), saveUpload);
+app.post('/api/upload', verifyToken, uploadRateLimit, receiveMedia('image', UPLOAD_LIMITS.file), saveUpload);
+app.post('/api/upload-memory-media', verifyToken, uploadRateLimit, receiveMedia('file', UPLOAD_LIMITS.file), saveUpload);
 
 async function saveUpload(req, res) {
     try {
@@ -242,9 +139,8 @@ async function saveUpload(req, res) {
     } catch (error) {
         // Không in cả đối tượng lỗi: error.sql chứa nguyên nội dung file.
         console.error('Upload media error:', error.code || error.errno || '', error.message);
-        if (error.errno === 8025 || error.code === 'ER_NET_PACKET_TOO_LARGE') { // TiDB mặc định chỉ nhận mỗi dòng 6 MB
-            return res.status(413).json({ success: false, message: 'Tệp lớn hơn mức máy chủ lưu được. Vui lòng chọn tệp khoảng 5 MB trở xuống.' });
-        }
+        // DB nhận ít hơn MEDIA_DB_MAX_BYTES đã khai (8025: TiDB từ chối dòng quá lớn).
+        if (error.errno === 8025 || error.code === 'ER_NET_PACKET_TOO_LARGE') return res.status(413).json(tooLargeBody(UPLOAD_LIMITS.file));
         return res.status(500).json({ success: false, message: 'Không thể lưu tệp vào database' });
     }
 }

@@ -156,3 +156,10 @@ test("tiêu đề ngoài khung được đưa về vùng an toàn, chỉ bật n
   assert.deepEqual([x, y, fontSize], [16, 520, 18]);
   assert.deepEqual(style.normalizeTreeTitleLabel(settings.titleLabel), settings.titleLabel);
 });
+
+// Cặp ngày lấy từ lunarCalendarDisplay.test.js.
+test("nhập ngày âm có đánh dấu tháng nhuận ở năm không có tháng đó thì báo lỗi, bỏ dấu thì lưu được", () => {
+  const form = { birth_date: "01/01/2026", birth_calendar: "lunar", birth_date_precision: "exact", birth_lunar_leap: "1" };
+  assert.deepEqual(dates.isoFromDateField(form, "birth"), { iso: null, precision: "exact", error: "invalidLeapMonth" });
+  assert.equal(dates.isoFromDateField({ ...form, birth_lunar_leap: "0" }, "birth").iso, "2026-02-17");
+});

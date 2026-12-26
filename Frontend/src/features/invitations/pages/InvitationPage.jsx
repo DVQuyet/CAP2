@@ -128,6 +128,7 @@ export default function InvitationPage() {
       <div className="invite-management-grid">
         <form className="invite-management-card invite-form" onSubmit={handleSubmit} noValidate>
           <h3>{t("invitation.createTitle")}</h3>
+          {/* Khóa ô nhập khi đang gửi: gửi xong form bị xóa và hiện đường dẫn mời của đúng lần gửi đó. */}
 
           {message ? <div className="invite-alert is-success">{message}</div> : null}
           {error || listErrorText ? <div className="invite-alert is-error">{error || listErrorText}</div> : null}
@@ -145,6 +146,7 @@ export default function InvitationPage() {
               type="email"
               value={form.email}
               onChange={updateField}
+              disabled={sending}
               placeholder="name@example.com"
               required
             />
@@ -159,6 +161,7 @@ export default function InvitationPage() {
               step="1"
               value={form.generation}
               onChange={updateField}
+              disabled={sending}
               required
             />
           </label>
@@ -167,7 +170,7 @@ export default function InvitationPage() {
             <>
               <label>
                 {t("invitation.roleLabel")}
-                <select name="role" value={form.role} onChange={updateField}>
+                <select name="role" value={form.role} onChange={updateField} disabled={sending}>
                   <option value="member">{t("invitation.role.member")}</option>
                   <option value="manager">{t("invitation.role.manager")}</option>
                 </select>
@@ -175,7 +178,7 @@ export default function InvitationPage() {
 
               <label>
                 {t("invitation.clan")}
-                <select name="clan_id" value={form.clan_id} onChange={updateField} required>
+                <select name="clan_id" value={form.clan_id} onChange={updateField} disabled={sending} required>
                   <option value="">{t("invitation.selectClan")}</option>
                   {clans.map((clan) => (
                     <option key={clan.id} value={clan.id}>

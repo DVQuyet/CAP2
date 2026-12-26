@@ -39,7 +39,7 @@ export default function FamilyTreeEditor(props) {
   useCloseMobilePanel(editor, view, dialogs, ai);
 
   const person = useTreePersonActions(editor, scene);
-  const missing = useMissingInfo(editor, view, scene, navigation, person);
+  const missing = useMissingInfo(editor, view, person);
   const creation = useTreeCreatePerson(editor, view, dialogs);
   const relations = useTreeRelations(editor, dialogs);
   const exporting = useTreeExport(editor, view, layout, scene);

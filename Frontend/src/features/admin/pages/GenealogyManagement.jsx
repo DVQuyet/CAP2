@@ -280,7 +280,8 @@ export default function GenealogyManagement() {
                             families={treeData.families}
                             children={treeData.children}
                             layoutSettings={treeData.layoutSettings}
-                            loading={treeLoading}
+                            loading={treeLoading && !hasTree}
+                            reloading={treeLoading}
                             onReload={scheduleReloadTree}
                         />
                     ) : (
