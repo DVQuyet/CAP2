@@ -8,6 +8,7 @@ const { withTreeFields } = require('./chatbotResponseMeta');
 const { describePersonBrief, birthYearOf } = require('./chatbotFormat');
 const { getKinOrderContext, filterByKinOrder, anchorsOfMatches } = require('./kinshipBirthOrder');
 const { kinOrderReadingNote } = require('./text/lexicon/regionalSenses');
+const { nearMatchAnswer } = require('./nearName');
 
 function createClarificationResponses({ storeTurnAnswer }) {
     async function ambiguityResponse(res, intent, candidates, subject = null, clanId = null) {
@@ -23,7 +24,8 @@ function createClarificationResponses({ storeTurnAnswer }) {
             description: graph ? describePersonBrief(graph.people.get(Number(candidate.id)) || candidate, graph, relationshipEngine.personName) : null,
         }));
         if (graph) {
-            clarification.answer = `Có ${described.length} người khớp với "${subject || 'người này'}": ${described.map((item, index) => `${index + 1}. ${item.description || item.name}`).join('; ')}. Bạn muốn hỏi người nào? (bấm chọn hoặc trả lời số thứ tự)`;
+            clarification.answer = nearMatchAnswer({ subject, candidates, labels: described.map((item) => item.description || item.name) })
+                || `Có ${described.length} người khớp với "${subject || 'người này'}": ${described.map((item, index) => `${index + 1}. ${item.description || item.name}`).join('; ')}. Bạn muốn hỏi người nào? (bấm chọn hoặc trả lời số thứ tự)`;
         }
         const turn = res?.locals?.chatbotTurn;
         const slim = described.map(({ id, name, generation, birthYear, description }) => ({ id, name, generation, birthYear, description }));

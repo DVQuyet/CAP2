@@ -71,6 +71,7 @@ async function byName({ clanId, who }) {
     const bare = who.replace(TITLE_WORDS, '').trim();
     const names = [...new Set([...makeNameAlternatives(who), bare].filter(Boolean))];
     const found = await memberSearch.resolvePerson({ clanId, names, limit: 3 });
+    if (found.near) return { reply: askWhichPerson(found.candidates, who) };
     const pool = found.status === 'ambiguous' ? found.candidates : (found.person ? [found.person] : []);
     const matches = pool.filter((person) => hasAllWords(person, bare || who));
     if (matches.length > 1) return { reply: askWhichPerson(matches, who) };

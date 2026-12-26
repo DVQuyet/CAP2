@@ -2,9 +2,8 @@
 // trò chuyện chung). Tách khỏi chatbotController để controller chỉ còn điều phối.
 const { plainLower } = require('./text/vietnameseText');
 const relationshipEngine = require('./relationshipEngine');
-const memberSearch = require('./memberSearchService');
 const chatbotAI = require('./chatbotAI');
-const { resolvePersonInfo, distinctBriefs } = require('./personInfoTarget');
+const { resolvePersonInfo, resolveExisting, distinctBriefs } = require('./personInfoTarget');
 const { toPositiveId, queryOptional } = require('./chatbotUtils');
 const { queryPeopleWithHistory } = require('./peopleHistoryQuery');
 const { loadVisiblePeople, visiblePersonIds, generationStats, branchCount: countBranches, extremeLiving } = require('./visiblePeople');
@@ -238,12 +237,12 @@ async function handlePersonInfoIntent({ clanId, currentMemberId, message, parsed
     };
 }
 
-async function handlePersonExistsIntent({ clanId, parsed, planner }) {
-    const rawName = parsed?.entities?.rawName || firstEntity(parsed);
-    const queryName = Array.isArray(rawName) ? rawName[0] : rawName;
+async function handlePersonExistsIntent({ clanId, parsed, planner, turn = null }) {
+    const queryName = [].concat(parsed?.entities?.rawName || firstEntity(parsed))[0];
     // Chỉ người mà người hỏi được thấy (bỏ hồ sơ lưu trữ và người bị ẩn theo quyền); đồ thị lỗi thì coi như không thấy ai.
     const people = await loadVisiblePeople(clanId).catch(() => []);
-    const matches = memberSearch.findPersonByName(queryName, people);
+    const { matches, reply } = await resolveExisting({ clanId, queryName, people, parsed, planner, turn });
+    if (reply) return reply;
     const best = matches[0] || null;
 
     if (!best) {

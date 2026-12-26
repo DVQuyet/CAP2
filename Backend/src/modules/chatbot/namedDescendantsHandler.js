@@ -8,6 +8,7 @@ const { pickRelationshipReading } = require('./relationshipParsing');
 const { describePersonBrief } = require('./chatbotFormat');
 const { normalizeAccented } = require('./text/vietnameseText');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
+const { nearMatchAnswer } = require('./nearName');
 
 const INTENT = 'relationship_expression';
 const nameOf = (person) => relationshipEngine.personName(person);
@@ -29,7 +30,8 @@ async function askWhichPerson({ clanId, personName, label, candidates }) {
     return {
         success: true,
         intent: INTENT,
-        answer: `Có ${candidates.length} người tên "${personName}" trong gia phả: ${described.map((item, index) => `${index + 1}. ${item}`).join('; ')}. Bạn muốn hỏi ${label} của người nào? (bấm chọn hoặc trả lời số thứ tự)`,
+        answer: nearMatchAnswer({ subject: personName, candidates, labels: described, ask: `${label} của` })
+            || `Có ${candidates.length} người tên "${personName}" trong gia phả: ${described.map((item, index) => `${index + 1}. ${item}`).join('; ')}. Bạn muốn hỏi ${label} của người nào? (bấm chọn hoặc trả lời số thứ tự)`,
         subject: personName,
         candidates: candidates.map((person, index) => ({ id: person.id, name: nameOf(person), generation: person.generation || null, description: described[index] })),
         confidence: 0.5,

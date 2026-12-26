@@ -2,7 +2,7 @@ const db = require('../../config/db');
 const relationshipEngine = require('./relationshipEngine');
 const { createCache } = require('../../platform/cache');
 
-const { applyAccentScore } = require('./text/nameMatch');
+const { applyAccentScore, fitsTypedName } = require('./text/nameMatch');
 const { toNFC, stripAll } = require('./text/vietnameseText');
 
 const { personName } = relationshipEngine;
@@ -120,6 +120,25 @@ function mergeCandidate(map, row) {
     return existing;
 }
 
+const MAX_NEAR = 3;
+const allNamesOf = (row) => [personName(row), fullNameOf(row), ...(row.aliases || [])];
+const TITLE_GENDER = [[2, /^(?:bà|cô|dì|chị|mợ|thím)\s/iu], [1, /^(?:ông|chú|cậu|anh|dượng)\s/iu]];
+// Chỉ gần giống tên đã gõ (khác họ, khác dấu ở tên chính, gõ sai chữ): không tự nhận là người đó, nơi gọi hỏi
+// "có phải bạn hỏi ...?" theo luồng hỏi lại sẵn có (nearName.js viết câu hỏi, dựa vào nearMatch).
+// Lấy người trùng tên chính khi bỏ dấu; không có thì người cùng họ mà tên chính lệch một chữ cái ("Hùg"). Còn lại là không thấy.
+function nearMatchesOf(all, names) {
+    const title = names.map((name) => TITLE_GENDER.find(([, form]) => form.test(name))?.[0]).find(Boolean);
+    const rows = title ? all.filter((row) => !Number(row.gender) || Number(row.gender) === title) : all;
+    const typed = names.map((name) => plainKey(name).split(' '));
+    const rowKeys = (row) => plainKey(personName(row)).split(' ');
+    const sameMain = rows.filter((row) => typed.some((words) => words.at(-1) === rowKeys(row).at(-1)));
+    const near = sameMain.length ? sameMain : rows.filter((row) => {
+        const own = rowKeys(row);
+        return typed.some((words) => words.length > 1 && words[0] === own[0] && words.at(-1).length > 2 && levenshtein(words.at(-1), own.at(-1)) <= 1);
+    });
+    return near.slice(0, MAX_NEAR).map((row) => ({ ...row, nearMatch: true }));
+}
+
 function findPersonByName(query, persons = []) {
     const normalizedQuery = plainKey(query);
     if (!normalizedQuery || !Array.isArray(persons)) return [];
@@ -147,14 +166,15 @@ function findPersonByName(query, persons = []) {
         .filter((person) => person.score > 0)
         .sort((a, b) => b.score - a.score || Number(a.id || 0) - Number(b.id || 0));
 
-    const exact = rows.filter((row) => row.score >= 1);
+    const fitting = rows.filter((row) => fitsTypedName(query, [row.name, fullNameOf(row)]));
+    if (!fitting.length) return nearMatchesOf(rows, [query]);
+    const exact = fitting.filter((row) => row.score >= 1);
     if (exact.length) return exact;
     // Gõ có dấu và có người trùng đúng từng dấu: chỉ lấy những người đó (Hòa, không lấy Hoa và Hóa).
-    const accentExact = rows.filter((row) => row.score >= 0.98);
+    const accentExact = fitting.filter((row) => row.score >= 0.98);
     if (accentExact.length) return accentExact;
-    const contains = rows.filter((row) => row.score >= 0.86);
-    if (contains.length) return contains;
-    return rows;
+    const contains = fitting.filter((row) => row.score >= 0.86);
+    return contains.length ? contains : fitting;
 }
 
 // Trường của ứng viên lấy từ đồ thị: cùng bộ cột với câu SQL tìm tên để hai nguồn xếp hạng như nhau.
@@ -236,6 +256,7 @@ async function searchPeopleByName({ clanId, name, limit = 10, clanPeople = [] })
         .slice(0, limit);
 }
 
+// status 'ambiguous' kèm near: true khi không ai khớp đúng tên, chỉ có người gần giống (kể cả khi chỉ có một người).
 async function resolvePerson({ clanId, names, limit = 5 }) {
     const rawNames = Array.isArray(names) ? names : [names];
     const uniqueNames = [...new Set(rawNames.map((item) => cleanHumanName(item)).filter(Boolean))];
@@ -266,16 +287,21 @@ async function resolvePerson({ clanId, names, limit = 5 }) {
     if (!all.length) return { status: 'not_found', candidates: [] };
     // Câu SQL tìm tên không lấy độ chính xác của ngày và ngày giỗ âm; thiếu chúng thì "mất năm 1950" bị hiểu là 01/01/1950.
     if (graph) all.forEach((row, index) => { all[index] = { ...graph.people.get(Number(row.id)), ...row }; });
+    const fitting = all.filter((row) => uniqueNames.some((name) => fitsTypedName(name, allNamesOf(row))));
+    if (!fitting.length) {
+        const near = nearMatchesOf(all, uniqueNames);
+        return near.length ? { status: 'ambiguous', near: true, candidates: near } : { status: 'not_found', candidates: [] };
+    }
 
-    const [first] = all;
+    const [first] = fitting;
     // Ứng viên sát điểm người đứng đầu. Hai người cùng tên đầy đủ (cùng điểm 1.0) cũng phải hỏi lại, không chọn ngầm.
-    const close = all.filter((row) => first.score - row.score < 0.08);
+    const close = fitting.filter((row) => first.score - row.score < 0.08);
     const exactTies = close.filter((row) => row.score >= 0.98).length;
     if (close.length > 1 && (first.score < 0.98 || exactTies > 1)) {
         return { status: 'ambiguous', candidates: close.slice(0, limit) };
     }
 
-    return { status: 'resolved', person: first, candidates: all.slice(0, limit) };
+    return { status: 'resolved', person: first, candidates: fitting.slice(0, limit) };
 }
 
 module.exports = {

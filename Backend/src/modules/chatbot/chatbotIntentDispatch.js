@@ -97,7 +97,7 @@ async function dispatchRemainingIntent(context, { message, memory }, { parsed, p
     } else if (parsed.intent === 'person_info') {
         responsePayload = await handlePersonInfoIntent({ clanId, currentMemberId, message, parsed, context: chatbotContext, planner, turn });
     } else if (parsed.intent === 'person_exists') {
-        responsePayload = await handlePersonExistsIntent({ clanId, parsed, planner });
+        responsePayload = await handlePersonExistsIntent({ clanId, parsed, planner, turn });
     } else if (parsed.intent === 'clan_history') {
         responsePayload = await handleClanHistoryIntent({ message, parsed, context: chatbotContext, planner });
     } else if (parsed.intent === 'memories_stories') {
