@@ -3024,10 +3024,9 @@
         "paperTiny": "Names print at about {{value}}pt, too small to read.",
         "pixelSmall": "Names are about {{value}}px tall and look slightly blurry.",
         "pixelTiny": "Names are about {{value}}px tall and cannot be read.",
-        "useBranch": "Even A2 is too small: join several sheets or export a branch.",
+        "useBranch": "Even A2 is not enough: fold by branch or export a single branch.",
         "useSharper": "Export a branch or choose SVG.",
-        "usePaper": "Use {{paper}}",
-        "usePoster": "Join several {{paper}} sheets"
+        "usePaper": "Use {{paper}}"
       },
       "caption": {
         "eyebrow": "Family tree",
@@ -3094,6 +3093,71 @@
           "rows": "Finish each row first, then glue the row below onto the flap at the bottom of the row above.",
           "result": "All {{count}} sheets make a poster {{width}} cm wide and {{height}} cm tall."
         }
+      },
+      "printLayout": "Print layout",
+      "printLayouts": {
+        "screen": "As on screen",
+        "fold": "Folded by branch",
+        "list": "List"
+      },
+      "printLayoutHints": {
+        "screen": "Prints exactly what you see. A wide tree becomes a long strip of paper.",
+        "fold": "Each branch is a block that fits on one sheet, numbered so you can follow it to the next branch. No cutting or gluing.",
+        "list": "One person per line, indented by generation, spouses alongside. Reads page by page like a book."
+      },
+      "textPt": "Text size",
+      "splitFrom": "Split branches",
+      "splitAuto": "Split automatically to fit the paper",
+      "splitGeneration": "One block for each person of generation {{count}}",
+      "compactPdfHint": "PDF with real text: sharp at any zoom, names can be searched and copied.",
+      "pdfAsImage": "PDF exported. Some characters are not in the print font (Han, Nom…), so pages are images and text cannot be searched.",
+      "compactDone": "Exported {{count}} pages.",
+      "tooWide": "Put together, this print is {{width}} cm long, very hard to glue and hang. Folded by branch it needs only {{count}} sheets, each readable on its own.",
+      "useFold": "Fold by branch",
+      "compact": {
+        "wife": "wife",
+        "husband": "husband",
+        "spouse": "spouse",
+        "concubine": "concubine",
+        "of": "of {{name}}",
+        "ended": "divorced",
+        "child": {
+          "adopted": "adopted",
+          "heir": "adopted heir",
+          "step": "stepchild",
+          "foster": "foster child"
+        },
+        "deceased": "deceased",
+        "generation": "gen. {{count}}",
+        "childrenWith": "Children with {{name}}",
+        "childrenOf": "Children of {{name}}",
+        "childrenAlone": "Children, other parent not recorded",
+        "seePage": "see page {{page}}",
+        "continued": "Continued: {{path}}",
+        "block": "block {{number}}",
+        "blockSheet": "block {{number}}, sheet {{sheet}}",
+        "from": "continued from {{place}}",
+        "root": "start here",
+        "loose": "not linked to anyone yet",
+        "sheet": "sheet {{number}}",
+        "sheetOf": "Sheet {{number}}/{{total}}",
+        "pageOf": "Page {{number}}/{{total}}",
+        "listHint": "The number before a name is the generation. Spouses follow the dash.",
+        "indexTitle": "Block index",
+        "steps": {
+          "read": "Each numbered frame is a block. A card with the arrow \"block 5, sheet 2\" means that person's descendants are drawn in block 5 on sheet 2.",
+          "wall": "Read the sheets one by one, bind them, or hang them side by side as in the map above ({{columns}} columns, {{rows}} rows): {{width}} cm wide, {{height}} cm high. No trimming or overlapping needed."
+        },
+        "summaryFold": "{{count}} {{paper}} sheets and one index sheet",
+        "summaryFoldOne": "1 {{paper}} sheet",
+        "summaryList": "{{count}} {{paper}} pages",
+        "sizeFold": "Side by side: {{width}} cm wide, {{height}} cm high. {{blocks}} blocks, names about {{value}}pt.",
+        "sizeFoldOne": "The whole tree on one sheet. Names about {{value}}pt.",
+        "sizeList": "{{value}}pt text, {{columns}} columns. Read page by page, nothing to assemble.",
+        "map": "Map of {{count}} sheets",
+        "loading": "Counting sheets...",
+        "smaller": "One branch is very large, so text is reduced to {{value}}pt to fit the paper. Choose larger paper.",
+        "tooMany": "This needs {{count}} sheets. Choose larger paper, smaller text, or export one branch."
       }
     },
     "couple": {

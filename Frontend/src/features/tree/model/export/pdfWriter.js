@@ -37,7 +37,7 @@ export function pdfPageSize({ width, height, widthMm, heightMm }) {
   return { width: width * scale, height: height * scale };
 }
 
-function createWriter() {
+export function createPdfWriter() {
   const parts = [];
   const offsets = [];
   let size = 0;
@@ -74,7 +74,7 @@ function createWriter() {
 // Trả { parts, size }: các mảnh Uint8Array theo thứ tự, đưa thẳng vào Blob nên không phải sao chép ảnh thêm lần nữa.
 export function buildPdf(pages, { title = "", date = new Date() } = {}) {
   if (!pages.length) throw new Error("pdf: no pages");
-  const writer = createWriter();
+  const writer = createPdfWriter();
   const pageId = (index) => 4 + index * 3;
   writer.push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
   // PrintScaling None: hộp thoại in mặc định "cỡ thật", không tự thu nhỏ làm lệch mép ghép.

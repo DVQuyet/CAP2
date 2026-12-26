@@ -1,5 +1,6 @@
 const db = require('../../config/db');
 const { vietnamMidnight } = require('../../shared/utils/vietnamDate');
+const { VIETNAM_NOW_SQL } = require('../../shared/utils/vietnamDateTime');
 
 const MAX_MEMORIES = 5;
 const MAX_EVENTS = 5;
@@ -69,7 +70,7 @@ async function loadMemoriesAndEvents(personId, clanId) {
     const [memoryRows] = await db.query(
         `SELECT title, content FROM family_memories
          WHERE clan_id = ? AND author_person_id = ? AND status = 'approved' AND visibility = 'clan'
-           AND (scheduled_publish_at IS NULL OR scheduled_publish_at <= NOW())
+           AND (scheduled_publish_at IS NULL OR scheduled_publish_at <= ${VIETNAM_NOW_SQL})
          ORDER BY approved_at DESC, id DESC LIMIT ${MAX_MEMORIES}`,
         [clanId, personId]
     ).catch(() => [[]]);

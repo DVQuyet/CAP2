@@ -3,6 +3,7 @@
 const db = require('../../config/db');
 const { extractMediaIdFromUrl } = require('./media');
 const { uploadRelativePath } = require('./uploadPaths');
+const { VIETNAM_NOW_SQL } = require('./vietnamDateTime');
 
 // File mà một URL trỏ tới: { mediaId } hoặc { upload } (đường dẫn con trong /uploads); URL ngoài trả null.
 function resourceOf(url) {
@@ -16,8 +17,9 @@ const same = (a, b) => Boolean(a && b) && (a.mediaId ? a.mediaId === b.mediaId :
 
 // Danh sách người đọc chỉ có tác dụng khi visibility = 'selected': đổi sang riêng tư mà danh sách cũ còn trong bảng thì
 // người từng được chọn không mở được tệp nữa. Quản lý không qua luật này (xem sourceQuery).
+// Giờ hẹn lưu theo giờ Việt Nam nên so với VIETNAM_NOW_SQL như bảng tin, không so với NOW() (DB chạy UTC, tệp sẽ mở trễ 7 giờ).
 const MEMORY_RULE = `(r.author_account_id = ? OR (r.status = 'approved'
-    AND (r.scheduled_publish_at IS NULL OR r.scheduled_publish_at <= NOW())
+    AND (r.scheduled_publish_at IS NULL OR r.scheduled_publish_at <= ${VIETNAM_NOW_SQL})
     AND (COALESCE(r.visibility, 'clan') = 'clan' OR (r.visibility = 'selected' AND EXISTS (
         SELECT 1 FROM family_memory_readers m WHERE m.memory_id = r.id
         AND (m.reader_account_id = ? OR m.reader_person_id = ?))))))`;

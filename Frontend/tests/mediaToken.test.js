@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendMediaToken } from "../src/shared/utils/mediaToken.js";
+import { appendMediaToken, safeMediaUrl } from "../src/shared/utils/mediaToken.js";
 
 const URL_NO_KEY = "https://api.example.test/api/media/42";
 
@@ -29,4 +29,13 @@ test("URL không phải media hoặc không phải chuỗi thì giữ nguyên", 
   assert.equal(appendMediaToken("https://cdn.example.test/a.png", "tok"), "https://cdn.example.test/a.png");
   assert.equal(appendMediaToken(null, "tok"), null);
   assert.equal(appendMediaToken(undefined, "tok"), undefined);
+});
+
+test("URL ảnh/tệp có giao thức lạ thành chuỗi rỗng, giao thức thường dùng giữ nguyên", () => {
+  for (const url of ["https://a.test/a.png", "/api/media/1", "uploads/a.png", "blob:https://a.test/1", "data:image/png;base64,AA", "", null, undefined]) {
+    assert.equal(safeMediaUrl(url), url);
+  }
+  for (const url of ["javascript:x", " JavaScript:x", "java\tscript:x", "data:text/html,x", "vbscript:x"]) {
+    assert.equal(safeMediaUrl(url), "", url);
+  }
 });
