@@ -1,0 +1,224 @@
+import { fullName } from "../../utils/tree-editor/treePersonUtils.js";
+import GenealogyAuditDialog from "./GenealogyAuditDialog";
+import { blankCreateForm } from "../../utils/tree-editor/treeRelations";
+import TreeExportDialog from "./TreeExportDialog";
+import PersonActionDialog from "./PersonActionDialog.jsx";
+import { CreatePersonDialog, PersonInspector, QuickCreateRelationDialog, RelationSelectDialog, ArchivedMembersDialog } from "./index.js";
+import { GenealogyAiDialog } from "./GenealogyAiDialog.jsx";
+
+function CoupleInspector({ editor, scene, dialogs, navigation, person }) {
+  const { t, canEditAll, setSelectedCoupleId } = editor;
+  const { selectedCoupleNode } = scene;
+  const { setDialog } = dialogs;
+  const { focusPerson } = navigation;
+  const { openPersonEditor } = person;
+  return (
+    <div className="fte-inspectorOverlay" role="presentation" onMouseDown={() => setSelectedCoupleId(null)}>
+      <aside className="fte-inspector fte-coupleInspector" role="dialog" aria-modal="false" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="fte-inspectorHeader">
+          <div>
+            <span>{t("tree.couple.eyebrow")}</span>
+            <h3>{fullName(selectedCoupleNode.husband, t("tree.card.fallbackName"))}</h3>
+            <p>{fullName(selectedCoupleNode.wife, t("tree.card.fallbackName"))}</p>
+          </div>
+          <button
+            type="button"
+            className="fte-iconButton"
+            onClick={() => setSelectedCoupleId(null)}
+            title={t("common.close")} aria-label={t("common.close")}
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div className="fte-coupleInspectorChildren">
+          <strong>{t("tree.couple.children")}</strong>
+          {selectedCoupleNode.children.length ? (
+            <div>
+              {selectedCoupleNode.children.map((child) => (
+                <button key={child.id} type="button" onClick={() => focusPerson(child.id, { scale: 1.1 })}>
+                  {fullName(child, t("tree.card.fallbackName"))}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p>{t("tree.couple.noChildren")}</p>
+          )}
+        </div>
+        <div className="fte-inspectorActions">
+          <button type="button" onClick={() => openPersonEditor(selectedCoupleNode.husband)}>
+            <span className="material-symbols-outlined">man</span>
+            {t("tree.couple.editHusband")}
+          </button>
+          <button type="button" onClick={() => openPersonEditor(selectedCoupleNode.wife)}>
+            <span className="material-symbols-outlined">woman</span>
+            {t("tree.couple.editWife")}
+          </button>
+          <button
+            type="button"
+            disabled={!canEditAll}
+            onClick={() => {
+              setDialog({
+                relation: "child",
+                sourcePersonId: selectedCoupleNode.husband.id,
+                form: blankCreateForm("child", selectedCoupleNode.husband, selectedCoupleNode.wife),
+              });
+              setSelectedCoupleId(null);
+            }}
+          >
+            <span className="material-symbols-outlined">person_add</span>
+            {t("tree.couple.addChild")}
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function EditorPersonInspector({ editor, scene, person, creation }) {
+  const { canEditAll, setSelectedId, setFocusedPersonId, selectedPerson, selectedSpouse, saving } = editor;
+  const { treeRealtime } = scene;
+  const { handleSavePerson, handleDeletePerson, selectedCanEdit, selectedNotice } = person;
+  const { openCreateDialog } = creation;
+  return (
+    <PersonInspector
+      person={selectedPerson}
+      spouse={selectedSpouse}
+      saving={saving}
+      canEdit={selectedCanEdit}
+      canEditRole={canEditAll && selectedCanEdit}
+      canEditRelations={canEditAll && selectedCanEdit}
+      canDelete={canEditAll && selectedCanEdit}
+      notice={selectedNotice}
+      onClose={() => {
+        if (selectedPerson && selectedCanEdit) treeRealtime.stopEditing(selectedPerson.id);
+        setSelectedId(null);
+        setFocusedPersonId(null);
+      }}
+      onSave={handleSavePerson}
+      onDelete={handleDeletePerson}
+      onCreateRelation={openCreateDialog}
+    />
+  );
+}
+
+function RelationDialogs({ editor, dialogs, creation, relations }) {
+  const { people, canonicalTree, setSelectedId, selectedPerson, setStatus } = editor;
+  const {
+    dialog, setDialog, relationDialog, setRelationDialog, setQuickCreateDialog, setTreeRelationPicker,
+    dialogSaving, dialogSourcePerson, quickCreateSourcePerson,
+  } = dialogs;
+  const { openCreateDialogFromQuickRelation, submitCreateDialog } = creation;
+  const { requestRelationPreview, submitRelationDialog, unlinkRelationDialog } = relations;
+  return (
+    <>
+      <RelationSelectDialog
+        relation={relationDialog?.relation}
+        selectedPerson={selectedPerson}
+        people={people}
+        families={canonicalTree.families}
+        childRows={canonicalTree.childRows}
+        value={relationDialog?.personId}
+        saving={dialogSaving}
+        relationOptions={relationDialog?.options || {}}
+        onRelationOptionsChange={(options) => setRelationDialog((current) => (current ? { ...current, options } : current))}
+        requestPreview={requestRelationPreview}
+        onChange={(personId) => setRelationDialog((current) => (current ? { ...current, personId } : current))}
+        onCancel={() => !dialogSaving && setRelationDialog(null)}
+        onSubmit={submitRelationDialog}
+        onUnlink={unlinkRelationDialog}
+        onPickOnTree={() => {
+          if (!selectedPerson) return;
+          const relation = relationDialog?.relation;
+          setTreeRelationPicker({ relation, sourcePersonId: selectedPerson.id, options: relationDialog?.options });
+          setRelationDialog(null);
+          setSelectedId(null);
+          setStatus("");
+        }}
+      />
+
+      <QuickCreateRelationDialog
+        sourcePerson={quickCreateSourcePerson}
+        onChoose={openCreateDialogFromQuickRelation}
+        onCancel={() => !dialogSaving && setQuickCreateDialog(null)}
+      />
+
+      <CreatePersonDialog
+        relation={dialog?.relation}
+        form={dialog?.form}
+        selectedPerson={dialogSourcePerson}
+        saving={dialogSaving}
+        families={canonicalTree.families}
+        people={people}
+        relationOptions={dialog?.relationOptions || {}}
+        onRelationOptionsChange={(relationOptions) => setDialog((current) => (current ? { ...current, relationOptions } : current))}
+        onChange={(form) => setDialog((current) => (current ? { ...current, form } : current))}
+        onCancel={() => !dialogSaving && setDialog(null)}
+        onSubmit={submitCreateDialog}
+      />
+    </>
+  );
+}
+
+function ReviewDialogs({ editor, audit, dialogs, navigation }) {
+  const { clan, onReload, people, canEditAll } = editor;
+  const { auditOpen, setAuditOpen, validationErrors, applyAuditResult } = audit;
+  const { archiveDialogOpen, setArchiveDialogOpen } = dialogs;
+  const { focusPerson } = navigation;
+  return (
+    <>
+      <GenealogyAuditDialog
+        open={auditOpen}
+        clanId={clan?.id}
+        people={people} errors={validationErrors}
+        canManage={canEditAll}
+        onClose={() => setAuditOpen(false)}
+        onFocusPerson={(personId) => {
+          setAuditOpen(false);
+          focusPerson(personId, { scale: 1.2 });
+        }}
+        onAudit={applyAuditResult}
+        onChanged={async () => {
+          await onReload?.();
+        }}
+      />
+      {archiveDialogOpen && (
+        <ArchivedMembersDialog
+          people={people}
+          onClose={() => setArchiveDialogOpen(false)}
+          onReload={async () => {
+            await onReload?.();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function EditorDialogs({ editor, scene, layout, navigation, dialogs, person, creation, relations, audit, ai, exporting, VoiceRecorder }) {
+  const { t, canEditAll, selectedType, setCouplePersonAction } = editor;
+  const { selectedCoupleNode } = scene;
+  const { treeStyle, updateTreeStyle } = layout;
+  const { coupleActionPerson } = dialogs;
+  const { openPersonEditor } = person;
+  const { openCreateDialogForPerson } = creation;
+  const { genealogyAiOpen } = ai;
+  const { exportDialogOpen, setExportDialogOpen, handleExport } = exporting;
+  return (
+    <>
+      {exportDialogOpen && <TreeExportDialog treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} onClose={() => setExportDialogOpen(false)} onExport={handleExport} />}
+
+      {coupleActionPerson ? (
+        <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} />
+      ) : null}
+
+      {selectedType === "couple" && selectedCoupleNode ? (
+        <CoupleInspector editor={editor} scene={scene} dialogs={dialogs} navigation={navigation} person={person} />
+      ) : null}
+
+      {genealogyAiOpen && <GenealogyAiDialog ai={ai} t={t} VoiceRecorder={VoiceRecorder} />}
+      <EditorPersonInspector editor={editor} scene={scene} person={person} creation={creation} />
+      <RelationDialogs editor={editor} dialogs={dialogs} creation={creation} relations={relations} />
+      <ReviewDialogs editor={editor} audit={audit} dialogs={dialogs} navigation={navigation} />
+    </>
+  );
+}
