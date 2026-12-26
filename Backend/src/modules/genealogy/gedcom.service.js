@@ -4,6 +4,7 @@ const EOL = '\r\n';
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MAX_VALUE_LENGTH = 200; // GEDCOM giới hạn 255 ký tự/dòng; cắt sớm bằng CONC.
 const { vietnamParts } = require('../../shared/utils/vietnamDate');
+const { splitVietnameseName } = require('./gedcomName');
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 
 // '@' trong giá trị phải viết '@@'.
@@ -55,17 +56,6 @@ function formatGedcomDate(value, precision) {
     if (level === 'month') return `${MONTHS[parts.month - 1]} ${year}`;
     if (level === 'approximate') return `ABT ${year}`;
     return year;
-}
-
-// Tên Việt: họ đứng đầu. Ưu tiên cột surname/middle_name/first_name; thiếu thì tách display_name (từ đầu là họ).
-function splitVietnameseName(person) {
-    const surname = clean(person.surname);
-    const given = clean([person.middle_name, person.first_name].filter(Boolean).join(' '));
-    if (surname || given) return { surname, given };
-    const tokens = clean(person.display_name).split(' ').filter(Boolean);
-    if (!tokens.length) return { surname: '', given: '' };
-    if (tokens.length === 1) return { surname: '', given: tokens[0] };
-    return { surname: tokens[0], given: tokens.slice(1).join(' ') };
 }
 
 const noSlash = (text) => escapeAt(String(text).replace(/\//g, ' ').replace(/\s+/g, ' ').trim());
