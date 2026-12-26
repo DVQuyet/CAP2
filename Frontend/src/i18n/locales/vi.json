@@ -2504,6 +2504,9 @@
         "bio": "Tiểu sử"
       }
     },
+    "revision": {
+      "changedByOthers": "Cây vừa có thay đổi từ người khác"
+    },
     "pathHighlight": {
       "banner": "Đang tô sáng đường quan hệ ({{count}} người)",
       "step": "{{index}}/{{total}}",

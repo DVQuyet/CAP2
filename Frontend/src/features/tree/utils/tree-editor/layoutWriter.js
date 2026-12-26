@@ -94,5 +94,7 @@ export function createLayoutWriter({ enqueue, build, save, restore, onError }, t
     };
   }
 
-  return { attach, enqueueLayoutChanges, flushLayoutChanges: flush, resetPendingLayout, replaceLayout };
+  // Còn thay đổi bố cục chưa nằm trên máy chủ (đang chờ gửi hoặc đang gửi): lúc này không nên tải lại cây.
+  const hasPendingLayout = () => inFlight !== null || pendingLayoutCount(pending) > 0;
+  return { attach, enqueueLayoutChanges, flushLayoutChanges: flush, resetPendingLayout, replaceLayout, hasPendingLayout };
 }

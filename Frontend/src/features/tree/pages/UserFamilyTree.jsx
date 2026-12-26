@@ -5,7 +5,7 @@ import { getMemberDashboard, verifyTreeEditSession } from "../../../api/memberSe
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
 import { TreeEmptyState } from "../components/TreeCanvasState";
 import useAsyncData from "../../../shared/hooks/useAsyncData";
-import { onSocketEvent, connectSocketFromStorage } from "../../../services/socket";
+import { connectSocketFromStorage } from "../../../services/socket";
 import { clearTreeEditSession, readTreeEditSession, saveTreeEditSession } from "../../../services/treeEditSession";
 import LoadingState from "../../../shared/components/LoadingState";
 import ErrorState from "../../../shared/components/ErrorState";
@@ -66,31 +66,10 @@ export default function FamilyTreePage() {
     }, 500);
   }, [loadTree]);
 
+  // Người khác sửa cây (socket hoặc số phiên bản đổi): trình sửa cây tự quyết tải lại hay hoãn (useTreeRevisionWatch).
   useEffect(() => {
     connectSocketFromStorage();
-
-    const offTreeUpdated = onSocketEvent("tree_updated", (payload) => {
-      const currentClanId = dashboard?.clan?.id || dashboard?.clan?.clan_id;
-
-      if (
-        payload?.clan_id &&
-        currentClanId &&
-        Number(payload.clan_id) !== Number(currentClanId)
-      ) {
-        return;
-      }
-
-      if (payload?.action === "tree_layout_updated") {
-        return;
-      }
-
-      scheduleReloadTree();
-    });
-
-    return () => {
-      offTreeUpdated();
-    };
-  }, [scheduleReloadTree, dashboard?.clan?.id, dashboard?.clan?.clan_id]);
+  }, []);
 
   useEffect(() => () => {
     window.clearTimeout(treeReloadTimerRef.current);
@@ -316,7 +295,7 @@ export default function FamilyTreePage() {
             <TreeEmptyState canEditAll={false} onReload={loadTree} />
           ) : (
             <div className="member-tree-editorWrap">
-              <FamilyTreeEditor clan={clan} people={treeMembers} families={families} children={children} layoutSettings={dashboard?.layoutSettings} reloading={loading} readOnly={!canEditTree} editPermission={editPermission} onReload={scheduleReloadTree} />
+              <FamilyTreeEditor clan={clan} people={treeMembers} families={families} children={children} layoutSettings={dashboard?.layoutSettings} reloading={loading} readOnly={!canEditTree} editPermission={editPermission} onReload={scheduleReloadTree} revision={dashboard?.revision} watchRevision />
             </div>
           )}
         </section>

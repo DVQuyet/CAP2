@@ -10,7 +10,6 @@ import { useTreeEditKeys } from "../hooks/useTreeEditKeys.js";
 import { useDismiss } from "../components/TreeToolbarParts/useDismiss";
 import FamilyTreeEditor from "../components/FamilyTreeEditor.jsx";
 import TreeGedcomActions from "../components/GedcomImport/TreeGedcomActions";
-import { onSocketEvent } from "../../../services/socket";
 import ErrorState from "../../../shared/components/ErrorState";
 import LoadingState from "../../../shared/components/LoadingState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
@@ -18,7 +17,7 @@ import "../../manager/pages/manager.css";
 import "./ManagerGenealogy.css";
 
 const EMPTY_LAYOUT = { line_routes: {}, card_sizes: {} };
-const EMPTY_TREE = { people: [], families: [], children: [], layoutSettings: EMPTY_LAYOUT, clan: null };
+const EMPTY_TREE = { people: [], families: [], children: [], layoutSettings: EMPTY_LAYOUT, clan: null, revision: null };
 const asList = (value) => (Array.isArray(value) ? value : []);
 
 // Gộp kết quả tải cây vào một object để mảng/đối tượng giữ nguyên danh tính giữa các lần render.
@@ -30,13 +29,14 @@ async function loadManagerTree() {
     children: asList(data.children),
     layoutSettings: data.layoutSettings || EMPTY_LAYOUT,
     clan: data.clan || null,
+    revision: data.revision ?? null,
   };
 }
 
 export default function GenealogySection() {
   const { t } = useTranslation();
   const { data: tree, loading, error: treeError, reload: loadTree, setData: setTree } = useAsyncData(loadManagerTree, { initialData: EMPTY_TREE });
-  const { people, families, children, layoutSettings, clan } = tree;
+  const { people, families, children, layoutSettings, clan, revision } = tree;
   const error = treeError ? friendlyErrorMessage(treeError, t) : "";
   const [isFullscreen, setIsFullscreen] = useState(false);
   const treeKeys = useTreeEditKeys(clan?.id, people, t);
@@ -62,29 +62,7 @@ export default function GenealogySection() {
     }, 500);
   }, [loadTree]);
 
-  useEffect(() => {
-    const offTreeUpdated = onSocketEvent("tree_updated", (payload) => {
-      const currentClanId = clan?.id || clan?.clan_id;
-      if (
-        payload?.clan_id &&
-        currentClanId &&
-        Number(payload.clan_id) !== Number(currentClanId)
-      ) {
-        return;
-      }
-
-      if (payload?.action === "tree_layout_updated") {
-        return;
-      }
-
-      scheduleReloadTree();
-    });
-
-    return () => {
-      offTreeUpdated();
-    };
-  }, [scheduleReloadTree, clan?.id, clan?.clan_id]);
-
+  // Người khác sửa cây (socket hoặc số phiên bản đổi): trình sửa cây tự quyết tải lại hay hoãn (useTreeRevisionWatch).
   useEffect(() => {
     return () => {
       if (treeReloadTimerRef.current) {
@@ -107,6 +85,8 @@ export default function GenealogySection() {
       reloading={loading}
       onReload={scheduleReloadTree}
       layoutSettings={layoutSettings}
+      revision={revision}
+      watchRevision
     />
   ));
 
