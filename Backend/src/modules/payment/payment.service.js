@@ -148,8 +148,6 @@ function createdPaymentResult(purchase, orderCode) {
 }
 
 async function handleSepayWebhook(headers, payload) {
-  await ensurePaymentPurchaseColumns();
-  await ordersRepo.cancelExpiredPendingPayments();
   const configuredSecret = process.env.SEPAY_WEBHOOK_SECRET;
   const receivedSecret = getWebhookSecret(headers, payload);
 
@@ -164,6 +162,8 @@ async function handleSepayWebhook(headers, payload) {
     };
   }
 
+  await ensurePaymentPurchaseColumns();
+  await ordersRepo.cancelExpiredPendingPayments();
   const content = extractSepayContent(payload);
   const amount = extractSepayAmount(payload);
 
