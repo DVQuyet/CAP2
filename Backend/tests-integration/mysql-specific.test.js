@@ -17,6 +17,8 @@ test.after(async () => {
 test('phân trang keyset (created_at, id) < (...): không trùng, không sót, đúng thứ tự, has_more đúng, kể cả khi trùng thời gian', async () => {
     const clanId = await createTempClan('PG');
     const member = await createTempAccount({ role: 'member', clanId });
+    // Thông báo có trước lúc vào họ thì không hiện (chuyển họ), nên lùi ngày vào họ về trước các mốc bên dưới.
+    await db.query("UPDATE account_clans SET created_at = '2026-01-01 00:00:00' WHERE account_id = ?", [member.id]);
     const token = await login(server.baseUrl, member.email, member.password);
 
     // 4 thông báo trùng đúng một giây (kiểm tra phân xử bằng id) + 3 thông báo ở các thời điểm khác nhau.

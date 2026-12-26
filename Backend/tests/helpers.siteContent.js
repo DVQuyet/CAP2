@@ -22,13 +22,21 @@ function createLandingDb({ missingTable = false, noContentColumn = false } = {})
         if (/FROM archived_members/.test(sql)) return [[]];
         if (/landing_/.test(sql) && missingTable) throw missing();
         let m;
-        if (noContentColumn && /^(INSERT INTO|UPDATE) landing_items/.test(sql) && /content_(vi|en)/.test(sql)) {
+        if (noContentColumn && /^(INSERT INTO|UPDATE|SELECT id, .*FROM) landing_items/.test(sql) && /content_(vi|en)/.test(sql)) {
             throw Object.assign(new Error("Unknown column 'content_vi' in 'field list'"), { code: 'ER_BAD_FIELD_ERROR' });
         }
         if (/^SELECT \* FROM landing_items WHERE id/.test(sql)) return [state.items.filter((i) => i.id === Number(params[0]))];
         if (/^SELECT section_key(, is_visible, items_custom)? FROM landing_sections WHERE id/.test(sql)) return [state.sections.filter((s) => s.id === params[0])];
         if (/^SELECT \* FROM landing_sections/.test(sql)) return [[...state.sections].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)];
-        if (/^SELECT \* FROM landing_items/.test(sql)) return [[...state.items].sort((a, b) => a.section_id - b.section_id || a.sort_order - b.sort_order || a.id - b.id)];
+        if ((m = /^SELECT (.*) FROM landing_items ORDER BY/.exec(sql))) {
+            const rows = [...state.items].sort((a, b) => a.section_id - b.section_id || a.sort_order - b.sort_order || a.id - b.id);
+            if (m[1] === '*') return [rows];
+            const columns = m[1].split(', (')[0].split(', ');
+            return [rows.map((row) => ({
+                ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
+                has_content: Number(Boolean(row.content_vi || row.content_en)),
+            }))];
+        }
         if (/^INSERT IGNORE INTO landing_sections/.test(sql)) {
             if (!state.sections.some((s) => s.section_key === params[0])) {
                 state.sections.push({ id: ++state.sectionSeq, section_key: params[0], sort_order: params[1], is_visible: 1, items_custom: 0, updated_by: params[2] });

@@ -7,10 +7,10 @@ async function readFile(id) {
 }
 
 // Phần đầu đủ để nhận diện loại tệp, không kéo cả tệp ra khỏi DB.
-async function readHead(id) {
+async function readHead(id, length = HEAD_BYTES) {
     const [[row]] = await db.query(
-        `SELECT original_filename, LENGTH(image_data) AS size, SUBSTRING(image_data, 1, ${HEAD_BYTES}) AS head
-         FROM media_files WHERE id = ? LIMIT 1`, [id]
+        `SELECT original_filename, LENGTH(image_data) AS size, SUBSTRING(image_data, 1, ?) AS head
+         FROM media_files WHERE id = ? LIMIT 1`, [length, id]
     );
     return row ? { name: row.original_filename, bytes: row.head, size: Number(row.size) } : null;
 }

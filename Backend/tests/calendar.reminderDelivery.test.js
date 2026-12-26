@@ -12,9 +12,12 @@ const event = {
 const account = (account_id, role_id) => ({ account_id, role_id, email: account_id + '@example.test' });
 const recipients = [account(9, 3), account(10, 3), account(50, 3), account(100, 2)];
 
-function setup(t, { visibility = 'managers', children = [], edit = {}, recurring = false, smtp = true, fail = () => false } = {}) {
+function setup(t, {
+    visibility = 'managers', children = [], edit = {}, recurring = false, smtp = true, fail = () => false, members = recipients,
+} = {}) {
     t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-26T03:00:00Z') });
     const emails = [];
+    const saved = [];
     t.mock.method(console, 'error', () => {});
     t.mock.method(email, 'isSmtpConfigured', () => smtp);
     t.mock.method(email, 'sendMail', async ({ to }) => emails.push(to));
@@ -42,18 +45,21 @@ function setup(t, { visibility = 'managers', children = [], edit = {}, recurring
         }
         if (/WHERE a.id = \? AND a.status/.test(sql)) return [[account(50, 3)]];
         if (/FROM accounts a/.test(sql)) {
-            return [recipients.map((row) => /a\.role_id,/.test(sql) ? row : { ...row, role_id: undefined })];
+            return [members.map((row) => /a\.role_id,/.test(sql) ? row : { ...row, role_id: undefined })];
         }
         if (/FROM families WHERE clan_id/.test(sql)) return [[{ id: 1, father_id: 1, mother_id: 2, visibility }]];
         if (/JOIN children/.test(sql)) return [children];
         if (/^SHOW COLUMNS FROM notifications/.test(sql)) return [[{ Field: 'receiver_account_id' }]];
         if (/^INSERT INTO notifications/.test(sql)) {
-            if (fail(params[0])) throw new Error('DB lỗi');
+            // Một câu có thể ghi nhiều người; một dòng hỏng thì cả câu không ghi gì.
+            const rows = Array.from({ length: params.length / 6 }, (_, index) => params.slice(index * 6, index * 6 + 6));
+            if (rows.some(([accountId]) => fail(accountId))) throw new Error('DB lỗi');
+            saved.push(...rows);
             return [{ insertId: 1 }];
         }
     });
-    const notifications = () => db.find(/^INSERT INTO notifications/).map(({ params }) => params[0]);
-    return { db, processDueReminders, remindOnCreate, notifications, emails, current: () => row };
+    const notifications = () => saved.map(([accountId]) => accountId);
+    return { db, saved, processDueReminders, remindOnCreate, notifications, emails, current: () => row };
 }
 
 test('người bị ẩn: chỉ người tạo và quản lý nhận thông báo lẫn email', async (t) => {
@@ -121,7 +127,29 @@ test('chỉ một người nhận được thông báo: không nhắc trùng', a
     assert.equal(sent.notificationCount, 1);
     assert.equal(sent.emailSent, 0);
     assert.deepEqual(await run.processDueReminders(), []);
-    assert.deepEqual(run.notifications(), [50, 100]);
+    assert.deepEqual(run.notifications(), [100]);
+});
+
+test('dòng họ 1.000 người: ghi thông báo theo nhóm, vẫn đủ người và đúng nội dung', async (t) => {
+    const members = Array.from({ length: 1000 }, (_, index) => ({ ...account(index + 1, 3), person_id: index + 5001 }));
+    const run = setup(t, { visibility: 'public', members });
+    const [sent] = await run.processDueReminders();
+    assert.deepEqual(sent, { event_id: 8, notificationCount: 1000, emailSent: 1000, emailSkipped: 0, emailFailed: 0 });
+    assert.deepEqual(run.saved, members.map(({ account_id, person_id }) => [account_id, person_id, 'calendar_reminder',
+        'Nhắc lịch: Giỗ bà Kín', 'Giỗ bà Kín vào ngày 26/12/2026.', '/user/calendar']));
+    assert.deepEqual(run.emails, members.map((row) => row.email));
+    assert.equal(run.db.find(/^INSERT INTO notifications/).length, 4);
+    // Trước đây hơn 1.000 câu: mỗi người một INSERT. Tính cả các câu dò cột chạy một lần mỗi tiến trình.
+    assert.ok(run.db.calls.length <= 14, String(run.db.calls.length));
+});
+
+test('một nhóm lỗi: chỉ nhóm đó ghi lại từng người, chỉ mất đúng người lỗi', async (t) => {
+    const members = Array.from({ length: 600 }, (_, index) => account(index + 1, 3));
+    const run = setup(t, { visibility: 'public', smtp: false, members, fail: (id) => id === 300 });
+    const [sent] = await run.processDueReminders();
+    assert.equal(sent.notificationCount, 599);
+    assert.deepEqual(run.notifications(), members.map((row) => row.account_id).filter((id) => id !== 300));
+    assert.equal(run.db.find(/^INSERT INTO notifications/).length, 3 + 250);
 });
 
 test('chỉ gửi được email: giữ dấu đã gửi', async (t) => {
