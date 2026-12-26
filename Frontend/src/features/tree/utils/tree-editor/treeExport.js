@@ -2,18 +2,15 @@
 import { withMediaAccess } from "../../../../shared/utils/media";
 import { normalizeExportScale } from "../../model/export/canvasLimits.js";
 import { isPaper } from "../../model/export/paper.js";
-import { PDF_IMAGE, buildPdf, pdfPageSize } from "../../model/export/pdfWriter.js";
-import { buildZip } from "../../model/export/zipWriter.js";
 import { collectAvatarSources, loadExportAvatars } from "./treeExportAvatars.js";
 import { DEFAULT_TREE_EXPORT_OPTIONS, TREE_EXPORT_FORMAT, TREE_EXPORT_MODE } from "./treeExportConfig.js";
 import { loadEmbeddedFontCss, waitForExportFonts } from "./treeExportFonts.js";
-import { PNG_IMAGE, canDeflate, cancelledError, createImageEncoder, throwIfAborted } from "./treeExportEncoder.js";
+import { cancelledError, throwIfAborted } from "./treeExportEncoder.js";
+import { drawPages, pdfBlob, zipBlob } from "./treeExportPages.js";
 import { guideSheetSvg, posterSheetSvg } from "./treeExportPoster.js";
-import { exportError, nextFrame, rasterizeSvg } from "./treeExportRaster.js";
+import { exportError, nextFrame } from "./treeExportRaster.js";
 import { buildPageSvg, composeExportPage, composePoster, svgDocument } from "./treeExportSvg.js";
 
-// Trang tính bằng px ở 96 dpi (model/export/paper.js), nên 1x = 96 dpi.
-const BASE_DPI = 96;
 let sharedCtx = null;
 
 export function exportMeasureContext() {
@@ -53,24 +50,8 @@ function normalizeExportOptions(options = {}) {
   };
 }
 
-// Vẽ một trang thành ảnh. page: { page, body } với body là phần ruột SVG.
-const rasterizePage = ({ page, body }, fontCss, scale, settings) => rasterizeSvg((size) => svgDocument(body, { page, size, fontCss }), page, scale, settings);
-
-const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
-
 // Khổ giấy ghi cỡ bằng mm để SVG in ra đúng khổ.
 const printSize = (page) => (page.widthMm ? { width: `${page.widthMm}mm`, height: `${page.heightMm}mm` } : page);
-
-function pdfBlob(images, title) {
-  const { parts } = buildPdf(images.map(({ page, image }) => ({ ...pdfPageSize(page), image })), { title });
-  return new Blob(parts, { type: "application/pdf" });
-}
-
-function zipBlob(images) {
-  const names = images.map((_, index) => (index ? `to-${String(index).padStart(3, "0")}.png` : "to-000-so-do-ghep.png"));
-  const { parts } = buildZip(images.map(({ image }, index) => ({ name: names[index], data: image.data })));
-  return new Blob(parts, { type: "application/zip" });
-}
 
 // Các trang cần vẽ: một trang, hoặc tờ hướng dẫn rồi tới từng tờ ghép. Mỗi phần tử là hàm để chỉ giữ một trang trong bộ nhớ.
 function pageBuilders(input, drawing) {
@@ -87,28 +68,6 @@ function pageBuilders(input, drawing) {
       ...layout.poster.sheets.map((sheet) => () => posterSheetSvg(layout, sheet, drawing)),
     ],
   };
-}
-
-async function drawPages(builders, { options, fontCss, signal, onProgress }) {
-  const poster = builders.length > 1;
-  const pdf = options.format === TREE_EXPORT_FORMAT.PDF;
-  const kind = !pdf ? PNG_IMAGE : canDeflate() ? PDF_IMAGE.FLATE : PDF_IMAGE.JPEG;
-  const encoder = createImageEncoder({ signal });
-  const images = [];
-  try {
-    for (let index = 0; index < builders.length; index += 1) {
-      throwIfAborted(signal);
-      const progress = (ratio) => onProgress?.(poster ? "sheet" : ratio < 1 ? "raster" : "encode", 0.4 + ((index + ratio * 0.9) / builders.length) * 0.55, { number: index + 1, total: builders.length });
-      progress(0);
-      const drawn = await builders[index]();
-      const { info, kind: used, blob } = await rasterizePage(drawn, fontCss, options.quality, { encoder, kind, paper: pdf, signal, dpiBase: BASE_DPI, onTile: progress });
-      // PNG một trang giữ nguyên dạng Blob để không chép ảnh lớn thêm lần nữa.
-      images.push({ page: drawn.page, info, blob, image: poster || pdf ? { kind: used, width: info.pixelWidth, height: info.pixelHeight, data: await bytesOf(blob) } : null });
-    }
-    return images;
-  } finally {
-    encoder.close();
-  }
 }
 
 async function runExport({ scene, options: rawOptions, treeStyle, clanName, personName, directIds = [], t, onProgress, signal }) {
@@ -135,7 +94,7 @@ async function runExport({ scene, options: rawOptions, treeStyle, clanName, pers
     onProgress?.("encode", 0.95);
     return { ...result, extension: "svg", blob: new Blob([svgDocument(body, { page, size: printSize(page), fontCss })], { type: "image/svg+xml;charset=utf-8" }) };
   }
-  const images = await drawPages(builders, { options, fontCss, signal, onProgress });
+  const images = await drawPages(builders, { ...options, fontCss, signal, onProgress });
   onProgress?.("encode", 0.97);
   const scaleInfo = images.find(({ info }) => info.limited)?.info || images[0].info;
   if (options.format === TREE_EXPORT_FORMAT.PDF) return { ...result, scaleInfo, extension: "pdf", blob: pdfBlob(images, layout.caption.title) };
