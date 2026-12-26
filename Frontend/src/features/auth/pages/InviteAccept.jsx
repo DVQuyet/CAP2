@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { acceptInvitation, verifyInvitation } from "../../../api/invitationService";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession } from "../../../shared/utils/auth";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
@@ -21,6 +22,7 @@ export default function InviteAccept() {
   const [state, setState] = useState({ loading: true, error: "", invitation: null });
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
+  const { scope, isCurrent } = useRequestScope(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,8 +77,10 @@ export default function InviteAccept() {
         password: form.password,
         confirm_password: form.confirm_password,
       });
+      if (!isCurrent(scope)) return; // đã rời trang: tài khoản đã tạo xong, đăng nhập bằng mật khẩu vừa đặt
       persistAuthSession(result);
       await ensureMediaToken();
+      if (!isCurrent(scope)) return;
       navigate(result.next || "/complete-profile", { replace: true });
     } catch (error) {
       setState((current) => ({

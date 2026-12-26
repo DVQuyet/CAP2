@@ -6,6 +6,7 @@ import { loginAPI } from "../../../api/authService";
 import { buildApiUrl } from "../../../services/api";
 import { persistAuthSession } from "../../../shared/utils/auth";
 import { ensureMediaToken } from "../../../services/mediaToken";
+import useRequestScope from "../../../shared/hooks/useRequestScope.js";
 import FormAlert from "../../../shared/components/FormAlert";
 import PasswordInput from "../../../shared/components/PasswordInput";
 import { safeRedirectPath } from "../../../shared/utils/sessionExpiry";
@@ -37,12 +38,14 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
 
   // Mở hộp thoại thì xóa thông báo cũ (điều chỉnh state ngay lúc render, không dùng effect).
   const modalShown = Boolean(isModal && isOpen);
+  const { scope, isCurrent } = useRequestScope(modalShown); // rời trang hoặc đóng hộp là hủy lần đăng nhập đang gửi
   const [prevModalShown, setPrevModalShown] = useState(false);
   if (modalShown !== prevModalShown) {
     setPrevModalShown(modalShown);
     if (modalShown) {
       setError("");
       setSuccessMessage("");
+      setIsSubmitting(false);
     }
   }
 
@@ -85,6 +88,7 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
       }
 
       const result = await loginAPI({ email, password: loginForm.password });
+      if (!isCurrent(scope)) return;
       if (!result?.success) {
         setError(result?.message || t("auth.login.failed"));
         return;
@@ -96,6 +100,7 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
 
       persistAuthSession(result);
       await ensureMediaToken();
+      if (!isCurrent(scope)) return;
       onLoginSuccess?.(result.user);
       setLoginForm(initialLoginForm);
 
@@ -117,9 +122,9 @@ export default function Login({ isOpen, onClose, onLoginSuccess, onOpenRegister 
       // Phiên hết hạn đưa về /login?redirect=<trang cũ>: đăng nhập xong quay lại đúng trang đó.
       navigate(safeRedirectPath(searchParams.get("redirect")) || getRolePath(result.user), { replace: true });
     } catch (submitError) {
-      setError(rateLimitMessage(submitError, t) || submitError?.message || String(submitError));
+      if (isCurrent(scope)) setError(rateLimitMessage(submitError, t) || submitError?.message || String(submitError));
     } finally {
-      setIsSubmitting(false);
+      if (isCurrent(scope)) setIsSubmitting(false);
     }
   };
 
