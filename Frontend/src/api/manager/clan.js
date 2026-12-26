@@ -61,11 +61,11 @@ export const addFamilyChildAPI = (familyId, data) =>
   );
 
 // Gợi ý người trùng lặp (chỉ đọc) và đánh dấu "không trùng"; không có thao tác gộp.
-export const getDuplicateCandidates = ({ limit = 20, offset = 0 } = {}) =>
-  request(`/tree/duplicates?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`, {}, i18n.t("apiErrors.manager.loadDuplicates"));
+export const getDuplicateCandidates = ({ limit = 20, offset = 0, clanId } = {}) =>
+  request(`/tree/duplicates?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}${clanId ? `&clan_id=${encodeURIComponent(clanId)}` : ""}`, {}, i18n.t("apiErrors.manager.loadDuplicates"));
 
-export const dismissDuplicatePair = (personAId, personBId) =>
+export const dismissDuplicatePair = (personAId, personBId, clanId) =>
   request("/tree/duplicates/dismiss", {
     method: "POST",
-    body: JSON.stringify({ person_a_id: personAId, person_b_id: personBId }),
+    body: JSON.stringify({ person_a_id: personAId, person_b_id: personBId, clan_id: clanId || undefined }),
   }, i18n.t("apiErrors.manager.dismissDuplicate"));

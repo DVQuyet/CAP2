@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { dismissDuplicatePair, getDuplicateCandidates } from "../../../api/managerService";
 import LoadingState from "../../../shared/components/LoadingState";
@@ -57,6 +57,9 @@ function PairCard({ pair, onDismiss, busy, t }) {
 export default function DuplicatesPage() {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const [searchParams] = useSearchParams();
+  const requestedClanId = searchParams.get("clan_id"); // admin mở từ cây của một dòng họ; không có thì máy chủ chọn
+  const [clanId, setClanId] = useState(null); // dòng họ của danh sách đang hiện, gửi lại ở mọi thao tác sau đó
   const [pairs, setPairs] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -74,22 +77,23 @@ export default function DuplicatesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    getDuplicateCandidates({ limit: PAGE_SIZE, offset: 0 })
+    getDuplicateCandidates({ limit: PAGE_SIZE, offset: 0, clanId: requestedClanId })
       .then((data) => {
         if (cancelled) return;
         setPairs(data.pairs || []);
+        setClanId(data.clan_id || requestedClanId);
         setTotal(Number(data.total) || 0);
       })
       .catch((err) => { if (!cancelled) setLoadError(err || new Error("load failed")); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [reloadKey]);
+  }, [reloadKey, requestedClanId]);
 
   const loadMore = async () => {
     setLoadingMore(true);
     setActionError("");
     try {
-      const data = await getDuplicateCandidates({ limit: PAGE_SIZE, offset: pairs.length });
+      const data = await getDuplicateCandidates({ limit: PAGE_SIZE, offset: pairs.length, clanId });
       setPairs((current) => [...current, ...(data.pairs || []).filter((p) => !current.some((c) => c.key === p.key))]);
       setTotal(Number(data.total) || 0);
     } catch (err) {
@@ -105,7 +109,7 @@ export default function DuplicatesPage() {
     setBusyKey(pair.key);
     setActionError("");
     try {
-      await dismissDuplicatePair(pair.a.id, pair.b.id);
+      await dismissDuplicatePair(pair.a.id, pair.b.id, clanId);
       setPairs((current) => removePairByKey(current, pair.key));
       setTotal((value) => Math.max(0, value - 1));
     } catch (err) {
