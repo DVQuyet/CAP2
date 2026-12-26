@@ -65,3 +65,23 @@ test('“bả” sau khi hỏi bà nội không trỏ về cháu gái', () =>
     dialogue('elder-contracted-grandmother',
         ['Bà nội của Đinh Thị Linh là ai?', /Trần Thị Lan/],
         ['Còn chồng bả?', /chồng của Trần Thị Lan là: Đinh Văn Hòa/]));
+
+for (const [i, [first, names, next, expected]] of [
+    ['Ông nội tôi là ai?', /Đinh Văn Hòa/, 'Còn vợ ông nội ấy?', /vợ của Đinh Văn Hòa gồm: Trần Thị Lan, Lê Thị Cúc/],
+    ['Bà nội của Đinh Thị Linh là ai?', /Trần Thị Lan/, 'Còn chồng bà nội đó?'.normalize('NFD'), /chồng của Trần Thị Lan là: Đinh Văn Hòa/],
+    ['Ông ngoại của Phạm Minh Tuấn là ai?', /Đinh Công Thành/, 'Còn vợ ông ngoại vừa nhắc?', /vợ của Đinh Công Thành là: Nguyễn Thị Lựu/],
+    ['Ông bà ngoại của Phạm Minh Tuấn là ai?', /Đinh Công Thành, Nguyễn Thị Lựu/, 'Còn chồng bà ngoại này?', /chồng của Nguyễn Thị Lựu là: Đinh Công Thành/],
+].entries()) {
+    test(`${next} giữ trọn cách gọi và đúng bên nội ngoại`, () =>
+        dialogue(`elder-side-${i}`, [first, names], [next, expected]));
+}
+
+for (const [i, [first, expected]] of [
+    ['Ông nội của Đinh Văn Nam là ai?', /Đinh Văn Bình/],
+    ['Ông ngoại của Đinh Văn Nam là ai?', /chưa có thông tin/],
+    ['Bà ngoại của Phạm Minh Tuấn là ai?', /Nguyễn Thị Lựu/],
+].entries()) {
+    test(`không tự nhận một người là ông ngoại sau “${first}”`, () =>
+        dialogue(`elder-side-mismatch-${i}`, [first, expected],
+            ['Còn vợ ông ngoại kia?', /Chưa rõ “ông ngoại kia” .*tên/]));
+}

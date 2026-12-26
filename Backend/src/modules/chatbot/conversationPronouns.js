@@ -25,6 +25,12 @@ const CONTRACTED = [
 ];
 const CHILD_NOUN = '(?:bé|(?:đứa )?con|cháu)';
 const PRONOUNS = [
+    ...['nội', 'ngoại'].flatMap((side) => ['ông', 'bà'].map((title) => ({
+        source: `${title} ${side} (?:${DEMONSTRATIVE}|${RECENT})`,
+        gender: title === 'ông' ? 'male' : 'female',
+        label: `${title} ${side}`,
+        previousQuestion: pattern(`^(?:${title}|ông bà) ${side} (?:của|{self})\\b`),
+    }))),
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
     { source: `anh ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
     { source: `${MALE_TITLE} ${DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
@@ -145,11 +151,19 @@ function describe(profile, candidate) {
 function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     const pronoun = findPronoun(message);
     if (!pronoun) return null;
-    const remembered = rememberedPeople(memory, pronoun.readings, lookup, pronoun.text);
+    const text = String(message).normalize('NFC');
+    // “Ông ngoại ấy” không thể suy từ giới tính của cháu, hoặc từ lượt hỏi ông nội.
+    const required = pronoun.readings[0].previousQuestion;
+    if (required && !memory?.lastQuestion) return null;
+    const remembered = required ? (memory?.lastAnswerPeople || []).filter((item) => item?.id)
+        : rememberedPeople(memory, pronoun.readings, lookup, pronoun.text);
+    if (required && (!required.match(memory.lastQuestion) || !remembered.length)) {
+        return askWhich(text, pronoun, [], 'pronoun_mismatch',
+            `Chưa rõ “${pronoun.text}” là ai. Bạn hỏi lại kèm tên người đó hoặc cho biết đây là ${pronoun.readings[0].label} của ai nhé.`);
+    }
     if (!remembered.length) return null;
     const self = options.self || (options.selfId ? lookup(options.selfId) : null);
     const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self, remembered });
-    const text = String(message).normalize('NFC');
     if (person?.name) {
         const tied = tiedAnswers(memory, person, pronoun.readings, lookup, self);
         if (!tied.length) return { message: putName(text, pronoun, person.name), person };
@@ -167,7 +181,7 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
 function askWhich(text, pronoun, choices, kind, question) {
     return {
         clarify: {
-            persist: true,
+            persist: choices.length > 0,
             pending: {
                 kind: 'ambiguous_person', intent: 'follow_up_relationship_query', subject: null, message: text,
                 options: choices, candidates: [], pronoun: { text: pronoun.text, start: pronoun.start, end: pronoun.end },
