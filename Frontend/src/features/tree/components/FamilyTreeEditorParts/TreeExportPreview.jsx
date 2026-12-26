@@ -31,14 +31,18 @@ function ReadableNotice({ estimate, options, onChange, disabled }) {
   if (readability.level === READABLE.OK) return null;
   const paper = isPaper(options.paper);
   const size = readability.level === READABLE.TINY ? "Tiny" : "Small";
-  const advice = paper ? (suggestion ? "" : t("tree.export.readable.useBranch")) : t("tree.export.readable.useSharper");
+  const poster = suggestion?.sheets;
+  const advice = !paper ? t("tree.export.readable.useSharper") : poster ? t("tree.export.readable.useBranch") : "";
+  const suggestedPaper = suggestion ? t(`tree.export.papers.${suggestion.paper}`) : "";
   return (
     <div className={`fte-exportNotice is-${readability.level}`} role="status">
       <span className="material-symbols-outlined" aria-hidden="true">warning</span>
       <span>{t(`tree.export.readable.${paper ? "paper" : "pixel"}${size}`, { value: readability.value.toLocaleString(language) })} {advice}</span>
       {suggestion ? (
         <button type="button" onClick={() => onChange(suggestion)} disabled={disabled}>
-          {t("tree.export.readable.usePaper", { paper: `${t(`tree.export.papers.${suggestion.paper}`)} ${t(`tree.export.orientations.${suggestion.orientation}`).toLocaleLowerCase()}` })}
+          {poster
+            ? t("tree.export.readable.usePoster", { paper: suggestedPaper })
+            : t("tree.export.readable.usePaper", { paper: `${suggestedPaper} ${t(`tree.export.orientations.${suggestion.orientation}`).toLocaleLowerCase()}` })}
         </button>
       ) : null}
     </div>
@@ -47,12 +51,12 @@ function ReadableNotice({ estimate, options, onChange, disabled }) {
 
 export default function TreeExportPreview({ form, disabled }) {
   const { t } = useLanguage();
-  const { page, options, update, estimate, scene } = form;
+  const { layout: page, options, update, estimate, scene } = form;
   const { raster } = estimate;
   const paper = isPaper(options.paper)
-    ? `${t(`tree.export.papers.${options.paper}`)} ${t(`tree.export.orientations.${options.orientation}`).toLocaleLowerCase()}`
+    ? `${t(`tree.export.papers.${options.paper}`)} ${t(`tree.export.orientations.${page.plan.orientation}`).toLocaleLowerCase()}`
     : t("tree.export.papers.fit");
-  if (!scene.nodes.length) return <p className="fte-exportError" role="status">{t("tree.export.emptyScope")}</p>;
+  if (!scene.nodes.length) return <p className="fte-exportPreview fte-exportError" role="status">{t("tree.export.emptyScope")}</p>;
   return (
     <section className="fte-exportPreview" aria-label={t("tree.export.preview")}>
       <PageSketch page={page} options={options} />

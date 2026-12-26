@@ -32,6 +32,18 @@ test("khung máy tính vẫn giữ khoảng lề và phần dành cho nhãn đ�
   assert.equal(y + 150 * scale, 400);
 });
 
+test("máy tính: cây rộng quá mức thu nhỏ nhất thì căn vào thẻ có thật, không mở ra khoảng trống giữa hai nhánh", () => {
+  const viewport = { width: 1000, height: 600 };
+  const root = { ...card(80000, 100, 480), personIds: [1, 2] };
+  const mine = card(20000, 700);
+  const nodes = [root, card(0, 400), mine, card(129000, 400)];
+  const opened = fitTreeViewport(nodes, viewport, { mobile: false });
+  assert.equal(opened.scale, 0.2);
+  assert.ok(Math.abs(opened.x + 80240 * 0.2 - 500) < 0.001);
+  const self = fitTreeViewport(nodes, viewport, { mobile: false, focusNode: mine });
+  assert.ok(Math.abs(self.x + 20120 * 0.2 - 500) < 0.001);
+});
+
 test("Vừa màn hình thu đủ 120 người ở cả hai cỡ, không hạ mức zoom khi mở cây", () => {
   const sample = buildSample("random120");
   const { people, references } = treeSceneApi.layout(sample.people, sample.families, sample.childRows);

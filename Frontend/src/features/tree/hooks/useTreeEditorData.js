@@ -80,7 +80,8 @@ export function useTreeEditorData({
   people: initialPeople = EMPTY_ROWS,
   families = EMPTY_ROWS,
   children: childRows = EMPTY_ROWS,
-  loading = false,
+  loading = false, // chưa có cây để hiện: thay cây bằng khung chờ
+  reloading = false, // đang tải lại: giữ cây trên màn hình, chỉ khóa các nút của thanh công cụ
   onReload,
   layoutSettings,
   permission,
@@ -120,7 +121,7 @@ export function useTreeEditorData({
     selection.setSelectedCoupleId(null);
   }
   return {
-    clan, loading, onReload, layoutSettings, enableRealtime, t, language, confirm, currentAccount,
+    clan, loading, reloading, onReload, layoutSettings, enableRealtime, t, language, confirm, currentAccount,
     people, setPeople, canonicalTree, autoLayout, ...permissions, ...selection,
     status, setStatus, constraintNotice, setConstraintNotice, billingWarning, setBillingWarning, saving, setSaving,
   };

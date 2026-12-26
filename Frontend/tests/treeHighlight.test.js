@@ -29,8 +29,8 @@ test("thẻ khác không nhận lỗi hoặc trạng thái của người trùng
   assert.equal(highlightClassNames(state), "");
 });
 
-test("trạng thái chưa rõ không được đánh dấu đã mất", {
-  todo: "Number(null) bằng 0 trong khi personFacts và biểu mẫu coi null là chưa rõ",
-}, () => {
+test("trạng thái chưa rõ không được đánh dấu đã mất", () => {
   assert.equal(getPersonHighlightState({ id: 1, is_living: null }).deceased, false);
+  assert.equal(getPersonHighlightState({ id: 1, is_living: "" }).deceased, false);
+  assert.equal(getPersonHighlightState({ id: 1, is_living: null, death_date: "1900-01-01" }).deceased, true, "có ngày mất là đã mất");
 });

@@ -38,9 +38,11 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
     timerRef.current = null;
   };
 
-  const pollTranscript = async (recordingId) => {
+  // isActive() = false khi đã rời trang: không hỏi máy chủ tiếp, không trả lời thoại cho form không còn đó.
+  const pollTranscript = async (recordingId, isActive) => {
     for (let attempt = 0; attempt < 60; attempt += 1) {
       const result = await getVoiceRecording(recordingId);
+      if (!isActive()) return;
       const recording = result.recording || {};
 
       if (recording.status === "completed") {
@@ -56,12 +58,13 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
       }
 
       await wait(2500);
+      if (!isActive()) return;
     }
 
     throw new Error(t("voice.recorder.errors.timeout"));
   };
 
-  const uploadBlob = async (blob) => {
+  const uploadBlob = async (blob, isActive) => {
     const durationSeconds = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
     setState("uploading");
     setMessage(t("voice.recorder.uploading"));
@@ -70,6 +73,7 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
       durationSeconds,
       filename: blob.type.includes("ogg") ? "recording.ogg" : blob.type.includes("mp4") ? "recording.m4a" : "recording.webm",
     });
+    if (!isActive()) return;
     const recordingId = result.recording?.id;
     if (!recordingId) {
       throw new Error(t("voice.recorder.errors.noId"));
@@ -77,7 +81,7 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
 
     setState("transcribing");
     setMessage(t("voice.recorder.transcribing"));
-    await pollTranscript(recordingId);
+    await pollTranscript(recordingId, isActive);
   };
 
   const startRecording = async () => {
@@ -92,7 +96,8 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
 
       requestRef.current += 1;
       const requestId = requestRef.current;
-      const stream = await acquireMediaStream([{ audio: true }], () => requestRef.current === requestId);
+      const isActive = () => requestRef.current === requestId;
+      const stream = await acquireMediaStream([{ audio: true }], isActive);
       if (!stream) return;
       streamRef.current = stream;
       const mimeType = pickMimeType();
@@ -106,6 +111,7 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
         stopTimer();
         stopMediaStream(stream);
         streamRef.current = null;
+        if (!isActive()) return; // rời trang lúc đang ghi: bỏ bản ghi dở
 
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         if (blob.size <= 0) {
@@ -114,7 +120,8 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
           return;
         }
 
-        uploadBlob(blob).catch((error) => {
+        uploadBlob(blob, isActive).catch((error) => {
+          if (!isActive()) return;
           setState("failed");
           setMessage(friendlyErrorMessage(error, t));
         });
@@ -133,6 +140,8 @@ const VoiceRecorder = ({ disabled = false, maxSeconds = 180, onTranscript }) => 
         }
       }, 500);
     } catch (error) {
+      stopMediaStream(streamRef.current); // đã được cấp micro nhưng không ghi được
+      streamRef.current = null;
       setState("failed");
       setMessage(friendlyErrorMessage(error, t));
     }

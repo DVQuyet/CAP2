@@ -138,7 +138,7 @@ export default function LandingManagement() {
       () => (existing ? updateLandingItem(existing.id, draft) : createLandingItem(activeKey, draft)),
       t("admin.landing.saved")
     );
-    if (ok) setEditing(null);
+    if (ok) setEditing((current) => (current === (existing?.id ?? "new") ? null : current)); // có thể đã mở mục khác
   };
 
   const hasItems = Boolean(ITEM_FIELDS[activeKey]);

@@ -1,5 +1,7 @@
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
+const MIN_PARENT_AGE = 16;
+
 const toId = (value) => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -28,29 +30,30 @@ const todayIsoDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-const birthDateFutureMessage = (person) => {
+// Các hàm dưới trả khóa câu lỗi (i18n); dịch ở validateTreeData.
+const futureBirthKey = (person) => {
   const birth = isoDateOnly(person?.birth_date);
   if (!birth) return null;
-  return birth > todayIsoDate() ? "Ngày sinh không được lớn hơn ngày hiện tại." : null;
+  return birth > todayIsoDate() ? "tree.ageConstraint.futureBirth" : null;
 };
 
-const parentChildAgeGapMessage = (child, parent) => {
+const parentChildAgeGapKey = (child, parent) => {
   const childBirth = isoDateOnly(child?.birth_date);
   const parentBirth = isoDateOnly(parent?.birth_date);
   if (!childBirth || !parentBirth) return null;
 
   if (childBirth === parentBirth) {
-    return "Cha/mẹ và con không được có cùng ngày tháng năm sinh.";
+    return "tree.ageConstraint.sameBirth";
   }
 
   if (childBirth < parentBirth) {
-    return "Ngày sinh của con phải nhỏ hơn của cha mẹ.";
+    return "tree.ageConstraint.childOlder";
   }
 
-  const minChildBirth = addYearsToIsoDate(parentBirth, 16);
+  const minChildBirth = addYearsToIsoDate(parentBirth, MIN_PARENT_AGE);
   if (!minChildBirth || childBirth >= minChildBirth) return null;
 
-  return "Cha/mẹ phải lớn hơn con ít nhất 16 tuổi.";
+  return "tree.ageConstraint.parentTooYoung";
 };
 
 function add(errors, personId, message) {
@@ -79,25 +82,27 @@ export function mergeAuditErrors(errors, audit, generationMessage) {
   return merged;
 }
 
-export function validateTreeData(people = [], families = [], childRows = []) {
+// t: hàm dịch; câu lỗi theo ngôn ngữ lúc gọi (useTreeAudit tính lại khi đổi ngôn ngữ).
+export function validateTreeData(people, families, childRows, t) {
   const errors = new Map();
+  const report = (personId, key) => add(errors, personId, t(key, { years: MIN_PARENT_AGE }));
   const peopleById = new Map(asArray(people).map((person) => [Number(person.id), person]));
   const familyById = new Map(asArray(families).map((family) => [Number(family.id), family]));
 
   asArray(people).forEach((person) => {
     const name = person?.display_name || [person?.surname, person?.middle_name, person?.first_name].filter(Boolean).join(" ").trim();
-    if (!String(name || "").trim()) add(errors, person.id, "Thiếu tên");
-    if (![1, 2].includes(Number(person.gender))) add(errors, person.id, "Thiếu hoặc sai giới tính");
-    const futureBirth = birthDateFutureMessage(person);
-    if (futureBirth) add(errors, person.id, futureBirth);
+    if (!String(name || "").trim()) report(person.id, "tree.treeIssues.missingName");
+    if (![1, 2].includes(Number(person.gender))) report(person.id, "tree.treeIssues.gender");
+    const futureBirth = futureBirthKey(person);
+    if (futureBirth) report(person.id, futureBirth);
   });
 
   const childParentPairs = new Set();
   asArray(families).forEach((family) => {
     const father = peopleById.get(Number(family.father_id));
     const mother = peopleById.get(Number(family.mother_id));
-    if (father && Number(father.gender) !== 1) add(errors, father.id, "Người đang ở vai trò cha nhưng giới tính không phải nam");
-    if (mother && Number(mother.gender) !== 2) add(errors, mother.id, "Người đang ở vai trò mẹ nhưng giới tính không phải nữ");
+    if (father && Number(father.gender) !== 1) report(father.id, "tree.treeIssues.fatherGender");
+    if (mother && Number(mother.gender) !== 2) report(mother.id, "tree.treeIssues.motherGender");
   });
 
   asArray(childRows).forEach((row) => {
@@ -107,10 +112,10 @@ export function validateTreeData(people = [], families = [], childRows = []) {
     [family.father_id, family.mother_id].filter(Boolean).forEach((parentId) => {
       const parent = peopleById.get(Number(parentId));
       const key = `${Number(parentId)}:${Number(child.id)}`;
-      if (childParentPairs.has(key)) add(errors, child.id, "Trùng quan hệ cha/mẹ - con");
+      if (childParentPairs.has(key)) report(child.id, "tree.treeIssues.duplicateParent");
       childParentPairs.add(key);
-      const ageGapMessage = parentChildAgeGapMessage(child, parent);
-      if (ageGapMessage) add(errors, child.id, ageGapMessage);
+      const ageGap = parentChildAgeGapKey(child, parent);
+      if (ageGap) report(child.id, ageGap);
     });
   });
 
@@ -124,7 +129,7 @@ export function validateTreeData(people = [], families = [], childRows = []) {
   const visited = new Set();
   const dfs = (id, path = []) => {
     if (visiting.has(id)) {
-      path.concat(id).forEach((nodeId) => add(errors, nodeId, "Có vòng lặp quan hệ"));
+      path.concat(id).forEach((nodeId) => report(nodeId, "tree.treeIssues.cycle"));
       return;
     }
     if (visited.has(id)) return;

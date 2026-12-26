@@ -2,8 +2,12 @@
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat.js";
 import { asArray, toInt } from "./geometry.js";
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Hàm so sánh gọi hàng chục nghìn lần khi sắp cây lớn nên ngày đã ở dạng ISO thì không tách ghép lại.
 export const birthTime = (person) => {
-  const text = vietnamDateToIso(person?.birth_date);
+  const birth = person?.birth_date;
+  const text = ISO_DATE.test(birth) ? birth : vietnamDateToIso(birth);
   if (!text) return null;
   const time = Date.parse(text);
   return Number.isFinite(time) ? time : null;

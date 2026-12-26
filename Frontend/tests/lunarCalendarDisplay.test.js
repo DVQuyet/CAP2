@@ -36,8 +36,7 @@ test("số ngày Julian liên tiếp qua ngày nhuận, đổi ngược giữ th
   assert.deepEqual(jdToDate(leap + 1), [1, 3, 2024]);
 });
 
-test("không đổi tháng nhuận không tồn tại thành tháng thường", {
-  todo: "convertLunar2Solar bỏ qua cờ nhuận và trả lại ngày 17/02/2026 của tháng thường",
-}, () => {
+test("không đổi tháng nhuận không tồn tại thành tháng thường", () => {
   assert.equal(convertLunar2Solar(1, 1, 2026, 1), null);
+  assert.deepEqual(convertLunar2Solar(1, 1, 2026, 0), [17, 2, 2026]);
 });

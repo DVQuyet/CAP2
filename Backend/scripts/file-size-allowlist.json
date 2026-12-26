@@ -1,13 +1,8 @@
 {
     "limit": 400,
     "files": {
-        "scripts/chatbot-e2e-check.js": 680,
         "src/modules/chatbot/dataIntentHandlers.js": 585,
         "src/modules/chatbot/relationshipEngine.js": 749,
-        "src/modules/genealogy/core/kinshipGraph.js": 434,
-        "src/modules/genealogy/core/kinshipNaming.js": 451,
-        "src/modules/genealogy/core/relationRules.js": 594,
-        "src/modules/genealogy/familyRelation.service.js": 540,
-        "src/shared/validation/schemas.js": 499
+        "src/modules/genealogy/core/relationRules.js": 594
     }
 }

@@ -2,7 +2,7 @@ import TreeStyleControls from "./TreeToolbarParts/TreeStyleControls";
 
 export function buildToolbarActions({ editor, scene, layout, title, drag, creation, exporting, audit, ai, dialogs, navigation, missing }) {
   const { handleFindMe } = navigation;
-  const { loading, t, canEditAll, saving } = editor;
+  const { loading, reloading, t, canEditAll, saving } = editor;
   const { treeViewMode } = scene;
   const {
     treeStyle, updateTreeStyle, saveLayoutToDatabase, resetLocalLayout, resetLayoutFromDatabase,
@@ -15,7 +15,7 @@ export function buildToolbarActions({ editor, scene, layout, title, drag, creati
   const { handleValidateTree } = audit;
   const { openGenealogyAiDialog } = ai;
   const { setArchiveDialogOpen } = dialogs;
-  const busy = loading || saving;
+  const busy = loading || reloading || saving;
 
   const toolbarPrimaryActions = [
     { key: "add", icon: "person_add", label: t("tree.toolbar.addPerson"), primary: true, onClick: () => openCreateDialog("person"), disabled: busy, hidden: !canEditAll },

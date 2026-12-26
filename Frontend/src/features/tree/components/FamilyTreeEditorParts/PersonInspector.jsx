@@ -28,10 +28,11 @@ export default function PersonInspector({
   const hasParentFamily = Number(person?.child_family_id) > 0;
 
   // Đổi người được chọn thì nạp lại form (điều chỉnh state lúc render thay cho effect).
-  const [formPersonId, setFormPersonId] = useState(person?.id);
-  if (formPersonId !== person?.id) {
-    setFormPersonId(person?.id);
-    setForm(personToForm(person));
+  // Vừa được quyền sửa khi hồ sơ đang mở (khóa sửa tạm) cũng nạp lại: bản chỉ đọc thiếu liên hệ, lưu sẽ xóa mất.
+  const [formSource, setFormSource] = useState({ personId: person?.id, canEdit });
+  if (formSource.personId !== person?.id || formSource.canEdit !== canEdit) {
+    setFormSource({ personId: person?.id, canEdit });
+    if (formSource.personId !== person?.id || canEdit) setForm(personToForm(person));
   }
 
   if (!person) {

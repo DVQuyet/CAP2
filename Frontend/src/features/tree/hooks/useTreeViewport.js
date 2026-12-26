@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { nextRenderWindow, viewRectFromTransform } from "../utils/tree-editor/treeViewport.js";
+import { initialRenderWindow, nextRenderWindow, viewRectFromTransform } from "../utils/tree-editor/treeViewport.js";
 import { cardMiddleName, cardZoomLevel } from "../model/cardLabels.js";
 import { MOBILE_TREE_NAME } from "../model/config.js";
 import { titleOverlapsCards } from "../model/mobileViewport.js";
@@ -20,10 +20,11 @@ function firstCardY(canvas) {
 // scaleRef do nơi gọi tạo (useRef) vì nhiều hàm kéo/thả đọc mức zoom trực tiếp từ đó.
 export function useTreeViewport({ scaleRef, canvasRef, laneLabelsRef, viewportRef, initialScale, farZoomTextTarget }) {
   const listenersRef = useRef(new Set());
-  const windowRef = useRef(null);
   const firstCardYRef = useRef(0);
   const [zoomLevel, setZoomLevel] = useState(() => cardZoomLevel(initialScale));
-  const [renderWindow, setRenderWindow] = useState(null);
+  // Bắt đầu bằng một cửa sổ cỡ màn hình: để trống thì lần vẽ đầu dựng đủ mọi thẻ của cây rồi mới bỏ đi.
+  const [renderWindow, setRenderWindow] = useState(() => initialRenderWindow(initialScale));
+  const windowRef = useRef(renderWindow);
 
   const applyCanvasVars = useCallback(() => {
     const element = canvasRef.current;

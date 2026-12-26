@@ -84,9 +84,21 @@ test('kiểm tra phạm vi phát hiện vòng qua con nuôi và bỏ lỗi tự 
     assert.ok(validateGraph(graph, { now }).some((issue) => issue.code === 'SELF_PARENT'));
 });
 
-test('chỉ xét một gia đình thì bỏ lỗi ngày tháng của người ngoài gia đình', {
-    todo: 'validateGraph vẫn gọi checkPerson trên toàn cây khi scope chỉ có familyIds',
-}, () => {
+test('chỉ xét một gia đình thì vẫn báo lỗi ngày tháng của vợ chồng và con trong gia đình đó', () => {
+    const wrong = { birth_date: '1990', death_date: '1900' };
+    const graph = buildKinshipGraph({
+        people: [{ id: 1, ...wrong }, { id: 2 }, { id: 3, ...wrong }, { id: 4, ...wrong }],
+        families: [{ id: 10, father_id: 1, mother_id: 2 }, { id: 11, father_id: 4 }],
+        children: [{ family_id: 10, person_id: 3 }],
+    });
+    const wrongIds = (scope) => validateGraph(graph, { now, scope })
+        .filter((issue) => issue.code === 'INVALID_LIFE_DATES').flatMap((issue) => issue.personIds);
+    assert.deepEqual(wrongIds({ familyIds: [10] }), [1, 3]);
+    assert.deepEqual(wrongIds({ personIds: [4], familyIds: [10] }), [4], 'có personIds thì chỉ xét ngày tháng của những người đó');
+    assert.deepEqual(wrongIds(null), [1, 3, 4]);
+});
+
+test('chỉ xét một gia đình thì bỏ lỗi ngày tháng của người ngoài gia đình', () => {
     const graph = buildKinshipGraph({
         people: [{ id: 1 }, { id: 2 }, { id: 3, birth_date: '1990', death_date: '1900' }],
         families: [{ id: 10, father_id: 1, mother_id: 2 }],

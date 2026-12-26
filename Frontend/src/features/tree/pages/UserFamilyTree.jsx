@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getMemberDashboard, verifyTreeEditSession } from "../../../api/memberService";
@@ -12,10 +12,16 @@ import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import "../../member/pages/MemberDashboard.css";
 
+// Ghi lại khóa sửa tạm đã gửi kèm lần tải này: có khóa thì máy chủ mới trả thông tin liên hệ của người được phép sửa.
+async function loadDashboard() {
+  const editKey = readTreeEditSession()?.key || "";
+  return { ...(await getMemberDashboard()), editKey };
+}
+
 export default function FamilyTreePage() {
   const { t } = useTranslation();
   // Lỗi tải lần đầu: hiện màn hình lỗi + Thử lại; tải lại nền khi đã có cây thì báo nhẹ.
-  const { data: dashboard, loading, error: loadError, reload: loadTree } = useAsyncData(getMemberDashboard);
+  const { data: dashboard, loading, error: loadError, reload: loadTree } = useAsyncData(loadDashboard);
   const error = loadError ? friendlyErrorMessage(loadError, t) : "";
   const [isClanInfoOpen, setIsClanInfoOpen] = useState(false);
   // Khóa sửa tạm đã lưu được điền sẵn; effect bên dưới chỉ xác minh lại.
@@ -121,6 +127,7 @@ export default function FamilyTreePage() {
         // Tải lại cây kèm khóa để nhận thông tin liên hệ của những người được phép sửa (thiếu thì lưu form sẽ ghi đè rỗng).
         loadTree();
         setPermission({
+          key,
           canEdit: true,
           editScope: "limited",
           allowedNodeIds: Array.isArray(response.allowed_node_ids) ? response.allowed_node_ids : [],
@@ -172,6 +179,10 @@ export default function FamilyTreePage() {
     return () => window.clearInterval(timer);
   }, [permissionExpiry, resetTemporaryPermission]);
 
+  // Cây cũ vẫn hiện trong lúc tải lại, nên chỉ mở quyền sửa khi dữ liệu kèm khóa đã về; sớm hơn thì form thiếu liên hệ.
+  const canEditTree = permission.canEdit && dashboard?.editKey === permission.key;
+  const editPermission = useMemo(() => ({ ...permission, canEdit: canEditTree }), [canEditTree, permission]);
+
   const treeMembers = Array.isArray(dashboard?.treeMembers) ? dashboard.treeMembers : [];
   const families = Array.isArray(dashboard?.families) ? dashboard.families : [];
   const children = Array.isArray(dashboard?.children) ? dashboard.children : [];
@@ -216,7 +227,7 @@ export default function FamilyTreePage() {
     </div>
   );
 
-  if (loading) {
+  if (loading && !dashboard) {
     return (
       <div className="member-portal-page">
         <section className="member-panel">
@@ -305,7 +316,7 @@ export default function FamilyTreePage() {
             <TreeEmptyState canEditAll={false} onReload={loadTree} />
           ) : (
             <div className="member-tree-editorWrap">
-              <FamilyTreeEditor clan={clan} people={treeMembers} families={families} children={children} layoutSettings={dashboard?.layoutSettings} loading={loading} readOnly={!permission.canEdit} editPermission={permission} onReload={scheduleReloadTree} />
+              <FamilyTreeEditor clan={clan} people={treeMembers} families={families} children={children} layoutSettings={dashboard?.layoutSettings} reloading={loading} readOnly={!canEditTree} editPermission={editPermission} onReload={scheduleReloadTree} />
             </div>
           )}
         </section>

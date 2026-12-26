@@ -290,30 +290,7 @@ export const getMySubmissions = async () =>
     i18n.t("apiErrors.member.loadContributions"),
   );
 
-export const uploadImage = async (file, options = {}) => {
-  const formData = new FormData();
-  formData.append("image", file);
-  if (options.usageType || options.usage_type) {
-    formData.append("usage_type", options.usageType || options.usage_type);
-  }
-
-  const res = await fetch(buildApiUrl("/api/upload"), {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: formData,
-  });
-  const result = await parseResponse(res, i18n.t("apiErrors.member.uploadImage"));
-
-  const mediaId = result.mediaId || result.media_id || null;
-  const imageUrl = result.url || result.imageUrl || (mediaId ? buildApiUrl(`/api/media/${mediaId}`) : "");
-  return {
-    ...result,
-    mediaId,
-    media_id: mediaId,
-    imageUrl,
-    url: imageUrl,
-  };
-};
+export { uploadImage } from "./mediaUpload";
 
 export const getFundOverview = async () =>
   requestJson(

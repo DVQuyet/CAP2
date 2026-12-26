@@ -62,7 +62,7 @@ export function getAncestorIds(personId, indexes, visited = new Set()) {
   visited.add(id);
   const result = new Set();
   asArray(indexes.parentsByChildId.get(id)).forEach((parentId) => {
-    result.add(parentId);
+    if (!visited.has(parentId)) result.add(parentId);
     getAncestorIds(parentId, indexes, visited).forEach((ancestorId) => result.add(ancestorId));
   });
   return result;
@@ -75,7 +75,7 @@ export function getDescendantIds(personId, indexes, visited = new Set()) {
   const result = new Set();
   const children = indexes.childrenByParentId.get(id) || new Set();
   children.forEach((childId) => {
-    result.add(childId);
+    if (!visited.has(childId)) result.add(childId);
     getDescendantIds(childId, indexes, visited).forEach((descendantId) => result.add(descendantId));
   });
   return result;

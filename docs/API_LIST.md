@@ -21,7 +21,7 @@ Base URL backend chính: `http://localhost:3000`
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
 | GET | `/api/health` | Public | Kiểm tra backend đang chạy |
-| POST | `/api/upload` | Đăng nhập | Upload ảnh/media bài viết vào database |
+| POST | `/api/upload` | Đăng nhập | Upload ảnh/media bài viết vào database. Quá cỡ: 413, `code: FILE_TOO_LARGE`, `limit_bytes` |
 | POST | `/api/upload-memory-media` | Đăng nhập | Upload media kỷ niệm gia đình: ảnh, video, audio |
 | GET | `/uploads/*` | Token ảnh (`?token=`) hoặc `Authorization` | File cũ trong `Backend/uploads`; không có quyền thì trả 404 |
 
@@ -44,7 +44,8 @@ Prefix: `/api/media`
 
 | Method | Endpoint | Quyền | Mô tả ngắn |
 |---|---|---|---|
-| GET | `/api/media/:id` | Token ảnh (`?token=`) hoặc `Authorization`; ảnh trang chủ đã đăng thì công khai | File trong bảng `media_files`; không có quyền thì trả 404 |
+| GET | `/api/media/limits` | Public | Giới hạn dung lượng mỗi loại tệp (byte): `avatar`, `image`, `audio`, `video`, `file`, `voice`, `spreadsheet` |
+| GET | `/api/media/:id` | Token ảnh (`?token=`) hoặc `Authorization`; ảnh trang chủ đã đăng thì công khai | File trong bảng `media_files`; không có quyền thì trả 404. Nhận `Range` một đoạn (206; ngoài tệp trả 416), `If-Range`, `ETag` |
 
 ## Calendar
 

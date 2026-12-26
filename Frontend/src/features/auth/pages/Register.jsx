@@ -8,6 +8,7 @@ import PasswordInput from "../../../shared/components/PasswordInput";
 import HometownInput from "../../../shared/components/HometownInput";
 import DateInput from "../../../shared/components/DateInput";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
+import useDelayedAction from "../../../shared/hooks/useDelayedAction.js";
 import { passwordPolicyMessage, weakPasswordErrorMessage } from "../../../shared/utils/passwordPolicy";
 import termsText from "./terms.txt?raw";
 import privacyText from "./privacy.txt?raw";
@@ -43,6 +44,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
 
   // Mở hộp thoại thì xóa thông báo cũ (điều chỉnh state ngay lúc render, không dùng effect).
   const modalShown = Boolean(isModal && isOpen);
+  const runLater = useDelayedAction(!isModal || modalShown);
   const [prevModalShown, setPrevModalShown] = useState(false);
   if (modalShown !== prevModalShown) {
     setPrevModalShown(modalShown);
@@ -194,7 +196,7 @@ export default function Register({ isOpen, onClose, onLoginClick }) {
 
       setSuccessMessage(result?.message || t("auth.register.success"));
       setForm(initialForm);
-      setTimeout(() => {
+      runLater(() => {
         onClose?.();
         navigate("/waiting");
       }, 650);

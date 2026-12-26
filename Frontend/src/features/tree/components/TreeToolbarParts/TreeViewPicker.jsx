@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../../../i18n/LanguageContext";
-import { normalizeSearchText } from "../../hooks/useTreeSearch";
+import { normalizeSearchText } from "../../../../shared/utils/searchText.js";
 import { personFilterKey } from "./toolbarGroups";
 
 // Chọn phần cây đang xem: cả dòng họ, hoặc dòng của một người (tổ tiên, con cháu, vợ chồng).

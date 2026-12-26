@@ -235,7 +235,7 @@ export default function MembersPage() {
   };
 
   const isFormDirty = JSON.stringify(form) !== initialForm;
-  const closeFormModal = () => setShowModal(false);
+  const closeFormModal = () => { if (!saving) setShowModal(false); }; // lưu xong sẽ đóng và xóa form: không để kịp mở tài khoản khác
 
   const openAdd = () => {
     const nextForm = {

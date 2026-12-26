@@ -44,7 +44,8 @@ function useSuggestionAssignment({ t, isAdmin, clanId, selectedEvent, setError, 
   const [bulkAssigning, setBulkAssigning] = useState(false);
 
   const submitSingleAiTaskSuggestion = async (task) => {
-    if (!selectedEvent) {
+    // Gợi ý gắn với một sự kiện thì chỉ giao được vào đúng sự kiện đó.
+    if (!selectedEvent || (task.event_id && String(task.event_id) !== String(selectedEvent.id))) {
       setError(t("eventsTasks.messages.selectEventFirst"));
       return;
     }
