@@ -40,7 +40,7 @@ exports.listInvitations = async (req, res) => {
        LEFT JOIN clans c ON c.id = i.clan_id
        LEFT JOIN accounts inviter ON inviter.id = i.invited_by_account_id
        WHERE ${where}
-       ORDER BY i.created_at DESC
+       ORDER BY i.created_at DESC, i.id DESC
        LIMIT 100`,
       params
     );

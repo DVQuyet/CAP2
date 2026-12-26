@@ -56,3 +56,17 @@ test('danh sách tính lại hạn sau khi đọc, giữ nguyên lời mời đ�
     const statuses = Object.fromEntries(result.body.invitations.map(row => [row.id, row.status]));
     assert.deepEqual(statuses, { 1: 'expired', 2: 'revoked', 3: 'accepted', 4: 'pending' });
 });
+
+test('mời lại cùng giây: link mới nhất đứng đầu và không bị loại khỏi 100 kết quả', async t => {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    const row = { ...pending, created_at: '2026-01-01 00:00:00' };
+    state.insert('invitations', ...Array.from({ length: 100 }, () => ({ ...row, status: 'revoked' })), row);
+    const result = await call(state, listInvitations, 20);
+    assert.equal(result.statusCode, 200);
+    const { invitations } = result.body;
+    assert.equal(invitations.length, 100);
+    assert.equal(invitations[0].id, 101);
+    assert.equal(invitations[0].status, 'pending');
+    assert.equal(invitations.at(-1).id, 2);
+});
