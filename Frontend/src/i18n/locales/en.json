@@ -898,7 +898,8 @@
     "messages": {
       "uploaded": "The memory file was saved to the database. You can submit the memory for review.",
       "submitted": "Family memory submitted.",
-      "confirmDelete": "Are you sure you want to delete this memory?"
+      "confirmDelete": "Are you sure you want to delete this memory?",
+      "savedAwaitingReview": "The memory was saved and is waiting for the clan manager to approve it again."
     },
     "postMemory": {
       "title": "Post memory",
@@ -2290,6 +2291,8 @@
       "noPosts": "No approved posts yet.",
       "loadMore": "Load more posts",
       "confirmDelete": "Are you sure you want to delete this post?",
+      "savedAwaitingReview": "Your post was saved and is waiting for the manager to approve it again. It will return to the feed once approved.",
+      "viewSubmissions": "View my submissions",
       "deleteError": "Could not delete the post.",
       "updateError": "Could not update the post."
     },

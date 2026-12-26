@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "../../../services/api";
-import { uploadImage, deleteMemory, updateMemory } from "../../../api/memberService";
+import { uploadImage, deleteMemory } from "../../../api/memberService";
 import { mediaUrlFromId } from "../../../shared/utils/media";
 import { acquireMediaStream, stopMediaStream } from "../../../shared/utils/mediaStream.js";
 import { formatDateTimeVN } from "../../../shared/utils/dateFormat";
@@ -11,7 +11,9 @@ import EmptyState from "../../../shared/components/EmptyState";
 import ErrorState from "../../../shared/components/ErrorState";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { useConfirm } from "../../../shared/components/confirmContext.js";
-import useDismissable from "../../../shared/hooks/useDismissable";
+import { applySavedEdit, isAwaitingReview } from "../../../shared/utils/contentReview.js";
+import { notify } from "../../../shared/utils/toast";
+import EditMemoryDialog from "../components/EditMemoryDialog";
 import useClanContentActor from "../../../shared/hooks/useClanContentActor.js";
 import { canModifyMemory } from "../model/memoryPermissions.js";
 import useAsyncData from "../../../shared/hooks/useAsyncData.js";
@@ -152,7 +154,6 @@ function MemoryCard({ memory, isManagerView = false, t, showCarouselControls = f
 export default function TimeCapsulePage() {
   const { t } = useTranslation();
   const confirm = useConfirm();
-  const { requestClose, backdropProps } = useDismissable();
   const contentActor = useClanContentActor();
   const isManager = [1, 2].includes(Number(contentActor?.roleId));
   const { data: memoryPage, loading, error: loadError, reload: loadMemories, setData: setMemoryPage } = useAsyncData(
@@ -174,13 +175,7 @@ export default function TimeCapsulePage() {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [filter, setFilter] = useState("all");
-  const [editingMemory, setEditingMemory] = useState(null); // { id, title, content }
-  const closeMemoryEdit = () => setEditingMemory(null);
-  // Đã sửa so với bản đang lưu trong danh sách thì hỏi lại trước khi đóng.
-  const isMemoryEditDirty = () => {
-    const original = memories.find((m) => m.id === editingMemory?.id);
-    return Boolean(original) && ((original.title || "") !== (editingMemory.title || "") || (original.content || "") !== (editingMemory.content || ""));
-  };
+  const [editingMemory, setEditingMemory] = useState(null);
   const [albumCategory, setAlbumCategory] = useState("image");
   const [carouselIndexState, setCarouselIndex] = useState(0);
   const [captureMode, setCaptureMode] = useState("none");
@@ -602,15 +597,15 @@ export default function TimeCapsulePage() {
     }
   };
 
-  const handleSaveEditMemory = async () => {
-    if (!editingMemory) return;
-    try {
-      await updateMemory(editingMemory.id, { title: editingMemory.title, content: editingMemory.content });
-      setMemories((prev) => prev.map((m) => m.id === editingMemory.id ? { ...m, title: editingMemory.title, content: editingMemory.content } : m));
-      setEditingMemory(null);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, t));
+  const handleMemorySaved = (values, result) => {
+    setMemories((prev) => prev.map((m) => (m.id === editingMemory.id ? applySavedEdit(m, values, result) : m)));
+    setError("");
+    setMessage("");
+    if (isAwaitingReview(result)) {
+      setMessage(t("timeCapsule.messages.savedAwaitingReview"));
+      notify(t("timeCapsule.messages.savedAwaitingReview"), "success"); // dòng báo ở đầu trang, danh sách ở xa phía dưới
     }
+    setEditingMemory(null);
   };
 
   const handleSubmit = async (event) => {
@@ -921,26 +916,7 @@ export default function TimeCapsulePage() {
         )}
       </section>
 
-      {/* Modal sửa kỷ niệm */}
-      {editingMemory && (
-        <div className="memory-edit-overlay" {...backdropProps(closeMemoryEdit, isMemoryEditDirty)}>
-          <div className="memory-edit-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{t("timeCapsule.edit.title")}</h3>
-            <label>
-              <span>{t("timeCapsule.edit.titleField")}</span>
-              <input value={editingMemory.title || ""} onChange={(e) => setEditingMemory((prev) => ({ ...prev, title: e.target.value }))} />
-            </label>
-            <label>
-              <span>{t("timeCapsule.edit.contentField")}</span>
-              <textarea rows={4} value={editingMemory.content || ""} onChange={(e) => setEditingMemory((prev) => ({ ...prev, content: e.target.value }))} />
-            </label>
-            <div className="memory-edit-actions">
-              <button type="button" className="time-capsule-secondary" onClick={() => requestClose(closeMemoryEdit, isMemoryEditDirty)}>{t("common.cancel")}</button>
-              <button type="button" className="time-capsule-primary" onClick={handleSaveEditMemory}>{t("common.save")}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {editingMemory && <EditMemoryDialog key={editingMemory.id} memory={editingMemory} onClose={() => setEditingMemory(null)} onSaved={handleMemorySaved} />}
     </div>
   );
 }

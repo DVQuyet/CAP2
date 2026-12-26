@@ -898,7 +898,8 @@
     "messages": {
       "uploaded": "Đã lưu tệp kỉ niệm vào database. Bạn có thể gửi kỉ niệm để chờ duyệt.",
       "submitted": "Đã gửi kỉ niệm dòng họ.",
-      "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?"
+      "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?",
+      "savedAwaitingReview": "Kỉ niệm đã lưu và đang chờ trưởng họ duyệt lại."
     },
     "postMemory": {
       "title": "Đăng kỉ niệm",
@@ -2290,6 +2291,8 @@
       "noPosts": "Chưa có bài viết nào được phê duyệt.",
       "loadMore": "Tải thêm bài viết",
       "confirmDelete": "Bạn có chắc muốn xóa bài đăng này không?",
+      "savedAwaitingReview": "Bài đã lưu và đang chờ quản lý duyệt lại. Duyệt xong bài sẽ hiện lại trên bảng tin.",
+      "viewSubmissions": "Xem bài đã gửi",
       "deleteError": "Không thể xóa bài đăng.",
       "updateError": "Không thể cập nhật bài đăng."
     },
