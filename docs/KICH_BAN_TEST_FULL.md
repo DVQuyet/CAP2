@@ -150,7 +150,7 @@ Nếu chưa có dòng họ TEST: chạy mục 2.4 (Đăng ký dòng họ) để 
 | M27 | Thu gọn / mở rộng nhánh con và nhánh tổ tiên trên thẻ người | Ẩn/hiện đúng nhánh |
 | M28 | Bấm vào 1 cặp vợ chồng / 1 người | Mở panel thông tin; danh sách con bấm được để chuyển tới |
 | M29 | Kiểm tra quyền: Member **không thấy** nút Thêm người, Sửa, Xóa, Tự sắp xếp, Lưu bố cục, Kho lưu trữ, AI gia phả | Đúng như vậy |
-| M30 | “Xuất ảnh”: chọn Tổng quan/Chi tiết, định dạng (PNG/SVG), chất lượng, bật/tắt khung trang trí, nền, tiêu đề → “Xuất” | Tải được file ảnh, ảnh có nội dung cây; nút PDF hiện “sắp có” và bị vô hiệu |
+| M30 | “Xuất ảnh”: chọn phần cây (đang hiện, cả dòng họ, nhánh của một người), khổ ảnh (vừa cây, A4/A3/A2, ngang/dọc), PNG/SVG, độ nét, bật/tắt tiêu đề, chú thích, ảnh đại diện, khung, nền → “Xuất” | Xem trước đổi theo lựa chọn; tải được file có tên dòng họ và ngày; ảnh có đúng phần cây đã chọn; chữ quá nhỏ thì có cảnh báo và gợi ý khổ giấy |
 | M31 | “Kiểm tra cây” | Mở danh sách vấn đề (nếu có), bấm vào vấn đề → nhảy tới người đó |
 | M32 | “Tải lại bố cục đã lưu”, “Xoá bố cục nháp” | Cây về bố cục từ server, không lỗi |
 | M33 | “Thông tin dòng họ” | Popup thông tin, nút Đóng / × hoạt động |

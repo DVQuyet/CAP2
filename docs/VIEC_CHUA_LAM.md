@@ -962,3 +962,13 @@ Kiểm tra trước mỗi lần push: `cd Backend && npm test`, `cd Frontend && 
 - **Cần người dùng chọn:** nhắc lịch (thông báo và email) giờ gửi ngay sau 0h giờ Việt Nam, trước đây khoảng 7h sáng vì máy chủ chạy UTC. Nếu không muốn gửi email lúc nửa đêm thì thêm giờ bắt đầu gửi trong ngày. **S**
 - **Chưa thống nhất:** người sinh 29/02 ở năm không nhuận, lịch ghi 28/02 còn trợ lý trả lời 01/03.
 - **Chưa kiểm:** múi giờ nhập của `scheduled_publish_at` (kỉ niệm hẹn giờ đăng).
+
+## Xuất ảnh cây (nhánh `d2612-xuat-anh`, 26/12)
+
+- **Đã xong:** khổ A4/A3/A2 và vừa cây, tiêu đề và chân ảnh, xuất theo nhánh, xem trước bố cục, cảnh báo chữ quá nhỏ, tự lùi độ nét theo giới hạn canvas, nén PNG trong worker. Phần tính ở `features/tree/model/export/`, phần vẽ ở `features/tree/utils/tree-editor/treeExport*.js`.
+- **In cây lớn ra giấy:** cây 400 người xếp ngang rộng khoảng 57.000 px, in lên A2 tên chỉ còn 0,4pt. Hiện chỉ gợi ý xuất theo nhánh. Cần chia một cây ra nhiều tờ (có mép dán) hoặc kiểu xếp gọn riêng cho bản in. **M**
+- **Xuất PDF thật:** đã bỏ nút "PDF (sắp có)". PNG có ghi dpi và SVG có cỡ mm nên in đúng khổ, nhưng chưa có file PDF. **S**
+- **Nút "Xuất ảnh nhánh này" ngay trên thẻ hoặc trong bảng thông tin người:** hiện phải đóng bảng rồi bấm Xuất ảnh, hộp thoại tự chọn người vừa bấm. **S**
+- **CSP:** `connect-src` trong `vercel.json` chưa có `https://fonts.googleapis.com` và `https://fonts.gstatic.com`. Đang ở chế độ chỉ báo cáo nên chưa hỏng; khi bật chặn thật, ảnh xuất không nhúng được font và chữ đổi sang font hệ thống. **S**
+- **Ảnh đại diện ở máy chủ ngoài không cho CORS** không nhúng được: ảnh dùng chữ cái đầu và có thông báo. Muốn có ảnh thì phải tải qua backend.
+- **Chưa kiểm:** Safari/iOS, Firefox, điện thoại thật, in ra giấy, `/api/media` với ảnh thật (DB thử không có, mới giả lập phản hồi). Ảnh rộng trên 16.384 px có thể không mở được ở một số phần mềm xem ảnh.

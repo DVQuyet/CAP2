@@ -209,10 +209,9 @@ export function EditorDialogs({ editor, scene, layout, navigation, dialogs, pers
   const { openPersonEditor } = person;
   const { openCreateDialogForPerson } = creation;
   const { genealogyAiOpen } = ai;
-  const { exportDialogOpen, setExportDialogOpen, handleExport } = exporting;
   return (
     <>
-      {exportDialogOpen && <TreeExportDialog treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} onClose={() => setExportDialogOpen(false)} onExport={handleExport} />}
+      {exporting.exportDialogOpen && <TreeExportDialog exporting={exporting} treeStyle={treeStyle} onTreeStyleChange={updateTreeStyle} />}
 
       {coupleActionPerson ? (
         <PersonActionDialog person={coupleActionPerson} canEditAll={canEditAll} onClose={() => setCouplePersonAction(null)} onCreate={openCreateDialogForPerson} onOpenEditor={openPersonEditor} />
