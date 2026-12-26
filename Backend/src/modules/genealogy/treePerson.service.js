@@ -270,7 +270,8 @@ async function update(personId, body, user, scope, mediaUrl) {
         return result;
     });
     return {
-        updated: await repo.updatedPerson(personId), nextClanId: person.clan_id, relationResult,
+        updated: await repo.updatedPerson(personId), relationResult,
+        clanIds: [...new Set([current.clan_id, person.clan_id].filter(Boolean).map(Number))],
         roleChangedAccountId: account?.accountId || null,
     };
 }

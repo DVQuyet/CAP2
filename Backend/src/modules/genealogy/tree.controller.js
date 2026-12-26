@@ -86,14 +86,12 @@ const updateTreePerson = async (req, res) => {
         const gate = await assertCanManagePersonId(req, personId);
         if (!gate.ok) return res.status(gate.status).json({ success: false, message: gate.message });
 
-        const { updated, nextClanId, relationResult, roleChangedAccountId } = await people.update(
+        const { updated, clanIds, relationResult, roleChangedAccountId } = await people.update(
             personId, req.body || {}, req.user, permission.scope, id => getMediaUrlById(req, id)
         );
         refreshAccountSession(req, roleChangedAccountId);
-        emitTreeUpdated(req, nextClanId, {
-            action: 'person_updated',
-            person_id: personId,
-        });
+        // Chuyển dòng họ thì cả cây cũ lẫn cây mới đều phải tải lại.
+        clanIds.forEach((clanId) => emitTreeUpdated(req, clanId, { action: 'person_updated', person_id: personId }));
 
         return res.json({
             success: true,
