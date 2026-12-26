@@ -1,4 +1,4 @@
-import { centerX, toInt } from "./geometry.js";
+import { centerX, centerY, toInt } from "./geometry.js";
 
 export function findTopCard(nodes, top, center, preferCouple) {
   let closest;
@@ -10,6 +10,13 @@ export function findTopCard(nodes, top, center, preferCouple) {
       (members === closestMembers && Math.abs(centerX(node) - center) < Math.abs(centerX(closest) - center))) closest = node;
   }
   return closest;
+}
+
+// Điểm cần đưa vào giữa khi tới một người. Thẻ vợ chồng nằm ngang rộng hơn chỗ trống (điện thoại) thì lấy nửa thẻ của người đó.
+export function focusPoint(node, personId, freeWidth) {
+  const wide = node.husband && node.wife && node.width > node.height && node.width > freeWidth;
+  const side = wide ? (Number(node.husband.id) === personId ? -0.25 : 0.25) : 0;
+  return { x: centerX(node) + node.width * side, y: centerY(node) };
 }
 
 const MIN_FREE_WIDTH = 260;

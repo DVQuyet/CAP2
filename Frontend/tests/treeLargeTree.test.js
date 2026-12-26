@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { layoutPositions } from "../src/features/tree/utils/tree-editor/treeEditorOps.js";
 import { createAutoFitGuard } from "../src/features/tree/utils/tree-editor/autoFitGuard.js";
-import { anchorShift, visibleViewport } from "../src/features/tree/model/viewportFocus.js";
+import { anchorShift, focusPoint, visibleViewport } from "../src/features/tree/model/viewportFocus.js";
 import { countChildren } from "../src/features/tree/model/editorLineage.js";
 import { computeExpandForTarget } from "../src/features/tree/utils/tree-editor/treeCollapse.js";
 import { getHiddenDescendantIds } from "../src/features/tree/utils/treeFilter.js";
@@ -64,6 +64,14 @@ test("căn giữa vào phần cây không bị khung trợ lý che", () => {
   assert.deepEqual(visibleViewport(rect, { left: 1100, top: 0, width: 100, height: 900 }).width, 1000, "không giao nhau");
   assert.equal(visibleViewport(rect, { left: 0, top: 0, width: 1100, height: 900 }).width, 1000, "che kín thì dùng cả khung");
   assert.deepEqual(visibleViewport(rect, { left: 20, top: 100, width: 420, height: 600 }), { x: 420, y: 0, width: 580, height: 600 });
+});
+
+test("tới một người trong thẻ vợ chồng: thẻ rộng hơn khung thì căn vào nửa của người đó", () => {
+  const couple = { x: 100, y: 0, width: 480, height: 100, husband: { id: 1 }, wife: { id: 2 } };
+  assert.deepEqual(focusPoint(couple, 2, 800), { x: 340, y: 50 });
+  assert.deepEqual(focusPoint(couple, 1, 300), { x: 220, y: 50 });
+  assert.deepEqual(focusPoint(couple, 2, 300), { x: 460, y: 50 });
+  assert.deepEqual(focusPoint({ x: 0, y: 0, width: 240, height: 100 }, 1, 100), { x: 120, y: 50 });
 });
 
 test("cây xếp lại sau khi tải: khung nhìn đi theo người đang chọn, không có thì thẻ gần tâm nhất còn tồn tại", () => {

@@ -5,7 +5,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from "../model/config.js";
 import { fullName, toInt } from "../utils/tree-editor/treePersonUtils.js";
 import { parseTreeFocusParams, TREE_FOCUS_EVENT } from "../utils/treeFocusParams";
 import { normalizePathIds } from "../utils/treePathHighlight";
-import { visibleViewport } from "../model/viewportFocus.js";
+import { focusPoint, visibleViewport } from "../model/viewportFocus.js";
 import { useTreeFlash, useTreeTimeout } from "./useTreeTimeout.js";
 
 // Khung nổi có thể che cây. Khung trợ lý thuộc tính năng khác nên nhận qua DOM; khung mới chỉ cần gắn data-tree-cover.
@@ -54,10 +54,11 @@ function usePersonFocus(editor, view, scene, scheduleFocus) {
         const area = visibleAreaOf(viewport);
         const nextScale = options.scale || 1.25;
         const targetNode = shownNode || initialTargetNode;
-        const targetCenterX = targetNode ? targetNode.x + targetNode.width / 2 : toInt(target.tree_x, 0) + CARD_WIDTH / 2;
-        const targetCenterY = targetNode ? targetNode.y + targetNode.height / 2 : toInt(target.tree_y, 0) + CARD_HEIGHT / 2;
-        const nextX = area.x + area.width / 2 - targetCenterX * nextScale;
-        const nextY = area.y + area.height / 2 - targetCenterY * nextScale;
+        const center = targetNode
+          ? focusPoint(targetNode, id, area.width / nextScale)
+          : { x: toInt(target.tree_x, 0) + CARD_WIDTH / 2, y: toInt(target.tree_y, 0) + CARD_HEIGHT / 2 };
+        const nextX = area.x + area.width / 2 - center.x * nextScale;
+        const nextY = area.y + area.height / 2 - center.y * nextScale;
         // Không ghi mức zoom trước: onTransform báo lại từng khung hình, ghi trước thì lệch khi lệnh bị thư viện bỏ qua.
         api.setTransform(nextX, nextY, nextScale, motionMs(320));
         // Chờ hoạt ảnh 320 ms xong và thẻ được vẽ trong cửa sổ mới rồi mới nháy.
