@@ -1,3 +1,4 @@
+import { livingStatus } from "../../shared/utils/livingStatus.js";
 // Mô hình "Sổ gia phả": gom người theo đời, ghép vợ/chồng, cha mẹ, con; định dạng ngày theo độ chính xác.
 // Thuần logic (không React) để kiểm thử. Dữ liệu đã được máy chủ lọc quyền xem, ở đây chỉ trình bày lại.
 
@@ -40,12 +41,8 @@ export function formatAnniversary(value) {
   return `${String(Number(match[2])).padStart(2, "0")}/${String(Number(match[1])).padStart(2, "0")}`;
 }
 
-// "living" | "deceased" | "unknown"
-export function livingStatus(person) {
-  const living = person?.is_living;
-  if (living !== null && living !== undefined && living !== "") return Number(living) === 0 ? "deceased" : "living";
-  return person?.death_date ? "deceased" : "unknown";
-}
+// "living" | "deceased" | "unknown" – dùng quy tắc chung của cả ứng dụng: có ngày mất là đã mất, kể cả khi is_living = 1.
+export { livingStatus };
 
 function buildRelations(people, families, children) {
   const byId = new Map();
