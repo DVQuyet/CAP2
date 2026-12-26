@@ -151,15 +151,19 @@ async function getClanPayments(user, params) {
 }
 
 async function withBillingConnection(run, onError) {
-  const connection = await repository.getConnection();
+  let connection;
 
   try {
+    connection = await repository.getConnection();
     return await run(connection);
   } catch (error) {
-    await connection.rollback();
+    // Kết nối hỏng thì rollback cũng lỗi; vẫn phải trả lỗi gốc theo mẫu chung.
+    await connection?.rollback().catch((rollbackError) => {
+      console.error('manualUpgradeClan rollback error:', rollbackError);
+    });
     return onError(error);
   } finally {
-    connection.release();
+    connection?.release();
   }
 }
 
