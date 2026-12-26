@@ -66,6 +66,8 @@
     "fullName": "Full name",
     "gender": "Gender",
     "hometown": "Hometown",
+    "hometownMerged": "{{name}} is now part of {{unit}} (merged in {{year}}).",
+    "hometownRenamed": "{{name}} is now {{unit}} (since {{year}}).",
     "help": "Help",
     "currentPlan": "current plan",
     "loading": "Loading...",

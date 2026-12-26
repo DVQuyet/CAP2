@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { completeMyProfile } from "../../../api/invitationService";
 import DateInput from "../../../shared/components/DateInput";
+import HometownInput from "../../../shared/components/HometownInput";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { persistAuthSession, getStoredUser } from "../../../shared/utils/auth";
 import { vietnamDateToIso } from "../../../shared/utils/dateFormat";
@@ -123,7 +124,7 @@ export default function CompleteProfile() {
 
           <label>
             {t("common.hometown")}
-            <input name="hometown" value={form.hometown} onChange={updateField} />
+            <HometownInput name="hometown" value={form.hometown} onChange={updateField} />
           </label>
 
           <label className="is-wide">

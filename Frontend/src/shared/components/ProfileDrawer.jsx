@@ -4,6 +4,7 @@ import { apiRequest } from "../../services/api";
 import { getStoredUser, persistAuthSession } from "../utils/auth";
 import { ensureMediaToken } from "../../services/mediaToken";
 import "./ProfileDrawer.css";
+import HometownInput from "./HometownInput";
 import { notify } from "../utils/toast";
 import { friendlyErrorMessage } from "../utils/friendlyError";
 import { passwordPolicyMessage } from "../utils/passwordPolicy";
@@ -655,12 +656,7 @@ export default function ProfileDrawer({
 
             <label>
               <span>{t("common.hometown")}</span>
-              <input
-                name="hometown"
-                value={basicForm.hometown}
-                onChange={updateBasicField}
-                placeholder={t("shared.profile.examples.hometown")}
-              />
+              <HometownInput name="hometown" value={basicForm.hometown} onChange={updateBasicField} placeholder={t("shared.profile.examples.hometown")} />
             </label>
 
             <label>

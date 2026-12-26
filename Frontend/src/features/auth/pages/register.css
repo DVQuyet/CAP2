@@ -129,6 +129,11 @@
     line-height: 1.4;
 }
 
+.register-page .hometown-field-note {
+    color: var(--auth-gold-soft);
+    opacity: 1;
+}
+
 .register-page .input-row {
     display: grid;
     gap: 10px;
