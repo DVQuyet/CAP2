@@ -20,7 +20,7 @@ test('mã trợ lý và DB giả của bộ chấm đọc r.role_name, không đ
         const text = fs.readFileSync(path.join(dir, name), 'utf8');
         if (/JOIN roles r\b/.test(text)) assert.doesNotMatch(text, /\br\.name\b/, `${name} đọc r.name`);
     }
-    assert.match(read('Backend', 'src', 'modules', 'chatbot', 'dataIntentHandlers.js'), /r\.role_name AS role_name/);
+    assert.match(read('Backend', 'src', 'modules', 'chatbot', 'dataIntents', 'personHandlers.js'), /r\.role_name AS role_name/);
     const fake = read('Backend', 'scripts', 'chatbot-e2e-check.js');
     assert.match(fake, /r\\\.role_name AS role_name/);
     assert.doesNotMatch(fake, /r\\\.name AS role_name/);
