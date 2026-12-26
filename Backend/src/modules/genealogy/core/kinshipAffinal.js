@@ -67,6 +67,24 @@ const stepParentTerm = (graph, sourceId, target, parentId, now) => {
     return { label: 'mẹ kế', genealogyLabel: `vợ sau của cha (${labelOf(parent)})` };
 };
 
+// Hai người chỉ nối với nhau bằng liên kết "con riêng" (step): cha dượng/mẹ kế theo vai cha hay mẹ của gia đình đó.
+// Đã biết cha/mẹ của người con là vợ/chồng của người kia thì để stepParentTerm (mẹ cả, dì) và describeSpouseRelative
+// ("con riêng của vợ") gọi tên, vì đủ dữ liệu hơn.
+const describeStepLink = (graph, sourceId, targetId) => {
+    const linkedFamily = (childId, parentId) => {
+        const link = graph.parentLinks(childId, { types: ['step'] }).find((item) => graph.parentIdsOfFamily(item.familyId).includes(parentId));
+        if (!link || graph.parentIds(childId, 'raised').some((id) => graph.spouseIds(parentId).includes(id))) return null;
+        return graph.family(link.familyId);
+    };
+    const parentFamily = linkedFamily(sourceId, targetId);
+    if (parentFamily) {
+        const label = parentFamily.father_id === targetId ? 'cha dượng' : 'mẹ kế';
+        return { kind: 'step', category: 'step_parent', relativeGeneration: -1, label, genealogyLabel: label, confidence: 0.85 };
+    }
+    if (!linkedFamily(targetId, sourceId)) return null;
+    return { kind: 'step', category: 'step_child', relativeGeneration: 1, label: 'con riêng', genealogyLabel: 'con riêng của vợ/chồng', confidence: 0.85 };
+};
+
 const closestRelative = (graph, sourceId, candidateIds, region) => {
     let best = null;
     for (const candidateId of candidateIds) {
@@ -145,6 +163,7 @@ const describeCoInLaw = (graph, sourceId, targetId) => {
 module.exports = {
     affinalFromRelative,
     stepParentTerm,
+    describeStepLink,
     closestRelative,
     spouseWord,
     describeSpouseRelative,

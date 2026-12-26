@@ -283,6 +283,9 @@ class KinshipGraph {
         const parentsA = this.parentIds(a, 'any');
         const parentsB = this.parentIds(b, 'any');
         if (parentsA.some((pa) => parentsB.some((pb) => this.spouseIds(pa).includes(pb)))) return 'step';
+        // Cùng một cha/mẹ nhưng chỉ một người là con của người đó, người kia là con riêng của vợ/chồng.
+        const kinB = new Set(this.parentIds(b, 'raised'));
+        if (parentsA.some((id) => parentsB.includes(id) && (kinA.has(id) || kinB.has(id)))) return 'step';
         return null;
     }
 

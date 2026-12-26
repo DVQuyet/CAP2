@@ -144,9 +144,7 @@ for (const [clanId, from, to, label] of [
     [9507, 17, 9, 'mẹ kế'],
     [9508, 5, 17, 'con riêng'],
 ]) {
-    test(`liên kết step trực tiếp · ${from} gọi ${to} là ${label}`, {
-        todo: 'Đảo cạnh làm mất step hoặc chọn đường vòng qua anh em',
-    }, async () => {
+    test(`liên kết step trực tiếp · ${from} gọi ${to} là ${label}`, async () => {
         const rel = await childRelation(clanId, 'step', from, to);
         assert.equal(rel.relationshipLabel, label);
     });

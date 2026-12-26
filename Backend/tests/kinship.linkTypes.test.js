@@ -38,3 +38,27 @@ test('cháu ruột được chú nuôi dưỡng vẫn gọi là chú', () => {
     const graph = home('biological', [{ id: 13, father_id: 6 }], [{ family_id: 13, person_id: 4, child_type: 'foster' }]);
     assert.deepEqual([label(graph, 4, 6), label(graph, 6, 4)], ['chú', 'cháu']);
 });
+
+test('chỉ có liên kết con riêng: cha dượng, mẹ kế, con riêng và anh em kế', () => {
+    const graph = home('step');
+    assert.deepEqual([label(graph, 4, 1), label(graph, 1, 4)], ['cha dượng', 'con riêng']);
+    assert.deepEqual([label(graph, 4, 2), label(graph, 2, 4)], ['mẹ kế', 'con riêng']);
+    assert.deepEqual([label(graph, 4, 3), label(graph, 3, 4)], ['anh kế', 'em kế']);
+    assert.equal(core.describeKinship(graph, 4, 1).kind, 'step');
+});
+
+test('cha dượng không ghi vợ: con riêng và con ruột của ông là anh em kế', () => {
+    const graph = core.buildKinshipGraph({
+        people: [{ id: 1, gender: MALE }, { id: 2, gender: MALE }, { id: 3, gender: FEMALE }],
+        families: [{ id: 10, father_id: 1 }],
+        children: [{ family_id: 10, person_id: 2, sort_order: 1 }, { family_id: 10, person_id: 3, sort_order: 2, child_type: 'step' }],
+    });
+    assert.deepEqual([label(graph, 3, 2), label(graph, 2, 3)], ['anh kế', 'em kế']);
+});
+
+test('đã ghi mẹ ruột thì giữ "con riêng của vợ", mẹ ruột không thành mẹ kế', () => {
+    const graph = home('step', [{ id: 13, mother_id: 2 }], [{ family_id: 13, person_id: 4 }]);
+    assert.deepEqual([label(graph, 4, 1), label(graph, 1, 4)], ['cha dượng', 'con riêng của vợ']);
+    assert.deepEqual([label(graph, 4, 2), label(graph, 2, 4)], ['mẹ', 'con trai']);
+    assert.equal(label(graph, 4, 3), 'anh trai cùng mẹ khác cha');
+});
