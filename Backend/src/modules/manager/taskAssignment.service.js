@@ -61,7 +61,11 @@ function parseAssignment(user, body) {
 
 async function loadAssignmentTargets(connection, user, { managerAccountId, normalizedEventId, assigneeIds }) {
     let eventRow = null;
-    let clanId = user?.clan_id || null;
+    let clanId = isManager(user) ? await getManagerClanId(managerAccountId, connection) : user?.clan_id;
+    if (isManager(user) && clanId == null) {
+        await connection.rollback();
+        return failure(404, 'Không xác định được dòng họ của người quản lý');
+    }
 
     if (normalizedEventId) {
         const [eventRows] = await assignments.findEvent(connection, normalizedEventId);
@@ -74,8 +78,7 @@ async function loadAssignmentTargets(connection, user, { managerAccountId, norma
 
         // Manager chỉ được giao việc cho sự kiện của dòng họ mình.
         if (isManager(user)) {
-            const ownClanId = await getManagerClanId(managerAccountId, connection);
-            if (ownClanId == null || Number(eventRow.clan_id) !== Number(ownClanId)) {
+            if (Number(eventRow.clan_id) !== Number(clanId)) {
                 await connection.rollback();
                 return failure(403, 'Bạn không có quyền giao việc cho sự kiện của dòng họ khác');
             }
@@ -100,7 +103,7 @@ async function loadAssignmentTargets(connection, user, { managerAccountId, norma
         return failure(400, 'Một hoặc nhiều tài khoản được phân công không tồn tại, chưa active hoặc đã mất');
     }
 
-    const invalidMember = memberRows.find((member) => member.clan_id && member.clan_id !== clanId);
+    const invalidMember = memberRows.find((member) => Number(member.clan_id) !== Number(clanId));
 
     if (invalidMember) {
         await connection.rollback();

@@ -82,6 +82,21 @@ test('sự kiện tiếp tục phát cho người sau khi socket đầu tiên l�
 });
 
 for (const name of ['assignTask', 'bulkAssignTasks']) {
+    test(name + ' khóa sự kiện và thành viên trong transaction', async t => {
+        const f = fixture(t);
+        f.req.body.event_id = 5;
+        await manager[name](f.req, f.res);
+        assert.equal(f.res.statusCode, 201);
+        const reads = f.find(/FROM events WHERE|FROM accounts a INNER JOIN people/);
+        assert.equal(reads.length, 2);
+        for (const read of reads) {
+            assert.ok(f.calls.indexOf(f.find(/^BEGIN/)[0]) < f.calls.indexOf(read));
+            assert.match(read.sql, /FOR UPDATE|FOR SHARE/);
+            const [managerLock] = f.find(/^SELECT p.clan_id FROM accounts .*FOR UPDATE/);
+            assert.ok(managerLock && f.calls.indexOf(managerLock) < f.calls.indexOf(read));
+        }
+    });
+
     test(name + ' xử lý được lỗi lấy kết nối', async t => {
         const f = fixture(t);
         db.getConnection = async () => { throw Error('pool'); };
@@ -100,6 +115,17 @@ for (const name of ['updateAssignedTask', 'deleteAssignedTask']) {
         assert.deepEqual(reads[0].params, [5, 7]);
         assert.match(reads[0].sql, /clan_id = \?.*FOR UPDATE/);
         assert.deepEqual(f.find(/BEGIN|ROLLBACK|RELEASE|COMMIT/).map(c => c.sql), ['BEGIN', 'ROLLBACK', 'RELEASE']);
+    });
+}
+
+for (const [label, clan] of [['không có dòng họ', null], ['thuộc họ cũ của quản lý', 11]]) {
+    test('giao việc đơn từ chối người ' + label, async t => {
+        const f = fixture(t, { members: [8, 9].map(account_id => ({ account_id, clan_id: clan })) });
+        f.req.user = { ...user, clan_id: 11 };
+        await manager.assignTask(f.req, f.res);
+        assert.equal(f.res.statusCode, 403);
+        assert.equal(f.find(/^INSERT INTO manager_tasks/).length, 0);
+        assert.equal(f.find(/^ROLLBACK/).length, 1);
     });
 }
 
