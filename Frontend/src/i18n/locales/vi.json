@@ -428,7 +428,8 @@
         "spouse": "Vợ/chồng",
         "spousePrompt": "Chưa chọn vợ/chồng",
         "children": "Con cái",
-        "placeholderEmail": "Email đăng nhập (nếu tạo tài khoản)", "contactEmail": "Email liên hệ",
+        "placeholderEmail": "Email đăng nhập (nếu tạo tài khoản)",
+        "contactEmail": "Email liên hệ",
         "placeholderPassword": "Mật khẩu (nếu tạo tài khoản)",
         "placeholderSurname": "Họ",
         "placeholderMiddleName": "Tên đệm",
@@ -2734,6 +2735,66 @@
       "inLawHint": "Dâu/rể",
       "unknownName": "Chưa rõ"
     },
+    "kinship": {
+      "youCall": "Bạn gọi người này là:",
+      "loading": "Đang tìm cách xưng hô...",
+      "self": "Đây là hồ sơ của bạn.",
+      "none": "Chưa tìm thấy quan hệ giữa bạn và người này trên cây.",
+      "of": "{{relation}} của {{of}}",
+      "edges": {
+        "father": "cha",
+        "mother": "mẹ",
+        "son": "con trai",
+        "daughter": "con gái",
+        "child": "con",
+        "spouse": "vợ/chồng",
+        "husband": "chồng",
+        "wife": "vợ",
+        "older_brother": "anh trai",
+        "younger_brother": "em trai",
+        "older_sister": "chị gái",
+        "younger_sister": "em gái",
+        "older_sibling": "anh/chị",
+        "younger_sibling": "em",
+        "sibling": "anh/chị/em",
+        "half_sibling": "anh/chị/em cùng cha hoặc cùng mẹ",
+        "step_father": "cha dượng",
+        "step_mother": "mẹ kế",
+        "step_son": "con riêng",
+        "step_daughter": "con riêng",
+        "step_child": "con riêng",
+        "adopted_parent": "cha/mẹ nuôi",
+        "adopted_son": "con nuôi",
+        "adopted_daughter": "con nuôi",
+        "adopted_child": "con nuôi",
+        "paternalGrandfather": "ông nội",
+        "paternalGrandmother": "bà nội",
+        "maternalGrandfather": "ông ngoại",
+        "maternalGrandmother": "bà ngoại"
+      }
+    },
+    "personFacts": {
+      "now": "Hiện nay {{age}}",
+      "livedLong": "Hưởng thọ {{age}}",
+      "diedAt": "Mất khi {{age}}",
+      "age": "{{age}} tuổi",
+      "ageAbout": "khoảng {{age}} tuổi",
+      "underOne": "chưa đầy 1 tuổi",
+      "children": "{{total}} con",
+      "descendants": "tất cả {{total}} con cháu"
+    },
+    "birthYear": {
+      "text": "{{name}} ({{year}}) · mệnh {{element}} – {{napAm}}",
+      "elements": {
+        "kim": "Kim",
+        "moc": "Mộc",
+        "thuy": "Thủy",
+        "hoa": "Hỏa",
+        "tho": "Thổ"
+      },
+      "beforeTet": "Chưa rõ sinh trước hay sau Tết {{year}}. Nếu trước Tết: {{other}}.",
+      "approximate": "Năm sinh ước lượng nên chỉ để tham khảo."
+    },
     "inspector": {
       "title": "Thông tin thành viên",
       "spouseLabel": "Vợ/chồng: {{name}}",
@@ -2903,30 +2964,90 @@
     },
     "export": {
       "frame": "Khung trang trí",
-      "frameHint": "Thêm viền hoa văn và tên dòng họ khi xuất ảnh",
       "mode": "Kiểu xuất",
-      "pdfSoon": "PDF (sắp có)",
       "options": "Tuỳ chọn",
       "background": "Có màu nền",
-      "includeTitle": "Có tiêu đề gia phả",
+      "includeTitle": "Tiêu đề và ngày xuất",
       "appearance": "Giao diện cây",
-      "eyebrow": "Xuất ảnh",
       "title": "Xuất ảnh cây gia phả",
       "format": "Định dạng",
       "quality": "Độ nét",
-      "pngHint": "PNG nét cao, tự giảm tỉ lệ nếu cây quá lớn.",
-      "svgHint": "SVG là ảnh vector, phóng to không vỡ nét.",
+      "pngHint": "PNG mở được ở mọi máy. Cây quá lớn thì tự giảm độ nét.",
+      "svgHint": "SVG phóng to không vỡ nét, hợp để đem in khổ lớn.",
       "avatars": "Kèm ảnh đại diện",
       "photosMissing": "Đã xuất ảnh. {{count}} ảnh đại diện không tải được nên dùng chữ cái đầu.",
       "svgDone": "Đã xuất SVG.",
       "exporting": "Đang xuất...",
       "submit": "Xuất",
-      "scaleLimited": "Cây rất lớn nên ảnh được xuất ở {{scale}}x (giới hạn {{width}}×{{height}} px). Dùng SVG để giữ độ nét tối đa.",
+      "scaleLimited": "Đã xuất ảnh ở {{scale}}x ({{width}} × {{height}} px) vì cây quá lớn so với giới hạn của trình duyệt. Cần nét hơn thì chọn SVG hoặc xuất theo nhánh.",
+      "includeFooter": "Chú thích ở chân ảnh",
+      "print": "In ấn",
+      "layout": "Khổ ảnh",
+      "paper": "Khổ giấy",
+      "papers": {
+        "fit": "Vừa cây",
+        "a4": "A4",
+        "a3": "A3",
+        "a2": "A2"
+      },
+      "orientation": "Chiều giấy",
+      "orientations": {
+        "wide": "Ngang",
+        "tall": "Dọc"
+      },
+      "scope": "Phần cây",
+      "scopes": {
+        "view": "Đang hiện trên cây",
+        "all": "Cả dòng họ",
+        "descendants": "Một người và con cháu",
+        "ancestors": "Một người và tổ tiên trực hệ",
+        "both": "Tổ tiên và con cháu của một người"
+      },
+      "person": "Người",
+      "peopleCount": "{{count}}/{{total}} người trong cây",
+      "preview": "Xem trước bố cục",
+      "previewSize": "{{paper}} · {{width}} × {{height}} px",
+      "previewVector": "{{paper}} · ảnh vector",
+      "previewLimited": "Độ nét giảm còn {{scale}}x theo giới hạn của trình duyệt.",
+      "emptyScope": "Chưa có ai trong phần cây này.",
+      "readable": {
+        "paperSmall": "Tên người in ra khoảng {{value}}pt, khá nhỏ.",
+        "paperTiny": "Tên người in ra khoảng {{value}}pt, quá nhỏ để đọc.",
+        "pixelSmall": "Tên người cao khoảng {{value}}px, hơi mờ khi xem.",
+        "pixelTiny": "Tên người cao khoảng {{value}}px, không đọc được.",
+        "useBranch": "Khổ A2 cũng không đủ: hãy xuất theo nhánh.",
+        "useSharper": "Hãy xuất theo nhánh hoặc chọn SVG.",
+        "usePaper": "Dùng {{paper}}"
+      },
+      "caption": {
+        "eyebrow": "Gia phả",
+        "fallbackClan": "Dòng họ",
+        "generations": "{{count}} đời",
+        "people": "{{count}} người",
+        "date": "Xuất ngày {{date}}",
+        "descendants": "{{name}} và con cháu",
+        "ancestors": "Tổ tiên trực hệ của {{name}}",
+        "both": "Tổ tiên và con cháu của {{name}}",
+        "credit": "Gia Phả Việt · Lưu hành trong dòng họ"
+      },
+      "legend": {
+        "male": "Nam",
+        "female": "Nữ",
+        "adoptive": "con nuôi, thừa tự",
+        "ended": "đã ly hôn, ly thân",
+        "step": "con riêng",
+        "concubine": "vợ lẽ"
+      },
+      "errors": {
+        "tooLarge": "Máy không đủ bộ nhớ để tạo ảnh cỡ này. Hãy chọn độ nét thấp hơn, xuất theo nhánh hoặc chọn SVG.",
+        "render": "Không dựng được ảnh. Hãy thử lại, hoặc bỏ ảnh đại diện rồi xuất."
+      },
       "steps": {
         "fonts": "Đang tải font...",
         "render": "Đang dựng ảnh...",
         "photos": "Đang tải ảnh đại diện...",
-        "encode": "Đang mã hoá..."
+        "encode": "Đang mã hoá...",
+        "raster": "Đang vẽ ảnh..."
       }
     },
     "couple": {
@@ -3088,6 +3209,45 @@
         },
         "hint": "Luật cấm kết hôn trong 3 đời luôn áp dụng; các mục khác là phong tục và cảnh báo."
       }
+    },
+    "missing": {
+      "title": "Hồ sơ cần bổ sung",
+      "progress": "Mức độ đầy đủ của dòng họ",
+      "complete": "{{complete}}/{{total}} người đã đủ",
+      "hintEdit": "Bấm vào một người để mở hồ sơ và điền phần còn thiếu.",
+      "hintView": "Bấm vào một người để xem trên cây. Biết thông tin còn thiếu, bạn hãy báo người quản lý dòng họ.",
+      "filter": "Lọc theo mục còn thiếu",
+      "filters": {
+        "all": "Tất cả",
+        "birth": "Ngày sinh",
+        "birthPartial": "Ngày sinh chưa đủ",
+        "death": "Ngày mất, ngày giỗ",
+        "deathPartial": "Chưa rõ ngày giỗ",
+        "parents": "Cha mẹ",
+        "gender": "Giới tính",
+        "hometown": "Quê quán",
+        "photo": "Ảnh"
+      },
+      "tags": {
+        "birth": "Ngày sinh",
+        "birthPartial": "Ngày, tháng sinh",
+        "death": "Ngày mất, ngày giỗ",
+        "deathPartial": "Ngày giỗ",
+        "parents": "Cha mẹ",
+        "gender": "Giới tính",
+        "hometown": "Quê quán",
+        "photo": "Ảnh"
+      },
+      "lacks": "Còn thiếu:",
+      "count": "{{count}} người còn thiếu",
+      "more": "Xem thêm ({{count}} người)",
+      "allDone": "Tuyệt vời! Hồ sơ của cả dòng họ đã đầy đủ.",
+      "filterDone": "Tốt lắm! Không còn ai thiếu mục này.",
+      "left": "Còn {{count}} người cần bổ sung",
+      "noOther": "Không còn người nào khác trong danh sách",
+      "next": "Tiếp: {{name}}",
+      "backToList": "Về danh sách cần bổ sung",
+      "stop": "Đóng gợi ý bổ sung"
     },
     "formErrors": {
       "nameRequired": "Vui lòng nhập họ tên thành viên.",
@@ -3818,6 +3978,13 @@
       "hometown": "Có quê quán",
       "death_date": "Người đã mất có ngày mất hoặc ngày giỗ",
       "count": "({{have}}/{{total}} người)",
+      "missing": "Xem {{n}} người chưa có {{what}}",
+      "lacks": {
+        "birth_date": "ngày sinh",
+        "photo": "ảnh",
+        "hometown": "quê quán",
+        "death_date": "ngày mất hoặc ngày giỗ"
+      },
       "fill": "Bổ sung trên cây gia phả"
     },
     "months": {

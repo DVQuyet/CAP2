@@ -57,15 +57,15 @@ test('chi tiết giữ minh chứng và ghi chú cho người duyệt, liệt k�
     assert.deepEqual(query.params, ['50', 7]);
 });
 
-test('suất chỉ nam dùng mã 1 và chỉ tính người còn sống trong họ', async () => {
+test('suất chỉ nam dùng mã 1 và chỉ tính người còn sống trong họ', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-14T18:30Z') });
     const mock = setup();
     assert.equal(await fund.internalCalculateContributionUnit(7, 'males_only'), 3);
     const query = mock.find(/FROM people WHERE/)[0];
     assert.match(query.sql, /is_living = 1/);
     assert.match(query.sql, /clan_id = \?/);
-    assert.ok(query.params.every(id => id === 7));
+    assert.deepEqual(query.params, ['2026-10-15', 7]);
 });
-
 test('chỉ tiêu nhập tay được ưu tiên trong chi tiết và tỷ lệ hoàn thành', async () => {
     const { body } = await details(member, 100);
     assert.equal(body.stats.target_amount, 800);

@@ -79,7 +79,7 @@ function setup({ configured = true, reply = GOOD, empty = false } = {}) {
         }
         if (/COUNT\(DISTINCT person_id\)/.test(sql)) return [[{ total: 12000000, cnt: 5, contributors: 4 }]];
         if (/FROM event_contributions WHERE clan_id = \? AND status = 'approved' AND contribution_date < \?/.test(sql)) return [[{ total: 1500000 }]];
-        if (/FROM event_costs WHERE clan_id = \? AND status = 'approved' AND DATE\(created_at\) < \?/.test(sql)) return [[{ total: 0 }]];
+        if (/FROM event_costs WHERE clan_id = \? AND status = 'approved' AND created_at < FROM_UNIXTIME\(\?\)/.test(sql)) return [[{ total: 0 }]];
         if (/GROUP BY category/.test(sql)) return [[{ category: 'Tu sửa', total: 2000000, cnt: 1 }]];
         if (/GROUP BY ec\.campaign_id/.test(sql)) return [[{ name: 'Quỹ khuyến học', total: 12000000, cnt: 5 }]];
         if (/COUNT\(\*\) AS cnt FROM event_contributions/.test(sql)) return [[{ cnt: 2 }]];

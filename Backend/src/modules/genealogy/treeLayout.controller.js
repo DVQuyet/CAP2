@@ -3,6 +3,7 @@ const { assertCanManagePersonId, resolveManagedClanId } = require('../manager/ma
 const { ensurePeopleTreeLayoutColumns } = require('./familyRelation.service');
 const { ensureClanTreeStyleColumn, ensureTreeLayoutSettingsTable } = require('../../shared/utils/treeLayoutSettings');
 const { emitTreeUpdated } = require('../../socket/treeRealtime');
+const { isDbInputError, sendDbInputError } = require('../../shared/utils/dbInputError');
 const { TreeInputError } = require('./treeInput');
 const service = require('./treeLayout.service');
 
@@ -29,6 +30,7 @@ const updatePersonPosition = async (req, res) => {
 
         res.json({ success: true, person_id: personId, tree_x: treeX, tree_y: treeY });
     } catch (error) {
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('updatePersonPosition error:', error);
         res.status(500).json({ success: false, message: 'Loi luu vi tri trong cay' });
     }
@@ -59,6 +61,7 @@ const saveTreeLayout = async (req, res) => {
         });
         res.json({ success: true, updated: result.updated, layout_saved: result.layout_saved });
     } catch (error) {
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('saveTreeLayout error:', error);
         res.status(500).json({ success: false, message: 'Loi luu bo cuc cay' });
     }
@@ -104,6 +107,7 @@ const saveTreeLayoutBatch = async (req, res) => {
         return res.json({ success: true, updated, layout });
     } catch (error) {
         if (error instanceof TreeInputError) return res.status(error.status).json(error.payload);
+        if (isDbInputError(error)) return sendDbInputError(res);
         console.error('saveTreeLayoutBatch error:', error);
         return res.status(500).json({ success: false, message: 'Loi luu batch bo cuc cay' });
     }

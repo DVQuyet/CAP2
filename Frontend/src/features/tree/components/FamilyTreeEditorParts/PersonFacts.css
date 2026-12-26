@@ -1,0 +1,55 @@
+/* Tóm tắt đầu bảng hồ sơ người: xưng hô, tuổi, số con cháu. */
+.fte-personFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: var(--fs-base-plus);
+  line-height: 1.45;
+  list-style: none;
+}
+
+.fte-personFact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Xưng hô là câu dài nhất và quan trọng nhất: luôn chiếm trọn hàng đầu. */
+.fte-personFact.is-kinship {
+  flex: 1 0 100%;
+}
+
+.fte-personFact > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fte-inspector .fte-personFact .material-symbols-outlined {
+  flex: none;
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.fte-yearHint {
+  color: var(--warning-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.fte-yearHint > span {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.fte-formGrid .fte-linkButton {
+  min-height: 44px;
+}

@@ -5,7 +5,7 @@ const { collectSide, parentOf } = require('./familySideHandler');
 const { dateParts, isoDate, formatDateWithPrecision } = require('./chatbotFormat');
 const { needsCurrentPersonAnswer } = require('./dataIntentHandlers');
 const { toNFC } = require('./text/vietnameseText');
-
+const { vietnamParts } = require('../../shared/utils/vietnamDate');
 const SIDE_WORD = { paternal: 'nội', maternal: 'ngoại' };
 
 const hasBirthDate = (person) => Boolean(isoDate(person.birth_date)) && person.birth_date_precision !== 'unknown';
@@ -99,7 +99,7 @@ async function handleClanNumbers({ clanId, parsed }) {
     const graph = await relationshipEngine.loadClanGraph(clanId);
     let people = [...graph.people.values()];
     if (generation) people = people.filter((person) => Number(person.generation) === generation);
-    const answer = surname ? describeSurname(people, surname) : describeAverage(people, average, { generation, thisYear: new Date().getFullYear() });
+    const answer = surname ? describeSurname(people, surname) : describeAverage(people, average, { generation, thisYear: vietnamParts().year });
     return { success: true, intent: parsed.intent, answer, confidence: parsed.confidence || 0.88, people: [] };
 }
 

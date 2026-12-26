@@ -209,6 +209,7 @@ const ROUTE_PERMISSIONS = {
     'GET /api/admin/clans/:clanId/tasks',
     'GET /api/admin/clans/:clanId/tree',
     'GET /api/admin/dashboard-stats',
+    'GET /api/admin/diagnostics/client-address',
     'GET /api/admin/events',
     'POST /api/admin/events',
     'DELETE /api/admin/events/:id',

@@ -4,6 +4,8 @@
   inset: 0;
   z-index: var(--z-modal);
   display: grid;
+  /* Hàng cao đúng bằng màn hình: để auto thì nội dung dài kéo hàng cao ra và hộp căn giữa bị đẩy khỏi màn hình. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: var(--space-4);
   background: var(--overlay);

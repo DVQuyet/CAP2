@@ -1,5 +1,5 @@
 const db = require('../../config/db');
-
+const { vietnamToday } = require('../../shared/utils/vietnamDate');
 // Schema đã có trong init.sql và các migration quỹ. Chỉ kiểm tra, không sửa bảng khi có request.
 let schemaCheck;
 function ensureEventCostRecipientColumns() {
@@ -50,9 +50,9 @@ async function contributionCounts(clanId, definitions) {
     if (definitions.has('males_only') || definitions.has('adults_all')) {
         const [rows] = await db.query(`
             SELECT COUNT(CASE WHEN gender = 1 THEN 1 END) AS males_only,
-                   COUNT(CASE WHEN TIMESTAMPDIFF(YEAR, birth_date, CURDATE()) >= 18 THEN 1 END) AS adults_all
+                   COUNT(CASE WHEN TIMESTAMPDIFF(YEAR, birth_date, ?) >= 18 THEN 1 END) AS adults_all
             FROM people WHERE clan_id = ? AND is_living = 1
-        `, [clanId]);
+        `, [vietnamToday(), clanId]);
         Object.assign(counts, rows[0]);
     }
     if (definitions.has('per_family')) {

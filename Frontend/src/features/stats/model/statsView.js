@@ -60,6 +60,11 @@ export function hometownRows({ places = [], unrecognized = 0, missing = 0 } = {}
   };
 }
 
+// Đường dẫn mở cây gia phả kèm danh sách "Hồ sơ cần bổ sung" lọc sẵn một mục. Admin xem được nhiều dòng họ nên kèm clan.
+const MISSING_PARAM = { birth_date: "birth", photo: "photo", hometown: "hometown", death_date: "death" };
+export const missingListPath = (treePath, key, clanId = null) =>
+  `${treePath}?${new URLSearchParams({ ...(clanId ? { clan: String(clanId) } : {}), missing: MISSING_PARAM[key] || "all" })}`;
+
 export const completenessRows = (completeness = {}) =>
   ["birth_date", "photo", "hometown", "death_date"]
     .filter((key) => completeness[key]?.total > 0)

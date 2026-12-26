@@ -1,6 +1,6 @@
 // AI soạn bài đăng / thông báo dòng họ: người dùng chỉ gửi ý tưởng ngắn (không đáng tin);
 // khi soạn cho sự kiện, server tự đọc dữ kiện sự kiện (không tin dữ kiện client gửi). Kết quả chỉ là bản nháp.
-const db = require('../../config/db');
+const repository = require('./ai.repository');
 const calendar = require('../calendar/calendar.controller');
 const { parseModelJson, looksLikeJson } = require('./modelJson');
 const { toIsoDate } = require('../calendar/lunarConversion');
@@ -54,7 +54,7 @@ async function loadEventFacts(eventId, { clanId, userId }) {
     if (!id || !clanId) return null;
 
     if (/^\d+$/.test(id)) {
-        const [rows] = await db.query('SELECT * FROM calendar_events WHERE id = ? AND clan_id = ? LIMIT 1', [Number(id), clanId]);
+        const [rows] = await repository.findCalendarEvent(Number(id), clanId);
         const row = rows[0];
         if (!row) return null;
         const visible = String(row.visibility || 'global') === 'global' || Number(row.creator_account_id) === Number(userId);
@@ -87,10 +87,7 @@ async function loadEventFacts(eventId, { clanId, userId }) {
 
     const managerMatch = /^manager-event-(\d+)-(\d{4}-\d{2}-\d{2})$/.exec(id);
     if (managerMatch) {
-        const [rows] = await db.query(
-            'SELECT id, title, description, COALESCE(start_date, event_date) AS start_date, COALESCE(end_date, start_date, event_date) AS end_date FROM events WHERE id = ? AND clan_id = ? LIMIT 1',
-            [Number(managerMatch[1]), clanId]
-        );
+        const [rows] = await repository.findManagerEvent(Number(managerMatch[1]), clanId);
         const row = rows[0];
         if (!row) return null;
         const start = formatIsoDate(row.start_date);

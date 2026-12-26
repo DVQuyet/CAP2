@@ -75,6 +75,12 @@ function applyFamilyFields(family, fields = {}) {
     }
 }
 
+// Cùng một cặp cha mẹ, không kể vai: khớp khóa duy nhất uk_families_clan_spouse_pair (kể cả khi thiếu một người).
+const isSameCouple = (family, first, second) => {
+    const [father, mother, a, b] = [family.father_id, family.mother_id, first, second].map((id) => core.toId(id));
+    return (father === a && mother === b) || (father === b && mother === a);
+};
+
 function newFamily(id, clanId, fatherId, motherId) {
     return {
         id,
@@ -97,5 +103,5 @@ function newFamily(id, clanId, fatherId, motherId) {
 }
 
 module.exports = {
-    toIsoDate, normalizeSourceType, normalizeOptionalText, applyPersonFields, applyFamilyFields, newFamily,
+    toIsoDate, normalizeSourceType, normalizeOptionalText, applyPersonFields, applyFamilyFields, newFamily, isSameCouple,
 };

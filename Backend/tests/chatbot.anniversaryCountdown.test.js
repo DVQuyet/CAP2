@@ -48,7 +48,7 @@ test('đếm ngày theo lịch, không theo giờ', () => {
     assert.equal(daysUntil('2026-10-15', NOW), 0);
     assert.equal(daysUntil('2026-11-21', NOW), 37);
     assert.equal(daysUntil('2027-04-16', NOW), 183);
-    assert.equal(daysUntil('2026-10-16', new Date(2026, 9, 15, 23, 59)), 1);
+    assert.equal(daysUntil('2026-10-16', new Date('2026-10-15T23:59:00+07:00')), 1);
 });
 
 test('câu trả lời: số ngày, ngày âm, ngày dương lần tới; hôm nay; người còn sống; thiếu dữ liệu', () => {
