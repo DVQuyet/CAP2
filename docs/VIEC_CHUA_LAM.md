@@ -40,6 +40,41 @@ MySQL thật (mới thử TiDB `cap2_test`), Groq thật (chỉ LLM giả), gử
 - Cây khoảng hơn 1.400 người không lưu được bố cục (yêu cầu vượt 2 MB) – cần sửa cách Frontend gửi.
 - Xuất ảnh: chưa chia cây lớn ra nhiều tờ, chưa có PDF; CSP `connect-src` thiếu `fonts.googleapis.com`/`fonts.gstatic.com` (bật chặn thật thì ảnh xuất mất font).
 
+## Lượt 26/12/2026 tối – thanh toán, gói dịch vụ, quỹ (nhánh `d2612c-cx-payfix`)
+
+Đã làm (chỉ sửa lỗi, mỗi lỗi một commit có test): webhook SePay kiểm secret trước khi đụng DB, bỏ qua tiền ra, không lưu khóa bí mật,
+không mở lại gói của đơn đã hoàn tiền; gói trọn đời không còn bị đặt hạn 1 tháng; hai yêu cầu tạo đơn cùng lúc chỉ sinh một đơn; nâng cấp
+thủ công, thêm gói và báo nộp quỹ không trả 500 sau khi đã ghi xong; sửa đợt thu không tồn tại trả 404; chỉ duyệt được khoản quỹ đang chờ.
+Kiểm SQL thật trên TiDB `cap2_test` bằng `Backend/tests-integration/payment-fund.test.js`. Chưa thử SePay thật và MySQL thật.
+
+**Triển khai:** không cần migration. Bản cũ có thể đã lưu khóa webhook trong `payments.raw_response`, chỉ khi có bên gọi webhook gửi khóa trong
+nội dung (SePay gửi khóa ở header nên bình thường không dính). Kiểm trên DB thật, câu này chỉ đọc:
+
+```sql
+SELECT id, status, created_at FROM payments
+WHERE provider = 'sepay'
+  AND LOWER(CAST(raw_response AS CHAR)) REGEXP '"[^"]*(secret|token|authorization|password|api[ _-]*key)[^"]*" *:';
+```
+
+Có dòng nào thì đổi `SEPAY_WEBHOOK_SECRET` (ở máy chủ và trên SePay) trước, vì khóa cũ có thể còn trong bản sao lưu. Sau đó sao lưu bảng rồi xóa
+các trường đó, ví dụ `SET raw_response = JSON_REMOVE(raw_response, '$.secret', '$.apiKey', '$.sepay_payload.secret', '$.sepay_payload.apiKey')`
+cho đúng các `id` vừa tìm được. Chưa chạy câu nào trên DB thật.
+
+| Cần người quyết | Hiện trạng |
+| --- | --- |
+| Webhook thiếu `transferType` | Vẫn coi là tiền vào, như trước. SePay luôn gửi trường này ở mẫu mặc định; nếu trên SePay đang dùng mẫu nội dung tự soạn thì phải thêm `transferType`, không thì tiền ra không nhận ra được |
+| Khách chuyển tiền hai lần cho một đơn đã trả | Lần sau được trả 200 "đã xác nhận trước đó" nhưng không lưu lại để hoàn tiền; chỉ thấy trên SePay. Tương tự với đơn đã hoàn tiền |
+| Sửa lại quyết định duyệt quỹ | API không còn đổi được khoản đã duyệt hoặc đã từ chối (giao diện vốn không có nút này). Muốn sửa nhầm thì cần thêm chức năng riêng |
+| Khoản chi "chờ duyệt" | Danh sách chờ duyệt hiện cả khoản chi, nhưng nút duyệt gửi id sang API của khoản thu: có thể duyệt nhầm khoản thu đang chờ trùng id. Giao diện hiện chỉ tạo khoản chi đã duyệt nên ít gặp. Chọn: ẩn nút với khoản chi hay làm API duyệt chi |
+| Gói trọn đời | DB và mã ghi hạn NULL, nhưng API thêm/sửa gói không cho chọn `lifetime`, trang Gói dịch vụ coi gói không có hạn là chưa kích hoạt (cho mua gói thấp hơn) và hiện đơn vị "tháng". Mua gói tháng khi đang trọn đời sẽ thành có hạn. Chọn: hỗ trợ hẳn hay bỏ |
+| Nâng cấp thủ công cùng gói còn hạn | Tính lại từ hôm nay, không cộng dồn như thanh toán SePay; bấm hai lần ghi hai khoản |
+
+| Việc còn mở | Công sức |
+| --- | --- |
+| Hỏi trạng thái đơn (`GET /api/payments/status/:orderCode`) gọi API SePay không có thời gian chờ tối đa; mạng tới SePay lỗi thì trả 500 thay vì trạng thái đang có trong DB | S |
+| Chuyển sai số tiền nhiều lần: mỗi lần ghi đè `raw_response`, chỉ còn lần cuối | S |
+| Admin tạo đơn cho dòng họ không tồn tại nhận 500 (lỗi khóa ngoại) thay vì 404 | S |
+
 ## Lượt 26/12/2026 – dọn hook cây gia phả (nhánh `d2612-cx-treehooks`)
 
 Đã làm: hết 11 cảnh báo ESLint của `features/tree`; mọi thao tác kéo dùng chung `hooks/usePointerDrag.js` (hủy khi `pointercancel`, mất focus
