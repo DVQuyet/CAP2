@@ -269,6 +269,13 @@
       "searchPlaceholder": "Search in {{category}}...",
       "contentCount": "Showing {{count}} items in {{category}}.",
       "pendingCount": "{{count}} pending items",
+      "privateUsage": {
+        "title": "Private memories: member usage",
+        "description": "Private memories are not reviewed and you cannot read them. This only shows how many files and how much space each member has used.",
+        "row": "{{files}}/{{maxFiles}} files · {{mb}}/{{maxMb}} MB",
+        "unnamed": "Account #{{id}}",
+        "empty": "No member has stored a file in a private memory yet."
+      },
       "loadingData": "Loading pending review data...",
       "empty": {
         "users": "No accounts pending approval.",
@@ -908,6 +915,12 @@
       "submitted": "Clan memory submitted.",
       "confirmDelete": "Are you sure you want to delete this memory?",
       "savedAwaitingReview": "The memory was saved and is waiting for the clan manager to approve it again."
+    },
+    "privateQuota": {
+      "note": "Only you can read this, and it needs no approval. Managers and administrators cannot see the content or the attached file.",
+      "usage": "Used {{files}}/{{maxFiles}} files, {{mb}}/{{maxMb}} MB.",
+      "exceeded": "Your private memories are out of file space: {{files}}/{{maxFiles}} files and {{mb}}/{{maxMb}} MB used. Delete older files or choose another visibility.",
+      "exceededShort": "Your private memories are out of file space. Delete older files or choose another visibility."
     },
     "postMemory": {
       "title": "Post memory",
@@ -4378,6 +4391,7 @@
       "updateEvent": "Could not update the event",
       "deleteEvent": "Could not delete the event",
       "loadPendingMemories": "Could not load the memories awaiting approval",
+      "loadPrivateMemoryUsage": "Could not load private memory usage",
       "approveMemory": "Could not approve the memory",
       "rejectMemory": "Could not reject the memory",
       "loadDuplicates": "Could not load the duplicate suggestions",

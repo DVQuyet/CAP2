@@ -4,6 +4,7 @@ import { uploadImage } from "../../../api/memberService";
 import { friendlyErrorMessage } from "../../../shared/utils/friendlyError";
 import { getMediaKind } from "../model/memoryAlbum.js";
 import { emptyForm, getMemoryFormError, getReaderKey, getUploadedMedia, toggleFormReader } from "../model/memoryForm.js";
+import { privateQuotaError, quotaNumbers } from "../model/privateQuota.js";
 import useMemoryCapture from "./useMemoryCapture.js";
 
 function useMemoryAttachment(t, setForm, setError, setMessage) {
@@ -72,6 +73,7 @@ export default function useMemoryForm(t, { setError, setMessage, loadMemories })
   const [form, setForm] = useState(emptyForm);
   const choosingReaders = form.visibility === "selected";
   const [submitting, setSubmitting] = useState(false);
+  const [privateQuota, setPrivateQuota] = useState(null);
   const attachment = useMemoryAttachment(t, setForm, setError, setMessage);
   const { filePreview, uploadMemoryBlob, removeAttachedMedia } = attachment;
   const capture = useMemoryCapture(t, setError, filePreview, uploadMemoryBlob);
@@ -87,6 +89,12 @@ export default function useMemoryForm(t, { setError, setMessage, loadMemories })
     setForm((prev) => ({ ...prev, [field]: value }));
     setError("");
     setMessage("");
+    // Mức dùng chỉ cần khi chọn "Chỉ mình tôi"; tải lỗi thì ẩn dòng mức dùng, máy chủ vẫn kiểm khi gửi.
+    if (field === "visibility" && value === "private") {
+      apiRequest("/api/member/memories/private-quota")
+        .then((result) => setPrivateQuota(quotaNumbers(result.quota)))
+        .catch(() => setPrivateQuota(null));
+    }
   };
 
   const toggleReader = (reader) => {
@@ -121,14 +129,16 @@ export default function useMemoryForm(t, { setError, setMessage, loadMemories })
       resetForm();
       loadMemories();
     } catch (err) {
-      setError(friendlyErrorMessage(err, t));
+      const numbers = quotaNumbers(err?.data?.quota);
+      if (numbers) setPrivateQuota(numbers);
+      setError(privateQuotaError(err, t) || friendlyErrorMessage(err, t));
     } finally {
       setSubmitting(false);
     }
   };
 
   return {
-    form, choosingReaders, submitting, visibilityOptions, updateField, toggleReader, resetForm, handleSubmit,
+    form, choosingReaders, submitting, privateQuota, visibilityOptions, updateField, toggleReader, resetForm, handleSubmit,
     filePreview, uploading: attachment.uploading, handleFileChange: attachment.handleFileChange, removeAttachedMedia,
     capture,
   };

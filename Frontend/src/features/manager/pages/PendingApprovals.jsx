@@ -5,6 +5,7 @@ import { pendingTabs, pendingSummary } from "../model/pendingApprovals.js";
 import { PendingHero, PendingSummary, PendingControls, PendingContentHead } from "../components/PendingOverview";
 import { PendingUsers, PendingPosts, PendingMemories } from "../components/PendingLists";
 import { PendingProfiles, PendingProfilePreview } from "../components/PendingProfiles";
+import PrivateMemoryUsage from "../components/PrivateMemoryUsage.jsx";
 import "./PendingApprovals.css";
 
 export default function PendingApprovals() {
@@ -80,6 +81,8 @@ export default function PendingApprovals() {
           )}
         </div>
       </section>
+
+      {activeTab === "memories" && <PrivateMemoryUsage t={t} />}
 
       {previewProfile && (
         <PendingProfilePreview previewProfile={previewProfile} setPreviewProfile={setPreviewProfile} t={t} />

@@ -269,6 +269,13 @@
       "searchPlaceholder": "Tìm trong {{category}}...",
       "contentCount": "Đang hiển thị {{count}} mục trong nhóm {{category}}.",
       "pendingCount": "{{count}} mục chờ",
+      "privateUsage": {
+        "title": "Kỉ niệm riêng tư: mức dùng của thành viên",
+        "description": "Kỉ niệm riêng tư không qua duyệt và bạn không đọc được nội dung. Ở đây chỉ có số tệp và dung lượng mỗi người đã dùng.",
+        "row": "{{files}}/{{maxFiles}} tệp · {{mb}}/{{maxMb}} MB",
+        "unnamed": "Tài khoản #{{id}}",
+        "empty": "Chưa thành viên nào lưu tệp trong kỉ niệm riêng tư."
+      },
       "loadingData": "Đang tải dữ liệu chờ duyệt...",
       "empty": {
         "users": "Không có tài khoản chờ duyệt.",
@@ -908,6 +915,12 @@
       "submitted": "Đã gửi kỉ niệm dòng họ.",
       "confirmDelete": "Bạn có chắc muốn xóa kỷ niệm này không?",
       "savedAwaitingReview": "Kỉ niệm đã lưu và đang chờ trưởng họ duyệt lại."
+    },
+    "privateQuota": {
+      "note": "Chỉ mình bạn đọc được và không cần duyệt. Quản lý và quản trị viên không xem được nội dung hay tệp đính kèm.",
+      "usage": "Đã dùng {{files}}/{{maxFiles}} tệp, {{mb}}/{{maxMb}} MB.",
+      "exceeded": "Kỉ niệm riêng tư đã hết chỗ lưu tệp: đã dùng {{files}}/{{maxFiles}} tệp, {{mb}}/{{maxMb}} MB. Hãy xóa bớt tệp cũ hoặc chọn chế độ khác.",
+      "exceededShort": "Kỉ niệm riêng tư đã hết chỗ lưu tệp. Hãy xóa bớt tệp cũ hoặc chọn chế độ khác."
     },
     "postMemory": {
       "title": "Đăng kỉ niệm",
@@ -4378,6 +4391,7 @@
       "updateEvent": "Cập nhật sự kiện thất bại",
       "deleteEvent": "Xóa sự kiện thất bại",
       "loadPendingMemories": "Không thể lấy kỷ niệm chờ duyệt",
+      "loadPrivateMemoryUsage": "Không thể lấy mức dùng kỷ niệm riêng tư",
       "approveMemory": "Phê duyệt kỷ niệm thất bại",
       "rejectMemory": "Từ chối kỷ niệm thất bại",
       "loadDuplicates": "Không thể tải gợi ý người trùng lặp",
