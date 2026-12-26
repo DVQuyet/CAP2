@@ -870,6 +870,13 @@
       "accountInOtherClan": "Email này đã có hồ sơ ở dòng họ khác. Hãy nhờ quản trị viên chuyển dòng họ trước khi nhận lời mời.",
       "fileTooLarge": "Tệp quá lớn: máy chủ chỉ nhận mỗi tệp tối đa {{limit}}. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm.",
       "fileTooLargePlain": "Tệp quá lớn. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm."
+    },
+    "adminClan": {
+      "title": "Tài khoản quản trị này chưa thuộc dòng họ nào",
+      "chooseHint": "Trang này hiển thị dữ liệu của dòng họ mà tài khoản thuộc về. Hãy chọn dòng họ cần xem ở khu quản trị.",
+      "managerHint": "Trang này hiển thị dữ liệu của dòng họ mà tài khoản thuộc về. Để xem hoặc quản lý, hãy đăng nhập bằng tài khoản quản lý của dòng họ đó.",
+      "choose": "Chọn dòng họ",
+      "backToAdmin": "Về khu quản trị"
     }
   },
   "timeCapsule": {

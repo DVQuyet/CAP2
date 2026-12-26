@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import AdminClanNotice from "../../../shared/components/AdminClanNotice";
+import { isAdminWithoutClan } from "../../../shared/utils/adminClan.js";
 import EditPostDialog from "../components/EditPostDialog";
 import AddPostModal from "../components/AddPostModal";
 import GeneralPostFeed from "../components/GeneralPostFeed";
@@ -18,6 +20,8 @@ export default function GeneralPosts() {
     showAddModal, form, formError, formNotice, submitting, searchParams,
     changeFormField, closeAddModal, openAddModal, handleSubmitPost,
   } = usePostComposer(t, refreshHead, showFeedError);
+
+  if (isAdminWithoutClan(feed.loadError)) return <AdminClanNotice clanListPath="/dashboard/posts" />;
 
   return (
     <div className="general-posts-page feed-page">

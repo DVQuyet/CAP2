@@ -870,6 +870,13 @@
       "accountInOtherClan": "This email already has a profile in another clan. Ask an administrator to move it before accepting the invitation.",
       "fileTooLarge": "This file is too large: the server accepts up to {{limit}} per file. Choose a smaller file or trim the video or recording.",
       "fileTooLargePlain": "This file is too large. Choose a smaller file or trim the video or recording."
+    },
+    "adminClan": {
+      "title": "This administrator account does not belong to a clan",
+      "chooseHint": "This page shows data for the clan your account belongs to. Choose the clan you want to view in the admin area.",
+      "managerHint": "This page shows data for the clan your account belongs to. To view or manage it, sign in with that clan's manager account.",
+      "choose": "Choose a clan",
+      "backToAdmin": "Go to the admin area"
     }
   },
   "timeCapsule": {

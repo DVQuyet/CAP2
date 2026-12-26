@@ -1,4 +1,6 @@
 import "./FundDesign.css";
+import AdminClanNotice from "../../../shared/components/AdminClanNotice";
+import { isAdminWithoutClan } from "../../../shared/utils/adminClan.js";
 import { MemberCampaigns, MemberLedger } from "../components/MemberFundSections";
 import MemberPayModal from "../components/MemberPayModal";
 import MemberContributionModal from "../components/MemberContributionModal";
@@ -14,6 +16,8 @@ export default function MemberFundPage() {
     showGeneralForm, setShowGeneralForm, generalData, setGeneralData,
     generalSubmitting, generalSuccess, handleGeneralSubmit
   } = useMemberFund();
+
+  if (isAdminWithoutClan(loadError)) return <AdminClanNotice />;
 
   return (
     <div className="fund-container glass-bg">

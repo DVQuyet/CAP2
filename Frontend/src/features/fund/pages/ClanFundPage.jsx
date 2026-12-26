@@ -1,3 +1,5 @@
+import AdminClanNotice from "../../../shared/components/AdminClanNotice";
+import { isAdminWithoutClan } from "../../../shared/utils/adminClan.js";
 import useClanFund from "../hooks/useClanFund.js";
 import FundHeader from "../components/FundHeader";
 import FundStats from "../components/FundStats";
@@ -24,6 +26,8 @@ export default function ClanFundPage() {
     headerProps, statsProps, campaignsProps, ledgerProps, createProps,
     campaignLedgerProps, approvalProps, expenseProps, detailProps, pendingProps
   } = useClanFund();
+
+  if (isAdminWithoutClan(campaignsProps.loadError)) return <AdminClanNotice />;
 
   return (
     <div className="fund-container glass-bg">
