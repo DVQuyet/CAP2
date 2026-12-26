@@ -779,6 +779,11 @@
       "loadMore": "Tải thêm thông báo"
     },
     "upload": {
+      "compressing": "Đang thu nhỏ ảnh...",
+      "compressed": "Đã thu nhỏ ảnh từ {{from}} còn {{to}}.",
+      "tooLarge": "Tệp {{size}} vượt giới hạn {{limit}}. Vui lòng chọn tệp nhỏ hơn hoặc cắt ngắn video, ghi âm.",
+      "unreadable": "Không đọc được ảnh này. Tệp có thể bị hỏng hoặc trình duyệt không hỗ trợ định dạng (ví dụ HEIC). Hãy lưu ảnh thành JPG rồi thử lại.",
+      "videoLimit": "Video tối đa {{limit}}. Ảnh lớn được tự thu nhỏ.",
       "label": "Tải ảnh lên",
       "failed": "Tải ảnh thất bại",
       "error": "Lỗi khi tải ảnh lên",
@@ -837,7 +842,6 @@
         "hometown": "Ví dụ: Thanh Hóa",
         "generation": "Ví dụ: 3"
       },
-      "maxSize": "Ảnh không được vượt quá 5MB.",
       "canvasFailed": "Không thể tạo canvas để xử lý ảnh.",
       "processAvatarFailed": "Không thể xử lý ảnh đã chọn.",
       "noAvatarToApply": "Không có ảnh để áp dụng.",

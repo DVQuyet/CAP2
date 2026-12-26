@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../../../services/api";
+import { uploadImage } from "../../../api/mediaUpload";
 import { getStoredUser, persistAuthSession } from "../../utils/auth";
 import { ensureMediaToken } from "../../../services/mediaToken";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
@@ -141,37 +142,9 @@ function useSaveBasicInfo({ profile, basicForm, setProfile, setCurrentUser, load
   return { savingBasic, saveBasicInfo };
 }
 
-function uploadAvatar(croppedFile) {
-  const formData = new FormData();
-  formData.append("image", croppedFile);
-  formData.append("usage_type", "pending_avatar");
-
-  return apiRequest("/api/upload", {
-    method: "POST",
-    body: formData,
-  });
-}
-
-function getUploadedAvatar(uploadResult, t) {
-  const nextAvatarUrl =
-    uploadResult.url ||
-    uploadResult.imageUrl ||
-    uploadResult.image_url ||
-    uploadResult.file_url ||
-    uploadResult.path ||
-    "";
-
-  const nextAvatarMediaId =
-    uploadResult.mediaId ||
-    uploadResult.media_id ||
-    uploadResult.id ||
-    null;
-
-  if (!nextAvatarUrl) {
-    throw new Error(t("shared.profile.uploadMissingUrl"));
-  }
-
-  return { nextAvatarUrl, nextAvatarMediaId };
+function getUploadedAvatar({ url, mediaId }, t) {
+  if (!url) throw new Error(t("shared.profile.uploadMissingUrl"));
+  return { nextAvatarUrl: url, nextAvatarMediaId: mediaId };
 }
 
 function useSubmitProfileContent({ profile, contentForm, setContentForm, setProfile, avatar, setMessage, loadProfile, t }) {
@@ -201,7 +174,7 @@ function useSubmitProfileContent({ profile, contentForm, setContentForm, setProf
           return;
         }
 
-        const uploadResult = await uploadAvatar(croppedFile);
+        const uploadResult = await uploadImage(croppedFile, { usageType: "pending_avatar" });
         ({ nextAvatarUrl, nextAvatarMediaId } = getUploadedAvatar(uploadResult, t));
       }
 

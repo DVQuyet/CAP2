@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { prepareImage } from "../../../api/mediaUpload";
 import { notify } from "../../utils/toast";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 
@@ -117,7 +118,12 @@ function useAvatarSelection(t) {
   const [avatarPosition, setAvatarPosition] = useState({ x: 50, y: 50 });
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
 
+  const [avatarPreparing, setAvatarPreparing] = useState(false);
+  const selectionRef = useRef(0);
+
   const resetAvatar = useCallback(() => {
+    selectionRef.current += 1; // đóng ngăn hoặc bỏ ảnh khi đang xử lý: không để ảnh cũ hiện lại
+    setAvatarPreparing(false);
     setAvatarFile(null);
     setAvatarPreview("");
     setAvatarZoom(1);
@@ -125,8 +131,9 @@ function useAvatarSelection(t) {
     setAvatarEditorOpen(false);
   }, []);
 
-  const handleAvatarFileChange = useCallback((event) => {
+  const handleAvatarFileChange = useCallback(async (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
 
     if (!file) return;
 
@@ -135,24 +142,34 @@ function useAvatarSelection(t) {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      notify(t("shared.profile.maxSize"));
+    // Thu nhỏ ngay khi chọn: ảnh chụp 10–20 MB vẫn dùng được và kéo chỉnh khung không giật.
+    selectionRef.current += 1;
+    const selection = selectionRef.current;
+    setAvatarPreparing(true);
+    let prepared;
+    try {
+      prepared = await prepareImage(file, { purpose: "photo" });
+    } catch (error) {
+      if (selection === selectionRef.current) {
+        setAvatarPreparing(false);
+        notify(friendlyErrorMessage(error, t));
+      }
       return;
     }
+    if (selection !== selectionRef.current) return;
+    setAvatarPreparing(false);
 
     if (avatarPreview && avatarPreview.startsWith("blob:")) {
       URL.revokeObjectURL(avatarPreview);
     }
 
-    const previewUrl = URL.createObjectURL(file);
+    const previewUrl = URL.createObjectURL(prepared);
 
-    setAvatarFile(file);
+    setAvatarFile(prepared);
     setAvatarPreview(previewUrl);
     setAvatarZoom(1);
     setAvatarPosition({ x: 50, y: 50 });
     setAvatarEditorOpen(true);
-
-    event.target.value = "";
   }, [avatarPreview, t]);
 
   const handleAvatarDrag = useCallback((event) => {
@@ -168,7 +185,7 @@ function useAvatarSelection(t) {
   }, []);
 
   return {
-    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen,
+    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen, avatarPreparing,
     setAvatarFile, setAvatarPreview, setAvatarZoom, setAvatarPosition, setAvatarEditorOpen,
     handleAvatarFileChange, handleAvatarDrag, resetAvatar,
   };
@@ -176,7 +193,7 @@ function useAvatarSelection(t) {
 
 export default function useProfileDrawerAvatar(setContentForm, setMessage, t) {
   const {
-    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen,
+    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen, avatarPreparing,
     setAvatarFile, setAvatarPreview, setAvatarZoom, setAvatarPosition, setAvatarEditorOpen,
     handleAvatarFileChange, handleAvatarDrag, resetAvatar,
   } = useAvatarSelection(t);
@@ -233,11 +250,11 @@ export default function useProfileDrawerAvatar(setContentForm, setMessage, t) {
   }, [avatarPreview, resetAvatar, setContentForm]);
 
   return useMemo(() => ({
-    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen,
+    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen, avatarPreparing,
     setAvatarPreview, setAvatarZoom, setAvatarEditorOpen,
     handleAvatarFileChange, handleAvatarDrag, handleApplyAvatarEdit, removeAvatar, resetAvatar, getCroppedFile,
   }), [
-    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen,
+    avatarFile, avatarPreview, avatarZoom, avatarPosition, avatarEditorOpen, avatarPreparing,
     handleAvatarFileChange, handleAvatarDrag, handleApplyAvatarEdit, removeAvatar, resetAvatar, getCroppedFile,
     setAvatarPreview, setAvatarZoom, setAvatarEditorOpen,
   ]);

@@ -1,10 +1,22 @@
 import { withMediaAccess } from "../utils/media";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { uploadImage } from "../../api/memberService";
+import { loadUploadLimits, uploadImage } from "../../api/mediaUpload";
 import AvatarCropDialog from "./AvatarCropDialog";
 import "./ImageUpload.css";
 import { friendlyErrorMessage } from "../utils/friendlyError";
+import { formatBytes } from "../utils/uploadLimits";
+
+// Giới hạn video để báo trước khi chọn tệp; ảnh không cần vì tự thu nhỏ.
+function useVideoLimit(enabled) {
+  const [limit, setLimit] = useState(0);
+  useEffect(() => {
+    let active = true;
+    if (enabled) loadUploadLimits().then((limits) => { if (active) setLimit(limits?.video || 0); });
+    return () => { active = false; };
+  }, [enabled]);
+  return limit;
+}
 
 const ImageUpload = ({
   onUploadSuccess,
@@ -16,7 +28,8 @@ const ImageUpload = ({
   accept = "image/*",
   allowVideo = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const videoLimit = useVideoLimit(allowVideo);
   const uploadLabel = label || t("shared.upload.label");
   const avatarMode = useMemo(() => {
     if (typeof crop === "boolean") return crop;
@@ -25,7 +38,9 @@ const ImageUpload = ({
 
   const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [phase, setPhase] = useState(""); // "", "compressing", "uploading"
+  const [notice, setNotice] = useState("");
+  const loading = Boolean(phase);
   const [error, setError] = useState("");
   const [urlInput, setUrlInput] = useState("");
   const [cropping, setCropping] = useState(null); // { file, source }
@@ -43,21 +58,28 @@ const ImageUpload = ({
     setSyncedValue(normalizedValue);
     setUrlInput(normalizedValue);
     setPreview(normalizedValue || null);
+    if (!normalizedValue) setNotice("");
   }
 
   const uploadSelectedFile = async (file, localPreviewUrl) => {
-    setLoading(true);
+    setPhase("uploading");
     setError("");
+    setNotice("");
     setPreview(localPreviewUrl);
     setUrlInput("");
 
     try {
-      const result = await uploadImage(file, { usageType });
+      const result = await uploadImage(file, { usageType, onPhase: setPhase });
       if (result.success) {
         const uploadedUrl = result.url || result.imageUrl || "";
         const previewUrl = file.type?.startsWith("video/") && uploadedUrl && !/[?&]media=video\b/.test(uploadedUrl)
           ? `${uploadedUrl}${uploadedUrl.includes("?") ? "&" : "?"}media=video`
           : uploadedUrl;
+        setPreview(previewUrl);
+        if (result.uploadedSize < result.originalSize) {
+          const [from, to] = [result.originalSize, result.uploadedSize].map((size) => formatBytes(size, { language: i18n.language }));
+          setNotice(t("shared.upload.compressed", { from, to }));
+        }
         onUploadSuccess?.(previewUrl, { ...result, mimeType: result.mimeType || result.mime_type || file.type });
       } else {
         setError(result.message || t("shared.upload.failed"));
@@ -67,7 +89,8 @@ const ImageUpload = ({
       setError(friendlyErrorMessage(err, t));
       setPreview(normalizedValue || null); // tải lỗi thì không để ảnh vừa chọn hiện như đã lưu
     } finally {
-      setLoading(false);
+      setPhase("");
+      URL.revokeObjectURL(localPreviewUrl);
     }
   };
 
@@ -77,7 +100,7 @@ const ImageUpload = ({
   };
 
   const handleFile = async (file) => {
-    if (!file || disabled) return;
+    if (!file || disabled || loading) return;
     const isImage = file.type.startsWith("image/");
     const isVideo = file.type.startsWith("video/");
     if (!isImage && !(allowVideo && isVideo)) {
@@ -91,6 +114,7 @@ const ImageUpload = ({
     }
 
     setError("");
+    setNotice("");
     if (avatarMode) {
       setCropping({ file, source: URL.createObjectURL(file) });
       return;
@@ -117,7 +141,7 @@ const ImageUpload = ({
     setPreview(null);
     setUrlInput("");
     setError("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setNotice("");
     onUploadSuccess?.("", { imageUrl: "", url: "", mediaId: null, media_id: null });
   };
 
@@ -142,7 +166,10 @@ const ImageUpload = ({
             type="file"
             hidden
             ref={fileInputRef}
-            onChange={(event) => handleFile(event.target.files[0])}
+            onChange={(event) => {
+              handleFile(event.target.files[0]);
+              event.target.value = ""; // chọn lại đúng tệp vừa lỗi vẫn nhận
+            }}
             accept={accept}
             disabled={disabled || loading}
           />
@@ -170,10 +197,15 @@ const ImageUpload = ({
               </div>
               <p>{uploadLabel}</p>
               <span className="upload-hint">{t("shared.upload.dragHint")}</span>
+              {videoLimit > 0 && (
+                <span className="upload-hint">
+                  {t("shared.upload.videoLimit", { limit: formatBytes(videoLimit, { language: i18n.language, limit: true }) })}
+                </span>
+              )}
             </div>
           )}
 
-          {loading && <div className="upload-loader">{t("common.loading")}</div>}
+          {loading && <div className="upload-loader" role="status">{t(phase === "compressing" ? "shared.upload.compressing" : "common.uploading")}</div>}
         </div>
 
         <div className="url-input-wrapper">
@@ -188,14 +220,15 @@ const ImageUpload = ({
           />
         </div>
       </div>
-      {error && <p className="upload-error">{error}</p>}
+      {error && <p className="upload-error" role="alert">{error}</p>}
+      {notice && <p className="upload-hint" role="status">{notice}</p>}
 
       {cropping ? (
         <AvatarCropDialog
           file={cropping.file}
           source={cropping.source}
           onCancel={closeCrop}
-          onUnreadable={() => { closeCrop(); setError(t("shared.upload.invalidImage")); }}
+          onUnreadable={() => { closeCrop(); setError(t("shared.upload.unreadable")); }}
           onConfirm={(croppedFile) => { closeCrop(); return uploadSelectedFile(croppedFile, URL.createObjectURL(croppedFile)); }}
         />
       ) : null}

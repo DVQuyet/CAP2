@@ -779,6 +779,11 @@
       "loadMore": "Load more notifications"
     },
     "upload": {
+      "compressing": "Resizing image...",
+      "compressed": "Image reduced from {{from}} to {{to}}.",
+      "tooLarge": "This file is {{size}}, over the {{limit}} limit. Choose a smaller file or trim the video or recording.",
+      "unreadable": "This image cannot be read. The file may be damaged or its format (such as HEIC) is not supported by your browser. Save it as JPG and try again.",
+      "videoLimit": "Videos up to {{limit}}. Large images are resized automatically.",
       "label": "Upload image",
       "failed": "Image upload failed",
       "error": "Error uploading image",
@@ -837,7 +842,6 @@
         "hometown": "Example: Thanh Hoa",
         "generation": "Example: 3"
       },
-      "maxSize": "Image must not exceed 5MB.",
       "canvasFailed": "Unable to create a canvas to process the image.",
       "processAvatarFailed": "Unable to process the selected image.",
       "noAvatarToApply": "No image to apply.",
