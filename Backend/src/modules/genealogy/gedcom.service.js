@@ -116,17 +116,17 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         if (!map.has(key)) map.set(key, []);
         map.get(key).push(value);
     };
+    const kidsByFamily = new Map();
+    for (const link of children) push(kidsByFamily, Number(link.family_id), Number(link.person_id));
     families.forEach((family) => {
         const fatherId = personById.has(Number(family.father_id)) ? Number(family.father_id) : null;
         const motherId = personById.has(Number(family.mother_id)) ? Number(family.mother_id) : null;
-        const kids = children
-            .filter((link) => Number(link.family_id) === Number(family.id) && personById.has(Number(link.person_id)))
-            .map((link) => Number(link.person_id));
+        const kids = [...new Set(kidsByFamily.get(Number(family.id)))].filter(id => personById.has(id));
         if (!fatherId && !motherId && !kids.length) return;
-        famList.push({ family, fatherId, motherId, kids: [...new Set(kids)] });
+        famList.push({ family, fatherId, motherId, kids });
         if (fatherId) push(famsOf, fatherId, family.id);
         if (motherId) push(famsOf, motherId, family.id);
-        famList[famList.length - 1].kids.forEach((kidId) => push(famcOf, kidId, family.id));
+        kids.forEach((kidId) => push(famcOf, kidId, family.id));
     });
 
     const { day, month, year } = vietnamParts(now);
