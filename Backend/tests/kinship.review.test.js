@@ -323,11 +323,18 @@ test('vừa là cháu ruột vừa là con thừa tự, lõi chọn huyết th�
 });
 
 // Nguồn: kinshipNaming.js parentSiblingTerm (Bắc: cả anh và chị của mẹ đều là bác).
-test('biết là anh hoặc chị của mẹ thì không cần đoán giới tính', {
-    todo: 'Nhánh giới tính trống trả cậu/dì dù biết vai trên',
-}, () => {
+test('biết là anh hoặc chị của mẹ thì không cần đoán giới tính', () => {
     const graph = tree([1, 4], [3], [[1, null, [2, 3]], [null, 3, [4]]], [2]);
     assert.equal(core.describeKinship(graph, 4, 2, { region: 'north' }).label, 'bác');
+});
+
+test('anh chị em của cha mẹ chưa rõ giới: gộp đúng cách gọi của nam và nữ theo vai và vùng', () => {
+    const term = (parent, seniority, region) => core.parentSiblingTerm({}, parent, seniority, region);
+    assert.deepEqual(['senior', 'junior', null].map((rank) => term(MALE, rank, 'north')), ['bác', 'chú/cô', 'bác/chú/cô']);
+    assert.deepEqual(['senior', 'junior', null].map((rank) => term(FEMALE, rank, 'north')), ['bác', 'cậu/dì', 'bác/cậu/dì']);
+    assert.deepEqual(['senior', 'junior', null].map((rank) => term(MALE, rank, 'south')), ['bác/cô', 'chú/cô', 'bác/chú/cô']);
+    assert.deepEqual(['senior', 'junior'].map((rank) => term(MALE, rank, 'central')), ['bác/o', 'chú/o']);
+    assert.equal(term(FEMALE, 'senior', 'south'), 'cậu/dì');
 });
 
 // Nguồn: vietnameseKinshipRuleSet.js parent_in_law giữ bố/mẹ khi chưa rõ giới tính. Codex chờ "bố/mẹ vợ" cho cả ca đầu,

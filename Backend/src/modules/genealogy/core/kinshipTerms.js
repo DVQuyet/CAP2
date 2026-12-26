@@ -45,6 +45,11 @@ const ancestorTerm = (depth, target, side, region) => {
 const parentSiblingTerm = (target, parentGender, seniority, region) => {
     const male = genderOf(target) === MALE;
     const female = genderOf(target) === FEMALE;
+    if (!male && !female && parentGender) {
+        // Chưa rõ giới tính: gộp cách gọi của nam và nữ cùng vai ("bác" ở miền Bắc, "bác/cô" ở miền Nam, "chú/cô").
+        const terms = [MALE, FEMALE].flatMap((gender) => parentSiblingTerm({ gender }, parentGender, seniority, region).split('/'));
+        return [...new Set(terms)].join('/');
+    }
     if (parentGender === MALE) {
         if (male) return seniority === 'senior' ? 'bác' : seniority === 'junior' ? 'chú' : 'bác/chú';
         if (female) {
@@ -52,7 +57,6 @@ const parentSiblingTerm = (target, parentGender, seniority, region) => {
             if (region === 'north') return seniority === 'senior' ? 'bác' : seniority === 'junior' ? 'cô' : 'bác/cô';
             return 'cô';
         }
-        return seniority === 'senior' ? 'bác' : 'chú/cô';
     }
     if (parentGender === FEMALE) {
         if (male) {
@@ -63,7 +67,6 @@ const parentSiblingTerm = (target, parentGender, seniority, region) => {
             if (region === 'north') return seniority === 'senior' ? 'bác' : seniority === 'junior' ? 'dì' : 'bác/dì';
             return 'dì';
         }
-        return 'cậu/dì';
     }
     return pick(target, 'bác/chú/cậu', 'bác/cô/dì', 'bác/chú/cô/cậu/dì');
 };
