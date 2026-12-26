@@ -23,6 +23,7 @@ module.exports = function regionVariants(datasets, helpers) {
         accentSouth: withRegion(datasets.accent, 'south', 115),
         accentNorth: withRegion(datasets.accent, 'north', 215),
         accentHidden: require('./datasetAccentHidden')(datasets.accent, 715), // L15: người không nối, quan hệ nhạy cảm
+        profile: require('./datasetProfile')(helpers), // quê quán, mệnh, hồ sơ còn thiếu
         leSouth: withRegion(datasets.le, 'south', 114),
         leNorth: withRegion(datasets.le, 'north', 214),
         leCentral: withRegion(datasets.le, 'central', 314),
