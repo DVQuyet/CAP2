@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { saveTreeLayoutBatchAPI } from "../api";
 import { onSocketEvent } from "../../../services/socket";
 import { buildLayoutBatch, enqueueLayoutInto, restoreLayoutAfterFailure } from "../utils/tree-editor/treeEditorOps.js";
@@ -14,17 +14,21 @@ function createLayoutClientId() {
 export function useTreeLayoutQueue({ clan, t, setStatus }) {
   const [clientId] = useState(createLayoutClientId);
   const clanId = clan?.id;
+  const layoutSaveEvents = useMemo(() => clanId ? new EventTarget() : null, [clanId]);
+  const reportLayoutSave = useCallback((response) => layoutSaveEvents ? !layoutSaveEvents.dispatchEvent(
+    new CustomEvent("saved", { detail: response, cancelable: true }),
+  ) : false, [layoutSaveEvents]);
   const onError = useStableCallback((error) => setStatus(friendlyErrorMessage(error, t)));
   const writer = useMemo(() => createLayoutWriter({
     enqueue: (pending, changes) => enqueueLayoutInto(pending, changes, normalizeCardSize),
     build: (pending) => buildLayoutBatch(pending, clanId, clientId),
-    save: (batch) => saveTreeLayoutBatchAPI(batch.payload),
+    save: async (batch) => reportLayoutSave(await saveTreeLayoutBatchAPI(batch.payload)),
     restore: (pending, batch) => restoreLayoutAfterFailure(pending, batch),
     onError,
-  }), [clanId, clientId, onError]);
+  }), [clanId, clientId, onError, reportLayoutSave]);
 
   useLayoutEffect(() => writer.attach(), [writer]);
-  return { clientId, ...writer };
+  return { clientId, layoutSaveEvents, reportLayoutSave, ...writer };
 }
 
 export function useLayoutListeners(editor, queue, applyRemoteLayoutUpdate) {

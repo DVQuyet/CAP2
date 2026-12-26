@@ -150,7 +150,7 @@ function useLayoutActions(editor, view, settings, persistFullLayout, replaceLayo
       setLineRoutes({});
       const saved = await replaceLayout(() => persistFullLayout(nextPeople, {}, cardSizes));
       setStatus(saved ? t("tree.messages.autoLayoutSuccess") : t("tree.messages.autoLayoutError"));
-      await onReload?.();
+      if (!saved?.revisionHandled) await onReload?.();
     } finally {
       setSaving(false);
     }
@@ -173,7 +173,7 @@ function useLayoutActions(editor, view, settings, persistFullLayout, replaceLayo
       const nextPeople = autoLayout.people;
       setPeople(nextPeople);
       const saved = await replaceLayout(() => persistFullLayout(nextPeople, {}, {}));
-      if (saved) await onReload?.();
+      if (saved && !saved.revisionHandled) await onReload?.();
       setStatus(saved ? t("tree.messages.saveSuccess") : t("tree.messages.saveLayoutError"));
     } finally {
       setSaving(false);
@@ -190,7 +190,7 @@ export function useTreeLayout(editor, view) {
   const { clan, onReload, t, people, canEditAll, setStatus, setSaving } = editor;
   const settings = useLayoutSettings(editor);
   const queue = useTreeLayoutQueue(editor);
-  const { clientId, flushLayoutChanges, enqueueLayoutChanges } = queue;
+  const { clientId, flushLayoutChanges, enqueueLayoutChanges, layoutSaveEvents, reportLayoutSave } = queue;
   const { lineRoutes, cardSizes, treeStyle, treeTitleLabel } = settings;
   const applyRemoteLayoutUpdate = useRemoteLayout(editor, settings);
   useLayoutListeners(editor, queue, applyRemoteLayoutUpdate);
@@ -198,18 +198,18 @@ export function useTreeLayout(editor, view) {
   const persistFullLayout = useCallback(async (nextPeople = people, nextLineRoutes = lineRoutes, nextCardSizes = cardSizes) => {
     if (!canEditAll) return false;
     try {
-      await saveTreeLayoutAPI(nextPeople, clan?.id, {
+      const response = await saveTreeLayoutAPI(nextPeople, clan?.id, {
         lineRoutes: nextLineRoutes,
         cardSizes: nextCardSizes,
         treeStyle: normalizeTreeStyle({ ...treeStyle, titleLabel: treeTitleLabel }),
         clientLayoutId: clientId,
       });
-      return true;
+      return { revisionHandled: reportLayoutSave(response) };
     } catch (error) {
       setStatus(friendlyErrorMessage(error, t));
       return false;
     }
-  }, [people, lineRoutes, cardSizes, canEditAll, clan, treeStyle, treeTitleLabel, clientId, setStatus, t]);
+  }, [people, lineRoutes, cardSizes, canEditAll, clan, treeStyle, treeTitleLabel, clientId, reportLayoutSave, setStatus, t]);
 
   const saveLayoutToDatabase = useCallback(async () => {
     if (!canEditAll) {
@@ -222,7 +222,7 @@ export function useTreeLayout(editor, view) {
       await flushLayoutChanges();
       const saved = await persistFullLayout(people, lineRoutes, cardSizes);
       if (saved) {
-        await onReload?.();
+        if (!saved.revisionHandled) await onReload?.();
         setStatus(t("tree.layoutStatus.saved"));
       }
     } finally {
@@ -232,5 +232,5 @@ export function useTreeLayout(editor, view) {
 
   const resets = useLayoutReset(editor, settings, queue);
   const actions = useLayoutActions(editor, view, settings, persistFullLayout, queue.replaceLayout);
-  return { ...settings, ...resets, ...actions, enqueueLayoutChanges, saveLayoutToDatabase, hasPendingLayout: queue.hasPendingLayout };
+  return { ...settings, ...resets, ...actions, enqueueLayoutChanges, saveLayoutToDatabase, layoutSaveEvents, hasPendingLayout: queue.hasPendingLayout };
 }

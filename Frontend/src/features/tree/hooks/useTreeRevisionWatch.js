@@ -5,11 +5,12 @@ import {
   REVISION_POLL_MS, STALE_RECHECK_MS, classifyTreeEvent, decideRevisionAction, isTreeBusy, normalizeRevision,
   shouldAskRevision, shouldRequestReload,
 } from "../model/treeRevision.js";
+import { classifyLayoutSave } from "./layoutSaveRevision.js";
 import { useStableCallback } from "./useStableCallback.js";
 
 // Theo dõi số phiên bản cây: socket báo nhanh; hỏi lại qua HTTP khi tab được mở lại và mỗi ~50 giây khi tab đang hiện.
 // Số đổi thì gọi onReload; đang bận (isBusy) thì hoãn và trả stale = true để giao diện hiện dòng báo có nút Tải lại.
-export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAccountId, isBusy, onReload }) {
+export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAccountId, isBusy, onReload, layoutSaveEvents }) {
   const known = normalizeRevision(revision);
   const knownRef = useRef(known); // số mới nhất đã ghi nhận (gồm cả lần đổi bố cục nhận qua socket)
   const loadedRef = useRef(known); // số của bản cây đang hiện
@@ -25,7 +26,7 @@ export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAc
   useEffect(() => {
     knownRef.current = known;
     loadedRef.current = known;
-  }, [known]);
+  }, [clanId, known]);
 
   const requestReload = useCallback((incoming) => {
     const now = Date.now();
@@ -50,7 +51,9 @@ export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAc
     const visible = typeof document === "undefined" || document.visibilityState === "visible";
     if (!shouldAskRevision({ visible, now, lastAskedAt: lastAskedRef.current })) return;
     lastAskedRef.current = now;
-    evaluate(await getTreeRevisionAPI());
+    const knownAtRequest = knownRef.current;
+    const incoming = await getTreeRevisionAPI();
+    if (knownRef.current === knownAtRequest) evaluate(incoming);
   }, [evaluate]);
 
   useEffect(() => {
@@ -60,16 +63,25 @@ export function useTreeRevisionWatch({ enabled = false, clanId, revision, selfAc
       if (event.kind === "adopt") knownRef.current = event.revision;
       if (event.kind === "check") evaluate(event.incoming, event);
     });
+    const onLayoutSave = (event) => {
+      const result = classifyLayoutSave(event.detail, knownRef.current);
+      if (result.kind === "ignore") return;
+      event.preventDefault();
+      if (result.kind === "adopt") knownRef.current = result.revision;
+      if (result.kind === "check") evaluate(result.incoming, { force: true });
+    };
+    layoutSaveEvents?.addEventListener("saved", onLayoutSave);
     const timer = window.setInterval(ask, REVISION_POLL_MS);
     document.addEventListener("visibilitychange", ask);
     window.addEventListener("focus", ask);
     return () => {
       offTreeUpdated();
+      layoutSaveEvents?.removeEventListener("saved", onLayoutSave);
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", ask);
       window.removeEventListener("focus", ask);
     };
-  }, [ask, clanId, enabled, evaluate, selfAccountId]);
+  }, [ask, clanId, enabled, evaluate, layoutSaveEvents, selfAccountId]);
 
   const reloadNow = useCallback(() => {
     requestedRef.current = { revision: null, at: 0 };
@@ -104,5 +116,6 @@ export function useEditorRevisionWatch(props, { editor, dialogs, layout, person,
     selfAccountId: editor.currentAccount?.account_id ?? editor.currentAccount?.accountId ?? editor.currentAccount?.id,
     isBusy,
     onReload: editor.onReload,
+    layoutSaveEvents: layout.layoutSaveEvents,
   });
 }
