@@ -451,3 +451,49 @@ for (const duplicate of [false, true]) {
         assert.equal(getTreeRevision(3), before);
     });
 }
+
+for (const acceptedEarly of [false, true]) {
+    test(`SMTP cũ báo lỗi sau khi tạo lại: giữ mã mới ${acceptedEarly ? 'đã nhận' : 'đang chờ'} và chỉ đổi cây một lần`, async t => {
+        const { state, invite, accept, statuses, events } = fixture(t);
+        const before = [getTreeRevision(3), getTreeRevision(7)];
+        const tokens = [];
+        let replacement, early;
+        t.mock.method(console, 'error', () => {});
+        mail.isSmtpConfigured.mock.mockImplementation(() => true);
+        t.mock.method(mail, 'sendMail', async ({ text }) => {
+            tokens.push(text.match(/[?&]token=([a-f0-9]+)/)?.[1]);
+            if (tokens.length === 1) {
+                replacement = await invite();
+                if (acceptedEarly) early = await accept(tokens[1]);
+                throw new Error('SMTP timeout');
+            }
+        });
+        const failed = await invite();
+        assert.equal(failed.statusCode, 502);
+        assert.equal(failed.body.invite_link, undefined);
+        assert.equal(replacement.statusCode, 201);
+        assert.equal(tokens.length, 2);
+        assert.ok(tokens[0] && tokens[1] && tokens[0] !== tokens[1]);
+        assert.deepEqual(statuses(), ['revoked', acceptedEarly ? 'accepted' : 'pending']);
+        assert.equal((await accept(tokens[0])).statusCode, 409);
+        if (!acceptedEarly) {
+            assert.deepEqual(events, []);
+            assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], before);
+        }
+        const accepted = early || await accept(tokens[1]);
+        assert.equal(accepted.statusCode, 200);
+        assert.equal(accepted.body.user.id, 12);
+        const saved = state.all('SELECT * FROM accounts WHERE id = 12');
+        for (const token of [tokens[1], tokens[0], tokens[1]]) {
+            assert.equal((await accept(token, 'DoiMatKhau548!')).statusCode, 409);
+        }
+        assert.equal((await invite()).statusCode, 409);
+        assert.deepEqual(statuses(), ['revoked', 'accepted']);
+        assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 12'), saved);
+        assert.deepEqual(events.map(event => event.room), ['clan_3']);
+        assert.equal(events[0].data.previous_revision, before[0]);
+        assert.equal(events[0].data.revision, getTreeRevision(3));
+        assert.notEqual(getTreeRevision(3), before[0]);
+        assert.equal(getTreeRevision(7), before[1]);
+    });
+}
