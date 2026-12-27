@@ -42,13 +42,31 @@ function* records(text) {
         line++;
         if (!raw.trim()) continue;
         const m = /^(\d{1,2}) (?:(@[^@\s]+@) )?([A-Z0-9_]+)(?: (.*))?$/u.exec(raw);
-        if (!m || ended) throw new GedcomError('SYNTAX', 'Dòng GEDCOM không hợp lệ.', line);
+        if (ended) throw new GedcomError('SYNTAX', 'Không được thêm dữ liệu sau dòng 0 TRLR.', line);
+        if (!m) throw new GedcomError('SYNTAX', 'Dòng GEDCOM không hợp lệ.', line);
         const [, depth, ref, tag, value = ''] = m;
         const level = Number(depth);
-        if (!seenHead && (level || tag !== 'HEAD') || seenHead && tag === 'HEAD' ||
-            level > stack.length || (level && ref) || (tag === 'TRLR' && level) ||
-            (['HEAD', 'TRLR'].includes(tag) && (ref || value.trim()))) {
-            throw new GedcomError('STRUCTURE', 'Sai cấp bản ghi hoặc vị trí HEAD/TRLR.', line);
+        if (!seenHead && (level || tag !== 'HEAD')) {
+            throw new GedcomError('STRUCTURE', 'Tệp phải bắt đầu bằng dòng 0 HEAD.', line);
+        }
+        if (seenHead && tag === 'HEAD') throw new GedcomError('STRUCTURE', '0 HEAD chỉ được xuất hiện một lần.', line);
+        if (['HEAD', 'TRLR'].includes(tag) && (level || ref || value.trim())) {
+            throw new GedcomError('STRUCTURE', `Dòng này phải có dạng 0 ${tag}.`, line);
+        }
+        if (level > stack.length) {
+            throw new GedcomError('STRUCTURE', `Không thể nhảy đến cấp ${level}. Dòng này chỉ được lên tối đa cấp ${stack.length}.`, line);
+        }
+        if (level && (ref || tag === 'INDI' || tag === 'FAM')) {
+            throw new GedcomError('STRUCTURE', `Đặt bản ghi ${tag} và mã tham chiếu ở cấp 0.`, line);
+        }
+        const root = stack[0];
+        if (level === 1 && tag === 'DATE' && ['INDI', 'FAM'].includes(root.tag)) {
+            const events = root.tag === 'INDI' ? '1 BIRT hoặc 1 DEAT' : '1 MARR';
+            throw new GedcomError('STRUCTURE', `Đặt 2 DATE dưới ${events} trong ${root.ref}.`, line);
+        }
+        if (tag === 'CHIL' && (!level || (root.tag === 'FAM' && level !== 1) || root.tag === 'INDI')) {
+            const family = root.tag === 'FAM' ? ' ' + root.ref : '';
+            throw new GedcomError('STRUCTURE', `Đặt 1 CHIL trực tiếp dưới bản ghi FAM${family}.`, line);
         }
         if (!level && stack.length) yield stack[0];
         seenHead = true;
@@ -62,6 +80,7 @@ function* records(text) {
         } else if (parent) parent.children.push(node);
         stack.push(node);
     }
+    if (!seenHead) throw new GedcomError('STRUCTURE', 'Tệp trống. Cần bắt đầu bằng dòng 0 HEAD.', 1);
     if (!ended) throw new GedcomError('TRAILER', 'Tệp thiếu dòng kết thúc 0 TRLR.', line);
     yield stack[0];
 }
@@ -70,11 +89,15 @@ const first = (node, tag) => node?.children.find((item) => item.tag === tag);
 const valueOf = (node) => (node?.value || '').replace(/@@/g, '@').normalize('NFC').trim();
 
 function dateFields(event, prefix, warn) {
-    const node = first(event, 'DATE');
+    const [node, duplicate] = event?.children.filter(item => item.tag === 'DATE') || [];
+    if (duplicate) {
+        throw new GedcomError('STRUCTURE',
+            `${event.tag} chỉ được có một DATE. Kiểm tra ngày ở dòng ${node.line} và bỏ dòng thừa.`, duplicate.line);
+    }
     const raw = valueOf(node);
     let date = null;
     let precision = 'unknown';
-    const m = /^(?:(ABT) )?(?:(?:(\d{1,2}) )?([A-Z]{3}) )?([1-9]\d{3})$/.exec(raw.toUpperCase());
+    const m = /^(?:(ABT) )?(?:(?:(\d{1,2}) )?([A-Z]{3}) )?([1-9]\d{3})$/.exec(raw.toUpperCase().replace(/[ \t]+/g, ' '));
     if (m) {
         const [, approx, rawDay, rawMonth, year] = m;
         const month = rawMonth ? months.indexOf(rawMonth) + 1 : 1;
@@ -85,7 +108,9 @@ function dateFields(event, prefix, warn) {
         }
     }
     if (node && (!date || precision === 'approximate')) {
-        warn(node.line, date ? 'APPROXIMATE_DATE' : 'UNREPRESENTABLE_DATE', 'Ngày trong tệp: ' + raw);
+        const field = { birth: 'ngày sinh', death: 'ngày mất', marriage: 'ngày kết hôn' }[prefix];
+        if (date) warn(node.line, 'APPROXIMATE_DATE', `Chỉ lưu năm ước tính cho ${field}: ${raw}`);
+        else warn(node.line, 'UNREPRESENTABLE_DATE', `Không thể lưu ${field}: ${raw || '(trống)'}`);
     }
     return { [prefix + '_date']: date, [prefix + '_date_precision']: precision };
 }
@@ -164,21 +189,39 @@ function parseGedcom(buffer) {
                 ...dateFields(first(record, 'MARR'), 'marriage', warn) };
             for (const item of record.children.filter((n) => ['HUSB', 'WIFE', 'CHIL'].includes(n.tag))) {
                 const target = item.value.trim();
-                links.push({ target, line: item.line });
-                familyMembers.add(JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']));
-                if (item.tag === 'CHIL') family.children.push(target);
-                else {
-                    const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
-                    if (family[key]) warn(item.line, 'REPEATED_PARENT', 'Vai trò phụ huynh lặp trong ' + ref);
-                    else family[key] = target;
+                const membership = JSON.stringify([ref, target, item.tag === 'CHIL' ? 'FAMC' : 'FAMS']);
+                if (item.tag === 'CHIL' && familyMembers.has(membership)) {
+                    warn(item.line, 'REPEATED_CHILD', `Bỏ qua CHIL lặp của ${target} trong gia đình ${ref}.`);
+                    continue;
                 }
+                links.push({ target, line: item.line, familyRef: ref, role: item.tag });
+                if (item.tag === 'CHIL' && !target) continue;
+                const key = item.tag === 'HUSB' ? 'husbandRef' : 'wifeRef';
+                if (item.tag === 'CHIL') family.children.push(target);
+                else if (family[key]) {
+                    warn(item.line, 'REPEATED_PARENT', 'Vai trò phụ huynh lặp trong ' + ref);
+                    continue;
+                } else family[key] = target;
+                familyMembers.add(membership);
             }
-            if (!family.husbandRef && !family.wifeRef) warn(line, 'NO_PARENTS', 'Gia đình thiếu cả hai phụ huynh.');
+            if (family.husbandRef === null && family.wifeRef === null) {
+                warn(line, 'NO_PARENTS', `Gia đình ${ref} thiếu cả hai phụ huynh.`);
+            }
             families.push(family);
         }
     }
-    for (const { target, line } of links) {
-        if (refs.get(target) !== 'INDI') warn(line, 'INVALID_PERSON_REF', 'Không tìm thấy người ' + target);
+    for (const { target, line, familyRef, role } of links) {
+        if (refs.get(target) === 'INDI') continue;
+        const reason = !target ? 'mã người trống' : refs.has(target)
+            ? `${target} không phải bản ghi người` : `không tìm thấy người ${target}`;
+        warn(line, 'INVALID_PERSON_REF', `Bỏ qua liên kết ${role} của ${familyRef} vì ${reason}.`);
+    }
+    // Có thể khai báo INDI sau FAM. Chỉ kết luận sau khi đọc đủ các mã trong tệp.
+    for (const { husbandRef, wifeRef, importRef, line } of families) {
+        if (husbandRef === null && wifeRef === null) continue;
+        if (refs.get(husbandRef) !== 'INDI' && refs.get(wifeRef) !== 'INDI') {
+            warn(line, 'NO_PARENTS', `Sẽ bỏ qua gia đình ${importRef} và liên kết con vì không có mã phụ huynh hợp lệ.`);
+        }
     }
     for (const item of memberships) {
         if (!familyMembers.has(item.key)) warn(item.line, 'FAMILY_MISMATCH', 'Liên kết không khớp gia đình của ' + item.ref);

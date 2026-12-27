@@ -21,8 +21,8 @@ function database(seed) {
             return [{ insertId: id }];
         }
         if (/^INSERT INTO children/.test(sql)) {
-            for (let i = 0; i < params.length; i += 2) {
-                data.children.push({ family_id: params[i], person_id: params[i + 1], sort_order: 0, child_type: 'biological', is_primary_lineage: 1 });
+            for (let i = 0; i < params.length; i += 3) {
+                data.children.push({ family_id: params[i], person_id: params[i + 1], sort_order: params[i + 2], child_type: 'biological', is_primary_lineage: 1 });
             }
             return [{}];
         }
@@ -85,4 +85,36 @@ test('người được gộp đã có cha mẹ ruột khác: chặn cả lần 
         (error) => error.problem?.code === 'INVALID_FAMILY' && error.status === 400);
     assert.equal(fake.find(/^INSERT INTO children/).length, 0);
     assert.equal(fake.find(/^ROLLBACK$/).length, 1);
+});
+
+test('Gộp mẹ vào người đang đứng vai trò cha của hộ một phụ huynh phải hoàn tác cả lần nhập', async () => {
+    const file = Buffer.from(buildGedcom({
+        people: [person(1, 'Đỗ Minh', null), person(2, 'Đỗ Tú', 2)],
+        families: [{ id: 1, mother_id: 1 }], children: [{ family_id: 1, person_id: 2 }],
+    }));
+    const { fake } = database({
+        people: [{ id: 4, clan_id: 8, display_name: 'Đỗ Minh', gender: null, generation: 1 }],
+        families: [{ id: 9, clan_id: 8, father_id: 4, mother_id: null }],
+    });
+    await assert.rejects(run(file, [{ importRef: '@I1@', action: 'merge', targetPersonId: 4 }]),
+        error => error.problem?.code === 'INVALID_FAMILY' && error.status === 400 && /@F1@/.test(error.message));
+    assert.equal(fake.find(/^INSERT INTO children/).length, 0);
+    assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('Hai hộ chung cặp cha mẹ không được tự gộp con và mất ngày kết hôn của hộ sau', async () => {
+    const text = buildGedcom({
+        people: [person(1, 'Đỗ An', 1), person(2, 'Lê Hà', 2), person(3, 'Đỗ Minh', 1), person(4, 'Đỗ Thu', 2)],
+        families: [
+            { id: 7, father_id: 1, mother_id: 2, marriage_date: '1985' },
+            { id: 9, father_id: 1, mother_id: 2, marriage_date: '1997-11' },
+        ],
+        children: [{ family_id: 7, person_id: 3 }, { family_id: 9, person_id: 4 }],
+    });
+    const { fake } = database({});
+    await assert.rejects(run(Buffer.from(text)), error => error.problem?.code === 'INVALID_FAMILY' &&
+        error.problem.line === text.split('\r\n').indexOf('0 @F9@ FAM') + 1 &&
+        /@F7@.*@F9@.*cặp cha mẹ/.test(error.message));
+    assert.equal(fake.find(/^INSERT INTO children/).length, 0);
+    assert.equal(fake.calls.at(-1).sql, 'ROLLBACK');
 });

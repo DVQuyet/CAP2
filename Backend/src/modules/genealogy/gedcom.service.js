@@ -4,6 +4,7 @@ const EOL = '\r\n';
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MAX_VALUE_LENGTH = 200; // GEDCOM giới hạn 255 ký tự/dòng; cắt sớm bằng CONC.
 const { vietnamParts } = require('../../shared/utils/vietnamDate');
+const { splitVietnameseName } = require('./gedcomName');
 const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 
 // '@' trong giá trị phải viết '@@'.
@@ -32,12 +33,12 @@ const toParts = (value) => {
         if (Number.isNaN(value.getTime())) return null;
         return { year: value.getFullYear(), month: value.getMonth() + 1, day: value.getDate() };
     }
-    const match = String(value).trim().match(/^(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?/);
+    const match = String(value).trim().match(/^([1-9]\d{3})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/);
     if (!match) return null;
     const year = Number(match[1]);
     const month = match[2] ? Number(match[2]) : null;
     const day = match[3] ? Number(match[3]) : null;
-    if (!year || (month !== null && (month < 1 || month > 12)) || (day !== null && (day < 1 || day > 31))) return null;
+    if (!year || (month !== null && (month < 1 || month > 12)) || (day !== null && (day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()))) return null;
     return { year, month, day };
 };
 
@@ -45,7 +46,7 @@ const toParts = (value) => {
 // unknown hoặc không có ngày -> null.
 function formatGedcomDate(value, precision) {
     const parts = toParts(value);
-    if (!parts) return null;
+    if (!parts || parts.year < 1000 || parts.year > 9999) return null;
     let level = String(precision || 'exact').trim().toLowerCase();
     if (level === 'unknown') return null;
     if (level === 'exact' && (parts.month === null || parts.day === null)) level = parts.month === null ? 'year' : 'month';
@@ -57,18 +58,17 @@ function formatGedcomDate(value, precision) {
     return year;
 }
 
-// Tên Việt: họ đứng đầu. Ưu tiên cột surname/middle_name/first_name; thiếu thì tách display_name (từ đầu là họ).
-function splitVietnameseName(person) {
-    const surname = clean(person.surname);
-    const given = clean([person.middle_name, person.first_name].filter(Boolean).join(' '));
-    if (surname || given) return { surname, given };
-    const tokens = clean(person.display_name).split(' ').filter(Boolean);
-    if (!tokens.length) return { surname: '', given: '' };
-    if (tokens.length === 1) return { surname: '', given: tokens[0] };
-    return { surname: tokens[0], given: tokens.slice(1).join(' ') };
-}
-
 const noSlash = (text) => escapeAt(String(text).replace(/\//g, ' ').replace(/\s+/g, ' ').trim());
+
+class GedcomExportError extends Error {}
+
+function eventDate(value, precision, field, ref) {
+    const date = formatGedcomDate(value, precision);
+    if (!date && value != null && value !== '' && clean(precision).toLowerCase() !== 'unknown') {
+        throw new GedcomExportError(`Không thể xuất GEDCOM. Kiểm tra ${field} của bản ghi @${ref}@.`);
+    }
+    return date;
+}
 
 function buildIndividual(person, ids, famsOf, famcOf) {
     const lines = [`0 @${ids.person(person.id)}@ INDI`];
@@ -81,14 +81,14 @@ function buildIndividual(person, ids, famsOf, famcOf) {
     if (Number(person.gender) === 1) lines.push('1 SEX M');
     else if (Number(person.gender) === 2) lines.push('1 SEX F');
 
-    const birth = formatGedcomDate(person.birth_date, person.birth_date_precision);
+    const birth = eventDate(person.birth_date, person.birth_date_precision, 'ngày sinh', ids.person(person.id));
     const hometown = clean(person.hometown);
     if (birth || hometown) {
         lines.push('1 BIRT');
         if (birth) lines.push(`2 DATE ${birth}`);
         if (hometown) pushValueLines(lines, 2, 'PLAC', hometown);
     }
-    const death = formatGedcomDate(person.death_date, person.death_date_precision);
+    const death = eventDate(person.death_date, person.death_date_precision, 'ngày mất', ids.person(person.id));
     if (death) {
         lines.push('1 DEAT', `2 DATE ${death}`);
     } else if (person.death_date || (person.is_living !== null && person.is_living !== undefined && Number(person.is_living) === 0)) {
@@ -116,17 +116,24 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         if (!map.has(key)) map.set(key, []);
         map.get(key).push(value);
     };
+    const kidsByFamily = new Map();
+    for (const link of children) push(kidsByFamily, Number(link.family_id), Number(link.person_id));
     families.forEach((family) => {
         const fatherId = personById.has(Number(family.father_id)) ? Number(family.father_id) : null;
         const motherId = personById.has(Number(family.mother_id)) ? Number(family.mother_id) : null;
-        const kids = children
-            .filter((link) => Number(link.family_id) === Number(family.id) && personById.has(Number(link.person_id)))
-            .map((link) => Number(link.person_id));
+        const kids = [...new Set(kidsByFamily.get(Number(family.id)))].filter(id => personById.has(id));
         if (!fatherId && !motherId && !kids.length) return;
-        famList.push({ family, fatherId, motherId, kids: [...new Set(kids)] });
+        if (fatherId && fatherId === motherId) {
+            throw new GedcomExportError(`Không thể xuất hộ @${ids.family(family.id)}@: @${ids.person(fatherId)}@ vừa là cha vừa là mẹ.`);
+        }
+        const self = kids.find(id => id === fatherId || id === motherId);
+        if (self) {
+            throw new GedcomExportError(`Không thể xuất hộ @${ids.family(family.id)}@: @${ids.person(self)}@ là con của chính mình.`);
+        }
+        famList.push({ family, fatherId, motherId, kids });
         if (fatherId) push(famsOf, fatherId, family.id);
         if (motherId) push(famsOf, motherId, family.id);
-        famList[famList.length - 1].kids.forEach((kidId) => push(famcOf, kidId, family.id));
+        kids.forEach((kidId) => push(famcOf, kidId, family.id));
     });
 
     const { day, month, year } = vietnamParts(now);
@@ -154,7 +161,7 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
         if (fatherId) lines.push(`1 HUSB @${ids.person(fatherId)}@`);
         if (motherId) lines.push(`1 WIFE @${ids.person(motherId)}@`);
         kids.forEach((kidId) => lines.push(`1 CHIL @${ids.person(kidId)}@`));
-        const marriage = formatGedcomDate(family.marriage_date, family.marriage_date_precision);
+        const marriage = eventDate(family.marriage_date, family.marriage_date_precision, 'ngày kết hôn', ids.family(family.id));
         if (marriage) lines.push('1 MARR', `2 DATE ${marriage}`);
     });
 
@@ -162,4 +169,4 @@ function buildGedcom({ clanName = '', people = [], families = [], children = [],
     return lines.join(EOL) + EOL;
 }
 
-module.exports = { buildGedcom, formatGedcomDate, splitVietnameseName };
+module.exports = { GedcomExportError, buildGedcom, formatGedcomDate, splitVietnameseName };

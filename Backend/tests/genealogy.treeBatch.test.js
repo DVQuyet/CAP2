@@ -146,7 +146,7 @@ test('GEDCOM ghi nhiều con bằng một lệnh, bỏ liên kết trùng', asyn
     await writeFamilies(connection, 8, [{ husbandRef: 'P', children: ['A', 'A', 'B'] }], ids, snapshot, result);
     assert.equal(result.created.children, 2);
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].params, [9, 2, 9, 3]);
+    assert.deepEqual(calls[0].params, [9, 2, 1, 9, 3, 2]);
 });
 
 test('Thao tác tạo người giữ mặc định cũ, ngày âm và phản hồi 201', async () => {

@@ -51,7 +51,7 @@ function DialogFooter({ wizard, close, changeFile, blockedId }) {
 }
 
 export default function GedcomImportDialog({ clanName, clanId, people, onClose, onImported }) {
-  const { t } = useTranslation(undefined, { keyPrefix: "tree.gedcomImport" });
+  const { t, i18n } = useTranslation(undefined, { keyPrefix: "tree.gedcomImport" });
   const confirm = useConfirm();
   const wizard = useGedcomImport(clanId);
   const { busy, estimate, file, issue, preview, ready, result, step, unresolved } = wizard;
@@ -90,7 +90,8 @@ export default function GedcomImportDialog({ clanName, clanId, people, onClose, 
   const blockedMessage = step === 3 && unresolved ? t("remaining", { count: unresolved })
     : step === 4 && !ready ? t("noChanges") : null;
   const blockedId = blockedMessage ? "gedcom-import-blocked" : undefined;
-  const error = issue && t(`errors.${issue.key}`, issue.values);
+  const detail = i18n.resolvedLanguage === "vi" && issue?.detailVi;
+  const error = issue && (detail || t(`errors.${issue.key}`, issue.values));
   return (
     <Modal open size="lg" className="gedcom-dialog" title={t("title")} description={clanName} closeLabel={t("close")}
       initialFocusRef={fileRef} dismissOnBackdrop={false} showClose={!busy} onClose={close}

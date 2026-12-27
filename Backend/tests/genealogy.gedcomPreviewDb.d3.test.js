@@ -76,3 +76,14 @@ test('đọc danh sách hồ sơ đang hoạt động lỗi phải rollback và 
     assert.deepEqual(steps(), ['BEGIN', 'ROLLBACK']);
     assert.equal(release.mock.callCount(), 1);
 });
+
+test('Xem trước báo đúng dòng CHIL lồng sai và cách sửa trước khi mở giao dịch', async (t) => {
+    const { run, acquire } = await setup(t);
+    const buffer = Buffer.from('0 HEAD\r\n0 @F9@ FAM\r\n1 WIFE @I3@\r\n2 CHIL @I4@\r\n0 TRLR');
+    const res = await run({ file: { ...file, buffer } });
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.code, 'STRUCTURE');
+    assert.equal(res.body.line, 4);
+    assert.match(res.body.message, /1 CHIL.*FAM.*@F9@/);
+    assert.equal(acquire.mock.callCount(), 0);
+});
