@@ -285,3 +285,28 @@ for (const [scenario, expires] of [
         assert.equal(attempts, 2);
     });
 }
+
+test('SMTP lỗi và ghi thu hồi bị bỏ qua: cảnh báo mã còn hiệu lực cho tới khi mời lại', async t => {
+    let attempts = 0;
+    const state = setup(t, async () => {
+        if (++attempts !== 1) return;
+        state.sqlite.exec(`
+            CREATE TRIGGER skip_delivery_revoke BEFORE UPDATE OF status ON invitations
+            WHEN NEW.status = 'revoked'
+            BEGIN SELECT RAISE(IGNORE); END;
+        `);
+        throw new Error('SMTP timeout');
+    });
+    t.after(() => state.sqlite.close());
+    const res = await invite(state);
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.body.invite_link, undefined);
+    assert.deepEqual(statuses(state), ['pending']);
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.match(res.body.message, /có thể vẫn còn hiệu lực/);
+
+    state.sqlite.exec('DROP TRIGGER skip_delivery_revoke');
+    assert.equal((await invite(state)).statusCode, 201);
+    assert.deepEqual(statuses(state), ['revoked', 'pending']);
+    assert.equal(attempts, 2);
+});

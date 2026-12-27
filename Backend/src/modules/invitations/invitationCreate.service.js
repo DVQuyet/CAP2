@@ -96,7 +96,10 @@ async function revokeUndelivered(id) {
         "UPDATE invitations SET status = ? WHERE id = ? AND status = 'pending' AND accepted_at IS NULL",
         [status, id]
       );
-      return { closed: result.affectedRows === 1 };
+      if (result.affectedRows !== 1) {
+        throw Object.assign(new Error("Failed to revoke undelivered invitation"), { code: "INVITATION_REVOKE_WRITE_FAILED" });
+      }
+      return { closed: true };
     });
     return closed
       ? "Chưa gửi được thư mời. Đường dẫn này không còn hiệu lực. Vui lòng kiểm tra địa chỉ email và thử lại."
