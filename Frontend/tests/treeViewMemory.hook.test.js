@@ -87,3 +87,16 @@ test("về mặc định luôn canh lại dù các nhánh đã ở trạng thái
     assert.equal(api.state.scale, 1);
   }
 });
+
+test("giảm chuyển động: cuộn ngay sau khi gập không bị lần kiểm tra hoạt ảnh đặt lại", (t) => {
+  const { fit, api, treeViewMode, tick, read } = openTree(t);
+  window.matchMedia = () => ({ matches: true });
+  treeViewMode.resetCollapse();
+  fit.rerender();
+  tick(90);
+  assert.equal(api.state.scale, 1);
+  api.setTransform(180, 60, 0.8);
+  tick(600);
+  assert.equal(read().scale, 0.8);
+  assert.deepEqual(api.state, { positionX: 180, positionY: 60, scale: 0.8 });
+});

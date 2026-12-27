@@ -98,10 +98,12 @@ export function useEditorFit(editor, view, scene, layout, title, drag) {
     const timer = window.setTimeout(() => {
       if (replaced()) return;
       const savedView = fitAll ? null : viewMemory.savedView();
-      const targetScale = fitTreeToScreen(isTreeMobile || savedView || fitAll ? 0 : 360, { initial: isTreeMobile, fitAll, savedView });
+      const duration = isTreeMobile || savedView || fitAll ? 0 : 360;
+      const targetScale = fitTreeToScreen(duration, { initial: isTreeMobile, fitAll, savedView });
       if (!targetScale) return;
       autoFit.settle();
-      if (isTreeMobile || savedView || fitAll) return;
+      // Khi không có hoạt ảnh, kiểm tra trễ sẽ ghi đè thao tác cuộn ngay sau khi gập.
+      if (!motionMs(duration)) return;
       // Nếu hoạt ảnh chưa tới đích thì đặt thẳng.
       verifyTimer = window.setTimeout(() => {
         const scale = transformApiRef.current?.state?.scale;

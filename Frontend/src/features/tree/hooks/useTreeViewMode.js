@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { computeDefaultCollapseState, computeExpandForTarget, loadCollapseState, saveCollapseState, toggleBranch } from "../utils/tree-editor/treeCollapse";
+import { computeDefaultCollapseState, expandTargetFromIndexes, loadCollapseState, saveCollapseState, toggleBranch } from "../utils/tree-editor/treeCollapse";
 import { revealHiddenIds } from "../utils/treePathHighlight";
-import { buildFamilyIndexes, filterTreeData, getAncestorPathIds, getHiddenDescendantIds, getRelatedRootViewIds } from "../utils/treeFilter";
+import { buildFamilyIndexes, filterTreeData, getAncestorIds, getHiddenDescendantIds, getRelatedRootViewIds } from "../utils/treeFilter";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -72,26 +72,32 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
     setToggledId(null);
   }, []);
 
+  // Chỉ lập chỉ mục khi thao tác nhánh lần đầu. Đổi dữ liệu thì bỏ chỉ mục cũ.
+  const branchIndexes = useMemo(() => {
+    let indexes;
+    return () => (indexes ??= buildFamilyIndexes(people, families, childRows));
+  }, [people, families, childRows]);
+
   const toggleCollapse = useCallback((personId) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return;
     setToggledId(id);
-    const indexes = buildFamilyIndexes(people, families, childRows);
+    const indexes = branchIndexes();
     setCollapsedIds((current) => toggleBranch(current, id, indexes));
-  }, [childRows, families, people]);
+  }, [branchIndexes]);
 
   const toggleDescendantBranch = useCallback((personId) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return;
     setToggledId(id);
-    const indexes = buildFamilyIndexes(people, families, childRows);
+    const indexes = branchIndexes();
     setCollapsedIds((current) => toggleBranch(current, id, indexes, { deep: true }));
-  }, [childRows, families, people]);
+  }, [branchIndexes]);
 
   const toggleAncestorBranch = useCallback((personId) => {
     const id = Number(personId);
     if (!Number.isFinite(id) || id <= 0) return;
-    const ancestors = getAncestorPathIds(id, people, families, childRows);
+    const ancestors = getAncestorIds(id, branchIndexes());
     if (!ancestors.size) return;
     setToggledId(id);
     setHiddenAncestorIds((current) => {
@@ -104,10 +110,10 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
       }
       return next;
     });
-  }, [childRows, families, people]);
+  }, [branchIndexes]);
 
   const expandPathToPerson = useCallback((personId) => {
-    const target = computeExpandForTarget(personId, people, families, childRows);
+    const target = expandTargetFromIndexes(personId, branchIndexes());
     if (!target.hiddenAncestors.size) return;
     setCollapsedIds((current) => {
       const next = new Set(current);
@@ -119,7 +125,7 @@ export function useTreeViewMode({ people = [], families = [], childRows = [], st
       target.hiddenAncestors.forEach((id) => next.delete(id));
       return next;
     });
-  }, [childRows, families, people]);
+  }, [branchIndexes]);
 
   return {
     mode,

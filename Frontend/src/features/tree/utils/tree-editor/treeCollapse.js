@@ -105,7 +105,10 @@ export function computeDefaultCollapseState({
 
 // Những gì cần mở ra để `targetId` hiện lên: nhánh của tổ tiên (và của vợ/chồng nó) + chính nó nếu bị ẩn làm "đời trên".
 export function computeExpandForTarget(targetId, people = [], families = [], childRows = []) {
-  const indexes = buildFamilyIndexes(people, families, childRows);
+  return expandTargetFromIndexes(targetId, buildFamilyIndexes(people, families, childRows));
+}
+
+export function expandTargetFromIndexes(targetId, indexes) {
   const target = toId(targetId);
   if (!target || !indexes.peopleById.has(target)) return { collapse: new Set(), hiddenAncestors: new Set() };
   const collapse = computeOpenPath(target, indexes);
