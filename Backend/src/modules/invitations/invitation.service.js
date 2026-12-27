@@ -85,10 +85,13 @@ async function revokePendingInvitations(connection, email, clanId) {
 // Trong cùng giao dịch kích hoạt, đóng cả các link trùng còn sót từ trước khi mời lại có khóa.
 // Nếu chưa có hồ sơ, một link trùng vẫn có thể đặt lại mật khẩu sau lần nhận đầu tiên.
 async function recordAcceptance(connection, invitation) {
-  await connection.query(
-    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?",
+  const [result] = await connection.query(
+    "UPDATE invitations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending' AND accepted_at IS NULL",
     [invitation.id]
   );
+  if (result.affectedRows !== 1) {
+    throw Object.assign(new Error("Failed to record invitation acceptance"), { code: "INVITATION_ACCEPT_WRITE_FAILED" });
+  }
   await revokePendingInvitations(connection, invitation.email, invitation.clan_id);
 }
 

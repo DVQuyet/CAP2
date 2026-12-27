@@ -293,3 +293,39 @@ for (const method of ['Mật khẩu', 'Google']) {
         assert.equal(events.length, 1);
     });
 }
+
+for (const method of ['Mật khẩu', 'Google']) {
+    test(`${method}: không cấp phiên nếu SQLite bỏ qua lệnh ghi nhận lời mời`, async t => {
+        const state = fixture(t);
+        const before = snapshot(state);
+        const events = [];
+        state.sqlite.exec(`
+            CREATE TRIGGER skip_accept BEFORE UPDATE OF status ON invitations
+            WHEN NEW.status = 'accepted'
+            BEGIN SELECT RAISE(IGNORE); END;
+        `);
+        if (method === 'Google') {
+            await assert.rejects(social(), { code: 'INVITATION_ACCEPT_WRITE_FAILED' });
+        } else {
+            t.mock.method(console, 'error', () => {});
+            const failed = await accept(state, other, events);
+            assert.equal(failed.statusCode, 500);
+            assert.equal(failed.body.token, undefined);
+        }
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.deepEqual(snapshot(state), before);
+        assert.deepEqual(events, []);
+
+        state.sqlite.exec('DROP TRIGGER skip_accept');
+        if (method === 'Google') {
+            const retry = await social();
+            assert.ok(retry.token);
+            assert.equal(retry.treeClanId, 3);
+            assert.equal((await social()).treeClanId, undefined);
+        } else {
+            assert.equal((await accept(state, other, events)).statusCode, 200);
+            assert.equal(events.length, 1);
+        }
+        assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['revoked', 'accepted']);
+    });
+}

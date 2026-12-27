@@ -11,6 +11,7 @@ const EMAIL = 'an@example.org';
 function fixture({ account, personClan = null, movingTo = personClan, usage = {} } = {}) {
     const row = account && { id: 82, email: EMAIL, role_id: 3, status: 'pending', person_id: 11, profile_completed: 1, ...account };
     return createMockDb((sql) => {
+        if (/^UPDATE invitations SET status = 'accepted'/.test(sql)) return [{ affectedRows: 1 }];
         if (/FROM invitations/.test(sql)) {
             return [[{ id: 12, email: EMAIL, clan_id: 3, role: 'member', generation: 4, status: 'pending', expires_at: new Date(Date.now() + 3600e3) }]];
         }
