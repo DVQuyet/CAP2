@@ -7,7 +7,7 @@ const {
   createRawInviteToken, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
-const { runInvitationTransaction, invitationStatus, ambiguousAccountEmail } = require("./invitationGate.service");
+const { runInvitationTransaction, invitationStatus, checkExpiry, ambiguousAccountEmail } = require("./invitationGate.service");
 const { findClan } = require("../manager/member.repository");
 const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
 
@@ -84,13 +84,21 @@ async function insertInvitation(connection, { email, role, generation, clanId, i
 // Trong lúc chờ SMTP, lời mời có thể hết hạn hoặc đã được nhận qua Google.
 async function revokeUndelivered(id) {
   try {
-    const [result] = await db.query(
-      `UPDATE invitations
-       SET status = CASE WHEN expires_at <= ? THEN 'expired' ELSE 'revoked' END
-       WHERE id = ? AND status = 'pending' AND accepted_at IS NULL`,
-      [new Date(), id]
-    );
-    return result.affectedRows
+    const { closed } = await runInvitationTransaction(async connection => {
+      // Lấy giờ sau khi chờ lượt nhận/mời lại. Chỉ đóng chính mã gửi lỗi.
+      const [rows] = await connection.query(
+        "SELECT expires_at FROM invitations WHERE id = ? AND status = 'pending' AND accepted_at IS NULL FOR UPDATE",
+        [id]
+      );
+      if (!rows.length) return { closed: false };
+      const status = checkExpiry(rows[0]) ? "expired" : "revoked";
+      const [result] = await connection.query(
+        "UPDATE invitations SET status = ? WHERE id = ? AND status = 'pending' AND accepted_at IS NULL",
+        [status, id]
+      );
+      return { closed: result.affectedRows === 1 };
+    });
+    return closed
       ? "Chưa gửi được thư mời. Đường dẫn này không còn hiệu lực. Vui lòng kiểm tra địa chỉ email và thử lại."
       : "Chưa gửi được thư mời. Vui lòng kiểm tra trạng thái lời mời trước khi gửi lại.";
   } catch (error) {

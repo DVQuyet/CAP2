@@ -255,3 +255,33 @@ test('mời lại: xét hạn sau khi chờ khóa các mã trùng cùng họ', a
     assert.equal((await invite(state)).statusCode, 201);
     assert.deepEqual(statuses(state), ['expired', 'revoked', 'pending']);
 });
+
+for (const [scenario, expires] of [
+    ['thiếu tháng', '2031-00-01 00:00:00'],
+    ['vừa qua hạn khi chờ khóa', '2030-01-01 12:00:00'],
+]) {
+    test(`SMTP thất bại: mã ${scenario} vẫn là hết hạn sau khi tạo lại`, async t => {
+        const deadline = new Date('2030-01-01T12:00:00').getTime();
+        t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+        let attempts = 0;
+        const state = setup(t, async () => {
+            if (++attempts > 1) return;
+            state.sqlite.prepare('UPDATE invitations SET expires_at = ?').run(expires);
+            // Lệnh đầu tiên chạm vào mã sau lỗi gửi thư phải đợi giao dịch khác.
+            state.before = sql => {
+                if (/^(UPDATE invitations|SELECT .* FROM invitations)/.test(sql)) {
+                    t.mock.timers.setTime(deadline);
+                    state.before = null;
+                }
+            };
+            throw new Error('SMTP timeout');
+        });
+        t.after(() => state.sqlite.close());
+        assert.equal((await invite(state)).statusCode, 502);
+        assert.equal(Date.now(), deadline);
+        assert.deepEqual(statuses(state), ['expired']);
+        assert.equal((await invite(state)).statusCode, 201);
+        assert.deepEqual(statuses(state), ['expired', 'pending']);
+        assert.equal(attempts, 2);
+    });
+}
