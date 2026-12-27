@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
-const { acceptInvitation, verifyInvitation } = require('../src/modules/invitations/invitation.controller');
+const { acceptInvitation, verifyInvitation, listInvitations } = require('../src/modules/invitations/invitation.controller');
 const { getTreeRevision } = require('../src/modules/genealogy/treeRevision');
 const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
 
@@ -104,3 +104,31 @@ for (const method of ['Google', 'Mật khẩu']) {
         assert.deepEqual(events, []);
     });
 }
+
+function unreadableDeadline(t) {
+    const fixture = setup(t);
+    fixture.state.sqlite.exec("UPDATE invitations SET expires_at = '2031-00-00 00:00:00'");
+    return fixture;
+}
+
+test('ngày hết hạn cũ không đọc được: danh sách, kiểm tra và nhận lại cùng báo hết hạn', async t => {
+    const { state, accept, events, snapshot } = unreadableDeadline(t);
+    const before = snapshot();
+    const list = await call(state, listInvitations, 20);
+    assert.deepEqual(list.body.invitations.map(i => i.status), ['expired', 'expired']);
+    const checked = await call(state, verifyInvitation, null, { query: { token } });
+    assert.equal(checked.statusCode, 410);
+    assert.equal(checked.body.expired, true);
+    for (const value of [token, spare, token]) {
+        assert.equal((await accept(value)).statusCode, 410);
+    }
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(events, []);
+});
+
+test('Google: không kích hoạt tài khoản cũ bằng mã không đọc được ngày hết hạn', async t => {
+    const { snapshot } = unreadableDeadline(t);
+    const before = snapshot();
+    assert.deepEqual(await social(), { accountPending: true });
+    assert.deepEqual(snapshot(), before);
+});

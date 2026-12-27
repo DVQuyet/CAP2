@@ -75,7 +75,8 @@ function ambiguousAccountEmail() {
 }
 
 function checkExpiry(invitation) {
-  if (invitation.status === "expired" || new Date(invitation.expires_at).getTime() <= Date.now()) {
+  const deadline = new Date(invitation.expires_at).getTime();
+  if (invitation.status === "expired" || !Number.isFinite(deadline) || deadline <= Date.now()) {
     return { status: 410, body: { success: false, message: "Lời mời đã hết hạn." } };
   }
   return null;
