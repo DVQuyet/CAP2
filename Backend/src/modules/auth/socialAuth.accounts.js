@@ -5,7 +5,7 @@ const { linkAccountClan } = require("../../shared/utils/accountClans");
 const {
   checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
 } = require("../invitations/invitationGate.service");
-const { assertActivatedAccount, recordAcceptance } = require("../invitations/invitation.service");
+const { assertActivatedAccount, recordAcceptance, INCOMPLETE_DEADLINE_SQL } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
 function roleToId(role) {
@@ -23,7 +23,7 @@ async function latestPendingInvitation(connection, email, excludeId = null) {
      FROM invitations
      WHERE LOWER(TRIM(email)) = ?
        AND status = 'pending' AND accepted_at IS NULL
-       AND expires_at > ?
+       AND expires_at > ? AND NOT ${INCOMPLETE_DEADLINE_SQL}
        ${excludeId == null ? "" : "AND id <> ?"}
      ORDER BY id DESC
      LIMIT 1
@@ -38,7 +38,7 @@ async function findPendingInvitation(connection, email) {
   // Mốc giờ truyền cho SQL có trước lúc chờ khóa. Tìm lại với giờ mới để
   // không bỏ sót link còn hạn nếu link mới nhất vừa hết hạn trong lúc chờ.
   if (invitation && checkExpiry(invitation)) {
-    // Ngày cũ như 2099-00-00 có thể vẫn qua bộ lọc SQL. Không chọn lại chính mã lỗi.
+    // Ngày lỗi vẫn có thể qua bộ lọc SQL. Không chọn lại chính mã lỗi.
     invitation = await latestPendingInvitation(connection, email, invitation.id);
   }
   return invitation && !checkExpiry(invitation) ? invitation : null;

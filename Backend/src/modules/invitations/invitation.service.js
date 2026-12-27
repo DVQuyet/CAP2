@@ -72,10 +72,14 @@ async function ensureInvitationSchema() {
   ensuredInvitationSchema = true;
 }
 
+// DATETIME cũ có thể chứa tháng hoặc ngày 00. So sánh với giờ hiện tại
+// vẫn coi chúng là tương lai dù ứng dụng không đọc được ngày này.
+const INCOMPLETE_DEADLINE_SQL = "(SUBSTR(expires_at, 6, 2) = '00' OR SUBSTR(expires_at, 9, 2) = '00')";
+
 async function revokePendingInvitations(connection, email, clanId) {
   await connection.query(
     `UPDATE invitations
-     SET status = CASE WHEN expires_at <= ? THEN 'expired' ELSE 'revoked' END
+     SET status = CASE WHEN expires_at <= ? OR ${INCOMPLETE_DEADLINE_SQL} THEN 'expired' ELSE 'revoked' END
      WHERE LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
        AND status = 'pending' AND accepted_at IS NULL`,
     [new Date(), normalizeEmail(email), clanId, clanId]
@@ -111,6 +115,7 @@ async function markExpiredInvitations() {
 }
 
 module.exports = {
+  INCOMPLETE_DEADLINE_SQL,
   createRawInviteToken,
   ensureInvitationSchema,
   hashInviteToken,

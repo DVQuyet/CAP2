@@ -105,6 +105,37 @@ for (const method of ['Google', 'Mật khẩu']) {
     });
 }
 
+for (const method of ['Google', 'Mật khẩu']) {
+    test(`${method}: mã trùng thiếu tháng hoặc ngày vẫn báo 410 sau khi nhận mã còn hạn`, async t => {
+        const { state, snapshot, accept, events } = setup(t);
+        const extra = 'c'.repeat(40);
+        state.sqlite.prepare("UPDATE invitations SET expires_at = '2099-00-15 00:00:00' WHERE token_hash = ?")
+            .run(hashInviteToken(token));
+        state.insert('invitations', {
+            email, token_hash: hashInviteToken(extra), role: 'manager', clan_id: 3,
+            status: 'pending', expires_at: '2099-12-00 00:00:00',
+        });
+        const before = snapshot();
+        for (const value of [extra, token]) assert.equal((await accept(value)).statusCode, 410);
+        assert.deepEqual(snapshot(), before);
+        if (method === 'Google') {
+            const result = await social();
+            assert.equal(result.treeClanId, 3);
+            assert.equal(result.user.invite_generation, 4);
+            assert.equal((await social()).treeClanId, undefined);
+        } else {
+            assert.equal((await accept(spare)).statusCode, 200);
+            assert.deepEqual(events.map(e => e.room), ['clan_3']);
+        }
+        const saved = snapshot();
+        assert.equal(saved.account[0].role_id, 3);
+        assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'expired', 'expired']);
+        for (const value of [extra, token, extra, token]) assert.equal((await accept(value)).statusCode, 410);
+        assert.equal((await accept(spare)).statusCode, 409);
+        assert.deepEqual(snapshot(), saved);
+    });
+}
+
 function unreadableDeadline(t) {
     const fixture = setup(t);
     fixture.state.sqlite.exec("UPDATE invitations SET expires_at = '2031-00-00 00:00:00'");

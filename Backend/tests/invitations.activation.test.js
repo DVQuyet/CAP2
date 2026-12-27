@@ -314,7 +314,7 @@ test('Google: ngày hết hạn lỗi ở họ khác không che mã còn hạn c
     const state = fixture(t);
     const invalid = 'd'.repeat(40);
     state.insert('invitations', {
-        email, clan_id: 7, status: 'pending', expires_at: '2099-00-00 00:00:00',
+        email, clan_id: 7, status: 'pending', expires_at: '2099-13-01 00:00:00',
         token_hash: hashInviteToken(invalid), role: 'manager',
     });
     const before = snapshot();
