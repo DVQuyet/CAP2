@@ -95,6 +95,13 @@ async function recordAcceptance(connection, invitation) {
   await revokePendingInvitations(connection, invitation.email, invitation.clan_id);
 }
 
+// Kiểm tra bản ghi vừa đọc lại trong giao dịch trước khi cấp phiên hoặc trả trạng thái chờ.
+function assertActivatedAccount(account) {
+  if (account?.status !== "active") {
+    throw Object.assign(new Error("Không ghi được trạng thái kích hoạt tài khoản."), { code: "INVITATION_ACTIVATION_FAILED" });
+  }
+}
+
 async function markExpiredInvitations() {
   await ensureInvitationSchema();
   // expires_at do Node ghi theo giờ của tiến trình: so với giờ của Node, không so NOW() của DB (có thể khác múi giờ).
@@ -108,6 +115,7 @@ module.exports = {
   isValidEmail,
   markExpiredInvitations,
   normalizeEmail,
+  assertActivatedAccount,
   recordAcceptance,
   revokePendingInvitations,
   roleToId,

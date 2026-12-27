@@ -5,7 +5,7 @@ const { linkAccountClan } = require("../../shared/utils/accountClans");
 const {
   checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
 } = require("../invitations/invitationGate.service");
-const { recordAcceptance } = require("../invitations/invitation.service");
+const { assertActivatedAccount, recordAcceptance } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
 function roleToId(role) {
@@ -184,6 +184,7 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
     extra.invite_generation = accepting.generation || null;
   }
   const fresh = await getFreshAccount(connection, account.id, extra);
+  if (accepting) assertActivatedAccount(fresh);
   if (fresh.status === "pending") return { accountPending: true };
   if (fresh.status !== "active") {
     return {

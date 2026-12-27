@@ -294,18 +294,17 @@ for (const method of ['Mật khẩu', 'Google']) {
     });
 }
 
-for (const method of ['Mật khẩu', 'Google']) {
-    test(`${method}: không cấp phiên nếu SQLite bỏ qua lệnh ghi nhận lời mời`, async t => {
+function testSkippedWrite(method, step, trigger, code) {
+    test(`${method}: không cấp phiên nếu SQLite bỏ qua lệnh ${step}`, async t => {
         const state = fixture(t);
         const before = snapshot(state);
         const events = [];
         state.sqlite.exec(`
-            CREATE TRIGGER skip_accept BEFORE UPDATE OF status ON invitations
-            WHEN NEW.status = 'accepted'
+            CREATE TRIGGER skip_accept BEFORE UPDATE OF status ON ${trigger}
             BEGIN SELECT RAISE(IGNORE); END;
         `);
         if (method === 'Google') {
-            await assert.rejects(social(), { code: 'INVITATION_ACCEPT_WRITE_FAILED' });
+            await assert.rejects(social(), { code });
         } else {
             t.mock.method(console, 'error', () => {});
             const failed = await accept(state, other, events);
@@ -328,4 +327,11 @@ for (const method of ['Mật khẩu', 'Google']) {
         }
         assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['revoked', 'accepted']);
     });
+}
+
+for (const method of ['Mật khẩu', 'Google']) {
+    testSkippedWrite(method, 'ghi nhận lời mời',
+        "invitations WHEN NEW.status = 'accepted'", 'INVITATION_ACCEPT_WRITE_FAILED');
+    testSkippedWrite(method, 'kích hoạt tài khoản cũ',
+        "accounts WHEN NEW.status = 'active'", 'INVITATION_ACTIVATION_FAILED');
 }

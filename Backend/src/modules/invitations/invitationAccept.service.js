@@ -4,7 +4,7 @@ const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
-  hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
+  assertActivatedAccount, hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
 const {
   runInvitationTransaction, checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
@@ -102,6 +102,7 @@ async function acceptLocked(connection, token, password) {
   if (expired) return { refused: expired };
   await recordAcceptance(connection, invitation);
   const account = await loadSessionAccount(connection, accountId, invitation);
+  assertActivatedAccount(account);
   if (await hasNewEmailConflict(connection, existing, email)) return { refused: ambiguousAccountEmail() };
   return { account };
 }
