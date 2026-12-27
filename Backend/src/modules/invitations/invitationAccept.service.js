@@ -6,7 +6,9 @@ const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
   hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
-const { runInvitationTransaction, checkExpiry, checkInvitedAccount, lockAccountsByEmail, ambiguousAccountEmail } = require("./invitationGate.service");
+const {
+  runInvitationTransaction, checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
+} = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
 
 const refuse = (status, message, code) => ({ status, body: { success: false, message, ...(code ? { code } : {}) } });
@@ -99,7 +101,9 @@ async function acceptLocked(connection, token, password) {
   const expired = checkExpiry(invitation);
   if (expired) return { refused: expired };
   await recordAcceptance(connection, invitation);
-  return { account: await loadSessionAccount(connection, accountId, invitation) };
+  const account = await loadSessionAccount(connection, accountId, invitation);
+  if (await hasNewEmailConflict(connection, existing, email)) return { refused: ambiguousAccountEmail() };
+  return { account };
 }
 
 async function acceptInvitation(body) {

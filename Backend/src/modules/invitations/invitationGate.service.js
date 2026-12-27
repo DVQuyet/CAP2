@@ -52,6 +52,17 @@ async function lockAccountsByEmail(connection, email) {
   return rows;
 }
 
+// READ COMMITTED không khóa địa chỉ chuẩn còn trống. Khi email cũ khác dạng lưu mới,
+// kiểm tra lại sau các lần chờ ghi để có thể hoàn tác cả kích hoạt và liên kết.
+async function hasNewEmailConflict(connection, account, email) {
+  if (!account || account.email === email) return false;
+  const [rows] = await connection.query(
+    "SELECT id FROM accounts WHERE email = ? AND id <> ? LIMIT 1 FOR UPDATE",
+    [email, account.id]
+  );
+  return rows.length > 0;
+}
+
 function ambiguousAccountEmail() {
   return {
     status: 409,
@@ -111,4 +122,7 @@ async function checkPersonClan(connection, invitation, account) {
   };
 }
 
-module.exports = { lockAccountsByEmail, ambiguousAccountEmail, invitationStatus, beginCapacityTransaction, runInvitationTransaction, checkExpiry, checkInvitedAccount, checkNewMember };
+module.exports = {
+  lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail, invitationStatus,
+  beginCapacityTransaction, runInvitationTransaction, checkExpiry, checkInvitedAccount, checkNewMember,
+};

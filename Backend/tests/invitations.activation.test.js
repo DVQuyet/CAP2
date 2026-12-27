@@ -651,3 +651,44 @@ test('Google chưa gắn: email trùng sau chuẩn hóa không tự chọn tài 
     assert.equal(linked.treeClanId, undefined);
     assertActivation(state, before, events);
 });
+
+for (const mode of ['Google', 'mật khẩu']) {
+    test(`${mode}: tài khoản cùng email vừa xuất hiện khi chờ khóa họ không kích hoạt nhầm hồ sơ cũ`, async t => {
+        const state = fixture(t);
+        state.sqlite.exec("UPDATE accounts SET email = ' TK12@example.test ' WHERE id = 12");
+        const before = snapshot();
+        const events = [];
+        const db = require('../src/config/db');
+        const connection = await db.getConnection();
+        const query = connection.query;
+        state.insert('accounts', { id: 90, email, status: 'active' });
+        const accounts = () => state.all('SELECT * FROM accounts WHERE id IN (12, 90) ORDER BY id');
+        const saved = accounts();
+        state.sqlite.exec('DELETE FROM account_clans WHERE account_id = 12');
+        // Mô phỏng READ COMMITTED. Hàng 90 đã lưu ngoài giao dịch nhưng chưa thấy trước khi chờ khóa họ.
+        let waited = false;
+        connection.query = async (sql, params) => {
+            if (/FROM clans WHERE id =/.test(sql)) waited = true;
+            const result = await query(sql, params);
+            if (!waited && /FROM accounts WHERE LOWER\(TRIM\(email\)\)/.test(sql)) {
+                return [result[0].filter(row => row.id !== 90)];
+            }
+            return result;
+        };
+        t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+        const run = async () => mode === 'Google' ? social() : (await call(state, acceptInvitation, null, { body, events })).body;
+        const conflict = await run();
+        assert.equal(waited, true);
+        assert.equal(conflict.code, 'AMBIGUOUS_ACCOUNT_EMAIL');
+        assert.equal(conflict.token, undefined);
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.deepEqual(state.all('SELECT * FROM account_clans WHERE account_id = 12'), []);
+        assert.deepEqual(state.all('SELECT * FROM notifications WHERE receiver_account_id = 12'), []);
+        assert.deepEqual(await run(), conflict);
+        assert.deepEqual(accounts(), saved);
+        assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+        assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'pending' }]);
+        assert.deepEqual(snapshot(), before);
+        assert.deepEqual(events, []);
+    });
+}

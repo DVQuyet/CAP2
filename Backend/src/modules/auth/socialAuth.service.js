@@ -153,6 +153,10 @@ async function handleSocialLogin({ provider, providerId, email, emailVerified, f
   // Đã hoàn tác cả kích hoạt và mật khẩu. Chỉ đăng nhập lại theo liên kết vừa được ghi.
   if (result.refused?.code === "SOCIAL_LINK_CONFLICT") result = await login({ requireLinked: true });
 
+  if (result.refused?.body?.code === "AMBIGUOUS_ACCOUNT_EMAIL") {
+    const { code, message } = result.refused.body;
+    return { accountDisabled: true, code, message };
+  }
   if (result.token) invalidateAccountCache(result.user.id);
   if (result.passwordVoided) await notifyPasswordVoided(result.user.id, normalizedProvider);
   return result;

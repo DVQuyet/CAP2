@@ -2,7 +2,9 @@ const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
-const { checkExpiry, checkInvitedAccount, lockAccountsByEmail, ambiguousAccountEmail } = require("../invitations/invitationGate.service");
+const {
+  checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
+} = require("../invitations/invitationGate.service");
 const { recordAcceptance } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
@@ -162,10 +164,7 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
   }
   // Chưa liên kết thì tài khoản được tìm theo email: chỉ nhận khi nhà cung cấp báo email đã xác minh.
   if (!linked && profile.emailVerified !== true) return unverifiedEmailResult();
-  if (!linked && matches.length > 1) {
-    const { code, message } = ambiguousAccountEmail().body;
-    return { accountDisabled: true, code, message };
-  }
+  if (!linked && matches.length > 1) return { refused: ambiguousAccountEmail() };
 
   if (await isArchivedAccount(connection, account.id)) {
     return {
@@ -205,6 +204,7 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
     if (linked || error.code !== "ER_DUP_ENTRY") throw error;
     return { refused: { code: "SOCIAL_LINK_CONFLICT" } };
   }
+  if (!linked && await hasNewEmailConflict(connection, account, email)) return { refused: ambiguousAccountEmail() };
   return {
     token: signSocialToken(fresh),
     user: buildSocialUser(fresh),
