@@ -27,7 +27,8 @@ test.after(() => new Promise(resolve => server.close(resolve)));
 test.beforeEach(() => invalidateAccountCache());
 
 function mockAccount(row, { linked = false, invited = false } = {}) {
-    return createMockDb((sql) => {
+    let membership;
+    return createMockDb((sql, params) => {
         if (/FROM user_auth_providers/.test(sql) && linked) return [[{ user_id: row.id }]];
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 3 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
@@ -35,6 +36,16 @@ function mockAccount(row, { linked = false, invited = false } = {}) {
         if (/^SELECT id FROM invitations WHERE LOWER/.test(sql)) return [[]];
         if (/^UPDATE invitations SET status = CASE/.test(sql)) return [{ affectedRows: 0 }];
         if (/FROM invitations/.test(sql) && invited) return [[{ id: 12, clan_id: 3, role: 'member', generation: 4, expires_at: new Date(Date.now() + 3600_000) }]];
+        if (/^INSERT INTO account_clans/.test(sql)) {
+            membership = params.slice(0, 3);
+            return [{ affectedRows: 1 }];
+        }
+        if (/^SELECT account_id FROM account_clans/.test(sql)) {
+            assert.deepEqual(membership, [row.id, 3, null]);
+            assert.deepEqual(params, [row.id, 3]);
+            return [[{ account_id: row.id }]];
+        }
+        if (/^(UPDATE accounts SET password|INSERT INTO user_auth_providers)/.test(sql)) return [{ affectedRows: 1 }];
         if (/UPDATE accounts SET role_id/.test(sql)) row.status = 'active';
         if (/^SELECT .* FROM accounts/.test(sql)) return [[{ ...row }]];
         if (/^INSERT INTO clans/.test(sql)) return [{ insertId: 9 }];
@@ -103,6 +114,7 @@ test('OAuth vẫn cấp JWT sau khi lời mời hợp lệ đã kích hoạt tà
     const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email, emailVerified: true });
     assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).status, 'active');
     assert.equal(result.user.invite_generation, 4);
+    assert.equal(mock.find(/^SELECT account_id FROM account_clans .*person_id IS NULL/).length, 1);
     assert.equal(mock.find(/UPDATE invitations SET status = 'accepted'/).length, 1);
     assert.equal(mock.find(/^INSERT INTO user_auth_providers/).length, 1);
 });
