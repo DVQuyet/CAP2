@@ -1,5 +1,6 @@
 process.env.JWT_SECRET ||= 'test-secret';
 const test = require('node:test');
+const jwt = require('jsonwebtoken');
 const assert = require('node:assert/strict');
 const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
 const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
@@ -135,6 +136,33 @@ for (const method of ['Google', 'Mật khẩu']) {
         assert.deepEqual(snapshot(), saved);
     });
 }
+
+test('Google: mã quản lý vừa hết hạn, nhận mã thành viên và đăng nhập lại giữ quyền quản trị cũ', async t => {
+    const { state, snapshot, accept, events } = setup(t);
+    state.sqlite.exec('UPDATE accounts SET role_id = 1 WHERE id = 12');
+    t.mock.timers.setTime(deadline);
+    const initial = await social();
+    assert.equal(initial.treeClanId, 3);
+    assert.equal(initial.user.invite_generation, 4);
+    const saved = snapshot();
+    assert.equal(saved.account[0].role_id, 1);
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'expired']);
+    for (let i = 0; i < 3; i++) {
+        const result = i === 0 ? initial : await social();
+        assert.equal(result.user.role_id, 1);
+        assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).role_id, 1);
+        if (i > 0) assert.equal(result.treeClanId, undefined);
+        assert.equal((await accept(token)).statusCode, 410);
+        assert.equal((await accept(spare)).statusCode, 409);
+    }
+    const after = snapshot();
+    assert.deepEqual(after.account, saved.account);
+    assert.deepEqual(after.invitations, saved.invitations);
+    assert.deepEqual(after.links, saved.links);
+    assert.deepEqual(after.revisions, saved.revisions);
+    assert.equal(after.providers.length, 1);
+    assert.deepEqual(events, []);
+});
 
 function unreadableDeadline(t) {
     const fixture = setup(t);
