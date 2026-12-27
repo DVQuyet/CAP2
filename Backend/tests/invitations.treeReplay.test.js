@@ -244,3 +244,52 @@ test('Google: hai link lần lượt quá hạn khi ghi liên kết, dừng ở 
     assert.deepEqual(snapshot(state), before);
     assert.equal(state.sqlite.isTransaction, false);
 });
+
+for (const method of ['Mật khẩu', 'Google']) {
+    test(`${method}: SQLite lỗi khi thu hồi mã trùng sau kích hoạt, nhận lại đúng mã chỉ đổi cây một lần`, async t => {
+        const state = fixture(t);
+        const events = [];
+        // FAIL giữ các thay đổi trước lỗi, nên chính giao dịch phải hoàn tác cả hai mã và tài khoản.
+        state.sqlite.exec(`
+            UPDATE accounts SET password = 'old-hash' WHERE id = 12;
+            DELETE FROM account_clans WHERE account_id = 12;
+            CREATE TRIGGER fail_revoke AFTER UPDATE OF status ON invitations
+            WHEN NEW.status = 'revoked'
+              AND EXISTS (SELECT 1 FROM invitations WHERE status = 'accepted' AND accepted_at IS NOT NULL)
+              AND EXISTS (SELECT 1 FROM accounts WHERE id = 12 AND status = 'active')
+            BEGIN SELECT RAISE(FAIL, 'fixture revoke failed'); END;
+        `);
+        const before = snapshot(state);
+        if (method === 'Google') {
+            await assert.rejects(social(), /fixture revoke failed/);
+        } else {
+            const log = t.mock.method(console, 'error', () => {});
+            const failed = await accept(state, other, events);
+            assert.equal(failed.statusCode, 500);
+            assert.equal(failed.body.token, undefined);
+            assert.match(log.mock.calls[0].arguments[1].message, /fixture revoke failed/);
+        }
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.deepEqual(snapshot(state), before);
+        assert.deepEqual(events, []);
+
+        state.sqlite.exec('DROP TRIGGER fail_revoke');
+        const retry = await accept(state, other, events);
+        assert.equal(retry.statusCode, 200);
+        assert.equal(retry.body.user.id, 12);
+        assert.ok(retry.body.token);
+        const saved = snapshot(state);
+        assert.deepEqual(saved.invitations.map(i => i.status), ['revoked', 'accepted']);
+        assert.deepEqual(saved.links.map(link => link.clan_id), [3]);
+        assert.deepEqual(events.map(e => e.room), ['clan_3']);
+        assert.equal(events[0].data.previous_revision, before.revisions[0]);
+        assert.equal(events[0].data.revision, saved.revisions[0]);
+        assert.notEqual(saved.revisions[0], before.revisions[0]);
+        assert.equal(saved.revisions[1], before.revisions[1]);
+        for (const token of [first, other]) {
+            assert.equal((await accept(state, token, events)).statusCode, 409);
+        }
+        assert.deepEqual(snapshot(state), saved);
+        assert.equal(events.length, 1);
+    });
+}
