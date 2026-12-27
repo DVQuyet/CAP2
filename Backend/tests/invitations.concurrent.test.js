@@ -366,3 +366,37 @@ for (const status of ['active', 'pending']) {
         }
     });
 }
+
+for (const action of ['nhận', 'mời lại']) {
+    test(`${action} sau khóa chéo: email vừa trùng với tài khoản cũ có khoảng trắng`, async t => {
+        const { state, invite, accept, statuses, events } = fixture(t);
+        const token = tokenOf(await invite());
+        const run = action === 'nhận' ? () => accept(token) : invite;
+        const before = [getTreeRevision(3), getTreeRevision(7)];
+        const accounts = () => state.all('SELECT * FROM accounts WHERE id IN (12, 90) ORDER BY id');
+        let saved;
+        interruptRevocation(state, async () => {
+            state.insert('accounts', { id: 90, email: 'tk12@example.test', status: 'active' });
+            saved = accounts();
+        });
+        const conflict = await run();
+        assert.equal(saved.length, 2);
+        assert.equal(conflict.statusCode, 409);
+        assert.equal(conflict.body.code, 'AMBIGUOUS_ACCOUNT_EMAIL');
+        const retry = await run();
+        assert.equal(retry.statusCode, 409);
+        assert.deepEqual(retry.body, conflict.body);
+        assert.deepEqual(statuses(), ['pending']);
+        assert.deepEqual(accounts(), saved);
+        assert.deepEqual(events, []);
+        assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], before);
+
+        state.sqlite.exec("UPDATE accounts SET email = 'other@example.test' WHERE id = 90");
+        assert.equal((await accept(token)).statusCode, 200);
+        assert.equal((await accept(token)).statusCode, 409);
+        assert.deepEqual(statuses(), ['accepted']);
+        assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+            [['clan_3', before[0], getTreeRevision(3)]]);
+        assert.equal(getTreeRevision(7), before[1]);
+    });
+}

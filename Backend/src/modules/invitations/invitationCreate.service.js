@@ -7,7 +7,7 @@ const {
   createRawInviteToken, hashInviteToken, isValidEmail,
   markExpiredInvitations, normalizeEmail, revokePendingInvitations, roleToId, roleToName,
 } = require("./invitation.service");
-const { runInvitationTransaction, invitationStatus } = require("./invitationGate.service");
+const { runInvitationTransaction, invitationStatus, ambiguousAccountEmail } = require("./invitationGate.service");
 const { findClan } = require("../manager/member.repository");
 const { makeInviteLink, sendInviteEmail } = require("./invitationMail.service");
 
@@ -55,8 +55,9 @@ async function saveInvitation(invite, tokenHash) {
     }
     // Lần nhận trước có thể vừa kích hoạt tài khoản trong lúc yêu cầu mời lại chờ khóa cùng họ.
     const [accounts] = await connection.query(
-      "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1", [invite.email]
+      "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 2", [invite.email]
     );
+    if (accounts.length > 1) return { refused: ambiguousAccountEmail() };
     if (accounts[0]?.status === "active") {
       return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
     }

@@ -42,6 +42,27 @@ async function checkCapacity(connection, clanId, checks) {
 // Hồ sơ mới của người được mời: thêm một người và một tài khoản vào dòng họ.
 const checkNewMember = (connection, clanId) => checkCapacity(connection, clanId, [ensureCanAddPerson, ensureCanAddAccount]);
 
+// UNIQUE trên email gốc vẫn cho phép khoảng trắng ở đầu trong dữ liệu cũ.
+// Đọc tối đa hai hàng để phát hiện trường hợp không xác định được chủ lời mời.
+async function lockAccountsByEmail(connection, email) {
+  const [rows] = await connection.query(
+    "SELECT id, email, person_id, role_id, status, profile_completed FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 2 FOR UPDATE",
+    [email]
+  );
+  return rows;
+}
+
+function ambiguousAccountEmail() {
+  return {
+    status: 409,
+    body: {
+      success: false,
+      code: "AMBIGUOUS_ACCOUNT_EMAIL",
+      message: "Email này khớp với nhiều tài khoản. Vui lòng liên hệ quản trị viên để kiểm tra.",
+    },
+  };
+}
+
 function checkExpiry(invitation) {
   if (invitation.status === "expired" || new Date(invitation.expires_at).getTime() <= Date.now()) {
     return { status: 410, body: { success: false, message: "Lời mời đã hết hạn." } };
@@ -90,4 +111,4 @@ async function checkPersonClan(connection, invitation, account) {
   };
 }
 
-module.exports = { invitationStatus, beginCapacityTransaction, runInvitationTransaction, checkExpiry, checkInvitedAccount, checkNewMember };
+module.exports = { lockAccountsByEmail, ambiguousAccountEmail, invitationStatus, beginCapacityTransaction, runInvitationTransaction, checkExpiry, checkInvitedAccount, checkNewMember };

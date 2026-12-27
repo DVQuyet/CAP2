@@ -6,7 +6,7 @@ const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
   hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
-const { runInvitationTransaction, checkExpiry, checkInvitedAccount } = require("./invitationGate.service");
+const { runInvitationTransaction, checkExpiry, checkInvitedAccount, lockAccountsByEmail, ambiguousAccountEmail } = require("./invitationGate.service");
 const { buildAuthUser, signAuthToken } = require("./invitation.session");
 
 const refuse = (status, message, code) => ({ status, body: { success: false, message, ...(code ? { code } : {}) } });
@@ -84,10 +84,8 @@ async function acceptLocked(connection, token, password) {
   if (weakPassword) return { refused: { status: 400, body: weakPassword } };
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const [accountRows] = await connection.query(
-    "SELECT id, email, person_id, role_id, status, profile_completed FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 1 FOR UPDATE",
-    [email]
-  );
+  const accountRows = await lockAccountsByEmail(connection, email);
+  if (accountRows.length > 1) return { refused: checkExpiry(invitation) || ambiguousAccountEmail() };
   const existing = accountRows[0] || null;
   const refused = await checkInvitedAccount(connection, invitation, existing);
   if (refused) return { refused };
