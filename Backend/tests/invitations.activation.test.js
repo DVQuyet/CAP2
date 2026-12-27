@@ -310,6 +310,31 @@ test('Google bỏ qua link trùng mới hơn đã hết hạn, chỉ kích hoạ
     assertTreeActivation(before, events);
 });
 
+test('Google: ngày hết hạn lỗi ở họ khác không che mã còn hạn của hồ sơ cũ', async t => {
+    const state = fixture(t);
+    const invalid = 'd'.repeat(40);
+    state.insert('invitations', {
+        email, clan_id: 7, status: 'pending', expires_at: '2099-00-00 00:00:00',
+        token_hash: hashInviteToken(invalid), role: 'manager',
+    });
+    const before = snapshot();
+    const events = [];
+    const replay = value => call(state, acceptInvitation, null, { body: { ...body, token: value }, events });
+    assert.equal((await replay(invalid)).statusCode, 410);
+    await callback(t, events);
+    const saved = state.all('SELECT status, role_id, password, password_changed_at FROM accounts WHERE id = 12');
+    assert.equal(saved[0].status, 'active');
+    assert.equal(saved[0].role_id, 3);
+    for (let i = 0; i < 2; i++) {
+        await callback(t, events);
+        assert.equal((await replay(invalid)).statusCode, 410);
+        assert.equal((await replay(token)).statusCode, 409);
+    }
+    assert.deepEqual(state.all('SELECT status, role_id, password, password_changed_at FROM accounts WHERE id = 12'), saved);
+    assert.deepEqual(state.all('SELECT clan_id FROM invitations WHERE accepted_at IS NOT NULL'), [{ clan_id: 3 }]);
+    assertTreeActivation(before, events);
+});
+
 test('link trùng hết hạn trong lúc chờ khóa vẫn báo 410 sau khi kích hoạt bằng link còn hạn', async t => {
     const state = fixture(t);
     const deadline = new Date('2030-01-01T12:00:00').getTime();

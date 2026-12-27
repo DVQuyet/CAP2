@@ -15,17 +15,20 @@ function roleToId(role) {
   return 3;
 }
 
-async function latestPendingInvitation(connection, email) {
+async function latestPendingInvitation(connection, email, excludeId = null) {
+  const params = [email, new Date()];
+  if (excludeId != null) params.push(excludeId);
   const [rows] = await connection.query(
     `SELECT *
      FROM invitations
      WHERE LOWER(TRIM(email)) = ?
        AND status = 'pending' AND accepted_at IS NULL
        AND expires_at > ?
+       ${excludeId == null ? "" : "AND id <> ?"}
      ORDER BY id DESC
      LIMIT 1
      FOR UPDATE`,
-    [email, new Date()]
+    params
   );
   return rows[0];
 }
@@ -35,7 +38,8 @@ async function findPendingInvitation(connection, email) {
   // Mốc giờ truyền cho SQL có trước lúc chờ khóa. Tìm lại với giờ mới để
   // không bỏ sót link còn hạn nếu link mới nhất vừa hết hạn trong lúc chờ.
   if (invitation && checkExpiry(invitation)) {
-    invitation = await latestPendingInvitation(connection, email);
+    // Ngày cũ như 2099-00-00 có thể vẫn qua bộ lọc SQL. Không chọn lại chính mã lỗi.
+    invitation = await latestPendingInvitation(connection, email, invitation.id);
   }
   return invitation && !checkExpiry(invitation) ? invitation : null;
 }

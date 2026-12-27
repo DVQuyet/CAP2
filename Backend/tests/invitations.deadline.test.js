@@ -126,6 +126,21 @@ test('ngày hết hạn cũ không đọc được: danh sách, kiểm tra và n
     assert.deepEqual(events, []);
 });
 
+test('Google: sau mã lỗi ngày, mã còn hạn khác họ không thể kích hoạt tài khoản cũ', async t => {
+    const { state, snapshot, accept, events } = setup(t);
+    state.sqlite.prepare("UPDATE invitations SET expires_at = '2099-00-00 00:00:00' WHERE token_hash = ?")
+        .run(hashInviteToken(token));
+    state.sqlite.prepare('UPDATE invitations SET clan_id = 7 WHERE token_hash = ?').run(hashInviteToken(spare));
+    const before = snapshot();
+    for (let i = 0; i < 2; i++) {
+        assert.deepEqual(await social(), { accountPending: true });
+        assert.equal((await accept(token)).statusCode, 410);
+        assert.equal((await accept(spare)).body.code, 'ACCOUNT_IN_OTHER_CLAN');
+    }
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(events, []);
+});
+
 test('Google: không kích hoạt tài khoản cũ bằng mã không đọc được ngày hết hạn', async t => {
     const { snapshot } = unreadableDeadline(t);
     const before = snapshot();
