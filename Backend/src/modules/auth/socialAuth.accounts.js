@@ -2,7 +2,7 @@ const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
 const { linkAccountClan } = require("../../shared/utils/accountClans");
-const { checkExpiry, checkInvitedAccount } = require("../invitations/invitationGate.service");
+const { checkExpiry, checkInvitedAccount, lockAccountsByEmail, ambiguousAccountEmail } = require("../invitations/invitationGate.service");
 const { recordAcceptance } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
@@ -129,11 +129,11 @@ async function lockProvider(connection, { provider, providerId }) {
   return providers[0];
 }
 
-async function lockAccount(connection, linked, email) {
+async function lockLinkedAccount(connection, linked) {
   const [accounts] = await connection.query(
     `SELECT id, email, person_id, role_id, status, profile_completed FROM accounts
-     WHERE ${linked ? "id" : "LOWER(TRIM(email))"} = ? LIMIT 1 FOR UPDATE`,
-    [linked ? linked.user_id : email]
+     WHERE id = ? LIMIT 1 FOR UPDATE`,
+    [linked.user_id]
   );
   return accounts[0];
 }
@@ -144,14 +144,15 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
   if (requireLinked && !linked) throw new Error("Không tìm thấy liên kết OAuth sau khi trùng khóa.");
   // Khóa mã trước tài khoản như lượt nhận bằng mật khẩu, vì lượt đó có thể vừa tạo tài khoản.
   let invitation = linked || skipInvitation ? null : await findPendingInvitation(connection, email);
-  let account = await lockAccount(connection, linked, email);
+  const matches = linked ? [] : await lockAccountsByEmail(connection, email);
+  let account = linked ? await lockLinkedAccount(connection, linked) : matches[0];
   if (!linked) {
     // Lượt khác có thể đã gắn Google trong lúc chờ khóa. Khi đó dùng liên kết đã ghi,
     // không nhận thêm lời mời theo email hoặc vô hiệu mật khẩu lần nữa.
     linked = await lockProvider(connection, profile);
     if (linked) {
       invitation = null;
-      if (account?.id !== linked.user_id) account = await lockAccount(connection, linked, email);
+      if (account?.id !== linked.user_id) account = await lockLinkedAccount(connection, linked);
     }
   }
   if (linked && !account) throw new Error("Tài khoản liên kết OAuth không tồn tại.");
@@ -161,6 +162,10 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
   }
   // Chưa liên kết thì tài khoản được tìm theo email: chỉ nhận khi nhà cung cấp báo email đã xác minh.
   if (!linked && profile.emailVerified !== true) return unverifiedEmailResult();
+  if (!linked && matches.length > 1) {
+    const { code, message } = ambiguousAccountEmail().body;
+    return { accountDisabled: true, code, message };
+  }
 
   if (await isArchivedAccount(connection, account.id)) {
     return {

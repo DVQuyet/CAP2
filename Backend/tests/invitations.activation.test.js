@@ -618,3 +618,36 @@ test('trùng khóa nhưng liên kết không còn: không tự gắn theo email 
     await callback(t, events);
     assertActivation(state, before, events);
 });
+
+test('Google chưa gắn: email trùng sau chuẩn hóa không tự chọn tài khoản để kích hoạt', async t => {
+    const state = fixture(t);
+    const before = snapshot();
+    const events = [];
+    const duplicate = () => state.insert('accounts', { id: 90, email: ' TK12@example.test', status: 'active' });
+    duplicate();
+    const accounts = () => state.all('SELECT * FROM accounts WHERE id IN (12, 90) ORDER BY id');
+    const saved = accounts();
+    const conflict = await social();
+    assert.equal(conflict.code, 'AMBIGUOUS_ACCOUNT_EMAIL');
+    assert.equal(conflict.accountDisabled, true);
+    assert.equal(conflict.token, undefined);
+    assert.equal(conflict.treeClanId, undefined);
+    assert.deepEqual(await social(), conflict);
+    const unverified = await handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: false });
+    assert.equal(unverified.code, 'SOCIAL_EMAIL_UNVERIFIED');
+    assert.deepEqual(accounts(), saved);
+    assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+    assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'pending' }]);
+    assert.deepEqual(snapshot(), before);
+
+    state.sqlite.exec('DELETE FROM accounts WHERE id = 90');
+    await callback(t, events);
+    duplicate();
+    const checkRead = await delayProviderRead(t);
+    const linked = await social();
+    checkRead();
+    assert.equal(linked.user.id, 12);
+    assert.equal(linked.passwordVoided, undefined);
+    assert.equal(linked.treeClanId, undefined);
+    assertActivation(state, before, events);
+});
