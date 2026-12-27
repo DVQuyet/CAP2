@@ -313,6 +313,43 @@ test('hai lượt cùng mã hết hạn khi ghi liên kết: hoàn tác tài kho
         [['clan_3', concurrent.revision, getTreeRevision(3)]]);
 });
 
+test('hai lượt tạo tài khoản: INSERT bị bỏ qua không dùng lại id hồ sơ khác hay báo nhầm cây', async t => {
+    const { state, invite, accept, statuses, events } = fixture(t);
+    const token = tokenOf(await invite());
+    // SQLite trả lastInsertRowid của lần ghi trước nếu trigger bỏ qua INSERT.
+    state.sqlite.exec(`
+        UPDATE invitations SET clan_id = NULL;
+        UPDATE accounts SET email = 'old@example.test' WHERE id = 12;
+        INSERT INTO people (id, clan_id) VALUES (190, 7);
+        INSERT INTO accounts (id, email, person_id) VALUES (90, 'other@example.test', 190);
+        CREATE TRIGGER skip_new BEFORE INSERT ON accounts BEGIN SELECT RAISE(IGNORE); END;
+    `);
+    const other = state.all('SELECT * FROM accounts WHERE id = 90');
+    const before = getTreeRevision(3);
+    const checkLock = await overlapAccepts(t, false);
+    t.mock.method(console, 'error', () => {});
+    let concurrent;
+    state.before = sql => {
+        if (!/^INSERT INTO accounts/.test(sql)) return;
+        if (!concurrent) concurrent = bumpTreeRevision(7);
+        else state.sqlite.exec('DROP TRIGGER skip_new');
+    };
+    const [first, second] = await Promise.all([accept(token), accept(token, 'Matkhau5298!')]);
+    checkLock();
+    assert.equal(first.statusCode, 500);
+    assert.equal(first.body.token, undefined);
+    assert.equal(second.statusCode, 200);
+    const [created] = state.all("SELECT * FROM accounts WHERE email = 'tk12@example.test'");
+    assert.equal(second.body.user.id, created.id);
+    assert.equal(second.body.next, '/complete-profile');
+    assert.ok(await require('bcryptjs').compare('Matkhau5298!', created.password));
+    assert.equal((await accept(token)).statusCode, 409);
+    assert.deepEqual(statuses(), ['accepted']);
+    assert.deepEqual(state.all('SELECT * FROM accounts WHERE id = 90'), other);
+    assert.deepEqual(events, []);
+    assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], [before, concurrent.revision]);
+});
+
 for (const status of ['active', 'pending']) {
     test(`tài khoản ${status} vừa được tạo khi chờ khóa họ: báo xung đột và để lượt sau đọc lại`, async t => {
         const { state, invite, accept, statuses, events } = fixture(t);

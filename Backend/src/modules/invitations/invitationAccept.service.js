@@ -38,6 +38,10 @@ async function saveAccount(connection, { existing, email, hashedPassword, roleId
        VALUES (?, ?, NULL, ?, 'active', 0)`,
       [email, hashedPassword, roleId]
     );
+    // Không dùng id trả về khi INSERT không tạo tài khoản.
+    if (created.affectedRows !== 1 || !created.insertId) {
+      throw Object.assign(new Error("Không tạo được tài khoản nhận lời mời."), { code: "INVITATION_ACCOUNT_CREATE_FAILED" });
+    }
     return { accountId: created.insertId, personId: null };
   } catch (error) {
     // READ COMMITTED không khóa email chưa tồn tại. Không tự đổi mật khẩu của tài khoản vừa xuất hiện.
