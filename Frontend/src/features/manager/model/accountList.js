@@ -1,6 +1,5 @@
-import { fullName } from "../utils/managerData.js";
 import { isDeceasedMember } from "./accountForms.js";
-import { normalizeSearchText as normalizeText } from "../../../shared/utils/searchText.js";
+import { normalizeSearchText } from "../../../shared/utils/searchText.js";
 
 export const getGenderLabel = (gender, t) => {
   if (String(gender) === "1" || String(gender).toLowerCase() === "male") return t("manager.accounts.form.genderMale");
@@ -27,6 +26,8 @@ export function listGenerations(members) {
     .map(String);
 }
 
+const normalizeText = (value) => normalizeSearchText(value).replace(/\s+/g, " ");
+
 export function filterMembers(members, { search, genderFilter, livingFilter, statusFilter, generationFilter }) {
   const q = normalizeText(search);
 
@@ -34,7 +35,8 @@ export function filterMembers(members, { search, genderFilter, livingFilter, sta
     const matchSearch =
       !q ||
       [
-        fullName(member),
+        member.display_name,
+        [member.surname, member.middle_name, member.first_name].filter(Boolean).join(" "),
         member.email,
         member.hometown,
         member.phone,

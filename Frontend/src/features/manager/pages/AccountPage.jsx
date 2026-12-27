@@ -14,7 +14,7 @@ export default function AccountPage() {
   const {
     members, loading, loadMembers, saving, message, error, setError, isAdmin, canAssignManager,
     createForm, createOpen, setCreateOpen, updateCreateField, submitCreate,
-    editAccountId, setEditAccountId, editForm, updateEditField, openEdit, saveEdit,
+    editAccountId, closeEdit, editForm, updateEditField, openEdit, saveEdit,
     summary, filters, filteredMembers,
   } = useAccounts(t);
   const relations = useAccountRelations(members, t, setError);
@@ -63,7 +63,7 @@ export default function AccountPage() {
           form={editForm}
           onChange={updateEditField}
           onSubmit={saveEdit}
-          onClose={() => setEditAccountId(null)}
+          onClose={closeEdit}
           saving={saving}
           canAssignManager={canAssignManager}
         />

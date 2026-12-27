@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useDialogFocus from "../../../shared/hooks/useDialogFocus.js";
 import { LoginFields, ProfileFields } from "./account/MemberAccountFields";
@@ -9,7 +9,21 @@ export default function MemberAccountDialog({
   const { t } = useTranslation();
   const titleId = useId();
   const dialogRef = useRef(null);
-  const handleKeyDown = useDialogFocus(dialogRef, { initialSelector: "input, select" });
+  const [error, setError] = useState("");
+  const errorRef = useRef(null);
+  const loading = !form;
+  const handleKeyDown = useDialogFocus(dialogRef, { initialSelector: loading ? ".mgr-modalClose" : "input, select" });
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (loading || saving) return;
+    setError("");
+    setError(await onSubmit() || "");
+  };
+
   const editing = Boolean(accountId);
   const fields = { form, onChange, editing };
 
@@ -23,7 +37,7 @@ export default function MemberAccountDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         noValidate={editing}
-        onSubmit={(event) => { event.preventDefault(); if (!saving) onSubmit(); }}
+        onSubmit={handleSubmit}
         onClick={(event) => event.stopPropagation()}
       >
         <button className="mgr-modalClose" type="button" aria-label={t("common.close")} onClick={onClose} disabled={saving}>
@@ -35,12 +49,15 @@ export default function MemberAccountDialog({
         <p className="mgr-modalMeta">
           {editing ? t("manager.accounts.form.editDescription") : t("manager.accounts.form.createDescription")}
         </p>
-        <div className={editing ? "mgr-overviewFormGrid mgr-modalGrid" : "member-pro-form-grid"}>
-          <LoginFields {...fields} canAssignManager={canAssignManager} />
-          <ProfileFields {...fields} isAdmin={isAdmin} />
-        </div>
+        {loading ? <p role="status">{t("common.loading")}</p> : (
+          <div className={editing ? "mgr-overviewFormGrid mgr-modalGrid" : "member-pro-form-grid"}>
+            <LoginFields {...fields} canAssignManager={canAssignManager} />
+            <ProfileFields {...fields} isAdmin={isAdmin} />
+          </div>
+        )}
+        {error && <div ref={errorRef} role="alert" className="manager-inline-error">{error}</div>}
         <div className="mgr-modalActions">
-          <button className="mgr-btnPrimary" type="submit" disabled={saving}>
+          <button className="mgr-btnPrimary" type="submit" disabled={saving || loading}>
             {saving ? t("manager.accounts.actions.saving") : editing ? t("common.saveChanges") : t("manager.accounts.actions.addMember")}
           </button>
           <button className="mgr-btnGhost" type="button" onClick={onClose} disabled={saving}>

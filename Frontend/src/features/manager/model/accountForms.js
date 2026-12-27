@@ -67,7 +67,7 @@ export const toEditForm = (member) => ({
 
 export function accountFieldValue(name, value) {
   if (["surname", "middle_name", "first_name"].includes(name)) {
-    return value.replace(/[^\p{L}\s]/gu, "");
+    return value.normalize("NFC").replace(/[^\p{L}\s]/gu, "");
   }
   return value;
 }
