@@ -1,5 +1,6 @@
 import { buildFamilyIndexes, getAncestorIds, getDescendantIds } from "../utils/treeFilter.js";
 import { asArray, toInt } from "./geometry.js";
+import { createLineageLookup } from "./lineageLookup.js";
 
 // Hai danh sách chỉ khác vị trí thẻ (vừa kéo xong): quan hệ, đời, trực hệ không đổi nên không phải tính lại.
 export function sameLineage(before, after) {
@@ -7,7 +8,7 @@ export function sameLineage(before, after) {
     && before.every((person, index) => person.id === after[index].id && person.generation === after[index].generation));
 }
 
-export function relatedPersonIds(people, families, childRows, pathHighlight, selectedId, selectedType, selectedCoupleNode) {
+function relatedPersonIds(indexes, pathHighlight, selectedId, selectedType, selectedCoupleNode) {
   // Đang tô sáng đường quan hệ và chưa chọn gì: chỉ giữ người trên đường đi, mờ phần còn lại.
   if (pathHighlight && selectedId == null && !selectedCoupleNode) return pathHighlight.nodeIds;
   const id = Number(selectedId);
@@ -17,13 +18,11 @@ export function relatedPersonIds(people, families, childRows, pathHighlight, sel
     return ids;
   }
   if (!Number.isFinite(id) || id <= 0) return new Set();
-  const indexes = buildFamilyIndexes(people, families, childRows);
   const ids = new Set([id]);
   getAncestorIds(id, indexes).forEach((ancestorId) => ids.add(Number(ancestorId)));
   getDescendantIds(id, indexes).forEach((descendantId) => ids.add(Number(descendantId)));
   Array.from(ids).forEach((personId) => {
-    const spouses = indexes.spousesByPersonId.get(Number(personId)) || new Set();
-    spouses.forEach((spouseId) => ids.add(Number(spouseId)));
+    indexes.spousesByPersonId.get(personId)?.forEach((spouseId) => ids.add(spouseId));
   });
   return ids;
 }
@@ -64,29 +63,21 @@ export function directLineageIds(people, families, childRows) {
 
 export function lineageControls(people, families, childRows) {
   const indexes = buildFamilyIndexes(people, families, childRows);
-  const map = new Map();
-  people.forEach((person) => {
-    const id = Number(person.id);
-    if (!Number.isFinite(id)) return;
-    const ancestorIds = Array.from(getAncestorIds(id, indexes)).map(Number).filter(Number.isFinite);
-    const descendantIds = Array.from(getDescendantIds(id, indexes)).map(Number).filter(Number.isFinite);
-    map.set(id, {
-      ancestorIds,
-      descendantIds,
-      hasAncestors: ancestorIds.length > 0,
-      hasDescendants: descendantIds.length > 0,
-    });
-  });
-  return map;
+  return {
+    ...createLineageLookup(indexes),
+    relatedIds: (path, id, type, couple) => relatedPersonIds(indexes, path, id, type, couple),
+  };
 }
 
 export function bloodLineIds(families, directLineagePersonIds, founderIds) {
   const result = new Set(directLineagePersonIds);
+  const wivesOfFounders = new Set();
+  asArray(families).forEach((family) => {
+    const motherId = Number(family.mother_id);
+    if (!Number.isNaN(motherId) && founderIds.has(Number(family.father_id))) wivesOfFounders.add(motherId);
+  });
   founderIds.forEach((id) => {
-    const isWifeOfFounder = asArray(families).some((family) => (
-      Number(family.mother_id) === Number(id) && founderIds.has(Number(family.father_id))
-    ));
-    if (!isWifeOfFounder) result.add(Number(id));
+    if (!wivesOfFounders.has(Number(id))) result.add(Number(id));
   });
   return result;
 }

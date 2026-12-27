@@ -56,30 +56,30 @@ export function buildFamilyIndexes(people = [], families = [], childRows = []) {
   return { peopleById, familiesById, childFamilyByPersonId, childFamiliesByPersonId, childrenByParentId, spousesByPersonId, parentsByChildId };
 }
 
-export function getAncestorIds(personId, indexes, visited = new Set()) {
+// Giữ thứ tự duyệt sâu bằng các iterator, không sao chép cả nhánh ở từng đời.
+function collectLineage(personId, links, visited) {
   const id = toId(personId);
-  if (!id || visited.has(id)) return new Set();
-  visited.add(id);
   const result = new Set();
-  asArray(indexes.parentsByChildId.get(id)).forEach((parentId) => {
-    if (!visited.has(parentId)) result.add(parentId);
-    getAncestorIds(parentId, indexes, visited).forEach((ancestorId) => result.add(ancestorId));
-  });
+  if (!id || visited.has(id)) return result;
+  visited.add(id);
+  const stack = [links.get(id)?.values()];
+  while (stack.length) {
+    const next = stack[stack.length - 1]?.next();
+    if (!next || next.done) {
+      stack.pop();
+    } else if (!visited.has(next.value)) {
+      visited.add(next.value);
+      result.add(next.value);
+      stack.push(links.get(next.value)?.values());
+    }
+  }
   return result;
 }
 
-export function getDescendantIds(personId, indexes, visited = new Set()) {
-  const id = toId(personId);
-  if (!id || visited.has(id)) return new Set();
-  visited.add(id);
-  const result = new Set();
-  const children = indexes.childrenByParentId.get(id) || new Set();
-  children.forEach((childId) => {
-    if (!visited.has(childId)) result.add(childId);
-    getDescendantIds(childId, indexes, visited).forEach((descendantId) => result.add(descendantId));
-  });
-  return result;
-}
+export const getAncestorIds = (personId, indexes, visited = new Set()) =>
+  collectLineage(personId, indexes.parentsByChildId, visited);
+export const getDescendantIds = (personId, indexes, visited = new Set()) =>
+  collectLineage(personId, indexes.childrenByParentId, visited);
 
 export function getRelatedRootViewIds(rootPersonId, people = [], families = [], childRows = []) {
   const indexes = buildFamilyIndexes(people, families, childRows);
@@ -99,14 +99,14 @@ export function getRelatedRootViewIds(rootPersonId, people = [], families = [], 
 }
 
 export function getHiddenDescendantIds(collapsedIds = [], people = [], families = [], childRows = []) {
-  const indexes = buildFamilyIndexes(people, families, childRows);
   const hidden = new Set();
-  asArray(collapsedIds).forEach((id) => {
+  if (!asArray(collapsedIds).length) return hidden;
+  const indexes = buildFamilyIndexes(people, families, childRows);
+  collapsedIds.forEach((id) => {
     getDescendantIds(id, indexes).forEach((descendantId) => hidden.add(descendantId));
   });
   Array.from(hidden).forEach((id) => {
-    const spouses = indexes.spousesByPersonId.get(Number(id)) || new Set();
-    spouses.forEach((spouseId) => hidden.add(Number(spouseId)));
+    indexes.spousesByPersonId.get(id)?.forEach((spouseId) => hidden.add(spouseId));
   });
   return hidden;
 }

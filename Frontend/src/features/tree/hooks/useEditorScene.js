@@ -8,7 +8,7 @@ import { computePathHighlight } from "../utils/treePathHighlight";
 import { useTreeScene } from "./useTreeScene";
 import { useCompactLayout } from "./useCompactLayout.js";
 import { buildGenerationLanes } from "../model/editorGeometry.js";
-import { relatedPersonIds, countChildren, directLineageIds, lineageControls, bloodLineIds, sameLineage } from "../model/editorLineage.js";
+import { countChildren, directLineageIds, lineageControls, bloodLineIds, sameLineage } from "../model/editorLineage.js";
 
 function useLineage(editor, displayNodes) {
   const { canonicalTree, selectedId, selectedType, selectedCoupleId, pathHighlightIds } = editor;
@@ -23,19 +23,18 @@ function useLineage(editor, displayNodes) {
     () => (pathHighlightIds?.length ? computePathHighlight(pathHighlightIds, canonicalTree.families, canonicalTree.childRows) : null),
     [canonicalTree.childRows, canonicalTree.families, pathHighlightIds],
   );
+  const lineageControlsByPersonId = useMemo(() =>
+    lineageControls(people, canonicalTree.families, canonicalTree.childRows),
+    [canonicalTree.childRows, canonicalTree.families, people]);
   const selectedRelatedIds = useMemo(() =>
-    relatedPersonIds(people, canonicalTree.families, canonicalTree.childRows, pathHighlight, selectedId, selectedType, selectedCoupleNode),
-    [canonicalTree.childRows, canonicalTree.families, pathHighlight, people, selectedCoupleNode, selectedId, selectedType]);
+    lineageControlsByPersonId.relatedIds(pathHighlight, selectedId, selectedType, selectedCoupleNode),
+    [lineageControlsByPersonId, pathHighlight, selectedCoupleNode, selectedId, selectedType]);
   const childCountByParentId = useMemo(() =>
     countChildren(canonicalTree.families, canonicalTree.childRows),
     [canonicalTree.childRows, canonicalTree.families]);
   const directLineagePersonIds = useMemo(() =>
     directLineageIds(people, canonicalTree.families, canonicalTree.childRows),
     [canonicalTree.childRows, canonicalTree.families, people]);
-  const lineageControlsByPersonId = useMemo(() =>
-    lineageControls(people, canonicalTree.families, canonicalTree.childRows),
-    [canonicalTree.childRows, canonicalTree.families, people]);
-
   const founderIds = useMemo(
     () => findFounderIds(people, canonicalTree.families, canonicalTree.childRows),
     [people, canonicalTree.families, canonicalTree.childRows],
