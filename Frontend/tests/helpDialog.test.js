@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 
 import { find, mount, stubModule, translate } from "./helpers.reactHarness.js";
@@ -15,5 +15,3 @@ test("quick help links to the full user guide", () => {
   assert.equal(link.props.children, translate("help.fullGuide"));
   assert.equal(find(view.result, (node) => node.props?.role === "dialog")?.props["aria-modal"], "true");
 });
-
-

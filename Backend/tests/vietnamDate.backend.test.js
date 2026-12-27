@@ -192,10 +192,24 @@ test('VN34 giờ hiển thị trong thư mời, giữ nguyên thời hạn', asy
     const saved = require.cache[path];
     delete require.cache[path];
     t.after(() => { if (saved) require.cache[path] = saved; else delete require.cache[path]; });
-    createMockDb(sql => /FROM clans/.test(sql) ? [[{ id: 1 }]] : [[]]);
+    let savedExpiry;
+    createMockDb((sql, params) => {
+        if (/FROM clans/.test(sql)) return [[{ id: 1 }]];
+        if (/^UPDATE invitations/.test(sql)) return [{ affectedRows: 0 }];
+        if (/^INSERT INTO invitations/.test(sql)) {
+            savedExpiry = params.at(-1);
+            return [{ affectedRows: 1, insertId: 1 }];
+        }
+        if (/FROM invitations WHERE id =/.test(sql)) {
+            return [[{ status: 'pending', accepted_at: null, expires_at: savedExpiry }]];
+        }
+        return [[]];
+    });
     const res = mockRes();
     await require(path).createInvitation({ ...req, body: { email: 'an@example.org', clan_id: 1, role: 'member' } }, res);
     assert.equal(res.statusCode, 201);
     const expires = res.body.invitation.expires_at;
+    assert.equal(res.body.invitation.status, 'pending');
+    assert.equal(expires.getTime(), savedExpiry.getTime());
     assert.ok(send.mock.calls[0].arguments[0].text.includes(expires.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })));
 });
