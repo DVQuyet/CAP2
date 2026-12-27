@@ -692,3 +692,39 @@ for (const mode of ['Google', 'mật khẩu']) {
         assert.deepEqual(events, []);
     });
 }
+
+test('Google: lỗi khóa ngoại hoãn đến COMMIT không để lại liên kết, thông báo hay phiên bản cây', async t => {
+    const state = fixture(t);
+    const events = [];
+    const before = snapshot();
+    // Lệnh INSERT nhà cung cấp vẫn thành công. SQLite chỉ kiểm tra khóa ngoại khi COMMIT.
+    state.sqlite.exec(`
+        PRAGMA foreign_keys = ON;
+        UPDATE accounts SET password = 'old-hash' WHERE id = 12;
+        CREATE TABLE allowed_provider (id INTEGER PRIMARY KEY);
+        CREATE TABLE provider_check (
+            id INTEGER REFERENCES allowed_provider(id) DEFERRABLE INITIALLY DEFERRED
+        );
+        CREATE TRIGGER check_provider AFTER INSERT ON user_auth_providers
+        BEGIN INSERT INTO provider_check VALUES (NEW.user_id); END;
+    `);
+    const account = () => state.all('SELECT * FROM accounts WHERE id = 12');
+    const notices = () => state.all('SELECT type FROM notifications WHERE receiver_account_id = 12');
+    const previous = account();
+    await assert.rejects(social(), /FOREIGN KEY constraint failed/);
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.deepEqual(account(), previous);
+    assert.deepEqual(state.all('SELECT status, accepted_at FROM invitations'), [{ status: 'pending', accepted_at: null }]);
+    assert.deepEqual(state.all('SELECT * FROM provider_check'), []);
+    assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+    assert.deepEqual(notices(), []);
+    assert.deepEqual(snapshot(), before);
+
+    state.insert('allowed_provider', { id: 12 });
+    await callback(t, events);
+    await callback(t, events);
+    assert.equal((await call(state, acceptInvitation, null, { body, events })).statusCode, 409);
+    assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), [{ user_id: 12 }]);
+    assert.deepEqual(notices(), [{ type: 'security' }]);
+    assertActivation(state, before, events);
+});
