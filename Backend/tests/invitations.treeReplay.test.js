@@ -338,6 +338,8 @@ function testSkippedWrite(method, step, trigger, code, setupSql = '') {
 }
 
 for (const method of ['Mật khẩu', 'Google']) {
+    testSkippedWrite(method, 'thu hồi mã trùng',
+        "invitations WHEN NEW.status = 'revoked'", 'INVITATION_REVOKE_WRITE_FAILED');
     testSkippedWrite(method, 'ghi nhận lời mời',
         "invitations WHEN NEW.status = 'accepted'", 'INVITATION_ACCEPT_WRITE_FAILED');
     testSkippedWrite(method, 'kích hoạt tài khoản cũ',

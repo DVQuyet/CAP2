@@ -216,3 +216,42 @@ test('mời lại: bỏ qua INSERT phải giữ mã cũ và không gửi thư ch
     assert.deepEqual(statuses(state), ['revoked', 'pending']);
     assert.equal(sent.length, 2);
 });
+
+test('mời lại: bỏ sót một mã trùng phải hoàn tác cả lượt thu hồi', async t => {
+    const sent = [];
+    const state = setup(t, async message => sent.push(message));
+    t.after(() => state.sqlite.close());
+    for (const email of [EMAIL, ' MOI@example.test ']) {
+        state.insert('invitations', { email, clan_id: 3, status: 'pending', expires_at: '2099-01-01 00:00:00' });
+    }
+    state.sqlite.exec(`
+        CREATE TRIGGER skip_second BEFORE UPDATE OF status ON invitations
+        WHEN NEW.status = 'revoked' AND OLD.id = 2
+        BEGIN SELECT RAISE(IGNORE); END;
+    `);
+    const failed = await invite(state);
+    assert.equal(failed.statusCode, 500);
+    assert.equal(sent.length, 0);
+    assert.deepEqual(statuses(state), ['pending', 'pending']);
+    assert.equal(state.sqlite.isTransaction, false);
+
+    state.sqlite.exec('DROP TRIGGER skip_second');
+    assert.equal((await invite(state)).statusCode, 201);
+    assert.deepEqual(statuses(state), ['revoked', 'revoked', 'pending']);
+    assert.equal(sent.length, 1);
+});
+
+test('mời lại: xét hạn sau khi chờ khóa các mã trùng cùng họ', async t => {
+    const state = setup(t, async () => {});
+    t.after(() => state.sqlite.close());
+    const deadline = new Date('2030-01-01T12:00:00').getTime();
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    for (const expires_at of ['2030-01-01 12:00:00', '2030-01-01 12:00:01']) {
+        state.insert('invitations', { email: EMAIL, clan_id: 3, status: 'pending', expires_at });
+    }
+    state.before = sql => {
+        if (/^SELECT id FROM invitations WHERE LOWER/.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    assert.equal((await invite(state)).statusCode, 201);
+    assert.deepEqual(statuses(state), ['expired', 'revoked', 'pending']);
+});

@@ -77,13 +77,23 @@ async function ensureInvitationSchema() {
 const INCOMPLETE_DEADLINE_SQL = "(SUBSTR(expires_at, 6, 2) = '00' OR SUBSTR(expires_at, 9, 2) = '00')";
 
 async function revokePendingInvitations(connection, email, clanId) {
-  await connection.query(
+  const pending = `LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
+       AND status = 'pending' AND accepted_at IS NULL`;
+  const params = [normalizeEmail(email), clanId, clanId];
+  // Chờ khóa trước khi lấy giờ xét hạn. Không thể suy ra số mã cần đóng từ UPDATE
+  // vì cả không có mã cũ và ghi thiếu đều có thể trả về 0.
+  const [previous] = await connection.query(
+    `SELECT id FROM invitations WHERE ${pending} FOR UPDATE`, params
+  );
+  const [result] = await connection.query(
     `UPDATE invitations
      SET status = CASE WHEN expires_at <= ? OR ${INCOMPLETE_DEADLINE_SQL} THEN 'expired' ELSE 'revoked' END
-     WHERE LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
-       AND status = 'pending' AND accepted_at IS NULL`,
-    [new Date(), normalizeEmail(email), clanId, clanId]
+     WHERE ${pending}`,
+    [new Date(), ...params]
   );
+  if (result.affectedRows !== previous.length) {
+    throw Object.assign(new Error("Failed to close pending invitations"), { code: "INVITATION_REVOKE_WRITE_FAILED" });
+  }
 }
 
 // Trong cùng giao dịch kích hoạt, đóng cả các link trùng còn sót từ trước khi mời lại có khóa.

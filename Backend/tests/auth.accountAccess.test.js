@@ -32,6 +32,8 @@ function mockAccount(row, { linked = false, invited = false } = {}) {
         if (/FROM clans WHERE/.test(sql)) return [[{ id: 3 }]];
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', person_limit: 20, account_limit: 10 }]];
         if (/^UPDATE invitations SET status = 'accepted'/.test(sql)) return [{ affectedRows: 1 }];
+        if (/^SELECT id FROM invitations WHERE LOWER/.test(sql)) return [[]];
+        if (/^UPDATE invitations SET status = CASE/.test(sql)) return [{ affectedRows: 0 }];
         if (/FROM invitations/.test(sql) && invited) return [[{ id: 12, clan_id: 3, role: 'member', generation: 4, expires_at: new Date(Date.now() + 3600_000) }]];
         if (/UPDATE accounts SET role_id/.test(sql)) row.status = 'active';
         if (/^SELECT .* FROM accounts/.test(sql)) return [[{ ...row }]];
