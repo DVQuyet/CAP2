@@ -104,7 +104,9 @@ async function acceptLocked(connection, token, password) {
   const account = await loadSessionAccount(connection, accountId, invitation);
   assertActivatedAccount(account);
   if (await hasNewEmailConflict(connection, existing, email)) return { refused: ambiguousAccountEmail() };
-  return { account };
+  // Thu hồi mã trùng và đối chiếu email cũ cũng có thể chờ khóa.
+  const lateExpiry = checkExpiry(invitation);
+  return lateExpiry ? { refused: lateExpiry } : { account };
 }
 
 async function acceptInvitation(body) {

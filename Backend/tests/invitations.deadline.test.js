@@ -1,0 +1,106 @@
+process.env.JWT_SECRET ||= 'test-secret';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createSqliteDb, seedTwoClans, call } = require('./helpers.sqliteDb');
+const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
+const { acceptInvitation, verifyInvitation } = require('../src/modules/invitations/invitation.controller');
+const { getTreeRevision } = require('../src/modules/genealogy/treeRevision');
+const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
+
+const email = 'tk12@example.test';
+const password = 'Matkhau4789!';
+const token = 'a'.repeat(40);
+const spare = 'b'.repeat(40);
+const deadline = new Date('2030-01-01T12:00:00').getTime();
+const revisions = () => [getTreeRevision(3), getTreeRevision(7)];
+const social = () => handleSocialLogin({ provider: 'google', providerId: '123', email, emailVerified: true });
+
+function setup(t, waitFor) {
+    const state = seedTwoClans(createSqliteDb());
+    t.after(() => state.sqlite.close());
+    t.mock.timers.enable({ apis: ['Date'], now: deadline - 1000 });
+    state.sqlite.exec(`
+        UPDATE accounts SET status = 'pending', password = 'old-hash', email = ' TK12@example.test ' WHERE id = 12;
+        DELETE FROM account_clans WHERE account_id = 12;
+        CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT,
+            avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id));
+    `);
+    state.insert('subscriptions', { clan_id: 3, plan_id: 1, status: 'active' });
+    const pending = { email, clan_id: 3, status: 'pending' };
+    state.insert('invitations',
+        { ...pending, token_hash: hashInviteToken(spare), role: 'member', generation: 4, expires_at: '2099-01-01 00:00:00' },
+        { ...pending, token_hash: hashInviteToken(token), role: 'manager', generation: 8, expires_at: '2030-01-01 12:00:00' });
+    state.before = sql => {
+        if (waitFor?.test(sql)) t.mock.timers.setTime(deadline);
+    };
+    const events = [];
+    const accept = value => call(state, acceptInvitation, null, {
+        body: { token: value, password, confirm_password: password }, events,
+    });
+    const snapshot = () => ({
+        account: state.all('SELECT * FROM accounts WHERE id = 12'),
+        links: state.all('SELECT * FROM account_clans WHERE account_id = 12'),
+        providers: state.all('SELECT * FROM user_auth_providers'),
+        invitations: state.all('SELECT * FROM invitations ORDER BY id'),
+        revisions: revisions(),
+    });
+    return { state, accept, snapshot, events };
+}
+
+test('mật khẩu: mã hết hạn khi chờ thu hồi mã trùng, chỉ mã còn hạn được đổi cây', async t => {
+    const { state, accept, snapshot, events } = setup(t, /^UPDATE invitations SET status = CASE/);
+    const before = snapshot();
+    const result = await accept(token);
+    assert.equal(Date.now(), deadline);
+    assert.equal(result.statusCode, 410);
+    assert.equal(result.body.token, undefined);
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(events, []);
+    assert.equal(state.sqlite.isTransaction, false);
+
+    assert.equal((await accept(spare)).statusCode, 200);
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'expired']);
+    assert.notEqual(saved.revisions[0], before.revisions[0]);
+    assert.equal(saved.revisions[1], before.revisions[1]);
+    assert.equal((await accept(token)).statusCode, 410);
+    assert.equal((await accept(spare)).statusCode, 409);
+    assert.deepEqual(snapshot(), saved);
+    assert.deepEqual(events.map(e => e.room), ['clan_3']);
+});
+
+test('Google: hết hạn lúc ghi nhà cung cấp, đọc lại tài khoản và nhận đúng mã còn hạn', async t => {
+    const { accept, snapshot } = setup(t, /^INSERT INTO user_auth_providers/);
+    const result = await social();
+    assert.equal(Date.now(), deadline);
+    assert.equal(result.user.role_id, 3);
+    assert.equal(result.user.invite_generation, 4);
+    assert.equal(result.treeClanId, 3);
+    const saved = snapshot();
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'expired']);
+    assert.equal(saved.providers.length, 1);
+    assert.equal((await social()).treeClanId, undefined);
+    assert.equal((await accept(token)).statusCode, 410);
+    assert.equal((await accept(spare)).statusCode, 409);
+    assert.deepEqual(snapshot().account, saved.account);
+});
+
+for (const method of ['Google', 'Mật khẩu']) {
+    test(`${method}: hết hạn khi đối chiếu email cũ lần cuối, giữ tài khoản chờ và cả hai cây`, async t => {
+        const { state, accept, snapshot, events } = setup(t, /^SELECT id FROM accounts WHERE email =/);
+        state.sqlite.prepare('DELETE FROM invitations WHERE token_hash = ?').run(hashInviteToken(spare));
+        const before = snapshot();
+        if (method === 'Google') assert.deepEqual(await social(), { accountPending: true });
+        else assert.equal((await accept(token)).statusCode, 410);
+        assert.equal(Date.now(), deadline);
+        assert.deepEqual(snapshot(), before);
+        assert.equal(state.sqlite.isTransaction, false);
+        const checked = await call(state, verifyInvitation, null, { query: { token } });
+        assert.equal(checked.statusCode, 410);
+        assert.equal(checked.body.used, false);
+        assert.equal((await accept(token)).statusCode, 410);
+        before.invitations[0].status = 'expired';
+        assert.deepEqual(snapshot(), before);
+        assert.deepEqual(events, []);
+    });
+}

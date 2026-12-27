@@ -206,6 +206,9 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
     return { refused: { code: "SOCIAL_LINK_CONFLICT" } };
   }
   if (!linked && await hasNewEmailConflict(connection, account, email)) return { refused: ambiguousAccountEmail() };
+  // Gắn nhà cung cấp có thể chờ khóa. Hoàn tác trước khi tìm mã thay thế.
+  const expired = accepting && checkExpiry(accepting);
+  if (expired) return { refused: expired };
   return {
     token: signSocialToken(fresh),
     user: buildSocialUser(fresh),
