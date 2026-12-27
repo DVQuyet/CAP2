@@ -23,9 +23,9 @@ const unverifiedEmailResult = () => ({
 
 // Mật khẩu thành mã băm của một chuỗi ngẫu nhiên (không mật khẩu nào khớp, đăng nhập vẫn so như thường);
 // updatePasswordHash ghi mốc password_changed_at nên verifyToken từ chối mọi token cấp trước đó.
-async function voidPassword(connection, accountId) {
+async function voidPassword(connection, accountId, options) {
   const hash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
-  await updatePasswordHash(connection, accountId, hash);
+  await updatePasswordHash(connection, accountId, hash, options);
 }
 
 // Gọi sau khi transaction đã commit.

@@ -25,6 +25,7 @@ function fixture({ account, personClan = null, movingTo = personClan, usage = {}
         if (/FROM subscriptions/.test(sql)) return [[{ status: 'free', plan_name: 'Thử', person_limit: 20, account_limit: 10 }]];
         if (/AS current_people/.test(sql)) return [[{ current_people: usage.people || 0 }]];
         if (/AS current_accounts/.test(sql)) return [[{ current_accounts: usage.accounts || 0 }]];
+        if (/^UPDATE accounts SET password/.test(sql)) return [{ affectedRows: row ? 1 : 0 }];
         if (/^UPDATE accounts SET/.test(sql) && row) row.status = 'active';
         if (/^SELECT .* FROM accounts/.test(sql)) return [row ? [{ ...row }] : []];
         if (/^INSERT/.test(sql)) return [{ insertId: 90 }];

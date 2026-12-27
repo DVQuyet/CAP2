@@ -13,16 +13,21 @@ async function ensurePasswordChangedAtColumn() {
 }
 
 // Trả về mốc thời gian (giây) đã ghi, dùng làm cận dưới khi cấp token mới.
-async function updatePasswordHash(executor, accountId, hashedPassword) {
+async function updatePasswordHash(executor, accountId, hashedPassword, { requireWrite = false } = {}) {
   const changedAt = Math.floor(Date.now() / 1000);
+  let result;
   try {
-    await executor.query(
+    [result] = await executor.query(
       'UPDATE accounts SET password = ?, password_changed_at = FROM_UNIXTIME(?) WHERE id = ?',
       [hashedPassword, changedAt, accountId]
     );
   } catch (error) {
     if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
-    await executor.query('UPDATE accounts SET password = ? WHERE id = ?', [hashedPassword, accountId]);
+    [result] = await executor.query('UPDATE accounts SET password = ? WHERE id = ?', [hashedPassword, accountId]);
+  }
+  // Khi kích hoạt qua lời mời, không được cấp phiên nếu mật khẩu cũ vẫn còn.
+  if (requireWrite && result?.affectedRows !== 1) {
+    throw Object.assign(new Error('Không ghi được mật khẩu tài khoản.'), { code: 'PASSWORD_WRITE_FAILED' });
   }
   return changedAt;
 }

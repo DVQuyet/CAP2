@@ -294,14 +294,14 @@ for (const method of ['Mật khẩu', 'Google']) {
     });
 }
 
-function testSkippedWrite(method, step, trigger, code, setupSql = '') {
+function testSkippedWrite(method, step, trigger, code, setupSql = '', column = 'status') {
     test(`${method}: không cấp phiên nếu SQLite bỏ qua lệnh ${step}`, async t => {
         const state = fixture(t);
         if (setupSql) state.sqlite.exec(setupSql);
         const before = snapshot(state);
         const events = [];
         state.sqlite.exec(`
-            CREATE TRIGGER skip_accept BEFORE UPDATE OF status ON ${trigger}
+            CREATE TRIGGER skip_accept BEFORE UPDATE OF ${column} ON ${trigger}
             BEGIN SELECT RAISE(IGNORE); END;
         `);
         if (method === 'Google') {
@@ -338,6 +338,8 @@ function testSkippedWrite(method, step, trigger, code, setupSql = '') {
 }
 
 for (const method of ['Mật khẩu', 'Google']) {
+    testSkippedWrite(method, 'đổi mật khẩu cũ',
+        'accounts', 'PASSWORD_WRITE_FAILED', "UPDATE accounts SET password = 'old-hash' WHERE id = 12", 'password');
     testSkippedWrite(method, 'thu hồi mã trùng',
         "invitations WHEN NEW.status = 'revoked'", 'INVITATION_REVOKE_WRITE_FAILED');
     testSkippedWrite(method, 'ghi nhận lời mời',

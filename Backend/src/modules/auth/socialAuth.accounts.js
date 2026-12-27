@@ -201,7 +201,7 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
     };
   }
   // Lần đầu gắn: vô hiệu mật khẩu cũ và thu hồi token cũ trước, token mới ký sau mốc thu hồi.
-  if (!linked) await voidPassword(connection, account.id);
+  if (!linked) await voidPassword(connection, account.id, { requireWrite: Boolean(accepting) });
   try {
     // Hai email khác nhau có thể khóa hai tài khoản khác nhau. Khi gắn lần đầu,
     // khóa duy nhất của nhà cung cấp quyết định lượt thắng, không chuyển liên kết.

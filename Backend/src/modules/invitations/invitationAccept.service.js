@@ -25,7 +25,7 @@ async function saveAccount(connection, { existing, email, hashedPassword, roleId
   if (existing) {
     const personId = existing.person_id || null;
     // Mật khẩu mới thì phiên và mã xem ảnh cấp trước đó hết hiệu lực, như khi đổi mật khẩu.
-    await updatePasswordHash(connection, existing.id, hashedPassword);
+    await updatePasswordHash(connection, existing.id, hashedPassword, { requireWrite: true });
     await connection.query(
       "UPDATE accounts SET role_id = ?, status = 'active', profile_completed = ? WHERE id = ?",
       [roleId, personId ? 1 : 0, existing.id]
