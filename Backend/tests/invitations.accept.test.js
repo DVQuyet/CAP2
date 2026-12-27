@@ -17,6 +17,7 @@ function fixture({ account, personClan = null, movingTo = personClan, usage = {}
         if (/FROM invitations/.test(sql)) {
             return [[{ id: 12, email: EMAIL, clan_id: 3, role: 'member', generation: 4, status: 'pending', expires_at: new Date(Date.now() + 3600e3) }]];
         }
+        if (/^SELECT account_id FROM account_clans/.test(sql)) return [[{ account_id: row.id }]];
         if (/^SELECT clan_id FROM people/.test(sql)) {
             // READ COMMITTED: đọc thường thấy họ cũ, đọc có khóa chờ giao dịch chuyển họ hoàn tất.
             return [[{ clan_id: /FOR UPDATE/.test(sql) ? movingTo : personClan }]];

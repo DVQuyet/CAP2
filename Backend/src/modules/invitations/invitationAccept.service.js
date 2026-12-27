@@ -1,10 +1,9 @@
 // Nhận lời mời: đặt mật khẩu, tạo hoặc kích hoạt tài khoản, gắn dòng họ. Trả { status, body } để controller gửi về.
 const bcrypt = require("bcryptjs");
-const { linkAccountClan } = require("../../shared/utils/accountClans");
 const { updatePasswordHash } = require("../../shared/utils/passwordChange");
 const { weakPasswordBody } = require("../../shared/validation/passwordPolicy");
 const {
-  assertActivatedAccount, hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
+  assertActivatedAccount, linkInvitedAccount, hashInviteToken, markExpiredInvitations, normalizeEmail, recordAcceptance, roleToId,
 } = require("./invitation.service");
 const {
   runInvitationTransaction, checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
@@ -53,7 +52,7 @@ async function saveAccount(connection, { existing, email, hashedPassword, roleId
 async function linkClan(connection, accountId, clanId, personId) {
   if (!clanId) return;
   try {
-    await linkAccountClan(connection, { accountId, clanId, personId });
+    await linkInvitedAccount(connection, { accountId, clanId, personId });
   } catch (membershipError) {
     if (personId || membershipError?.code !== "ER_BAD_NULL_ERROR") throw membershipError;
   }

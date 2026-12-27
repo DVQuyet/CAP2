@@ -1,11 +1,10 @@
 const { ADMIN, ROLE_IDS, isRoleId } = require('../../config/permissions');
 const { signSocialToken, buildSocialUser, socialRegistration } = require("./socialAuth.session");
 const { findRejectionReason, rejectedMessage } = require("./loginBlock.service");
-const { linkAccountClan } = require("../../shared/utils/accountClans");
 const {
   checkExpiry, checkInvitedAccount, lockAccountsByEmail, hasNewEmailConflict, ambiguousAccountEmail,
 } = require("../invitations/invitationGate.service");
-const { assertActivatedAccount, recordAcceptance, INCOMPLETE_DEADLINE_SQL } = require("../invitations/invitation.service");
+const { assertActivatedAccount, linkInvitedAccount, recordAcceptance, INCOMPLETE_DEADLINE_SQL } = require("../invitations/invitation.service");
 const { unverifiedEmailResult, voidPassword } = require("./socialLinkSafety");
 
 function roleToId(role) {
@@ -96,7 +95,7 @@ async function acceptInvitationForAccount(connection, { account, invitation, rol
 
   if (invitation.clan_id) {
     try {
-      await linkAccountClan(connection, {
+      await linkInvitedAccount(connection, {
         accountId: account.id, clanId: invitation.clan_id, personId: account.person_id || null,
       });
     } catch (error) {

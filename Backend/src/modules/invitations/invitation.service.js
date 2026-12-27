@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { linkAccountClan } = require("../../shared/utils/accountClans");
 const db = require("../../config/db");
 const { ensureProfileCompletedColumn } = require("../../shared/utils/profileCompletion");
 const { MANAGER, ROLE_IDS } = require('../../config/permissions');
@@ -76,6 +77,21 @@ async function ensureInvitationSchema() {
 // vẫn coi chúng là tương lai dù ứng dụng không đọc được ngày này.
 const INCOMPLETE_DEADLINE_SQL = "(SUBSTR(expires_at, 6, 2) = '00' OR SUBSTR(expires_at, 9, 2) = '00')";
 
+async function linkInvitedAccount(connection, { accountId, clanId, personId }) {
+  await linkAccountClan(connection, { accountId, clanId, personId });
+  // UPSERT có thể khớp khóa duy nhất person_id của tài khoản khác. Số hàng
+  // thay đổi cũng có thể bằng 0 khi liên kết đúng đã tồn tại từ trước.
+  const [links] = await connection.query(
+    `SELECT account_id FROM account_clans
+     WHERE account_id = ? AND clan_id = ? AND status = 'active'
+       AND ${personId ? "person_id = ?" : "person_id IS NULL"} LIMIT 1 FOR UPDATE`,
+    personId ? [accountId, clanId, personId] : [accountId, clanId]
+  );
+  if (!links.length) {
+    throw Object.assign(new Error("Không gắn được tài khoản với dòng họ."), { code: "INVITATION_LINK_FAILED" });
+  }
+}
+
 async function revokePendingInvitations(connection, email, clanId) {
   const pending = `LOWER(TRIM(email)) = ? AND (clan_id = ? OR (clan_id IS NULL AND ? IS NULL))
        AND status = 'pending' AND accepted_at IS NULL`;
@@ -130,6 +146,7 @@ module.exports = {
   ensureInvitationSchema,
   hashInviteToken,
   isValidEmail,
+  linkInvitedAccount,
   markExpiredInvitations,
   normalizeEmail,
   assertActivatedAccount,

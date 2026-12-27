@@ -146,6 +146,45 @@ test('đã có hồ sơ: lỗi ghi liên kết phải giữ lời mời, nhận 
     assert.deepEqual(snapshot(), saved);
 });
 
+for (const method of ['Google', 'mật khẩu']) {
+    for (const conflict of [false, true]) {
+        test(`${method}: ${conflict ? 'hồ sơ còn gắn tài khoản khác' : 'ghi liên kết bị bỏ qua'} không được chốt lời mời`, async t => {
+            const { state, accept, snapshot, events } = fixture(t);
+            const social = method === 'Google' && googleLogin(state);
+            // UNIQUE(person_id) có thể khiến UPSERT sửa hàng của tài khoản khác.
+            state.sqlite.exec(conflict ? `
+                UPDATE account_clans SET account_id = 70, status = 'pending' WHERE person_id = 112;
+            ` : `
+                DELETE FROM account_clans WHERE person_id = 112;
+                CREATE TRIGGER skip_link BEFORE INSERT ON account_clans BEGIN SELECT RAISE(IGNORE); END;
+            `);
+            const before = snapshot();
+            if (social) {
+                await assert.rejects(social(), { code: 'INVITATION_LINK_FAILED' });
+                assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+            } else {
+                t.mock.method(console, 'error', () => {});
+                const failed = await accept(first);
+                assert.equal(failed.statusCode, 500);
+                assert.equal(failed.body.token, undefined);
+            }
+            assert.deepEqual(snapshot(), before);
+            state.sqlite.exec(conflict ? 'DELETE FROM account_clans WHERE person_id = 112' : 'DROP TRIGGER skip_link');
+            const retry = await accept(duplicate);
+            assert.equal(retry.statusCode, 200);
+            assert.equal(retry.body.user.id, 12);
+            assert.deepEqual(state.all('SELECT account_id, clan_id, status FROM account_clans WHERE person_id = 112'),
+                [{ account_id: 12, clan_id: 3, status: 'active' }]);
+            const saved = snapshot();
+            assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+                [['clan_3', before.revisions[0], saved.revisions[0]]]);
+            assert.equal(saved.revisions[1], before.revisions[1]);
+            for (const token of [first, duplicate]) assert.equal((await accept(token)).statusCode, 409);
+            assert.deepEqual(snapshot(), saved);
+        });
+    }
+}
+
 function googleLogin(state) {
     const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
     state.sqlite.exec(`CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT,
