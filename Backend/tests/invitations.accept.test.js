@@ -29,7 +29,7 @@ function fixture({ account, personClan = null, movingTo = personClan, usage = {}
         if (/^UPDATE accounts SET password/.test(sql)) return [{ affectedRows: row ? 1 : 0 }];
         if (/^UPDATE accounts SET/.test(sql) && row) row.status = 'active';
         if (/^SELECT .* FROM accounts/.test(sql)) return [row ? [{ ...row }] : []];
-        if (/^INSERT/.test(sql)) return [{ insertId: 90 }];
+        if (/^INSERT/.test(sql)) return [{ insertId: 90, affectedRows: 1 }];
         return [[]];
     });
 }

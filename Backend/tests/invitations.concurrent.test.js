@@ -69,7 +69,7 @@ test('không có SMTP: lỗi đọc lại thì không khẳng định link còn 
 
 // SQLite dùng một kết nối. Mô phỏng lượt thứ hai chờ khóa của lượt đầu ở SELECT FOR UPDATE,
 // chỉ mở giao dịch SQLite thứ hai sau khi lượt đầu đã commit hoặc rollback.
-async function overlapAccepts(t, failFirst) {
+async function overlapAccepts(t, failFirst, onWait = () => {}) {
     const first = await db.getConnection();
     const second = await db.getConnection();
     const waiting = Promise.withResolvers();
@@ -80,6 +80,7 @@ async function overlapAccepts(t, failFirst) {
     second.beginTransaction = async () => {
         second.query = async (sql, params) => {
             lockSql = sql;
+            onWait();
             waiting.resolve();
             await released.promise;
             await begin();
@@ -311,6 +312,43 @@ test('hai lượt cùng mã hết hạn khi ghi liên kết: hoàn tác tài kho
     assert.deepEqual(statuses(), ['expired', 'accepted']);
     assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
         [['clan_3', concurrent.revision, getTreeRevision(3)]]);
+});
+
+test('Google không ghi được liên kết: lượt mật khẩu đang chờ nối tiếp đúng phiên bản cây', async t => {
+    const { handleSocialLogin } = require('../src/modules/auth/socialAuth.service');
+    const { state, invite, accept, events, statuses } = fixture(t);
+    const token = tokenOf(await invite());
+    state.sqlite.exec(`
+        CREATE TABLE user_auth_providers (user_id INT, provider TEXT, provider_id TEXT, provider_email TEXT,
+            avatar_url TEXT, updated_at TEXT, UNIQUE (provider, provider_id));
+        CREATE TRIGGER skip_provider BEFORE INSERT ON user_auth_providers BEGIN SELECT RAISE(IGNORE); END;
+    `);
+    const otherClan = getTreeRevision(7);
+    const blocked = Promise.withResolvers();
+    const checkLock = await overlapAccepts(t, false, blocked.resolve);
+    let waiting, concurrent;
+    state.before = async sql => {
+        if (/^INSERT INTO user_auth_providers/.test(sql)) {
+            concurrent = bumpTreeRevision(3);
+            waiting = accept(token);
+            await blocked.promise;
+        }
+    };
+    const social = handleSocialLogin({
+        provider: 'google', providerId: '123', email: 'tk12@example.test', emailVerified: true,
+    });
+    await assert.rejects(social, { code: 'INVITATION_PROVIDER_WRITE_FAILED' });
+    const winner = await waiting;
+    checkLock();
+    assert.equal(winner.statusCode, 200);
+    assert.equal(winner.body.user.id, 12);
+    assert.equal((await accept(token)).statusCode, 409);
+    assert.deepEqual(statuses(), ['accepted']);
+    assert.deepEqual(state.all('SELECT * FROM user_auth_providers'), []);
+    assert.deepEqual(state.all('SELECT * FROM notifications'), []);
+    assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+        [['clan_3', concurrent.revision, getTreeRevision(3)]]);
+    assert.equal(getTreeRevision(7), otherClan);
 });
 
 test('hai lượt tạo tài khoản: INSERT bị bỏ qua không dùng lại id hồ sơ khác hay báo nhầm cây', async t => {

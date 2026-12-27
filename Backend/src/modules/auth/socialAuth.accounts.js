@@ -60,13 +60,14 @@ async function linkProvider(connection, { accountId, provider, providerId, email
        provider_email = VALUES(provider_email),
        avatar_url = VALUES(avatar_url),
        updated_at = CURRENT_TIMESTAMP`;
-  await connection.query(
+  const [result] = await connection.query(
     `INSERT INTO user_auth_providers
        (user_id, provider, provider_id, provider_email, avatar_url)
      VALUES (?, ?, ?, ?, ?)
      ${update}`,
     [accountId, provider, providerId, email, avatarUrl || null]
   );
+  return result;
 }
 
 async function isArchivedAccount(connection, accountId) {
@@ -204,7 +205,11 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
   try {
     // Hai email khác nhau có thể khóa hai tài khoản khác nhau. Khi gắn lần đầu,
     // khóa duy nhất của nhà cung cấp quyết định lượt thắng, không chuyển liên kết.
-    await linkProvider(connection, { ...profile, accountId: account.id }, { insertOnly: !linked });
+    const result = await linkProvider(connection, { ...profile, accountId: account.id }, { insertOnly: !linked });
+    // Nhận lời mời luôn là lần gắn đầu tiên, cần đúng một hàng mới trước khi cấp phiên.
+    if (accepting && result.affectedRows !== 1) {
+      throw Object.assign(new Error("Không ghi được liên kết đăng nhập."), { code: "INVITATION_PROVIDER_WRITE_FAILED" });
+    }
   } catch (error) {
     if (linked || error.code !== "ER_DUP_ENTRY") throw error;
     return { refused: { code: "SOCIAL_LINK_CONFLICT" } };
