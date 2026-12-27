@@ -3,7 +3,8 @@
 //   - câu lược "Thế còn X?", "Còn con của ông ấy?" -> câu đầy đủ dựa trên câu trước;
 //   - đang hỏi lại vì trùng tên: hiểu "1", "người thứ hai", "sinh 1965", tên người.
 
-const { findPronoun, resolvePronounPerson, rewritePronoun } = require('./conversationPronouns');
+const { findPronoun, resolvePronounPerson, rewritePronoun, coupleFollowUp } = require('./conversationPronouns');
+const { matchLevel } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { chooseOption } = require('./clarificationService');
 const { plainTermToKey, hasVietnameseDiacritics } = require('./kinshipTermService');
@@ -15,10 +16,7 @@ const ELLIPSIS_SUFFIX = pattern('^(?<rest>.+?) (?:thì sao|thì thế nào)\\s*[
 const CONNECTIVE = pattern('^(?:vậy thì|thế thì|vậy|thế)(?! (?:hệ|giới|nào|kỷ|mà)\\b),? (?<rest>.+)$');
 // "Còn ông ấy mất năm nào?": "còn" nối câu. "Còn sống không", "còn mấy ngày nữa" thì "còn" thuộc phần hỏi.
 const STILL_LINK = pattern('^còn (?!(?:sống|bao|mấy|ai|những|lại|không|nữa|khoảng|chừng|đúng|đủ|thiếu|trẻ|tại)\\b)(?<rest>.+)$');
-const KIN_OF_PRONOUN = pattern('^{kin} (?:ông|bà|cụ|anh|chị|chú|cô|dì|cậu|mợ|thím|dượng|bác|em|người) (?:ấy|đó|này|kia)$|^{kin} (?:ổng|nó)$'); // "còn vợ ông ấy"
 const KIN_OF_NAMED = pattern('^{kin} (?:ông|bà|cụ|bác|chú|cô|cậu|dì|anh|chị) (?<name>\\p{L}+(?: \\p{L}+){0,3})$|^{kin} (?<full>\\p{L}+(?: \\p{L}+){1,4})$'); // "Còn em gái ông Sang?"
-// "Hai người đó có mấy đứa con?" sau khi hỏi vợ/chồng của một người.
-const COUPLE = pattern('^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|nó|họ)(?<rest> (?:có|sinh|đẻ) .*\\bcon\\b.*)$');
 const FULL_QUESTION = pattern('\\b(?:là ai|tên gì|ai|không|bao nhiêu|mấy|năm nào|ngày nào|ở đâu|sống)\\b');
 const HAS_OF = pattern('\\bcủa\\b');
 const BARE_KIN = pattern('^{kin}$');
@@ -57,14 +55,31 @@ function rewriteBareKin(rawRest, memory) {
     return replaceInsensitive(question, focus, `${rest} của ${focus}`) || `${rest} của ${focus} là ai?`;
 }
 
+// Sau “Con cả của ong binh là ai?”, giữ tên đầy đủ đã tra được, không ghép “con cả của vợ …”.
+const CHILD_LOOKUP = pattern('^con (?:{eldest}|út|dâu) của (?<owner>.+?) {ask:who}[?.!]*$');
+const TITLED_OWNER = pattern('^{title} (?<name>.+)$');
+const CHILD_RANK = pattern('^con (?:{eldest}|út)$');
+const UNCLEAR_CHILD = pattern('^con đầu$');
+function afterChildLookup(rest, memory) {
+    const subject = memory?.lastSubject;
+    if (!subject?.id || !subject.name || !memory.lastQuestion) return null;
+    const raw = CHILD_LOOKUP.match(memory.lastQuestion)?.groups.owner;
+    const owner = raw && (TITLED_OWNER.match(raw)?.groups.name || raw);
+    if (!owner || !matchLevel(owner, subject.name.split(' ').slice(-owner.split(' ').length).join(' '))) return null;
+    if (UNCLEAR_CHILD.match(rest)?.plainMatch) return { message: `${rest} la ai?`, kind: 'child' };
+    if (!CHILD_RANK.match(rest) && !BARE_KIN.match(rest)) return null;
+    const term = hasVietnameseDiacritics(rest) ? rest : plainTermToKey(rest);
+    return term ? { message: `${term} của ${subject.name} là ai?`, kind: 'relation', subject } : null;
+}
+
 // Câu lược -> câu đầy đủ. memory.lastQuestion: câu trước (đã thay đại từ); memory.lastFocusText: tên/xưng hô trong câu đó.
 function rewriteEllipsis(message, memory) {
     const child = childFollowUp(message, memory?.lastSubject);
     if (child) return child;
     const listed = listFollowUp(message, memory);
     if (listed) return { ...listed, kind: 'list' };
-    const couple = COUPLE.match(String(message || '').normalize('NFC').trim());
-    if (couple && memory?.lastSubject?.name) return { message: `${memory.lastSubject.name}${couple.groups.rest}`, kind: 'couple' };
+    const couple = coupleFollowUp(message, memory);
+    if (couple) return couple;
     const rest = detectEllipsis(message);
     if (!rest) {
         const text = String(message || '').normalize('NFC').trim();
@@ -72,10 +87,13 @@ function rewriteEllipsis(message, memory) {
         const connective = CONNECTIVE.match(text) || (still && !still.plainMatch ? still : null); // không dấu: "con" có thể là người con
         return connective && FULL_QUESTION.match(connective.groups.rest) ? { message: connective.groups.rest, kind: 'connective' } : null;
     }
-    if (KIN_OF_PRONOUN.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' };
+    const pronoun = findPronoun(rest);
+    if (pronoun?.end === rest.length && BARE_KIN.match(rest.slice(0, pronoun.start).trim())) return { message: `${rest} là ai?`, kind: 'relation' };
     const named = KIN_OF_NAMED.match(rest);
     if (named && /^\p{Lu}/u.test(named.groups.name || named.groups.full)) return { message: `${rest} là ai?`, kind: 'relation' };
     if (HAS_OF.match(rest)) return { message: `${rest} là ai?`, kind: 'relation' }; // "Còn con của ông ấy?"
+    const fromChild = afterChildLookup(rest, memory);
+    if (fromChild) return fromChild;
     const kin = BARE_KIN.match(rest) ? rewriteBareKin(rest, memory) : null;
     if (kin) return { message: kin, kind: 'relation' };
     const replaced = memory?.lastQuestion && memory?.lastFocusText ? replaceInsensitive(memory.lastQuestion, memory.lastFocusText, rest) : null;

@@ -5,13 +5,13 @@
 const { pattern } = require('./text/pattern');
 const { sentenceMode } = require('./text/vietnameseText');
 
-const MALE = 1;
-const FEMALE = 2;
+const MALE = 1, FEMALE = 2;
+const MALE_TITLE = '(?:chú|cậu|dượng|bác trai)', FEMALE_TITLE = '(?:cô|dì|thím|mợ|bác gái)';
 const DEMONSTRATIVE = '(?:ấy|đó|này|kia)';
 const SHORT_DEMONSTRATIVE = '(?:ấy|đó)';
+const RECENT = '(?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)';
 const MAX_OPTIONS = 5;
 const KIN_ONLY = pattern('^{kin}$');
-
 // Cách nói gộp của miền Nam: "ổng" (ông ấy), "bả" (bà ấy). Khớp đúng chữ có dấu, và "bả" phải đứng ngay trước phần hỏi hay
 // ở cuối câu: "bả Lan", "bả nội" là gõ sai thanh của "bà".
 const PREDICATE = '(?=\\s+(?:sinh|mất|tên|là|còn|có|bao|mấy|quê|ở|năm|thọ|đã|làm|gọi|kêu|lấy|cưới|đời)(?![\\p{L}\\p{M}])|\\s*[?.!,]|\\s*$)';
@@ -23,29 +23,46 @@ const CONTRACTED = [
     { gender: 'male', label: 'ông', matcher: exactWord('ổng') },
     { gender: 'female', label: 'bà', matcher: exactWord(`bả${PREDICATE}`) },
 ];
-
-// { source, gender, elder: số đời tối thiểu cao hơn người hỏi, label: cách gọi khi hỏi lại }
+const CHILD_NOUN = '(?:bé|(?:đứa )?con|cháu)';
+// Đếm con theo từng hồ sơ. Giữ cả cụm “hai bác đó” để khi chọn không còn sót chữ “hai”.
+const CHILD_COUNT = '(?= (?:có|sinh|đẻ) .*\\bcon\\b)';
+const COUPLE = '^(?:(?:hai|2) (?:người|cụ|bác)|(?:(?:hai|2) )?(?:ông bà|vợ chồng|cô chú))(?: (?:ông|bà|anh|chị|cô|chú|cậu|bác))? (?:đó|ấy|này|kia|nó|họ)';
+const coupleMatcher = pattern(COUPLE + CHILD_COUNT);
 const PRONOUNS = [
+    ...['nội', 'ngoại'].map((side) => ({
+        source: `^(?:(?:hai|2) )?ông bà ${side} ${DEMONSTRATIVE}${CHILD_COUNT}`,
+        pair: true, gender: null, label: `ông bà ${side}`,
+        previousQuestion: pattern(`^ông bà ${side} (?:của|{self})\\b`),
+    })),
+    ...['nội', 'ngoại'].flatMap((side) => ['ông', 'bà'].map((title) => ({
+        source: `${title} ${side} (?:${DEMONSTRATIVE}|${RECENT})`,
+        gender: title === 'ông' ? 'male' : 'female',
+        label: `${title} ${side}`,
+        previousQuestion: pattern(`^(?:${title}|ông bà) ${side} (?:của|{self})\\b`),
+    }))),
     { source: `ông ${DEMONSTRATIVE}`, gender: 'male', label: 'ông' },
-    { source: `anh ${SHORT_DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `(?:chú|cậu|dượng|bác trai) ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
+    { source: `anh ${DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
+    { source: `${MALE_TITLE} ${DEMONSTRATIVE}`, gender: 'male', label: 'nam' },
     { source: `ba ${SHORT_DEMONSTRATIVE}`, gender: 'male', label: 'ba (cha)' },
     { source: `bà ${DEMONSTRATIVE}`, gender: 'female', label: 'bà' },
-    { source: `chị ${SHORT_DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
-    { source: `(?:cô|dì|thím|mợ|bác gái) ${SHORT_DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
+    { source: `chị ${DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
+    { source: `${FEMALE_TITLE} ${DEMONSTRATIVE}`, gender: 'female', label: 'nữ' },
     { source: `cố ${SHORT_DEMONSTRATIVE}`, gender: null, elder: 3, label: 'cố' },
     { source: `cụ ${DEMONSTRATIVE}`, gender: null, elder: 2, label: 'cụ' },
-    { source: `(?:bác|em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
-    { source: `(?:đứa|đứa bé|đứa con|cậu bé|cháu) ${SHORT_DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
-    { source: `thằng(?: bé)? ${SHORT_DEMONSTRATIVE}`, gender: 'male', younger: true, label: 'nam' },
-    { source: `con bé ${SHORT_DEMONSTRATIVE}`, gender: 'female', younger: true, label: 'nữ' },
+    { source: `bác ${DEMONSTRATIVE}`, gender: null, label: 'người' },
+    { source: `(?:em|người) (?:ấy|đó|này)`, gender: null, label: 'người' },
+    { source: `(?:đứa|đứa bé|đứa con|cháu) ${DEMONSTRATIVE}`, gender: null, younger: true, label: 'người' },
+    { source: `(?:thằng(?: bé)?|cậu bé|${CHILD_NOUN} trai) ${DEMONSTRATIVE}`, gender: 'male', younger: true, child: true, label: 'nam' },
+    { source: `(?:con bé|cô bé|${CHILD_NOUN} gái) ${DEMONSTRATIVE}`, gender: 'female', younger: true, child: true, label: 'nữ' },
     // "Nó sinh năm nào?", "Vợ nó tên gì?": chỉ đầu câu hoặc ngay sau một cách gọi họ hàng.
     { source: `(?:(?<=^)|(?<=(?:vợ|chồng|con|bố|cha|mẹ|anh|chị|em|của|trai|gái) ))nó`, gender: null, younger: true, label: 'người' },
     // Người vừa được trả lời, không phải người được hỏi tới ("Con của X là ai?" -> "Người vừa rồi sinh năm nào?").
-    { source: '(?:người|ông|bà|anh|chị) (?:vừa rồi|vừa nãy|vừa nhắc(?: tới| đến)?|vừa nói(?: tới| đến)?|lúc nãy|hồi nãy)', gender: null, recent: true, label: 'người' },
+    { source: `(?:người kia|(?:người|bác) ${RECENT})`, gender: null, recent: true, label: 'người' },
+    { source: `(?:ông|anh|${MALE_TITLE}) ${RECENT}`, gender: 'male', recent: true, label: 'nam' },
+    { source: `(?:bà|chị|${FEMALE_TITLE}) ${RECENT}`, gender: 'female', recent: true, label: 'nữ' },
     // "họ" chỉ là đại từ sau "của" và trước phần hỏi; "họ Đinh" là dòng họ.
     { source: `(?<=của )họ(?= là\\b| tên\\b| sinh\\b| ở\\b| có\\b|\\s*[?.,!]|\\s*$)`, gender: null, label: 'họ' },
-].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED);
+].map((entry) => ({ ...entry, matcher: pattern(`\\b${entry.source}\\b`) })).concat(CONTRACTED, { matcher: coupleMatcher, pair: true, gender: null, label: 'hai người' });
 
 // { text, start, end, gender, readings } hoặc null. readings: mọi cách đọc khớp cùng chỗ (câu không dấu có thể nhiều).
 function findPronoun(message) {
@@ -84,28 +101,51 @@ function fits(profile, readings, self) {
     return readings.some((reading) => genderFits(profile, reading.gender) && generationFits(profile, reading.elder, self));
 }
 
-function rememberedPeople(memory, recent = false) {
-    const list = [];
-    if (recent && memory?.lastAnswerPeople?.length === 1 && memory.lastAnswerPeople[0]?.id) list.push(memory.lastAnswerPeople[0]);
-    if (memory?.lastSubject?.id) list.push(memory.lastSubject);
-    for (const person of memory?.lastAnswerPeople || []) if (person?.id) list.push(person);
+// “Bác của Lâm là ai?” → “Bác ấy”: chỉ xét các bác vừa kể khi cách gọi và đời đều khớp.
+const OLDER_KIN = pattern('^(?<title>ông bà|ông|bà|bác|chú|cô|dì|cậu|dượng|thím|mợ)(?: nội| ngoại| trai| gái)? của\\b');
+
+// Sau câu hỏi vợ/chồng thì dùng người được hỏi. Sau danh sách hoặc câu hỏi về bậc trên
+// thì giữ nguyên cụm chỉ hai người để rewritePronoun hỏi lại.
+function coupleFollowUp(message, memory) {
+    if (!memory?.lastSubject?.name || memory.lastAnswerPeople?.length > 1) return null;
+    const text = String(message || '').normalize('NFC').trim();
+    const couple = coupleMatcher.match(text);
+    if (!couple || OLDER_KIN.match(memory.lastQuestion || '')) return null;
+    return { message: memory.lastSubject.name + text.slice(couple.end), kind: 'couple' };
+}
+
+function repeatsOlderKin(question, reference) {
+    const previous = OLDER_KIN.match(question || '');
+    if (!previous || previous.plainMatch) return false;
+    const titles = previous.groups.title.toLowerCase().split(/\s+/);
+    const title = reference.toLowerCase().split(/\s+/)[0];
+    return titles.includes(title === 'ổng' ? 'ông' : title === 'bả' ? 'bà' : title);
+}
+
+function rememberedPeople(memory, readings, lookup) {
+    const younger = readings.every((reading) => reading.younger) && answersAcrossGenerations(memory, lookup, (answer, subject) => answer > subject);
+    // “Cô bé ấy” sau danh sách con trai cần hỏi lại, không lùi về mẹ hoặc người ở lượt trước.
+    if (younger && readings.every((reading) => reading.child)) return memory.lastAnswerPeople;
+    const answersFirst = younger || readings.some((reading) => reading.recent);
+    const answers = memory?.lastAnswerPeople || [];
+    const subject = memory?.lastSubject;
+    const list = (answersFirst ? [...answers, subject] : [subject, ...answers]).filter((person) => person?.id);
     for (const person of memory?.earlierPeople || []) if (person?.id) list.push(person); // lượt cũ hơn: chỉ khi lượt gần nhất không ai hợp
     return list;
 }
 
-// "anh ấy", "đứa đó" chỉ người vai dưới: hỏi con của ông Bình ra một người, rồi hỏi "anh ấy" là người con, không phải ông Bình.
-function youngerFirst(people, memory, lookup) {
-    const answered = memory?.lastAnswerPeople?.length === 1 ? memory.lastAnswerPeople[0] : null;
+// “Anh ấy”, “đứa đó” ưu tiên các con vừa kể khi biết tất cả đều ở đời sau người được hỏi.
+function answersAcrossGenerations(memory, lookup, compare) {
     const generation = (person) => Number(lookup(person?.id)?.generation ?? person?.generation) || 0;
-    if (answered?.id && generation(memory.lastSubject) && generation(answered) > generation(memory.lastSubject)) people.unshift(answered);
+    const subject = memory?.lastSubject?.id && generation(memory.lastSubject);
+    return subject > 0 && memory.lastAnswerPeople?.length > 0 && memory.lastAnswerPeople.every((person) => {
+        const answer = person?.id && generation(person);
+        return answer > 0 && compare(answer, subject);
+    });
 }
-
-// Người được đại từ nhắc tới: ưu tiên người vừa được hỏi tới, rồi người trong câu trả lời trước, rồi người ở các lượt cũ hơn.
-// gender: 'male' | 'female' | null, hoặc truyền readings (mảng cách đọc). options.self: hồ sơ người hỏi (có generation).
 function resolvePronounPerson(memory, gender, lookup = () => null, options = {}) {
     const readings = Array.isArray(options.readings) ? options.readings : [{ gender }];
-    const remembered = rememberedPeople(memory, readings.some((reading) => reading.recent));
-    if (readings.every((reading) => reading.younger)) youngerFirst(remembered, memory, lookup);
+    const remembered = options.remembered || rememberedPeople(memory, readings, lookup);
     for (const candidate of remembered) {
         const profile = lookup(candidate.id) || candidate;
         if (fits(profile, readings, options.self)) return { id: Number(candidate.id), name: candidate.name || profile.display_name || null };
@@ -127,11 +167,28 @@ function describe(profile, candidate) {
 function rewritePronoun(message, memory, lookup = () => null, options = {}) {
     const pronoun = findPronoun(message);
     if (!pronoun) return null;
-    const remembered = rememberedPeople(memory);
+    const text = String(message).normalize('NFC');
+    // “Ông ngoại ấy” không thể suy từ giới tính của cháu, hoặc từ lượt hỏi ông nội.
+    const required = pronoun.readings[0].previousQuestion;
+    if (required && !memory?.lastQuestion) return null;
+    const repeated = !required && !pronoun.readings.some((reading) => reading.child)
+        && repeatsOlderKin(memory?.lastQuestion, pronoun.text);
+    const answers = (memory?.lastAnswerPeople || []).filter((item) => item?.id);
+    // Không có đáp án: không lấy cháu hoặc người ở lượt cũ làm chú, dì, ông, bà.
+    if ((required && !required.match(memory.lastQuestion)) || ((required || repeated) && !answers.length)) {
+        return askWhich(text, pronoun, [], 'pronoun_mismatch',
+            `Chưa rõ “${pronoun.text}” là ai. Bạn hỏi lại kèm tên người đó nhé.`);
+    }
+    if (pronoun.readings[0].pair) {
+        const choices = uniqueById(answers).slice(0, MAX_OPTIONS).map((item) => describe(lookup(item.id), item));
+        if (choices.length < 2) return askWhich(text, pronoun, [], 'pronoun_mismatch', 'Chưa rõ bạn muốn hỏi về hai người nào. Bạn hỏi lại kèm tên người cần tra cứu nhé.');
+        return askWhich(text, pronoun, choices, 'pronoun_ambiguous', 'Gia phả liệt kê con theo từng người. Bạn muốn xem con của ai?');
+    }
+    const older = repeated && answersAcrossGenerations(memory, lookup, (answer, subject) => answer < subject);
+    const remembered = required || older ? answers : rememberedPeople(memory, pronoun.readings, lookup);
     if (!remembered.length) return null;
     const self = options.self || (options.selfId ? lookup(options.selfId) : null);
-    const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self });
-    const text = String(message).normalize('NFC');
+    const person = resolvePronounPerson(memory, null, lookup, { readings: pronoun.readings, self, remembered });
     if (person?.name) {
         const tied = tiedAnswers(memory, person, pronoun.readings, lookup, self);
         if (!tied.length) return { message: putName(text, pronoun, person.name), person };
@@ -149,7 +206,7 @@ function rewritePronoun(message, memory, lookup = () => null, options = {}) {
 function askWhich(text, pronoun, choices, kind, question) {
     return {
         clarify: {
-            persist: true,
+            persist: choices.length > 0,
             pending: {
                 kind: 'ambiguous_person', intent: 'follow_up_relationship_query', subject: null, message: text,
                 options: choices, candidates: [], pronoun: { text: pronoun.text, start: pronoun.start, end: pronoun.end },
@@ -160,11 +217,12 @@ function askWhich(text, pronoun, choices, kind, question) {
 }
 
 // Lượt trước trả về nhiều người cùng hợp đại từ ("Vợ tôi là ai?" ra hai người, rồi "cô ấy") mà người được hỏi tới
-// không hợp: trả các người đó để hỏi lại, không tự chọn người đứng đầu. Chỉ một người hợp thì trả [].
+// không hợp hoặc câu chỉ rõ “vừa nhắc”: hỏi lại giữa các đáp án, không tự chọn người đứng đầu.
 function tiedAnswers(memory, person, readings, lookup, self) {
     const answers = uniqueById((memory?.lastAnswerPeople || []).filter((item) => item?.id));
     const same = (item) => Number(item?.id) === Number(person.id);
-    if (same(memory?.lastSubject) || !answers.some(same)) return [];
+    if (!answers.some(same)) return [];
+    if (same(memory?.lastSubject) && !readings.some((reading) => reading.recent)) return [];
     const fitting = answers.filter((item) => fits(lookup(item.id) || item, readings, self));
     return fitting.length > 1 ? fitting : [];
 }
@@ -190,4 +248,4 @@ function replacePronounWith(message, pronoun, name) {
     return putName(text, at, name);
 }
 
-module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS };
+module.exports = { findPronoun, resolvePronounPerson, rewritePronoun, replacePronounWith, PRONOUNS, coupleFollowUp };

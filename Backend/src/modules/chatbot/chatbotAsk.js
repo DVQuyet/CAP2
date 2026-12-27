@@ -10,6 +10,7 @@ const { toPositiveId } = require('./chatbotUtils');
 const { clarifyChild } = require('./childQuestions');
 const { resolvePendingClarification, rememberedPersonFor, persistPendingFromPayload } = require('./clarificationFlow');
 const { viewKey, visibleMemory } = require('./currentVisibility');
+const { correctQuestion, isSelectionRequest } = require('./conversationCorrection');
 const { rewriteEllipsis, findPronoun, rewritePronoun } = require('./conversationFlowService');
 const { buildConversationSessionId, getConversationMemory } = require('./conversationMemoryService');
 const { buildEventCommandPayload } = require('./handlers/eventCommands');
@@ -21,6 +22,7 @@ const { normalizePlannedEntities } = require('./plannedEntities');
 const { resolvePossibleOrder } = require('./possibleOrder');
 const queryPlanner = require('./queryPlannerService');
 const relationshipEngine = require('./relationshipEngine');
+const { runWithQuestion } = require('./text/nameMatch');
 const { normalizeTypingDetailed } = require('./typingNormalizer');
 const { resolveViewerPersonId } = require('./viewerPerson');
 
@@ -83,10 +85,13 @@ exports.ask = withViewer(withKinOrder(async (req, res) => {
         if ('response' in question) return question.response;
         if (isCommonChatShortcut(question.message)) return await answerShortcut(context, question.message);
 
-        const plan = await planQuestion(context, question);
-        if (!plan) return;
-        const responsePayload = await dispatchIntent(context, question, plan);
-        return await finishAnswer(context, question.message, plan, responsePayload);
+        // Khi chọn cách gọi, dấu của tên đến từ câu ban đầu, không phải từ “ý tôi là số 2”.
+        return await runWithQuestion(question.typedQuestion || rawMessage, async () => {
+            const plan = await planQuestion(context, question);
+            if (!plan) return;
+            const responsePayload = await dispatchIntent(context, question, plan);
+            return finishAnswer(context, question.message, plan, responsePayload);
+        });
     } catch (error) {
         console.error('chatbot ask error:', error);
         return res.status(500).json({
@@ -100,17 +105,24 @@ async function resolveQuestion(context, message, memory) {
     const { res, body, normalized, clanId, currentMemberId, memorySessionId, turn } = context;
     // Đang hỏi lại (trùng tên, từ mơ hồ, thứ bậc Nam/Bắc): nhận lựa chọn (chip, "1", "người thứ hai", "sinh 1965", chữ có dấu).
     const resolution = await resolvePendingClarification({
-        turn, message, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
+        turn, message, memory, choiceId: toPositiveId(body.clarificationChoice || body.clarification_choice), kinOrderContext: getKinOrderContext(),
     });
     if (resolution.clarification) return { response: await narrowedResponse(res, resolution) };
+    if (!resolution.pending && isSelectionRequest(message)) {
+        const prompt = 'Tôi chưa có danh sách để bạn chọn. Bạn hãy gửi lại câu hỏi kèm tên người hoặc quan hệ cần tra nhé.';
+        return { response: await answerShortcut(context, message, prompt) };
+    }
     if (resolution.pending) memory = getConversationMemory(memorySessionId) || memory;
     if (resolution.restarted) message = resolution.message;
     memory = await visibleMemory(memory, { clanId, currentMemberId });
-    const remembered = resolution.option ? null : rememberedPersonFor(memorySessionId, message);
+    const corrected = !resolution.option && !resolution.restarted && correctQuestion(message, memory);
+    const followUp = !resolution.option && memory && (corrected || rewriteEllipsis(message, memory));
+    // “Còn mẹ?” chỉ có tên người vừa chọn sau khi đã khôi phục câu hỏi đầy đủ.
+    const lookup = followUp?.kind === 'relation' ? followUp.message : message;
+    const remembered = resolution.option || resolution.restarted || corrected ? null : rememberedPersonFor(memorySessionId, lookup);
     if (remembered && !turn.forced) turn.forced = { personId: remembered.personId, subject: remembered.subject, remembered: true };
     if (resolution.option) message = resolution.message;
     else if (memory) {
-        const followUp = rewriteEllipsis(message, memory);
         message = followUp?.message || message;
         if (followUp?.subject) turn.forced = { personId: followUp.subject.id, subject: followUp.subject.name };
         if (findPronoun(message)) {
@@ -127,17 +139,19 @@ async function resolveQuestion(context, message, memory) {
     if (order.candidates) return { response: ambiguityResponse(res, 'kinship_birth_order', order.candidates, normalized.possibleOrder.title, clanId) };
     const kinOrderQuestion = await askKinOrderClarification({ res, clanId, currentMemberId, message });
     if (kinOrderQuestion) return { response: kinOrderQuestion };
-    return { message, memory };
+    const typedQuestion = resolution.option && resolution.pending.kind === 'ambiguous_term' ? resolution.pending.message : null;
+    return { message, memory, typedQuestion };
 }
 
-async function answerShortcut(context, message) {
+async function answerShortcut(context, message, prompt) {
     const { req, res, chatbotContext, conversationId, clanId, accountId, currentMemberId, rawMessage } = context;
     const suggestedQuestions = buildSuggestedQuestions(chatbotContext.userProfile, chatbotContext.clanInfo);
+    const reply = prompt || buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo);
     let responsePayload = {
         success: true,
         intent: 'general_chat',
-        answer: buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo),
-        reply: buildShortcutReply(message, chatbotContext.userProfile, chatbotContext.clanInfo),
+        answer: reply,
+        reply,
         suggestedQuestions,
         suggestions: suggestedQuestions.map((text) => ({ type: 'quick_question', text })),
         confidence: 1,

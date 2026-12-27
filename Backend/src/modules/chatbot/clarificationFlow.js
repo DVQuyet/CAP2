@@ -1,7 +1,8 @@
 // Luồng hỏi lại quanh một lượt chat: dựng câu chờ trả lời từ kết quả của handler, hiểu câu trả lời ở lượt sau,
 // nhớ lựa chọn (cùng hội thoại: không hỏi lại cùng một từ; theo tài khoản: cách hiểu "chú năm" Nam/Bắc).
 const { buildClarification, chooseOption } = require('./clarificationService');
-const { normalizeAccented, sentenceMode, stripAll } = require('./text/vietnameseText');
+const { detectEllipsis } = require('./conversationFlowService');
+const { normalizeAccented, sentenceMode, stripAll, matchLevel } = require('./text/vietnameseText');
 const {
     savePendingClarification,
     loadPendingClarification,
@@ -13,6 +14,7 @@ const {
 
 const { getKinOrderContext } = require('./kinshipBirthOrder');
 const { replacePronounWith } = require('./conversationPronouns');
+const { correction, correctPending, isChoiceCorrection, numericChoice } = require('./conversationCorrection');
 const { pendingAllowed } = require('./currentVisibility');
 const { KIN_ORDER_PREFERENCE, rememberTermChoice, regionalKinOrderInterp, regionalTermChoice, regionalReadingNote } = require('./regionalChoice');
 
@@ -86,29 +88,71 @@ async function settleTurnPayload(turn, payload, message) {
     }
 }
 
-async function narrowPending(turn, pending, options, message) {
+async function narrowPending(turn, pending, options, message, prompt) {
     const ids = new Set(options.map((item) => item.id));
     const candidates = (pending.candidates || []).filter((item) => ids.has(item.id));
     const narrowed = { ...pending, options, candidates };
     turn.pending = narrowed;
     await savePendingClarification(turn, narrowed);
-    const question = pending.kind === 'ambiguous_term' ? 'Ý bạn là cách gọi nào?' : 'Ý bạn là người nào?';
+    const question = prompt || (pending.kind === 'ambiguous_term' ? 'Ý bạn là cách gọi nào?' : 'Ý bạn là người nào?');
     const clarification = buildClarification({ kind: pending.kind, question, options });
     return { pending: narrowed, option: null, message, clarification };
+}
+
+function pickReply(answer, options) {
+    const index = numericChoice(answer);
+    if (index === null) return chooseOption(answer, options);
+    const option = options[index - 1];
+    return option ? { status: 'chosen', option, reason: 'selected_by_index' } : { status: 'invalid_index' };
+}
+
+// “Còn con dâu?” sau khi chọn con đầu: dùng câu hỏi đã có đủ tên và trường ngày/năm sinh.
+function childReading(message, recent) {
+    if (recent?.kind !== 'ambiguous_term' || recent.intent !== 'list_children') return null;
+    const rest = detectEllipsis(message);
+    if (!rest) return null;
+    const term = normalizeAccented(rest) === 'con cả' ? 'con đầu' : rest;
+    const plain = sentenceMode(term) === 'plain';
+    const matches = recent.options.filter(({ label }) => {
+        const level = matchLevel(term, label);
+        return level === 1 || (plain && level > 0);
+    });
+    if (!matches.length) return null;
+    if (matches.length > 1) return { status: 'ambiguous', options: matches };
+    return { status: 'chosen', option: matches[0] };
 }
 
 // Lượt sau: hiểu câu trả lời (chip -> choiceId, số thứ tự, chữ có dấu, năm sinh) của câu đang chờ.
 // Nhiều lựa chọn cùng khớp: trả clarification để hỏi tiếp. Không khớp: xử lý message như câu mới.
 // Quyền xem đã đổi từ lúc hỏi: bỏ danh sách cũ, trả lời câu gốc từ đầu theo quyền hiện tại (restarted).
-async function resolvePendingClarification({ turn, message, choiceId, kinOrderContext }) {
-    const pending = await loadPendingClarification(turn);
+async function resolvePendingClarification({ turn, message, memory, choiceId, kinOrderContext }) {
+    const active = await loadPendingClarification(turn);
+    const recent = memory?.lastLookupChoice;
+    const kind = (active || recent)?.kind;
+    const change = !choiceId && (kind === 'ambiguous_person' || kind === 'ambiguous_term') ? correction(message) : null;
+    const retry = isChoiceCorrection(change);
+    const lastLookup = recent?.selectedMessage || recent?.message;
+    const reading = !active && !choiceId && childReading(message, recent);
+    const pending = active || ((retry || reading) && lastLookup === memory?.lastQuestion && recent);
     if (!pending) return { pending: null, option: null, message };
     const options = optionsOf(pending);
     let option = null;
-    const picked = choiceId ? null : chooseOption(message, options);
-    if ((choiceId || picked.status !== 'none') && !(await pendingAllowed(turn, pending))) {
+    const picked = choiceId || change?.next === null ? null : reading || pickReply(change?.next || message, options);
+    const retryMiss = retry && (!picked || picked.status === 'none');
+    const revised = kind === 'ambiguous_person' && picked?.reason !== 'selected_by_index' && correctPending(change, pending, options);
+    if ((choiceId || retryMiss || revised || picked?.status !== 'none') && !(await pendingAllowed(turn, pending))) {
         await clearPendingClarification(turn);
         return { pending, option: null, message: pending.message || message, restarted: true };
+    }
+    if (picked?.status === 'invalid_index') {
+        const prompt = options.length === 1 ? 'Chỉ có một lựa chọn. Bạn có muốn chọn mục 1 không?'
+            : `Số thứ tự chưa hợp lệ. Bạn hãy chọn từ 1 đến ${options.length}.`;
+        return narrowPending(turn, pending, options, message, retry && kind === 'ambiguous_person' ? prompt + ' Ý bạn là người nào?' : prompt);
+    }
+    if (retryMiss) return narrowPending(turn, pending, options, message);
+    if (revised) {
+        await clearPendingClarification(turn);
+        return { pending, option: null, message: revised.message, restarted: true };
     }
     if (choiceId) option = options.find((item) => Number(item.id) === Number(choiceId)) || null;
     else {
@@ -120,6 +164,10 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
 
     if (pending.kind === 'ambiguous_term') {
         if (pending.termsKey && option.term) await rememberTermChoice(turn, pending.termsKey, option.term);
+        // Chỉ nhớ các câu tra cứu do bộ hỏi lại tạo. Gợi ý chứa tên người có thể đã cũ khi mở lại.
+        if (options.length > 1 && options.every((item) => item.message)) {
+            turn.lookupChoice = { ...pending, selectedMessage: option.message, options: options.map((item) => ({ ...item, hint: null })) };
+        }
         return { pending, option, message: option.message || pending.message || message };
     }
     const asked = pending.message || message;
@@ -131,6 +179,7 @@ async function resolvePendingClarification({ turn, message, choiceId, kinOrderCo
         // Đại từ không hợp ("cố ấy"): hỏi lại câu gốc với tên người đã chọn, ghim đúng người đó (trùng tên vẫn đúng).
         const subject = pending.pronoun ? option.label : pending.subject || null;
         turn.forced = { personId: Number(option.id), subject };
+        if (pending.intent === 'relationship_expression' && !pending.pronoun) turn.lookupChoice = pending;
         rememberClarificationChoice(turn.memorySessionId, subjectKey('ambiguous_person', subject), { personId: Number(option.id), subject });
         if (pending.pronoun) return { pending, option, message: replacePronounWith(asked, pending.pronoun, option.label) };
     }
