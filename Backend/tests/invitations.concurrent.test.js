@@ -392,9 +392,27 @@ for (const action of ['nhận', 'mời lại']) {
         assert.deepEqual([getTreeRevision(3), getTreeRevision(7)], before);
 
         state.sqlite.exec("UPDATE accounts SET email = 'other@example.test' WHERE id = 90");
-        assert.equal((await accept(token)).statusCode, 200);
-        assert.equal((await accept(token)).statusCode, 409);
-        assert.deepEqual(statuses(), ['accepted']);
+        const other = 'b'.repeat(40);
+        const { hashInviteToken } = require('../src/modules/invitations/invitation.service');
+        state.insert('invitations', {
+            email: ' TK12@example.test ', token_hash: hashInviteToken(other), clan_id: 3,
+            status: 'pending', expires_at: '2099-01-01 00:00:00',
+        });
+        // Sau khi sửa email, thử hai mã cùng lúc, đảo thứ tự để mỗi dạng email đều có thể thắng.
+        const [first, second] = action === 'nhận' ? [token, other] : [other, token];
+        const checkLock = await overlapAccepts(t, false);
+        const [winner, loser] = await Promise.all([accept(first), accept(second, 'Matkhau5298!')]);
+        checkLock();
+        assert.equal(winner.statusCode, 200);
+        assert.equal(winner.body.user.id, 12);
+        assert.equal(loser.statusCode, 409);
+        assert.match(loser.body.message, /thu hồi/);
+        assert.equal(loser.body.token, undefined);
+        const activated = accounts();
+        assert.deepEqual((await accept(second)).body, loser.body);
+        assert.equal((await accept(first)).statusCode, 409);
+        assert.deepEqual(accounts(), activated);
+        assert.deepEqual(statuses(), first === token ? ['accepted', 'revoked'] : ['revoked', 'accepted']);
         assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
             [['clan_3', before[0], getTreeRevision(3)]]);
         assert.equal(getTreeRevision(7), before[1]);
