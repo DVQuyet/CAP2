@@ -57,6 +57,36 @@ function snapshot(state) {
     };
 }
 
+test('xác nhận COMMIT về chậm: chuyển họ và mở lại hai link trước phản hồi không mất phiên bản cây', async t => {
+    const db = require('../src/config/db');
+    const state = fixture(t);
+    const events = [];
+    const connection = await db.getConnection();
+    const commit = connection.commit;
+    let moved, replays;
+    t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+    connection.commit = async () => {
+        await commit();
+        // Đã nhả khóa trong DB, controller của lượt thắng chưa phát sự kiện.
+        await move(state, 7);
+        moved = snapshot(state);
+        replays = [await accept(state, first, events), await accept(state, other, events)];
+    };
+    const winner = await accept(state, first, events);
+    assert.equal(winner.statusCode, 200);
+    assert.equal(winner.body.user.id, 12);
+    assert.deepEqual(replays.map(res => res.statusCode), [409, 409]);
+    assert.ok(replays.every(res => !res.body.token));
+    const saved = snapshot(state);
+    assert.deepEqual(saved.invitations.map(i => i.status), ['accepted', 'revoked']);
+    assert.deepEqual(saved.links.map(link => link.clan_id), [7]);
+    assert.notEqual(saved.revisions[0], moved.revisions[0]);
+    assert.equal(saved.revisions[1], moved.revisions[1]);
+    assert.deepEqual(saved, { ...moved, revisions: saved.revisions });
+    assert.deepEqual(events.map(e => [e.room, e.data.previous_revision, e.data.revision]),
+        [['clan_3', moved.revisions[0], saved.revisions[0]]]);
+});
+
 test('đã kích hoạt rồi chuyển họ: mở link đã dùng và link trùng không phục hồi họ cũ', async t => {
     const state = fixture(t);
     const events = [];
