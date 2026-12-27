@@ -193,3 +193,26 @@ test('mời lại không trừ thời gian chờ thu hồi link cũ vào thời 
     const [row] = state.all('SELECT expires_at FROM invitations WHERE id = 2');
     assert.equal(new Date(row.expires_at).getTime(), expires.getTime());
 });
+
+test('mời lại: bỏ qua INSERT phải giữ mã cũ và không gửi thư cho mã chưa lưu', async t => {
+    const sent = [];
+    const state = setup(t, async message => sent.push(message));
+    t.after(() => state.sqlite.close());
+    assert.equal((await invite(state)).statusCode, 201);
+    const before = state.all('SELECT * FROM invitations');
+    state.sqlite.exec(`
+        CREATE TRIGGER skip_insert BEFORE INSERT ON invitations
+        BEGIN SELECT RAISE(IGNORE); END;
+    `);
+    const failed = await invite(state);
+    assert.equal(failed.statusCode, 500);
+    assert.equal(failed.body.invite_link, undefined);
+    assert.equal(sent.length, 1);
+    assert.equal(state.sqlite.isTransaction, false);
+    assert.deepEqual(state.all('SELECT * FROM invitations'), before);
+
+    state.sqlite.exec('DROP TRIGGER skip_insert');
+    assert.equal((await invite(state)).statusCode, 201);
+    assert.deepEqual(statuses(state), ['revoked', 'pending']);
+    assert.equal(sent.length, 2);
+});

@@ -75,6 +75,9 @@ async function insertInvitation(connection, { email, role, generation, clanId, i
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
     [email, tokenHash, invitedBy, clanId, role, generation, expiresAt]
   );
+  if (result.affectedRows !== 1 || !result.insertId) {
+    throw Object.assign(new Error("Failed to create invitation"), { code: "INVITATION_CREATE_WRITE_FAILED" });
+  }
   return { id: result.insertId, expiresAt };
 }
 
