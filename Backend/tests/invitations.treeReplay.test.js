@@ -294,9 +294,10 @@ for (const method of ['Mật khẩu', 'Google']) {
     });
 }
 
-function testSkippedWrite(method, step, trigger, code) {
+function testSkippedWrite(method, step, trigger, code, setupSql = '') {
     test(`${method}: không cấp phiên nếu SQLite bỏ qua lệnh ${step}`, async t => {
         const state = fixture(t);
+        if (setupSql) state.sqlite.exec(setupSql);
         const before = snapshot(state);
         const events = [];
         state.sqlite.exec(`
@@ -319,13 +320,20 @@ function testSkippedWrite(method, step, trigger, code) {
         if (method === 'Google') {
             const retry = await social();
             assert.ok(retry.token);
-            assert.equal(retry.treeClanId, 3);
+            assert.equal(retry.treeClanId, before.account[0].person_id ? 3 : null);
             assert.equal((await social()).treeClanId, undefined);
         } else {
             assert.equal((await accept(state, other, events)).statusCode, 200);
-            assert.equal(events.length, 1);
+            assert.equal(events.length, before.account[0].person_id ? 1 : 0);
         }
-        assert.deepEqual(snapshot(state).invitations.map(i => i.status), ['revoked', 'accepted']);
+        const saved = snapshot(state);
+        assert.equal(saved.account[0].role_id, 3);
+        assert.equal(saved.account[0].profile_completed, saved.account[0].person_id ? 1 : 0);
+        assert.deepEqual(saved.invitations.map(i => i.status), ['revoked', 'accepted']);
+        for (const token of [other, first, other]) {
+            assert.equal((await accept(state, token, events)).statusCode, 409);
+        }
+        assert.deepEqual(snapshot(state), saved);
     });
 }
 
@@ -334,4 +342,12 @@ for (const method of ['Mật khẩu', 'Google']) {
         "invitations WHEN NEW.status = 'accepted'", 'INVITATION_ACCEPT_WRITE_FAILED');
     testSkippedWrite(method, 'kích hoạt tài khoản cũ',
         "accounts WHEN NEW.status = 'active'", 'INVITATION_ACTIVATION_FAILED');
+    testSkippedWrite(method, 'hoàn thiện hồ sơ đã có người liên kết',
+        "accounts WHEN NEW.status = 'active'", 'INVITATION_ACTIVATION_FAILED',
+        "UPDATE accounts SET status = 'active', profile_completed = 0 WHERE id = 12");
+    testSkippedWrite(method, 'ghi vai trò của lời mời cho tài khoản chưa có hồ sơ',
+        "accounts WHEN NEW.status = 'active'", 'INVITATION_ACTIVATION_FAILED',
+        `UPDATE accounts SET status = 'active', person_id = NULL, profile_completed = 0, role_id = 2 WHERE id = 12;
+         DELETE FROM account_clans WHERE account_id = 12;
+         UPDATE invitations SET clan_id = NULL;`);
 }

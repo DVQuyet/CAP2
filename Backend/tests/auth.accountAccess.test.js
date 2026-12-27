@@ -97,7 +97,7 @@ test('OAuth giữ đăng nhập bình thường và không mở khóa tài kho�
 });
 
 test('OAuth vẫn cấp JWT sau khi lời mời hợp lệ đã kích hoạt tài khoản', async () => {
-    const mock = mockAccount({ ...account }, { invited: true });
+    const mock = mockAccount({ ...account, profile_completed: 0 }, { invited: true });
     const result = await handleSocialLogin({ provider: 'google', providerId: '123', email: account.email, emailVerified: true });
     assert.equal(jwt.verify(result.token, process.env.JWT_SECRET).status, 'active');
     assert.equal(result.user.invite_generation, 4);

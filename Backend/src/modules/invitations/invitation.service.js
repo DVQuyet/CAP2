@@ -96,8 +96,10 @@ async function recordAcceptance(connection, invitation) {
 }
 
 // Kiểm tra bản ghi vừa đọc lại trong giao dịch trước khi cấp phiên hoặc trả trạng thái chờ.
-function assertActivatedAccount(account) {
-  if (account?.status !== "active") {
+function assertActivatedAccount(account, roleId) {
+  // Tài khoản thiếu hồ sơ có thể đã active từ trước dù UPDATE bị bỏ qua.
+  if (account?.status !== "active" || Number(account.role_id) !== roleId ||
+      String(account.profile_completed) !== (account.person_id ? "1" : "0")) {
     throw Object.assign(new Error("Không ghi được trạng thái kích hoạt tài khoản."), { code: "INVITATION_ACTIVATION_FAILED" });
   }
 }

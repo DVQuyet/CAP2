@@ -102,7 +102,7 @@ async function acceptLocked(connection, token, password) {
   if (expired) return { refused: expired };
   await recordAcceptance(connection, invitation);
   const account = await loadSessionAccount(connection, accountId, invitation);
-  assertActivatedAccount(account);
+  assertActivatedAccount(account, roleId);
   if (await hasNewEmailConflict(connection, existing, email)) return { refused: ambiguousAccountEmail() };
   // Thu hồi mã trùng và đối chiếu email cũ cũng có thể chờ khóa.
   const lateExpiry = checkExpiry(invitation);

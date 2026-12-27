@@ -79,8 +79,7 @@ async function isArchivedAccount(connection, accountId) {
   }
 }
 
-async function acceptInvitationForAccount(connection, { account, invitation }) {
-  const roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(invitation.role);
+async function acceptInvitationForAccount(connection, { account, invitation, roleId }) {
   // Như luồng đặt mật khẩu, tài khoản cũ có thể mang cờ mặc định 1 dù chưa có hồ sơ.
   const profileCompleted = account.person_id ? 1 : 0;
 
@@ -177,14 +176,16 @@ async function resolveSocialLogin(connection, profile, { skipInvitation = false,
   // Chỉ xét trạng thái chờ duyệt sau khi xử lý lời mời còn hiệu lực. Lời mời không áp được thì giữ nguyên trạng thái.
   const extra = {};
   const accepting = await eligibleInvitation(connection, account, email, invitation);
+  let roleId;
   if (accepting) {
-    const failure = await acceptInvitationForAccount(connection, { account, invitation: accepting });
+    roleId = isRoleId(account.role_id, ADMIN) ? ROLE_IDS[ADMIN] : roleToId(accepting.role);
+    const failure = await acceptInvitationForAccount(connection, { account, invitation: accepting, roleId });
     if (failure) return failure;
     extra.invite_clan_id = accepting.clan_id || null;
     extra.invite_generation = accepting.generation || null;
   }
   const fresh = await getFreshAccount(connection, account.id, extra);
-  if (accepting) assertActivatedAccount(fresh);
+  if (accepting) assertActivatedAccount(fresh, roleId);
   if (fresh.status === "pending") return { accountPending: true };
   if (fresh.status !== "active") {
     return {
