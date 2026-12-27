@@ -53,7 +53,9 @@ async function saveInvitation(invite, tokenHash) {
     if (!clans.length) {
       return { refused: refuse(400, "Dòng họ không tồn tại.") };
     }
-    // Lần nhận trước có thể vừa kích hoạt tài khoản trong lúc yêu cầu mời lại chờ khóa cùng họ.
+    // Cả khóa họ và việc thu hồi mã cũ đều có thể phải đợi lượt nhận trước.
+    // Đọc sau cả hai bước. Nếu từ chối, transaction hoàn tác cả việc thu hồi.
+    await revokePendingInvitations(connection, invite.email, invite.clanId);
     const [accounts] = await connection.query(
       "SELECT status FROM accounts WHERE LOWER(TRIM(email)) = ? LIMIT 2", [invite.email]
     );
@@ -61,12 +63,11 @@ async function saveInvitation(invite, tokenHash) {
     if (accounts[0]?.status === "active") {
       return { refused: refuse(409, "Email này đã có tài khoản đang hoạt động.") };
     }
-    return replaceInvitation(connection, invite, tokenHash);
+    return insertInvitation(connection, invite, tokenHash);
   });
 }
 
-async function replaceInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash) {
-  await revokePendingInvitations(connection, email, clanId);
+async function insertInvitation(connection, { email, role, generation, clanId, invitedBy }, tokenHash) {
   const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
   const [result] = await connection.query(
     `INSERT INTO invitations

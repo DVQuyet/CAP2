@@ -400,3 +400,36 @@ for (const action of ['nhận', 'mời lại']) {
         assert.equal(getTreeRevision(7), before[1]);
     });
 }
+
+for (const duplicate of [false, true]) {
+    test(`mời lại chờ thu hồi link: thấy tài khoản vừa hoạt động (trùng email cũ: ${duplicate}) trước khi gửi`, async t => {
+        const { state, invite, statuses, events } = fixture(t);
+        await invite();
+        if (!duplicate) state.sqlite.exec("UPDATE accounts SET email = 'other@example.test' WHERE id = 12");
+        state.insert('accounts', { id: 90, email: 'tk12@example.test', status: 'active' });
+        const connection = await db.getConnection();
+        const query = connection.query;
+        let waited = false;
+        // Tài khoản 90 chỉ hiện sau khi giao dịch khác nhả khóa lời mời.
+        connection.query = async (sql, params) => {
+            if (/UPDATE invitations\s+SET status = CASE/.test(sql)) waited = true;
+            if (!waited && /FROM accounts WHERE LOWER\(TRIM\(email\)\)/.test(sql)) {
+                return [duplicate ? [{ status: 'pending' }] : []];
+            }
+            return query(sql, params);
+        };
+        t.mock.method(db, 'getConnection', async () => connection, { times: 1 });
+        mail.isSmtpConfigured.mock.mockImplementation(() => true);
+        const sent = t.mock.method(mail, 'sendMail', async () => {});
+        const before = getTreeRevision(3);
+        const conflict = await invite();
+        assert.equal(waited, true);
+        assert.equal(conflict.statusCode, 409);
+        assert.equal(conflict.body.code, duplicate ? 'AMBIGUOUS_ACCOUNT_EMAIL' : undefined);
+        assert.deepEqual((await invite()).body, conflict.body);
+        assert.equal(sent.mock.callCount(), 0);
+        assert.deepEqual(statuses(), ['pending']);
+        assert.deepEqual(events, []);
+        assert.equal(getTreeRevision(3), before);
+    });
+}
