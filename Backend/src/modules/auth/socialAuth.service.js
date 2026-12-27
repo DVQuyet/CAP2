@@ -103,13 +103,19 @@ async function attachSocialProviderToAccount(connection, { accountId, token }) {
   if (!token) return null;
   await ensureSocialAuthSchema();
   const social = verifySocialRegistrationToken(token);
-  await linkProvider(connection, {
-    accountId,
-    provider: social.provider,
-    providerId: social.providerId,
-    email: social.email,
-    avatarUrl: social.avatarUrl,
-  });
+  try {
+    // Phiên đăng ký có thể còn hạn sau khi lượt đăng nhập khác đã gắn nhà cung cấp.
+    await linkProvider(connection, {
+      accountId,
+      provider: social.provider,
+      providerId: social.providerId,
+      email: social.email,
+      avatarUrl: social.avatarUrl,
+    }, { insertOnly: true });
+  } catch (error) {
+    if (error.code !== "ER_DUP_ENTRY") throw error;
+    throw Object.assign(new Error("Tài khoản mạng xã hội đã được liên kết."), { code: "SOCIAL_LINK_CONFLICT" });
+  }
   return social;
 }
 

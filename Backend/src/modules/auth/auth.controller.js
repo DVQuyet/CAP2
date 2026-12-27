@@ -88,6 +88,9 @@ exports.register = async (req, res) => {
         res.json({ success: true, message: "Đăng ký thành công!" });
     } catch (error) {
         try { await connection.rollback(); } catch (_) {}
+        if (error.code === 'SOCIAL_LINK_CONFLICT') {
+            return res.status(409).json({ success: false, message: "Tài khoản mạng xã hội đã được liên kết. Vui lòng đăng nhập lại." });
+        }
         console.error("❌ Lỗi Đăng ký:", error);
         res.status(400).json({ success: false, message: error.code === 'ER_DUP_ENTRY' ? "Email đã tồn tại!" : "Lỗi dữ liệu hệ thống" });
     } finally {

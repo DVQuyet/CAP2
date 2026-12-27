@@ -161,3 +161,69 @@ test('Google chưa có tài khoản: tra lại gợi ý nếu mã mới hết h�
     assert.equal(verifySocialRegistrationToken(result.socialRegistrationToken).invite.generation, 2);
     assert.deepEqual(state.all('SELECT id FROM invitations WHERE accepted_at IS NOT NULL'), []);
 });
+
+function submitRegistration(state, token) {
+    const { register: submit } = require('../src/modules/auth/auth.controller');
+    return call(state, submit, null, { body: {
+        email, password: 'Matkhau4789!', clan_id: 3, display_name: 'Người Mới', first_name: 'Mới',
+        middle_name: '', surname: 'Người', gender: 1, birth_date: null, hometown: '',
+        social_registration_token: token,
+    } });
+}
+
+test('phiên đăng ký kèm lời mời không chuyển liên kết Google đã gắn vào tài khoản cũ', async t => {
+    const state = fixture(t);
+    state.insert('invitations', pending);
+    const { socialRegistrationToken, invite } = await register();
+    assert.equal(invite.clan_id, 3);
+    const winner = await handleSocialLogin({
+        provider: 'google', providerId: '123', email: 'tk12@example.test', emailVerified: true,
+    });
+    assert.equal(winner.user.id, 12);
+    const snapshot = () => ({
+        accounts: state.all('SELECT * FROM accounts ORDER BY id'),
+        people: state.all('SELECT id FROM people ORDER BY id'),
+        links: state.all('SELECT * FROM user_auth_providers'),
+        invitations: state.all('SELECT * FROM invitations'),
+    });
+    const saved = snapshot();
+    // Dịch lỗi trùng khóa của SQLite sang mã mà mysql2 trả về.
+    const db = require('../src/config/db');
+    const getConnection = db.getConnection;
+    t.mock.method(db, 'getConnection', async () => {
+        const connection = await getConnection();
+        const query = connection.query;
+        connection.query = async (...args) => {
+            try {
+                return await query(...args);
+            } catch (error) {
+                if (!/UNIQUE constraint failed: user_auth_providers/.test(error.message)) throw error;
+                throw Object.assign(error, { code: 'ER_DUP_ENTRY' });
+            }
+        };
+        return connection;
+    });
+    for (let i = 0; i < 2; i++) {
+        const res = await submitRegistration(state, socialRegistrationToken);
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.body.success, false);
+        assert.equal(state.sqlite.isTransaction, false);
+        assert.deepEqual(snapshot(), saved);
+    }
+    assert.equal((await register()).user.id, 12);
+});
+
+test('đăng ký bằng phiên có lời mời còn mới gắn đúng tài khoản, gửi lại không tạo hồ sơ trùng', async t => {
+    const state = fixture(t);
+    t.mock.method(console, 'error', () => {});
+    state.insert('invitations', pending);
+    const { socialRegistrationToken } = await register();
+    const count = () => state.all('SELECT id FROM people').length;
+    const before = count();
+    assert.equal((await submitRegistration(state, socialRegistrationToken)).statusCode, 200);
+    assert.equal((await submitRegistration(state, socialRegistrationToken)).statusCode, 400);
+    assert.equal(count(), before + 1);
+    const [account] = state.all('SELECT id FROM accounts WHERE email = ?', email);
+    assert.deepEqual(state.all('SELECT user_id FROM user_auth_providers'), [{ user_id: account.id }]);
+    assert.deepEqual(state.all('SELECT status FROM invitations'), [{ status: 'pending' }]);
+});

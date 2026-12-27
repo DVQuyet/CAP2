@@ -50,9 +50,8 @@ async function eligibleInvitation(connection, account, email, invitation) {
   return next;
 }
 
-async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }, { insertOnly = false } = {}) {
+async function linkProvider(connection, { accountId, provider, providerId, email, avatarUrl }, { insertOnly = true } = {}) {
   const update = insertOnly ? "" : `ON DUPLICATE KEY UPDATE
-       user_id = VALUES(user_id),
        provider_email = VALUES(provider_email),
        avatar_url = VALUES(avatar_url),
        updated_at = CURRENT_TIMESTAMP`;
