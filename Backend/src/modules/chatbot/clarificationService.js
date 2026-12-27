@@ -2,16 +2,15 @@
 //   { kind, question, options: [{ id, label, hint }] }   label luôn có dấu
 // và cách hiểu câu trả lời của người dùng (số thứ tự, chữ có dấu, năm sinh, hoặc bấm chip -> clarificationChoice).
 // So khớp chữ bằng sameAt (text/vietnameseText: mức 1 đủ dấu, 2 sai thanh, 3 không dấu), không bỏ dấu trước khi so.
-const { normalizeAccented, tokenize, sameAt } = require('./text/vietnameseText');
+const { normalizeAccented, tokenize, sameAt, hasVietnameseMarks } = require('./text/vietnameseText');
 const { pattern } = require('./text/pattern');
 const { nearMatchAnswer } = require('./nearName');
+const { pickByOrder } = require('./clarificationOrder');
 
 const KINDS = ['ambiguous_person', 'ambiguous_term', 'ambiguous_birth_order'];
 const FILLER = ['chọn', 'tôi', 'là', 'và', 'người', 'số', 'thứ', 'cái', 'bà', 'ông', 'cụ', 'anh', 'chị', 'em', 'cô', 'chú', 'bác', 'con', 'của', 'sinh', 'đời', 'năm'];
-const ORDER_PREFIX = pattern('^(?:(?:tôi )?chọn |là )?(?:người |số )?(?:thứ )?(?<core>.+)$');
 // Chỉ có một người gần giống tên đã gõ ("có phải bạn hỏi ...?"): "đúng", "phải rồi", "ừ" là nhận người đó.
 const YES = pattern('^(?:dạ |vâng |ừ |ờ )?(?:đúng|phải|chính xác|vâng|ừ|ừm|ờ|dạ|ok|đúng vậy|đúng thế)(?: rồi| vậy| là người đó| người đó| ạ| nhé)*$');
-const ORDINALS = [['nhất', 1], ['đầu tiên', 1], ['hai', 2], ['ba', 3], ['tư', 4], ['bốn', 4], ['năm', 5]];
 
 function personName(person) {
     if (!person) return null;
@@ -82,24 +81,19 @@ function buildClarification({ kind, question, options = [] }) {
 
 // Mức khớp (1 tốt nhất) của một chữ với tập chữ; 0 nếu không khớp.
 function bestLevel(word, words) {
-    let best = 0;
-    for (const other of words) {
-        const level = sameAt(word, other);
-        if (level && (!best || level < best)) best = level;
-    }
-    return best;
+    if (words.includes(word)) return 1;
+    const levels = words.map((other) => sameAt(word, other)).filter(Boolean);
+    return levels.length ? Math.min(...levels) : 0;
 }
 
-function isFiller(token) {
-    return FILLER.some((word) => sameAt(token, word));
-}
-
-// Số thứ tự ("2", "số 2", "người thứ hai", "thứ 2", "hai").
-function pickByOrder(text, options) {
-    const core = ORDER_PREFIX.match(text)?.groups.core ?? text; // mẫu có dấu: "nguoi thu hai" cũng bỏ được phần đệm
-    if (/^\d{1,2}$/.test(core)) return options[Number(core) - 1] || null;
-    const ordinal = ORDINALS.find(([word]) => sameAt(core, word));
-    return ordinal ? options[ordinal[1] - 1] || null : null;
+// Giữ cụm xưng hô ("bà cô") và tên chính trùng từ đệm ("chọn Anh", "Đinh Văn Ánh").
+function choiceTokens(text, list) {
+    const words = tokenize(text).map((item) => item.lower).filter((token) => token.length > 1);
+    const core = words.filter((token) => !FILLER.some((word) => sameAt(token, word)));
+    if (!core.length) return words.slice(words.findIndex((token) => sameAt(token, 'chọn')) + 1);
+    const last = words.at(-1);
+    if (last && core.at(-1) !== last && list.some((item) => tokenize(item.label).at(-1)?.lower === last)) core.push(last);
+    return core;
 }
 
 // Câu trả lời của người dùng -> một lựa chọn. status: 'chosen' | 'ambiguous' (nhiều lựa chọn khớp như nhau) | 'none'.
@@ -109,7 +103,7 @@ function chooseOption(message, options = []) {
     if (!list.length || !text || text.split(' ').length > 10) return { status: 'none' };
     if (list.length === 1 && YES.match(text)) return { status: 'chosen', option: list[0], reason: 'confirmed' };
     const byOrder = pickByOrder(text, list);
-    if (byOrder) return { status: 'chosen', option: byOrder, reason: 'selected_by_index' };
+    if (byOrder) return byOrder;
 
     const year = text.match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
     if (year) {
@@ -118,9 +112,7 @@ function chooseOption(message, options = []) {
         if (byYear.length > 1) return { status: 'ambiguous', options: byYear, reason: 'ambiguous_birth_year' };
     }
 
-    const words = tokenize(text).map((item) => item.lower).filter((token) => token.length > 1);
-    // Bỏ từ đệm ("chọn", "người"...); câu chỉ toàn xưng hô ("bà cô") thì giữ nguyên vì chính nó là lựa chọn.
-    const tokens = words.filter((token) => !isFiller(token)).length ? words.filter((token) => !isFiller(token)) : words;
+    const tokens = choiceTokens(text, list);
     if (!tokens.length) return { status: 'none' };
     const scored = list.map((item) => {
         const words = tokenize(`${item.label} ${item.detail || ''}`).map((word) => word.lower);
@@ -129,7 +121,14 @@ function chooseOption(message, options = []) {
     }).filter((entry) => entry.level);
     if (!scored.length) return { status: 'none' };
     const best = Math.min(...scored.map((entry) => entry.level));
-    const top = scored.filter((entry) => entry.level === best).map((entry) => entry.item);
+    const tied = scored.filter((entry) => entry.level === best).map((entry) => entry.item);
+    // "Dinh Van Hải": họ thiếu dấu làm điểm thấp như nhau. Ưu tiên tên khớp mọi dấu đã gõ.
+    const marked = tokens.filter(hasVietnameseMarks);
+    const exact = tied.length > 1 && marked.length ? tied.filter((item) => {
+        const name = tokenize(item.label).map((word) => word.lower);
+        return marked.every((token) => name.includes(token)) && tokens.every((token) => bestLevel(token, name));
+    }) : [];
+    const top = exact.length ? exact : tied;
     if (top.length === 1) return { status: 'chosen', option: top[0], reason: 'selected_by_name' };
     return { status: 'ambiguous', options: top, reason: 'ambiguous_name' };
 }
